@@ -526,21 +526,31 @@ static guint computer_terminated(struct main_window *w)
 		}
 
 		if(w->restart_audio) {
+			int requested_api = w->pending_audio_api;
+			int api_changed = requested_api != w->audio_api;
 			int requested_device = w->pending_audio_device;
 			int requested_rate = w->pending_audio_rate;
+			if(api_changed) {
+				requested_device = AUDIO_DEVICE_DEFAULT;
+				requested_rate = AUDIO_SAMPLE_RATE_AUTOMATIC;
+			}
 			double real_sr;
 			/* The audio system changes even if no device can be opened,
 			 * so that the settings dialog lists its devices */
-			w->audio_api = w->pending_audio_api;
+			w->audio_api = requested_api;
 			set_audio_api(w->audio_api);
 			set_audio_input_device_name(NULL);
 			/* Collect errors from the attempts and report once at the end */
 			set_audio_errors_quiet(1);
 			int failed = open_audio(requested_device, requested_rate, &real_sr);
-			if(failed && requested_rate != PA_SAMPLE_RATE)
+			if(failed && requested_rate != AUDIO_SAMPLE_RATE_AUTOMATIC &&
+					requested_rate != PA_SAMPLE_RATE)
 				failed = open_audio(requested_device, PA_SAMPLE_RATE, &real_sr);
 			if(failed && requested_device != AUDIO_DEVICE_DEFAULT)
-				failed = open_audio(AUDIO_DEVICE_DEFAULT, PA_SAMPLE_RATE, &real_sr);
+				failed = open_audio(AUDIO_DEVICE_DEFAULT,
+					requested_rate == AUDIO_SAMPLE_RATE_AUTOMATIC
+						? AUDIO_SAMPLE_RATE_AUTOMATIC : PA_SAMPLE_RATE,
+					&real_sr);
 			set_audio_errors_quiet(0);
 
 			w->audio_ok = !failed;
@@ -558,7 +568,8 @@ static guint computer_terminated(struct main_window *w)
 				/* A request for the default input is met by whichever device that is */
 				if(requested_device != AUDIO_DEVICE_DEFAULT && w->audio_device != requested_device)
 					w->audio_message = _("The chosen input could not be opened; using the default input.");
-				else if(w->nominal_sr != requested_rate)
+				else if(requested_rate != AUDIO_SAMPLE_RATE_AUTOMATIC &&
+						w->nominal_sr != requested_rate)
 					w->audio_message = _("The chosen rate is not available; using the default rate.");
 			}
 			w->pending_audio_api = w->audio_api;

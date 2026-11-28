@@ -64,6 +64,7 @@
  * which must fit in the PA_BUFF_SIZE ring buffer: 88200 Hz at most. */
 #define MAX_SAMPLE_RATE (PA_BUFF_SIZE >> (NSTEPS - 1 + FIRST_STEP))
 #define SAMPLE_RATES { 22050, 32000, 44100, 48000, 0 }
+#define AUDIO_SAMPLE_RATE_AUTOMATIC 0
 
 #define OUTPUT_FONT 40
 #define OUTPUT_WINDOW_HEIGHT 70

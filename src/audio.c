@@ -33,8 +33,19 @@ static float input_level = 0;
 static int audio_errors_quiet = 0;
 static int pa_init_count = 0;
 static int stream_open = 0;	// an input stream is running on selected_input_device
+static PaStream *input_stream;
 static char *preferred_device_name = NULL;	// device to look up by name when none is selected
 static PaHostApiIndex current_host_api(void);
+
+static int supported_sample_rate(PaDeviceIndex device, int preferred)
+{
+	int rates[16];
+	int count = list_supported_sample_rates((int)device, rates, 16);
+	for(int i = 0; i < count; i++)
+		if(rates[i] == preferred)
+			return preferred;
+	return count ? rates[0] : AUDIO_SAMPLE_RATE_AUTOMATIC;
+}
 
 #define MONITOR_RING_CAPACITY ((guint)(MAX_SAMPLE_RATE * 2))
 static float monitor_ring[MONITOR_RING_CAPACITY];
@@ -339,7 +350,9 @@ static int paudio_callback(const void *input_buffer,
 
 int start_portaudio(int *nominal_sample_rate, double *real_sample_rate)
 {
-	PaStream *stream;
+	PaStream *stream = NULL;
+	int automatic_rate = selected_sample_rate == AUDIO_SAMPLE_RATE_AUTOMATIC;
+	int stream_rate = selected_sample_rate;
 
 	if(!audio_mutex_initialized) {
 		if(pthread_mutex_init(&audio_mutex,NULL)) {
@@ -356,8 +369,12 @@ int start_portaudio(int *nominal_sample_rate, double *real_sample_rate)
 
 #ifdef DEBUG
 	if(testing) {
-		*nominal_sample_rate = selected_sample_rate;
-		*real_sample_rate = selected_sample_rate;
+		if(automatic_rate) {
+			stream_rate = (int)PA_SAMPLE_RATE;
+			selected_sample_rate = stream_rate;
+		}
+		*nominal_sample_rate = stream_rate;
+		*real_sample_rate = stream_rate;
 		goto end;
 	}
 #endif
@@ -410,6 +427,13 @@ int start_portaudio(int *nominal_sample_rate, double *real_sample_rate)
 		audio_error(_("Unable to query selected audio input device"));
 		return 1;
 	}
+	if(automatic_rate) {
+		stream_rate = supported_sample_rate(input_device, (int)PA_SAMPLE_RATE);
+		if(stream_rate == AUDIO_SAMPLE_RATE_AUTOMATIC) {
+			audio_error(_("Selected audio input has no supported sample rate"));
+			return 1;
+		}
+	}
 
 	long channels = input_info->maxInputChannels;
 	if(channels == 0) {
@@ -427,8 +451,15 @@ int start_portaudio(int *nominal_sample_rate, double *real_sample_rate)
 	input_parameters.suggestedLatency = input_info->defaultLowInputLatency;
 	input_parameters.hostApiSpecificStreamInfo = NULL;
 
-	err = Pa_OpenStream(&stream,&input_parameters,NULL,selected_sample_rate,paFramesPerBufferUnspecified,paNoFlag,paudio_callback,&info);
+	err = Pa_OpenStream(&stream, &input_parameters, NULL, stream_rate,
+		paFramesPerBufferUnspecified, paNoFlag, paudio_callback, &info);
 	if(err!=paNoError) {
+		if(stream) {
+			PaError close_err = Pa_CloseStream(stream);
+			if(close_err != paNoError)
+				debug("Audio input: close failed: %s\n", Pa_GetErrorText(close_err));
+			stream = NULL;
+		}
 		/* If opening the chosen device failed, try to find a fallback:
 		 * - On Linux with JACK running, the ALSA device may be locked;
 		 *   scan for a JACK host API device and retry.
@@ -441,7 +472,7 @@ int start_portaudio(int *nominal_sample_rate, double *real_sample_rate)
 
 		fprintf(stderr, "Audio: could not open '%s' [%s] at %d Hz: %s\n",
 			failed_info && failed_info->name ? failed_info->name : "unknown device",
-			failed_api_name, selected_sample_rate, Pa_GetErrorText(err));
+			failed_api_name, stream_rate, Pa_GetErrorText(err));
 
 		/* Try JACK fallback if ALSA device failed */
 		PaHostApiIndex jack_api = Pa_HostApiTypeIdToHostApiIndex(paJACK);
@@ -454,23 +485,32 @@ int start_portaudio(int *nominal_sample_rate, double *real_sample_rate)
 				PaDeviceIndex jack_device = jack_info->defaultInputDevice;
 				const PaDeviceInfo *jdi = Pa_GetDeviceInfo(jack_device);
 				if(jdi && jdi->maxInputChannels > 0) {
-					debug("ALSA device failed; retrying with JACK device %d\n", (int)jack_device);
-					long jchannels = jdi->maxInputChannels > 2 ? 2 : jdi->maxInputChannels;
-					info.channels = (int)jchannels;
-					PaStreamParameters jp;
-					jp.device = jack_device;
-					jp.channelCount = (int)jchannels;
-					jp.sampleFormat = paFloat32;
-					jp.suggestedLatency = jdi->defaultLowInputLatency;
-					jp.hostApiSpecificStreamInfo = NULL;
-					PaError jerr = Pa_OpenStream(&stream,&jp,NULL,selected_sample_rate,paFramesPerBufferUnspecified,paNoFlag,paudio_callback,&info);
-					if(jerr == paNoError) {
-						input_device = jack_device;
-						err = paNoError;
+					int jack_rate = automatic_rate
+						? supported_sample_rate(jack_device, (int)PA_SAMPLE_RATE)
+						: stream_rate;
+					if(jack_rate == AUDIO_SAMPLE_RATE_AUTOMATIC) {
+						fprintf(stderr, "Audio: JACK fallback has no supported sample rate\n");
 					} else {
-						fprintf(stderr, "Audio: JACK fallback also failed: %s\n", Pa_GetErrorText(jerr));
-						/* Restore info.channels for the primary error path */
-						info.channels = (int)channels;
+						debug("ALSA device failed; retrying with JACK device %d\n", (int)jack_device);
+						long jchannels = jdi->maxInputChannels > 2 ? 2 : jdi->maxInputChannels;
+						info.channels = (int)jchannels;
+						PaStreamParameters jp;
+						jp.device = jack_device;
+						jp.channelCount = (int)jchannels;
+						jp.sampleFormat = paFloat32;
+						jp.suggestedLatency = jdi->defaultLowInputLatency;
+						jp.hostApiSpecificStreamInfo = NULL;
+						PaError jerr = Pa_OpenStream(&stream, &jp, NULL, jack_rate,
+							paFramesPerBufferUnspecified, paNoFlag, paudio_callback, &info);
+						if(jerr == paNoError) {
+							input_device = jack_device;
+							stream_rate = jack_rate;
+							err = paNoError;
+						} else {
+							fprintf(stderr, "Audio: JACK fallback also failed: %s\n", Pa_GetErrorText(jerr));
+							/* Restore info.channels for the primary error path */
+							info.channels = (int)channels;
+						}
 					}
 				}
 			}
@@ -496,10 +536,12 @@ int start_portaudio(int *nominal_sample_rate, double *real_sample_rate)
 
 	const int used_channels = info.channels;
 	const PaStreamInfo *info = Pa_GetStreamInfo(stream);
-	*nominal_sample_rate = selected_sample_rate;
+	selected_sample_rate = stream_rate;
+	*nominal_sample_rate = stream_rate;
 	*real_sample_rate = info->sampleRate;
 	monitor_source_rate = info->sampleRate;
 	selected_input_device = input_device;
+	input_stream = stream;
 	stream_open = 1;
 	{
 		const PaDeviceInfo *di = Pa_GetDeviceInfo(input_device);
@@ -507,7 +549,7 @@ int start_portaudio(int *nominal_sample_rate, double *real_sample_rate)
 		fprintf(stderr, "Audio input: %s [%s], %d Hz, %d channel%s\n",
 			di && di->name ? di->name : "unknown device",
 			hi && hi->name ? hi->name : "unknown API",
-			selected_sample_rate, used_channels,
+			stream_rate, used_channels,
 			used_channels > 1 ? "s" : "");
 	}
 #ifdef DEBUG
@@ -518,6 +560,11 @@ end:
 	return 0;
 
 error:
+	if(stream) {
+		PaError close_err = Pa_CloseStream(stream);
+		if(close_err != paNoError)
+			debug("Audio input: close failed: %s\n", Pa_GetErrorText(close_err));
+	}
 	audio_error(_("Error opening audio input: %s"), Pa_GetErrorText(err));
 	return 1;
 }
@@ -981,7 +1028,7 @@ int get_audio_input_device(void)
 
 void set_audio_sample_rate(int sample_rate)
 {
-	if(sample_rate > 0)
+	if(sample_rate >= AUDIO_SAMPLE_RATE_AUTOMATIC)
 		selected_sample_rate = sample_rate;
 }
 
@@ -1002,6 +1049,15 @@ int terminate_portaudio()
 {
 	debug("Closing portaudio\n");
 	stop_audio_monitor();
+	if(input_stream) {
+		PaError err = Pa_StopStream(input_stream);
+		if(err != paNoError && err != paStreamIsStopped)
+			debug("Audio input: stop failed: %s\n", Pa_GetErrorText(err));
+		err = Pa_CloseStream(input_stream);
+		if(err != paNoError)
+			debug("Audio input: close failed: %s\n", Pa_GetErrorText(err));
+		input_stream = NULL;
+	}
 	stream_open = 0;
 	if(pa_init_count <= 0)
 		return 0;

@@ -243,11 +243,8 @@ static void handle_api_changed(GtkComboBox *combo, struct audio_settings *as)
 		return;
 	if(type == get_audio_api())
 		return;
-	/* A new audio system starts on its default input at the default rate */
-	set_audio_api(type);
-	int device = get_default_audio_input_device();
-	int rate = device >= 0 ? pick_rate(device, PA_SAMPLE_RATE) : (int)PA_SAMPLE_RATE;
-	request_audio_restart(w, type, AUDIO_DEVICE_DEFAULT, rate);
+	/* Resolve the new system's default input and rate after PortAudio restarts. */
+	request_audio_restart(w, type, AUDIO_DEVICE_DEFAULT, AUDIO_SAMPLE_RATE_AUTOMATIC);
 }
 
 static void handle_device_changed(GtkComboBox *combo, struct audio_settings *as)
