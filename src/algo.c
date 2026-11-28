@@ -135,6 +135,8 @@ void setup_buffers(struct processing_buffers *b)
 	b->samples = fftwf_malloc(2 * b->sample_count * sizeof(float));
 	b->samples_sc = malloc(2 * b->sample_count * sizeof(float));
 	b->waveform = malloc(2 * b->sample_rate * sizeof(float));
+	b->amp_smooth_wf = malloc(b->sample_rate * sizeof(float));
+	b->amp_smooth_size = 0;
 	b->waveform_sc = malloc(2 * b->sample_rate * sizeof(float));
 	b->fft = fftwf_malloc((b->sample_count + 1) * sizeof(fftwf_complex));
 	b->sc_fft = fftwf_malloc((b->sample_count + 1) * sizeof(fftwf_complex));
@@ -176,6 +178,7 @@ void pb_destroy(struct processing_buffers *b)
 	fftwf_free(b->samples);
 	free(b->samples_sc);
 	free(b->waveform);
+	free(b->amp_smooth_wf);
 	free(b->waveform_sc);
 	fftwf_free(b->fft);
 	fftwf_free(b->sc_fft);
@@ -206,6 +209,16 @@ struct processing_buffers *pb_clone(struct processing_buffers *p)
 	new->sample_count = ceil(p->period);
 	new->waveform = malloc(new->sample_count * sizeof(float));
 	memcpy(new->waveform, p->waveform, new->sample_count * sizeof(float));
+	new->amp_smooth_wf = NULL;
+	new->amp_smooth_size = 0;
+	if(p->amp_smooth_size == new->sample_count && p->amp_smooth_size > 0) {
+		size_t bytes = new->sample_count * sizeof(float);
+		new->amp_smooth_wf = malloc(bytes);
+		if(new->amp_smooth_wf) {
+			memcpy(new->amp_smooth_wf, p->amp_smooth_wf, bytes);
+			new->amp_smooth_size = new->sample_count;
+		}
+	}
 	if(p->events) {
 		new->events = malloc(EVENTS_MAX * sizeof(uint64_t));
 		memcpy(new->events, p->events, EVENTS_MAX * sizeof(uint64_t));
@@ -251,6 +264,7 @@ struct processing_buffers *pb_clone(struct processing_buffers *p)
 void pb_destroy_clone(struct processing_buffers *p)
 {
 	free(p->waveform);
+	free(p->amp_smooth_wf);
 	free(p->events);
 	free(p->events_tictoc);
 #ifdef DEBUG
@@ -871,9 +885,19 @@ static void prepare_waveform_cal(struct processing_buffers *p)
  * @param out Output envelope.
  * @param window Smoothing window in samples.
  * @param size Number of input samples.
+ * @param strength_pct Smoothing mix in percent; 100 preserves the legacy output.
  */
-static void smooth(float *in, float *out, int window, int size)
+static void smooth(const float *in, float *out, int window, int size, double strength_pct)
 {
+	const double mix = isfinite(strength_pct)
+		? fmin(100.0, fmax(0.0, strength_pct)) / 100.0 : 
+		1.0;
+	if(mix == 0.0) {
+		memcpy(out, in, (size - window) * sizeof *out);
+		return;
+	}
+	const double raw_weight = 1.0 - mix;
+	const double smooth_weight = mix / window;
 	int i;
 	double k = 1 - (1. / window);
 	double r_av = 0;
@@ -886,8 +910,10 @@ static void smooth(float *in, float *out, int window, int size)
 	}
 	double w = 0;
 	for(i=0; i + window < size; i++) {
-		out[i] = r_av;
-		u *= k;
+		/* Compute the smoothed output for the current window. */
+		out[i] = mix == 1.0 ? (float)r_av
+			: (float)(raw_weight * in[i] + smooth_weight * r_av);
+ 		u *= k;
 		w *= k;
 		float x = in[i+window];
 		float y = in[i];
@@ -931,9 +957,11 @@ static int compute_parameters(struct processing_buffers *p)
 	for(i = 0; i < wf_size - tic_to_toc; i++)
 		/* Superimpose tic and shifted toc to obtain a stronger common timing reference. */
 		fold_wf[i] = p->waveform[i] + p->waveform[i+tic_to_toc];
-	float smooth_wf[wf_size - tic_to_toc - window];
-	smooth(fold_wf, smooth_wf, window, wf_size - tic_to_toc);
-	int max_i;
+
+ 	float smooth_wf[wf_size - tic_to_toc - window];
+	smooth(fold_wf, smooth_wf, window, wf_size - tic_to_toc, 100.0);
+ 	int max_i;
+
 	float max = vmax(smooth_wf, 0, wf_size - tic_to_toc - window, &max_i);
 	if(max <= 0) return 1;
 	/* Assign the maximum of the common envelope as the first event reference. */
@@ -1084,8 +1112,14 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 	for(i = 0; i < window; i++)
 		/* Extend the waveform circularly because a lift pulse may cross the period boundary. */
 		p->waveform[i + wf_size] = p->waveform[i];
-	float smooth_wf[wf_size];
-	smooth(p->waveform, smooth_wf, window, wf_size + window);
+ 	float smooth_wf[wf_size];
+	smooth(p->waveform, smooth_wf, window, wf_size + window,
+		algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH]);
+
+	if(p->amp_smooth_wf && wf_size <= p->sample_rate) {
+		memcpy(p->amp_smooth_wf, smooth_wf, wf_size * sizeof(float));
+		p->amp_smooth_size = wf_size;
+	}
 
 	double max = 0;
 	/* Evaluate tic and toc separately because the two pallet directions can have different acoustic levels. */
@@ -1366,6 +1400,7 @@ void process(struct processing_buffers *p, int bph, double la, int light)
 {
 	/* Clear any alternative period candidate from the previous processing block. */
 	p->candidate_period = 0;
+	p->amp_smooth_size = 0;
 	p->period_ready = 0;
 	p->detection_status = DETECTION_STATUS_NO_WAVEFORM;
 	/* Condition the audio and calculate its autocorrelation. */

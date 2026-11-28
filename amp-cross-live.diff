@@ -1,0 +1,73 @@
+--- a/src/algo.c
++++ b/src/algo.c
+@@ -232,6 +232,8 @@
+ 	new->be = p->be;
+ 	new->waveform_max = p->waveform_max;
+ 	new->tic_pulse = p->tic_pulse;
++	new->tic_cross = p->tic_cross;
++	new->toc_cross = p->toc_cross;
+ 	new->toc_pulse = p->toc_pulse;
+ 	new->amp = p->amp;
+ 	new->tic = p->tic;
+@@ -1111,6 +1113,7 @@
+ 		debug("amp threshold = %f%% glob max\n", threshold * 100 / glob_max);
+ 		double tic_pulse = -1;
+ 		double toc_pulse = -1;
++		int cross[2];
+ 		/* Evaluate tic and toc separately because the two pallet directions can have different acoustic levels. */
+ 		for(k = 0; k < 2; k++) {
+ 			double max = 0;
+@@ -1121,6 +1124,7 @@
+ 				if(smooth_wf[j] > threshold) break;
+ 				if(++j > p->period) j = 0;
+ 			}
++			cross[k] = j;
+ 			for(; i < p->period/8; i++) {
+ 				double x = smooth_wf[j];
+ 				/* Follow the rising envelope to a stable local maximum. */
+@@ -1156,6 +1160,8 @@
+ 			p->amp = (tic_amp_abs + toc_amp_abs) / 2;
+ 			p->tic_pulse = tic_pulse;
+ 			p->toc_pulse = toc_pulse;
++			p->tic_cross = cross[1];
++			p->toc_cross = cross[0];
+ 			/* Refine beat error using the independently detected tic and toc lift times. */
+ 			p->be = p->period/2 - fabs(p->toc - p->tic + p->tic_pulse - p->toc_pulse);
+ 			debug("amp: be = %.1f\n",fabs(p->be)*1000/p->sample_rate);
+@@ -1364,6 +1370,7 @@
+ void process(struct processing_buffers *p, int bph, double la, int light)
+ {
+ 	/* Clear any alternative period candidate from the previous processing block. */
++	p->tic_cross = p->toc_cross = -1;
+ 	p->candidate_period = 0;
+ 	p->period_ready = 0;
+ 	p->detection_status = DETECTION_STATUS_NO_WAVEFORM;
+--- a/src/waveform_render.c
++++ b/src/waveform_render.c
+@@ -255,6 +255,26 @@
+ 		cairo_stroke_preserve(c);
+ 		cairo_fill(c);
+ 
++		/* First threshold crossing of the accepted pair (live diagnostic). */
++		int cross = is_toc ? p->toc_cross : p->tic_cross;
++		if(th->id == RENDER_SCREEN && cross >= 0 && span > 0 &&
++				(is_toc ? p->toc_pulse : p->tic_pulse) > 0) {
++			double before = offset - cross;
++			if(before < 0) before += ceil(p->period);
++			double x = round((negative_span - before / span) * width / total_span);
++			if(x >= 0 && x < width) {
++				const double dash[] = {4, 3};
++				cairo_save(c);
++				cairo_set_source_rgb(c, 1, .45, .15);
++				cairo_set_line_width(c, th->line_scale);
++				cairo_set_dash(c, dash, 2, 0);
++				cairo_move_to(c, x + .5, 1);
++				cairo_line_to(c, x + .5, height - 1);
++				cairo_stroke(c);
++				cairo_restore(c);
++			}
++		}
++
+ 		// Detected pulse position: reference colour
+ 		double pulse = is_toc ? p->toc_pulse : p->tic_pulse;
+ 		if(pulse > 0) {
