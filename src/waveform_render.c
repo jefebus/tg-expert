@@ -255,6 +255,36 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 		cairo_stroke_preserve(c);
 		cairo_fill(c);
 
+		/* Exact detector envelope: signed, not mirrored or peak-pooled. */
+		if(th->id == RENDER_SCREEN && o->show_amp_smooth &&
+				p->amp_smooth_wf && p->amp_smooth_size > 0 && b > a &&
+				p->waveform_max > 0) {
+			const int n = p->amp_smooth_size;
+			const double mid = half(th, height);
+			double smooth_peak = 0.0;
+			for(int j = 0; j < n; j++) {
+				const double v = fabs(p->amp_smooth_wf[j]);
+				if(v > smooth_peak) smooth_peak = v;
+			}
+			const double gain = smooth_peak > 0.0
+				? 0.35 * height / smooth_peak
+				: 0.0;
+			cairo_save(c);
+			cairo_set_source_rgb(c, .3, 1, .7);
+			cairo_set_line_width(c, th->line_scale);
+			cairo_set_dash(c, NULL, 0, 0);
+			for(int s = (int)ceil(a); s <= (int)floor(b); s++) {
+				int j = s % n;
+				if(j < 0) j += n;
+				double x = (s - a) * width / (b - a);
+				double y = mid - gain * p->amp_smooth_wf[j];
+				if(s == (int)ceil(a)) cairo_move_to(c, x, y);
+				else cairo_line_to(c, x, y);
+			}
+			cairo_stroke(c);
+			cairo_restore(c);
+		}
+
 		// Detected pulse position: reference colour
 		double pulse = is_toc ? p->toc_pulse : p->tic_pulse;
 		if(pulse > 0) {
@@ -265,6 +295,26 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 			signal_color(c, th->rate, old);
 			cairo_set_line_width(c, 2 * th->line_scale);
 			cairo_stroke(c);
+		}
+
+		/* Draw after the blue pulse marker so overlap remains visible. */
+		int cross = is_toc ? p->toc_cross : p->tic_cross;
+		if(th->id == RENDER_SCREEN && pulse > 0 && span > 0 &&
+				cross >= 0 && cross < ceil(p->period)) {
+			double before = offset - cross;
+			if(before < 0) before += ceil(p->period);
+			double x = round((negative_span - before / span) * width / total_span);
+			double y = 4;
+			if(x >= 0 && x < width && y + 8 < height) {
+				cairo_save(c);
+				cairo_set_source_rgb(c, 1, .45, .15);
+				cairo_move_to(c, x - 5, y);
+				cairo_line_to(c, x + 5, y);
+				cairo_line_to(c, x, y + 8);
+				cairo_close_path(c);
+				cairo_fill(c);
+				cairo_restore(c);
+			}
 		}
 	} else {
 		cairo_move_to(c, snap(th, 0), half(th, height));

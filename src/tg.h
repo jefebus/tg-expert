@@ -107,7 +107,7 @@ enum algorithm_parameter {
 	ALG_FILTER, ALG_NOISE_WINDOW, ALG_NOISE_SEGMENT, ALG_NOISE_THRESHOLD,
 	ALG_TAPER, ALG_LOBES, ALG_GUESS_SEARCH, ALG_HARMONIC, ALG_DOUBLE_TRIGGER,
 	ALG_PERIOD_REFINE, ALG_BE_SEARCH, ALG_TIC_SMOOTH, ALG_EVENT_SEARCH,
-	ALG_TRIM, ALG_AMP_SMOOTH, ALG_AMP_INITIAL, ALG_AMP_NOISE, ALG_AMP_LIMIT,
+	ALG_TRIM, ALG_AMP_SMOOTH, ALG_AMP_SMOOTH_STRENGTH, ALG_AMP_INITIAL, ALG_AMP_NOISE, ALG_AMP_LIMIT,
 	ALG_AMP_STEP, ALG_AMP_MIN, ALG_AMP_DIFFERENCE, ALG_PERIOD_LIMIT,
 	ALG_PERIOD_SIGMA, ALG_CAL_COUNT, ALG_CAL_EDGE, ALG_CAL_INTERVAL,
 	ALG_CAL_PRECISION, ALG_CAL_LOCK_LOW, ALG_CAL_LOCK_HIGH, ALG_COUNT
@@ -135,6 +135,8 @@ struct processing_buffers {
 	fftwf_plan plan_a, plan_b, plan_c, plan_d, plan_e, plan_f, plan_g;
 	struct filter *hpf, *lpf;
 	double period,sigma,be,waveform_max,phase,tic_pulse,toc_pulse,amp;
+	int tic_cross;
+	int toc_cross;
 	double candidate_period;
 	double cal_phase;
 	int waveform_max_i;
@@ -146,6 +148,8 @@ struct processing_buffers {
 	uint64_t *events;
 	unsigned char *events_tictoc;
 	float amp_history;
+	float *amp_smooth_wf;
+	int amp_smooth_size;
 #ifdef DEBUG
 	int debug_size;
 	float *debug;
@@ -502,6 +506,7 @@ struct waveform_options {
 	enum waveform_kind kind;
 	int negative_span;	// ms before the beat, from waveform_negative_span()
 	double font;		// text size (on screen from the window width, at least 12)
+	int show_amp_smooth;	// whether to show the exact detector envelope
 };
 
 void render_waveform(cairo_t *c, double width, double height, const struct snapshot *s,

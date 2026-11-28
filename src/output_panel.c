@@ -580,6 +580,7 @@ static void draw_waveform_panel(GtkWidget *da, cairo_t *c, struct output_panel *
 		font = 12;
 	struct waveform_options o = {
 		.kind = kind,
+		.show_amp_smooth = op->computer != NULL,
 		.negative_span = waveform_negative_span(op->snst),
 		.font = font
 	};

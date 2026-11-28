@@ -1,0 +1,29 @@
+--- a/src/waveform_render.c
++++ b/src/waveform_render.c
+@@ -266,6 +266,26 @@
+ 			cairo_set_line_width(c, 2 * th->line_scale);
+ 			cairo_stroke(c);
+ 		}
++
++		/* Draw after the blue pulse marker so overlap remains visible. */
++		int cross = is_toc ? p->toc_cross : p->tic_cross;
++		if(th->id == RENDER_SCREEN && pulse > 0 && span > 0 &&
++				cross >= 0 && cross < ceil(p->period)) {
++			double before = offset - cross;
++			if(before < 0) before += ceil(p->period);
++			double x = round((negative_span - before / span) * width / total_span);
++			double y = 2 * font;
++			if(x >= 0 && x < width && y + 8 < height) {
++				cairo_save(c);
++				cairo_set_source_rgb(c, 1, .45, .15);
++				cairo_move_to(c, x - 5, y);
++				cairo_line_to(c, x + 5, y);
++				cairo_line_to(c, x, y + 8);
++				cairo_close_path(c);
++				cairo_fill(c);
++				cairo_restore(c);
++			}
++		}
+ 	} else {
+ 		cairo_move_to(c, snap(th, 0), half(th, height));
+ 		cairo_line_to(c, width - (th->id == RENDER_SCREEN ? .5 : 0), half(th, height));

@@ -30,6 +30,7 @@ int main(void)
 	p.tic = 50;
 	p.toc = 150;
 	algorithm_parameters[ALG_AMP_SMOOTH] = 1;
+	algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH] = 100;
 	algorithm_parameters[ALG_AMP_NOISE] = 1.4;
 	algorithm_parameters[ALG_AMP_LIMIT] = 20;
 	algorithm_parameters[ALG_AMP_STEP] = 1.4;
