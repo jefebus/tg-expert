@@ -4,6 +4,7 @@
 
 ### Added
 
+- Build a macOS packages for Macs.
 - Record separate measurement runs in one session—for example, before and
   after an adjustment. Each run has its own Trend graphs. You can name runs
   and snapshots, and snapshots stay grouped with the run they came from.
@@ -15,6 +16,8 @@
 
 ### Changed
 
+- Switching audio systems refreshes the available input devices and selects
+  that system's default input and a supported sample rate.
 - Save now keeps the whole session in one `.tgj` file, including watch
   details, runs, snapshots and notes. Reopened sessions start paused, and
   tg-expert warns you before discarding unsaved changes.
@@ -22,6 +25,11 @@
   the user manual is under Help (F1).
 - Graphs now show gaps where readings go off scale instead of plotting them
   at the edge. Narrow pulses are easier to see in the waveform display.
+
+### Fixed
+
+- Waveform folding now uses the fractional beat period to prevent timing
+  drift. Fixed out-of-bounds reads when wrapping amplitude waveform indices.
 
 ### Compatibility
 
