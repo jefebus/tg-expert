@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tg Timegrapher: Downloads, Setup &amp; User Manual | Tg Expert</title>
-  <meta name="description" content="Find Tg timegrapher downloads and learn how to set up your microphone, calibrate Tg, and read rate, beat error, and amplitude. Read the Tg Expert manual in English, Spanish, or German.">
+  <meta name="description" content="Download Tg Expert and read the Tg timegrapher manual. Learn how to set up your microphone, calibrate the software, and interpret rate, beat error, and amplitude.">
+  <link rel="canonical" href="https://jefebus.github.io/tg-expert/">
 
   <style>
     :root {
@@ -21,6 +22,7 @@
     h1, h2 { line-height: 1.2; }
     h1 { font-size: clamp(2rem, 6vw, 3rem); }
     a { text-underline-offset: .18em; }
+
     a:focus-visible, select:focus-visible {
       outline: 2px solid currentColor;
       outline-offset: 4px;
@@ -28,6 +30,7 @@
 
     select { font: inherit; padding: .25rem; }
     .intro { max-width: 65ch; }
+
     .actions {
       display: flex;
       flex-wrap: wrap;
@@ -46,7 +49,7 @@
 </head>
 <body>
   <header>
-    <label for="language" id="language-label">Language</label>
+    <label for="language" data-i18n="label">Language</label>
     <select id="language">
       <option value="en" lang="en" selected>English</option>
       <option value="es" lang="es">Español</option>
@@ -55,31 +58,30 @@
   </header>
 
   <main>
-    <h1 id="heading">Tg Timegrapher: Downloads and User Manual</h1>
+    <h1 data-i18n="heading">Tg Timegrapher: Downloads and User Manual</h1>
 
-    <p id="intro" class="intro">
-      Tg is an open-source timegrapher for mechanical watches. Find the Tg
-      downloads and use the Tg Expert manual to set up your microphone,
-      calibrate the software, and interpret your first timing trace.
+    <p class="intro" data-i18n="intro">
+      Tg is an open-source timegrapher for mechanical watches. Download
+      Tg Expert and use the manual to set up your microphone, calibrate
+      the software, and interpret your first timing trace.
     </p>
 
-    <nav class="actions" aria-label="Downloads and manual" id="actions">
-      <a id="downloads" href="https://github.com/jefebus/tg-expert/releases/latest">Go to tg-expert downloads</a>
-      <a id="manual" href="./tg-expert-manual.html" hreflang="en">
-        Read the user manual
-      </a>
+    <nav class="actions" id="actions" aria-label="Downloads and manual">
+      <a href="https://github.com/jefebus/tg-expert/releases/latest"
+         data-i18n="downloads">Go to Tg Expert downloads</a>
+      <a id="manual" href="./tg-expert-manual.html" hreflang="en"
+         data-i18n="manual">Read the user manual</a>
     </nav>
 
     <section aria-labelledby="topics-heading">
-      <h2 id="topics-heading">What the Tg Expert manual covers</h2>
+      <h2 id="topics-heading" data-i18n="topics">What the Tg Expert manual covers</h2>
       <ul>
-        <li id="topic-setup">Installation, first start, and microphone setup.</li>
-        <li id="topic-calibration">Calibration and troubleshooting unreliable readings.</li>
-        <li id="topic-measurement">How to read rate, beat error, amplitude, and the timing trace.</li>
+        <li data-i18n="setup">Installation, first start, and microphone setup.</li>
+        <li data-i18n="calibration">Calibration and troubleshooting unreliable readings.</li>
+        <li data-i18n="measurement">How to read rate, beat error, amplitude, and the timing trace.</li>
       </ul>
     </section>
-
-    </main>
+  </main>
 
   <script>
     (() => {
@@ -88,86 +90,77 @@
           label: "Language",
           title: "Tg Timegrapher: Downloads, Setup & User Manual | Tg Expert",
           heading: "Tg Timegrapher: Downloads and User Manual",
-          intro: "Tg is an open-source timegrapher for mechanical watches. Find the Tg downloads and use the Tg Expert manual to set up your microphone, calibrate the software, and interpret your first timing trace.",
+          intro: "Tg is an open-source timegrapher for mechanical watches. Download Tg Expert and use the manual to set up your microphone, calibrate the software, and interpret your first timing trace.",
           actions: "Downloads and manual",
-          downloads: "Go to Tg downloads",
+          downloads: "Go to Tg Expert downloads",
           manual: "Read the user manual",
           topics: "What the Tg Expert manual covers",
           setup: "Installation, first start, and microphone setup.",
           calibration: "Calibration and troubleshooting unreliable readings.",
           measurement: "How to read rate, beat error, amplitude, and the timing trace.",
-          manuals: "Manuals by language",
           href: "./tg-expert-manual.html"
         },
         es: {
           label: "Idioma",
           title: "Tg Timegrapher: descargas, configuración y manual | Tg Expert",
           heading: "Tg Timegrapher: descargas y manual de usuario",
-          intro: "Tg es un cronocomparador de código abierto para relojes mecánicos. Accede a las descargas de Tg y consulta el manual de Tg Expert para configurar el micrófono, calibrar el programa e interpretar tu primer trazado.",
+          intro: "Tg es un cronocomparador de código abierto para relojes mecánicos. Descarga Tg Expert y consulta el manual para configurar el micrófono, calibrar el programa e interpretar tu primer trazado.",
           actions: "Descargas y manual",
-          downloads: "Ir a las descargas de Tg",
+          downloads: "Ir a las descargas de Tg Expert",
           manual: "Leer el manual de usuario",
           topics: "Qué encontrarás en el manual de Tg Expert",
           setup: "Instalación, primer arranque y configuración del micrófono.",
           calibration: "Calibración y solución de problemas de lectura.",
           measurement: "Cómo interpretar la marcha, el error de alternancia, la amplitud y el trazado.",
-          manuals: "Manuales por idioma",
           href: "./tg-expert-manual-es.html"
         },
         de: {
           label: "Sprache",
           title: "Tg Timegrapher: Downloads, Einrichtung und Handbuch | Tg Expert",
           heading: "Tg Timegrapher: Downloads und Benutzerhandbuch",
-          intro: "Tg ist eine quelloffene Zeitwaage für mechanische Uhren. Hier findest du die Tg-Downloads und das Tg-Expert-Handbuch zur Mikrofoneinrichtung, Kalibrierung und Auswertung deiner ersten Messung.",
+          intro: "Tg ist eine quelloffene Zeitwaage für mechanische Uhren. Lade Tg Expert herunter und nutze das Handbuch, um das Mikrofon einzurichten, die Software zu kalibrieren und deine erste Messung auszuwerten.",
           actions: "Downloads und Handbuch",
-          downloads: "Zu den Tg-Downloads",
+          downloads: "Zu den Tg-Expert-Downloads",
           manual: "Benutzerhandbuch lesen",
           topics: "Themen im Tg-Expert-Handbuch",
           setup: "Installation, erster Start und Mikrofoneinrichtung.",
           calibration: "Kalibrierung und Fehlersuche bei unzuverlässigen Messwerten.",
           measurement: "Gangabweichung, Abfallfehler, Amplitude und Messdiagramm richtig ablesen.",
-          manuals: "Handbücher nach Sprache",
           href: "./tg-expert-manual-de.html"
         }
       };
 
       const select = document.getElementById("language");
-      const byId = (id) => document.getElementById(id);
-      const supported = (lang) => ["en", "es", "de"].includes(lang);
+      const actions = document.getElementById("actions");
+      const manual = document.getElementById("manual");
+      const translatable = document.querySelectorAll("[data-i18n]");
       const storageKey = "tg-expert-language";
-      const labels = {
-        "language-label": "label",
-        heading: "heading",
-        intro: "intro",
-        downloads: "downloads",
-        manual: "manual",
-        "topics-heading": "topics",
-        "topic-setup": "setup",
-        "topic-calibration": "calibration",
-        "topic-measurement": "measurement",
-        "manuals-heading": "manuals"
-      };
+      const supported = (lang) => ["en", "es", "de"].includes(lang);
 
       function applyLanguage(lang) {
         const t = text[lang];
+
         document.documentElement.lang = lang;
         document.title = t.title;
         select.value = lang;
 
-        for (const [id, key] of Object.entries(labels)) {
-          byId(id).textContent = t[key];
+        for (const element of translatable) {
+          const translation = t[element.dataset.i18n];
+          if (typeof translation === "string") {
+            element.textContent = translation;
+          }
         }
 
-        byId("actions").setAttribute("aria-label", t.actions);
-        byId("manual").setAttribute("href", t.href);
-        byId("manual").setAttribute("hreflang", lang);
+        actions.setAttribute("aria-label", t.actions);
+        manual.setAttribute("href", t.href);
+        manual.setAttribute("hreflang", lang);
       }
 
       let saved;
       try {
         saved = localStorage.getItem(storageKey);
       } catch {
-        // Language detection still works when storage is disabled.
+        // The selector still works if storage is unavailable.
       }
 
       const locales = navigator.languages?.length
@@ -182,11 +175,14 @@
 
       select.addEventListener("change", () => {
         const lang = select.value;
+        if (!supported(lang)) return;
+
         applyLanguage(lang);
+
         try {
           localStorage.setItem(storageKey, lang);
         } catch {
-          // The selection still applies to this visit.
+          // The selection still applies for this visit.
         }
       });
     })();
