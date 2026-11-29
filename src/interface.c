@@ -1136,23 +1136,50 @@ static void handle_name_change(GtkEntry *e, struct main_window *w)
 }
 
 /* Path of the installed manual, or NULL if it is not there. It is looked for
- * in DOCDIR, the build's $(docdir), and in doc/PACKAGE under the system data
- * folders: /usr/share, /usr/local/share... on Linux, and on Windows the share
- * folder of the installation, where the installer puts it. */
+ * in doc/PACKAGE under: (on Windows) the installation directory, (on Unix)
+ * DOCDIR from configure, and system data folders (/usr/share, etc.). */
 static gchar *find_doc_file(const char *name)
 {
-	gchar *path = g_build_filename(DOCDIR, name, NULL);
-	if(g_file_test(path, G_FILE_TEST_IS_REGULAR))
-		return path;
-	g_free(path);
-	const gchar * const *dirs;
-	for(dirs = g_get_system_data_dirs(); *dirs; dirs++) {
-		path = g_build_filename(*dirs, "doc", PACKAGE, name, NULL);
-		if(g_file_test(path, G_FILE_TEST_IS_REGULAR))
-			return path;
+	gchar **dirs = NULL;
+	int num_dirs = 0;
+
+#ifdef G_OS_WIN32
+	gchar *inst_dir = g_win32_get_package_installation_directory_of_module(NULL);
+	if(inst_dir) {
+		dirs = g_malloc((2) * sizeof(gchar *));
+		dirs[0] = g_build_filename(inst_dir, "share", "doc", PACKAGE, NULL);
+		dirs[1] = NULL;
+		num_dirs = 1;
+		g_free(inst_dir);
+	}
+#endif
+
+	if(!dirs) {
+		const gchar * const *sys_dirs = g_get_system_data_dirs();
+		for(num_dirs = 0; sys_dirs[num_dirs]; num_dirs++);
+		dirs = g_malloc((num_dirs + 2) * sizeof(gchar *));
+		dirs[0] = g_strdup(DOCDIR);
+		for(int i = 0; i < num_dirs; i++)
+			dirs[i + 1] = g_build_filename(sys_dirs[i], "doc", PACKAGE, NULL);
+		dirs[num_dirs + 1] = NULL;
+		num_dirs++;
+	}
+
+	gchar *result = NULL;
+	for(int i = 0; dirs[i]; i++) {
+		gchar *path = g_build_filename(dirs[i], name, NULL);
+		if(g_file_test(path, G_FILE_TEST_IS_REGULAR)) {
+			result = path;
+			break;
+		}
 		g_free(path);
 	}
-	return NULL;
+
+	for(int i = 0; dirs[i]; i++)
+		g_free(dirs[i]);
+	g_free(dirs);
+
+	return result;
 }
 
 /* The manual in the user's language (MANUAL_FILE_NAME with -<lang> before
