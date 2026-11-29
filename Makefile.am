@@ -186,10 +186,13 @@ EXTRA_DIST = autogen.sh \
 # file is not linked again; tests/stubs.c and tests/stubs_output.c stand in
 # for the parts of interface.c and output_panel.c they do not link.
 EXTRA_PROGRAMS += tests/algorithm_settings \
+		  tests/algorithm_trace \
+		  tests/algorithm_trace_release \
 		  tests/algorithm_trim \
 		  tests/calibration_fallback \
 		  tests/correlations \
 		  tests/detection_status \
+		  tests/detection_status_debug \
 		  tests/rate_only \
 		  tests/render_preview \
 		  tests/serializer_metadata \
@@ -197,6 +200,9 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/trend_be_ranges
 
 tests_algorithm_settings_SOURCES = tests/algorithm_settings.c
+tests_algorithm_trace_SOURCES = tests/algorithm_trace.c src/render.c src/waveform_render.c
+tests_algorithm_trace_CPPFLAGS = $(AM_CPPFLAGS) -DDEBUG
+tests_algorithm_trace_release_SOURCES = $(tests_algorithm_trace_SOURCES)
 tests_algorithm_trim_SOURCES = tests/algorithm_trim.c
 tests_calibration_fallback_SOURCES = tests/calibration_fallback.c tests/stubs.c \
 		  src/algo.c src/algorithm_settings.c src/audio.c
@@ -206,6 +212,8 @@ tests_detection_status_SOURCES = tests/detection_status.c tests/stubs.c \
 		  src/algo.c src/algorithm_settings.c src/audio.c src/computer.c \
 		  src/correlations.c src/paperstrip_render.c src/render.c src/trend.c \
 		  src/trend_render.c src/waveform_render.c
+tests_detection_status_debug_SOURCES = $(tests_detection_status_SOURCES)
+tests_detection_status_debug_CPPFLAGS = $(AM_CPPFLAGS) -DDEBUG
 tests_rate_only_SOURCES = tests/rate_only.c tests/stubs.c \
 		  src/algo.c src/algorithm_settings.c src/audio.c src/serializer.c src/trend.c
 tests_render_preview_SOURCES = tests/render_preview.c \
@@ -220,10 +228,13 @@ tests_trend_be_ranges_SOURCES = tests/trend_be_ranges.c tests/stubs.c \
 
 # Run without arguments; render_preview is run apart, it writes two PDFs
 TEST_RUN = tests/algorithm_settings$(EXEEXT) \
+	   tests/algorithm_trace$(EXEEXT) \
+	   tests/algorithm_trace_release$(EXEEXT) \
 	   tests/algorithm_trim$(EXEEXT) \
 	   tests/calibration_fallback$(EXEEXT) \
 	   tests/correlations$(EXEEXT) \
 	   tests/detection_status$(EXEEXT) \
+	   tests/detection_status_debug$(EXEEXT) \
 	   tests/rate_only$(EXEEXT) \
 	   tests/serializer_metadata$(EXEEXT) \
 	   tests/session_file$(EXEEXT) \

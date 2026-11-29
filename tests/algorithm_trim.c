@@ -31,6 +31,7 @@ int main(void)
 	p.toc = 150;
 	algorithm_parameters[ALG_AMP_SMOOTH] = 1;
 	algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH] = 100;
+	algorithm_parameters[ALG_AMP_FALL_THRESHOLD] = 20;
 	algorithm_parameters[ALG_AMP_NOISE] = 1.4;
 	algorithm_parameters[ALG_AMP_LIMIT] = 20;
 	algorithm_parameters[ALG_AMP_STEP] = 1.4;
@@ -49,6 +50,10 @@ int main(void)
 		low_waveform[125 + i] = i + 1;
 		low_waveform[625 + i] = i + 1;
 	}
+	low_waveform[247] = low_waveform[747] = 6;
+	low_waveform[248] = low_waveform[748] = 16;
+	low_waveform[249] = low_waveform[749] = 10;
+	low_waveform[250] = low_waveform[750] = 20;
 	p.waveform = low_waveform;
 	p.period = 1000;
 	p.tic = 250;

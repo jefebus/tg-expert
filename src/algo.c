@@ -122,6 +122,87 @@ static void run_filter(struct filter *f, float *buff, int size)
 	}
 }
 
+static volatile gint trace_enabled;
+
+void algorithm_trace_enable(int enabled)
+{
+	g_atomic_int_set(&trace_enabled, enabled != 0);
+}
+
+static size_t trace_size(const struct algorithm_trace *trace)
+{
+	return sizeof(*trace) +
+		((size_t)TRACE_STAGE_COUNT * trace->count + trace->sample_rate) * sizeof(float);
+}
+
+static void trace_begin(struct processing_buffers *p, int light)
+{
+	g_free(p->trace);
+	p->trace = NULL;
+	g_clear_pointer(&p->debug, g_free);
+	p->trace_failed = 0;
+	if(!g_atomic_int_get(&trace_enabled)) return;
+	int count = MIN(p->sample_count, p->sample_rate);
+	struct algorithm_trace prototype = { .count = count, .sample_rate = p->sample_rate };
+	p->trace = g_try_malloc0(trace_size(&prototype));
+	if(!p->trace) {
+		p->trace_failed = 1;
+		g_warning("Could not allocate algorithm diagnostic data");
+		return;
+	}
+	p->debug = g_try_malloc_n(p->sample_count, sizeof(float));
+	if(!p->debug) {
+		g_clear_pointer(&p->trace, g_free);
+		p->trace_failed = 1;
+		g_warning("Could not allocate diagnostic autocorrelation");
+		return;
+	}
+	p->debug_size = p->sample_count;
+	p->trace->count = count;
+	p->trace->sample_rate = p->sample_rate;
+	p->trace->noise_applied = !light;
+}
+
+static void trace_samples(struct processing_buffers *p, int stage)
+{
+	if(p->trace) {
+		memcpy(algorithm_trace_stage(p->trace, stage),
+			p->samples + p->sample_count - p->trace->count,
+			p->trace->count * sizeof(float));
+		const float *samples = algorithm_trace_stage(p->trace, stage);
+		for(int i = 0; i < p->trace->count; i++)
+			if(isfinite(samples[i]) && fabsf(samples[i]) > p->trace->peak)
+				p->trace->peak = fabsf(samples[i]);
+	}
+}
+
+static void trace_set_tic(struct processing_buffers *p)
+{
+	struct algorithm_trace *trace = p->trace;
+	if(!trace || !isfinite(p->period) || p->period <= 0 ||
+			!isfinite(p->phase)) return;
+	double first = fmod(p->phase + p->tic, p->period);
+	if(first < 0) first += p->period;
+	int last = p->sample_count - 1 - (int)(p->sample_rate * .01);
+	double cycle = floor((last - first) / p->period);
+	int index = -1;
+	if(cycle >= 0) {
+		int sample = (int)round(first + cycle * p->period);
+		if(sample > last) sample = (int)round(first + (cycle - 1) * p->period);
+		index = sample - (p->sample_count - trace->count);
+	}
+	if(index < 0) {
+		cycle = floor((p->sample_count - 1 - first) / p->period);
+		if(cycle < 0) return;
+		int sample = (int)round(first + cycle * p->period);
+		if(sample >= p->sample_count) sample = (int)round(first + (cycle - 1) * p->period);
+		index = sample - (p->sample_count - trace->count);
+	}
+	if(index >= 0 && index < trace->count) {
+		trace->tic_index = index;
+		trace->tic_valid = 1;
+	}
+}
 /**
  * @brief Allocate the signal-processing buffers and FFTW plans.
  *
@@ -135,8 +216,8 @@ void setup_buffers(struct processing_buffers *b)
 	b->samples = fftwf_malloc(2 * b->sample_count * sizeof(float));
 	b->samples_sc = malloc(2 * b->sample_count * sizeof(float));
 	b->waveform = malloc(2 * b->sample_rate * sizeof(float));
-	b->amp_smooth_wf = malloc(b->sample_rate * sizeof(float));
-	b->amp_smooth_size = 0;
+	b->smooth_waveform = NULL;
+	b->smooth_count = 0;
 	b->waveform_sc = malloc(2 * b->sample_rate * sizeof(float));
 	b->fft = fftwf_malloc((b->sample_count + 1) * sizeof(fftwf_complex));
 	b->sc_fft = fftwf_malloc((b->sample_count + 1) * sizeof(fftwf_complex));
@@ -159,10 +240,10 @@ void setup_buffers(struct processing_buffers *b)
 	b->events = malloc(EVENTS_MAX * sizeof(uint64_t));
 	b->events_tictoc = malloc(EVENTS_MAX * sizeof(unsigned char));
 	b->ready = 0;
-#ifdef DEBUG
 	b->debug_size = b->sample_count;
-	b->debug = fftwf_malloc(b->debug_size * sizeof(float));
-#endif
+	b->debug = NULL;
+	b->trace = NULL;
+	b->trace_failed = 0;
 }
 
 /**
@@ -178,7 +259,7 @@ void pb_destroy(struct processing_buffers *b)
 	fftwf_free(b->samples);
 	free(b->samples_sc);
 	free(b->waveform);
-	free(b->amp_smooth_wf);
+	g_free(b->smooth_waveform);
 	free(b->waveform_sc);
 	fftwf_free(b->fft);
 	fftwf_free(b->sc_fft);
@@ -198,9 +279,8 @@ void pb_destroy(struct processing_buffers *b)
 	free(b->lpf);
 	free(b->events);
 	free(b->events_tictoc);
-#ifdef DEBUG
-	fftwf_free(b->debug);
-#endif
+	g_free(b->debug);
+	g_free(b->trace);
 }
 
 struct processing_buffers *pb_clone(struct processing_buffers *p)
@@ -209,15 +289,15 @@ struct processing_buffers *pb_clone(struct processing_buffers *p)
 	new->sample_count = ceil(p->period);
 	new->waveform = malloc(new->sample_count * sizeof(float));
 	memcpy(new->waveform, p->waveform, new->sample_count * sizeof(float));
-	new->amp_smooth_wf = NULL;
-	new->amp_smooth_size = 0;
-	if(p->amp_smooth_size == new->sample_count && p->amp_smooth_size > 0) {
-		size_t bytes = new->sample_count * sizeof(float);
-		new->amp_smooth_wf = malloc(bytes);
-		if(new->amp_smooth_wf) {
-			memcpy(new->amp_smooth_wf, p->amp_smooth_wf, bytes);
-			new->amp_smooth_size = new->sample_count;
-		}
+	new->smooth_count = 0;
+	new->smooth_waveform = NULL;
+	if(p->smooth_count > 0) {
+		new->smooth_waveform = g_try_malloc_n(p->smooth_count, sizeof(float));
+		if(new->smooth_waveform) {
+			memcpy(new->smooth_waveform, p->smooth_waveform, p->smooth_count * sizeof(float));
+			new->smooth_count = p->smooth_count;
+		} else
+			g_warning("Could not copy the smoothed waveform");
 	}
 	if(p->events) {
 		new->events = malloc(EVENTS_MAX * sizeof(uint64_t));
@@ -230,14 +310,24 @@ struct processing_buffers *pb_clone(struct processing_buffers *p)
 	} else
 		new->events_tictoc = NULL;
 
-#ifdef DEBUG
 	new->debug_size = p->debug_size;
 	if(p->debug) {
 		new->debug = malloc(new->debug_size * sizeof(float));
 		memcpy(new->debug, p->debug, new->debug_size * sizeof(float));
 	} else
 		new->debug = NULL;
-#endif
+	new->trace = NULL;
+	new->trace_failed = p->trace_failed;
+	if(p->trace) {
+		size_t bytes = trace_size(p->trace);
+		new->trace = g_try_malloc(bytes);
+		if(new->trace)
+			memcpy(new->trace, p->trace, bytes);
+		else {
+			new->trace_failed = 1;
+			g_warning("Could not copy algorithm diagnostic data");
+		}
+	}
 
 	new->sample_rate = p->sample_rate;
 	new->period = p->period;
@@ -246,6 +336,8 @@ struct processing_buffers *pb_clone(struct processing_buffers *p)
 	new->waveform_max = p->waveform_max;
 	new->tic_pulse = p->tic_pulse;
 	new->toc_pulse = p->toc_pulse;
+	new->tic_fall_offset = p->tic_fall_offset;
+	new->toc_fall_offset = p->toc_fall_offset;
 	new->amp = p->amp;
 	new->tic = p->tic;
 	new->toc = p->toc;
@@ -264,12 +356,11 @@ struct processing_buffers *pb_clone(struct processing_buffers *p)
 void pb_destroy_clone(struct processing_buffers *p)
 {
 	free(p->waveform);
-	free(p->amp_smooth_wf);
+	g_free(p->smooth_waveform);
 	free(p->events);
 	free(p->events_tictoc);
-#ifdef DEBUG
 	free(p->debug);
-#endif
+	g_free(p->trace);
 	free(p);
 }
 
@@ -450,18 +541,23 @@ static void prepare_data(struct processing_buffers *b, int run_noise_suppressor)
 {
 	int i;
 
+	trace_samples(b, TRACE_RAW);
 	/* Zero-padding prevents circular wraparound from contaminating the autocorrelation. */
 	memset(b->samples + b->sample_count, 0, b->sample_count * sizeof(float));
 	/* Retain short escapement impacts while rejecting slow mechanical movement. */
 	run_filter(b->hpf, b->samples, b->sample_count);
+	trace_samples(b, TRACE_HIGHPASS);
 	if(run_noise_suppressor) noise_suppressor(b);
+	if(run_noise_suppressor) trace_samples(b, TRACE_NOISE);
 
 	for(i=0; i < b->sample_count; i++)
 		/* Full-wave rectification converts bipolar microphone vibration into a positive envelope input. */
 		b->samples[i] = fabs(b->samples[i]);
+	trace_samples(b, TRACE_RECTIFIED);
 
 	/* Smooth the rectified audio into the composite tic/toc energy envelope. */
 	run_filter(b->lpf, b->samples, b->sample_count);
+	trace_samples(b, TRACE_ENVELOPE);
 
 	double average = 0;
 	for(i=0; i < b->sample_count; i++)
@@ -470,6 +566,7 @@ static void prepare_data(struct processing_buffers *b, int run_noise_suppressor)
 	average /= b->sample_count;
 	for(i=0; i < b->sample_count; i++)
 		b->samples[i] -= average;
+	trace_samples(b, TRACE_DC);
 
 	int taper = (int)(b->sample_rate * algorithm_parameters[ALG_TAPER] / 1000);
 	for(i=0; i < taper; i++) {
@@ -478,6 +575,7 @@ static void prepare_data(struct processing_buffers *b, int run_noise_suppressor)
 		b->samples[i] *= k;
 		b->samples[b->sample_count - i - 1] *= k;
 	}
+	trace_samples(b, TRACE_TAPER);
 
 	fftwf_execute(b->plan_a);
 	for(i=0; i < b->sample_count+1; i++)
@@ -485,9 +583,8 @@ static void prepare_data(struct processing_buffers *b, int run_noise_suppressor)
 			b->sc_fft[i] = b->fft[i] * conj(b->fft[i]);
 	fftwf_execute(b->plan_b);
 
-#ifdef DEBUG
-	memcpy(b->debug, b->samples_sc, b->sample_count * sizeof(float));
-#endif
+	if(b->trace && b->debug)
+		memcpy(b->debug, b->samples_sc, b->sample_count * sizeof(float));
 }
 
 /**
@@ -1092,12 +1189,42 @@ static void locate_events(struct processing_buffers *p)
 		p->events_tictoc[j] = 0;
 }
 
+/* Return the first local maximum in the threshold-bounded group around the strongest peak. */
+static int amplitude_fall_offset(const float *waveform, int size, int reference,
+	int radius, double fraction, double *offset)
+{
+	int peak_at = -radius;
+	float peak = waveform[(reference - radius + size) % size];
+	for(int i = -radius + 1; i <= radius; i++) {
+		float value = waveform[(reference + i + size) % size];
+		if(value > peak) {
+			peak = value;
+			peak_at = i;
+		}
+	}
+	if(!isfinite(peak) || peak <= 0) return 0;
+	double threshold = peak * fraction;
+	int start = peak_at;
+	while(start > -radius && waveform[(reference + start - 1 + size) % size] > threshold)
+		start--;
+	int end = peak_at;
+	while(end < radius && waveform[(reference + end + 1 + size) % size] > threshold)
+		end++;
+	if(start == -radius || end == radius) return 0;
+	int first = start;
+	while(first < peak_at &&
+			waveform[(reference + first + 1 + size) % size] >=
+			waveform[(reference + first + size) % size])
+		first++;
+	*offset = -first;
+	return 1;
+}
+
 /**
  * @brief Estimate balance amplitude from acoustic lift time.
  *
- * For each tic and toc, the algorithm finds the detectable onset of the composite lift sound
- * before the main event reference. The measured lift time and configured lift angle are then
- * related through sinusoidal balance motion.
+ * For each tic and toc, measure between the early lift pulse and the first local maximum
+ * in the final pulse group, then relate that interval to sinusoidal balance motion.
  *
  * @param p Processing context.
  * @param la Movement lift angle in degrees.
@@ -1116,9 +1243,18 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 	smooth(p->waveform, smooth_wf, window, wf_size + window,
 		algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH]);
 
-	if(p->amp_smooth_wf && wf_size <= p->sample_rate) {
-		memcpy(p->amp_smooth_wf, smooth_wf, wf_size * sizeof(float));
-		p->amp_smooth_size = wf_size;
+	float *saved_smooth = g_try_realloc_n(p->smooth_waveform, wf_size, sizeof(float));
+	if(saved_smooth) {
+		p->smooth_waveform = saved_smooth;
+		memcpy(p->smooth_waveform, smooth_wf, wf_size * sizeof(float));
+		p->smooth_count = wf_size;
+	} else {
+		p->smooth_count = 0;
+		g_warning("Could not retain the smoothed waveform");
+	}
+	if(p->trace && wf_size <= p->sample_rate) {
+		memcpy(algorithm_trace_smooth(p->trace), smooth_wf, wf_size * sizeof(float));
+		p->trace->smooth_count = wf_size;
 	}
 
 	double max = 0;
@@ -1140,9 +1276,24 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 
 	p->amp = -1;
 	p->tic_pulse = p->toc_pulse = -1;
+	p->tic_fall_offset = p->toc_fall_offset = 0;
 	enum detection_status rejection = DETECTION_STATUS_AMPLITUDE_NOT_FOUND;
+	double tic_fall, toc_fall;
+	int radius = (int)floor(p->period / 8);
+	double fall_fraction = algorithm_parameters[ALG_AMP_FALL_THRESHOLD] / 100;
+	if(radius < 1 ||
+			!amplitude_fall_offset(smooth_wf, wf_size, p->tic, radius, fall_fraction, &tic_fall) ||
+			!amplitude_fall_offset(smooth_wf, wf_size, p->toc, radius, fall_fraction, &toc_fall)) {
+		p->detection_status = rejection;
+		debug("amp failed: final pulse group unavailable\n");
+		return;
+	}
 	/* Try progressively higher thresholds until both directions produce plausible amplitudes. */
 	while(threshold < algorithm_parameters[ALG_AMP_LIMIT] / 100 * glob_max) {
+		if(p->trace) {
+			p->trace->threshold = threshold;
+			p->trace->threshold_valid = 1;
+		}
 		debug("amp threshold = %f%% glob max\n", threshold * 100 / glob_max);
 		double tic_pulse = -1;
 		double toc_pulse = -1;
@@ -1173,8 +1324,11 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 				goto next_threshold;
 		}
 		/* Apply the sinusoidal relation between lift time, event period, and balance amplitude. */
-		double tic_amp_abs = .5 / sin(M_PI * tic_pulse / p->period);
-		double toc_amp_abs = .5 / sin(M_PI * toc_pulse / p->period);
+		double tic_lift = tic_pulse - tic_fall;
+		double toc_lift = toc_pulse - toc_fall;
+		if(tic_lift <= 0 || toc_lift <= 0) goto next_threshold;
+		double tic_amp_abs = .5 / sin(M_PI * tic_lift / p->period);
+		double toc_amp_abs = .5 / sin(M_PI * toc_lift / p->period);
 		/* Apply the sinusoidal relation between lift time, event period, and balance amplitude. */
 		double tic_amp = la * tic_amp_abs;
 		double toc_amp = la * toc_amp_abs;
@@ -1191,11 +1345,14 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 			p->amp = (tic_amp_abs + toc_amp_abs) / 2;
 			p->tic_pulse = tic_pulse;
 			p->toc_pulse = toc_pulse;
+			p->tic_fall_offset = tic_fall;
+			p->toc_fall_offset = toc_fall;
 			/* Refine beat error using the independently detected tic and toc lift times. */
 			p->be = p->period/2 - fabs(p->toc - p->tic + p->tic_pulse - p->toc_pulse);
 			debug("amp: be = %.1f\n",fabs(p->be)*1000/p->sample_rate);
 			debug("amp = %f\n", la * p->amp);
 			p->detection_status = DETECTION_STATUS_OK;
+			if(p->trace) p->trace->threshold_accepted = 1;
 			break;
 		}
 		if(rejection != DETECTION_STATUS_AMPLITUDE_NOT_FOUND)
@@ -1400,7 +1557,8 @@ void process(struct processing_buffers *p, int bph, double la, int light)
 {
 	/* Clear any alternative period candidate from the previous processing block. */
 	p->candidate_period = 0;
-	p->amp_smooth_size = 0;
+	trace_begin(p, light);
+	p->smooth_count = 0;
 	p->period_ready = 0;
 	p->detection_status = DETECTION_STATUS_NO_WAVEFORM;
 	/* Condition the audio and calculate its autocorrelation. */
@@ -1446,6 +1604,7 @@ void process(struct processing_buffers *p, int bph, double la, int light)
 		memset(p->events_tictoc, 0, EVENTS_MAX * sizeof(*p->events_tictoc));
 		return;
 	}
+	trace_set_tic(p);
 	/* Measure acoustic lift times and infer balance amplitude from the configured lift angle. */
 	compute_amplitude(p, la);
 	/* Locate individual tic and toc occurrences for the trace. */
@@ -1462,6 +1621,10 @@ void process(struct processing_buffers *p, int bph, double la, int light)
  */
 int test_cal(struct processing_buffers *p)
 {
+	g_clear_pointer(&p->trace, g_free);
+	g_clear_pointer(&p->debug, g_free);
+	p->trace_failed = 0;
+	p->smooth_count = 0;
 	prepare_data(p,0);
 	return compute_period(p,7200);
 }
@@ -1478,6 +1641,10 @@ int test_cal(struct processing_buffers *p)
  */
 int process_cal(struct processing_buffers *p, struct calibration_data *cd)
 {
+	g_clear_pointer(&p->trace, g_free);
+	g_clear_pointer(&p->debug, g_free);
+	p->trace_failed = 0;
+	p->smooth_count = 0;
 	prepare_data(p,0);
 	if(compute_period(p,7200)) {
 		debug("abort after compute_period()\n");

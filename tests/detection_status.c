@@ -8,11 +8,30 @@ static void capture_text(cairo_t *cr, const char *text);
 #include "../src/output_panel.c"
 #undef cairo_show_text
 
+#ifdef DEBUG
+int testing;
+
+void print_debug(char *format, ...)
+{
+	UNUSED(format);
+}
+#endif
+
 static void capture_text(cairo_t *cr, const char *text)
 {
 	assert(strlen(drawn_text) + strlen(text) < sizeof(drawn_text));
 	strcat(drawn_text, text);
 	cairo_show_text(cr, text);
+}
+
+static int visible_switcher_buttons(GtkWidget *switcher)
+{
+	GList *children = gtk_container_get_children(GTK_CONTAINER(switcher));
+	int visible = 0;
+	for(GList *child = children; child; child = child->next)
+		if(gtk_widget_get_visible(GTK_WIDGET(child->data))) visible++;
+	g_list_free(children);
+	return visible;
 }
 
 int main(int argc, char **argv)
@@ -126,6 +145,25 @@ int main(int argc, char **argv)
 	g_free(tooltip);
 	gtk_widget_show_all(saved_panel->panel);
 	assert(gtk_widget_get_visible(saved_panel->detection_status_label));
+	GtkWidget *calibration = gtk_stack_get_child_by_name(GTK_STACK(saved_panel->right_stack), "calibration");
+	assert(!gtk_widget_get_visible(calibration));
+	assert(gtk_widget_get_visible(saved_panel->right_switcher));
+	assert(visible_switcher_buttons(saved_panel->right_switcher) == 3);
+	saved->calibrate = 1;
+	update_right_side(saved_panel);
+	assert(gtk_widget_get_visible(calibration));
+	assert(!gtk_widget_get_visible(saved_panel->right_switcher));
+	assert(!strcmp(gtk_stack_get_visible_child_name(GTK_STACK(saved_panel->right_stack)), "calibration"));
+	gtk_widget_show_all(saved_panel->panel);
+	assert(!gtk_widget_get_visible(saved_panel->right_switcher));
+	saved->calibrate = 0;
+	update_right_side(saved_panel);
+	assert(!gtk_widget_get_visible(calibration));
+	assert(gtk_widget_get_visible(saved_panel->right_switcher));
+	assert(!strcmp(gtk_stack_get_visible_child_name(GTK_STACK(saved_panel->right_stack)), "panels"));
+	gtk_widget_show_all(saved_panel->panel);
+	assert(!gtk_widget_get_visible(calibration));
+	assert(visible_switcher_buttons(saved_panel->right_switcher) == 3);
 	saved->detection_status = DETECTION_STATUS_OK;
 	saved_panel->detection_status_until = g_get_monotonic_time() - 1;
 	update_detection_status(saved_panel);
@@ -141,6 +179,94 @@ int main(int argc, char **argv)
 	saved_panel = init_output_panel(NULL, saved, 0);
 	assert(!strcmp(gtk_label_get_text(GTK_LABEL(saved_panel->detection_status_label)),
 		detection_status_message(DETECTION_STATUS_RATE_ONLY)));
+	gtk_widget_destroy(saved_panel->panel);
+	op_destroy(saved_panel);
+
+	struct computer computer = {0};
+	saved = calloc(1, sizeof(*saved));
+	saved->pb = calloc(1, sizeof(*saved->pb));
+	saved->pb->sample_rate = 100;
+	saved->pb->sample_count = 100;
+	saved->pb->period = 100;
+	saved->pb->waveform = calloc(100, sizeof(float));
+	saved->sample_rate = saved->nominal_sr = 100;
+	saved->guessed_bph = 21600;
+	saved->la = 52;
+	struct algorithm_trace *trace = calloc(1, sizeof(*trace) +
+		(TRACE_STAGE_COUNT * 100 + 100) * sizeof(float));
+	trace->count = trace->sample_rate = 100;
+	trace->tic_valid = 1;
+	trace->tic_index = 85;
+	trace->peak = 10;
+	algorithm_trace_stage(trace, TRACE_RAW)[85] = 1;
+	algorithm_trace_stage(trace, TRACE_HIGHPASS)[89] = 10;
+	saved->pb->trace = trace;
+	saved_panel = init_output_panel(&computer, saved, 0);
+	assert(gtk_widget_get_ancestor(saved_panel->debug_layers[TRACE_RAW], GTK_TYPE_POPOVER));
+	assert(gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(saved_panel->debug_layers[TRACE_RAW])));
+	GtkWidget *diagnostic = gtk_stack_get_child_by_name(GTK_STACK(saved_panel->right_stack), "algorithm-debug");
+	assert(!gtk_widget_get_visible(diagnostic));
+	gtk_widget_show_all(saved_panel->panel);
+	assert(!gtk_widget_get_visible(diagnostic));
+	gtk_stack_set_visible_child_name(GTK_STACK(saved_panel->right_stack), "trend");
+	op_set_algorithm_diagnostics(saved_panel, 1);
+	assert(gtk_widget_get_visible(diagnostic));
+	assert(!gtk_widget_get_visible(saved_panel->right_switcher));
+	assert(!strcmp(gtk_stack_get_visible_child_name(GTK_STACK(saved_panel->right_stack)), "algorithm-debug"));
+	GtkAllocation allocation = {0, 0, 800, 180};
+	gtk_widget_size_allocate(saved_panel->debug_signal_area, &allocation);
+	cairo_surface_t *with_raw = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 180);
+	cairo_t *with_cr = cairo_create(with_raw);
+	drawn_text[0] = 0;
+	debug_signal_draw(saved_panel->debug_signal_area, with_cr, saved_panel);
+	assert(strstr(drawn_text, "Noise suppression is inactive"));
+	assert(strstr(drawn_text, "Time relative to tic"));
+	cairo_destroy(with_cr);
+	cairo_surface_flush(with_raw);
+
+	algorithm_trace_stage(trace, TRACE_RAW)[85] = 0;
+	algorithm_trace_stage(trace, TRACE_RAW)[65] = 1;
+	algorithm_trace_stage(trace, TRACE_HIGHPASS)[89] = 0;
+	algorithm_trace_stage(trace, TRACE_HIGHPASS)[69] = 10;
+	trace->tic_index = 65;
+	cairo_surface_t *shifted = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 180);
+	cairo_t *shifted_cr = cairo_create(shifted);
+	drawn_text[0] = 0;
+	debug_signal_draw(saved_panel->debug_signal_area, shifted_cr, saved_panel);
+	cairo_destroy(shifted_cr);
+	cairo_surface_flush(shifted);
+	int stride = cairo_image_surface_get_stride(with_raw);
+	assert(!memcmp(cairo_image_surface_get_data(with_raw), cairo_image_surface_get_data(shifted),
+		stride * 180));
+	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(saved_panel->debug_layers[TRACE_HIGHPASS]), TRUE);
+	cairo_surface_t *more_layers = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 180);
+	cairo_t *more_cr = cairo_create(more_layers);
+	drawn_text[0] = 0;
+	debug_signal_draw(saved_panel->debug_signal_area, more_cr, saved_panel);
+	cairo_destroy(more_cr);
+	cairo_surface_flush(more_layers);
+	assert(memcmp(cairo_image_surface_get_data(shifted), cairo_image_surface_get_data(more_layers),
+		stride * 180));
+	assert(!memcmp(cairo_image_surface_get_data(shifted) + 85 * stride + 620 * 4,
+		cairo_image_surface_get_data(more_layers) + 85 * stride + 620 * 4, 4));
+	cairo_surface_destroy(shifted);
+	cairo_surface_destroy(more_layers);
+	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(saved_panel->debug_layers[TRACE_HIGHPASS]), FALSE);
+	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(saved_panel->debug_layers[TRACE_RAW]), FALSE);
+	cairo_surface_t *without_raw = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 180);
+	cairo_t *without_cr = cairo_create(without_raw);
+	drawn_text[0] = 0;
+	debug_signal_draw(saved_panel->debug_signal_area, without_cr, saved_panel);
+	cairo_destroy(without_cr);
+	cairo_surface_flush(without_raw);
+	assert(memcmp(cairo_image_surface_get_data(with_raw), cairo_image_surface_get_data(without_raw),
+		cairo_image_surface_get_stride(with_raw) * 180));
+	cairo_surface_destroy(with_raw);
+	cairo_surface_destroy(without_raw);
+	op_set_algorithm_diagnostics(saved_panel, 0);
+	assert(!gtk_widget_get_visible(diagnostic));
+	assert(gtk_widget_get_visible(saved_panel->right_switcher));
+	assert(!strcmp(gtk_stack_get_visible_child_name(GTK_STACK(saved_panel->right_stack)), "trend"));
 	gtk_widget_destroy(saved_panel->panel);
 	op_destroy(saved_panel);
 	return 0;

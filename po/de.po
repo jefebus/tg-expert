@@ -16,6 +16,94 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#: src/output_panel.c
+msgid "Raw audio"
+msgstr "Rohes Audiosignal"
+
+msgid "High-pass"
+msgstr "Hochpass"
+
+msgid "Rectified"
+msgstr "Gleichgerichtet"
+
+msgid "Envelope low-pass"
+msgstr "Hüllkurven-Tiefpass"
+
+msgid "DC removed"
+msgstr "Ohne Gleichanteil"
+
+msgid "FFT taper"
+msgstr "FFT-Randabschwächung"
+
+msgid "Folded waveform"
+msgstr "Gefaltete Signalform"
+
+msgid "Amplitude smoothing"
+msgstr "Amplitudenglättung"
+
+msgid "Final pulse group threshold (% of peak)"
+msgstr "Schwelle der letzten Impulsgruppe (% des Maximums)"
+
+msgid "Defines the final pulse group around each beat's strongest peak. The first local maximum above this percentage of that peak is used as the amplitude endpoint. If the group cannot be separated, amplitude is unavailable."
+msgstr "Legt die letzte Impulsgruppe um das stärkste Maximum jedes Schlags fest. Das erste lokale Maximum oberhalb dieses Prozentsatzes wird als Endpunkt der Amplitudenmessung verwendet. Lässt sich die Gruppe nicht trennen, ist die Amplitude nicht verfügbar."
+
+msgid "Detection threshold"
+msgstr "Erkennungsschwelle"
+
+msgid "Lift interval"
+msgstr "Hebungsintervall"
+
+msgid "Autocorrelation"
+msgstr "Autokorrelation"
+
+msgid "Algorithm debug"
+msgstr "Algorithmus-Debug"
+
+msgid "Capture diagnostic data"
+msgstr "Diagnosedaten aufzeichnen"
+
+msgid "Capture uses additional CPU and memory. Changes appear after the next analysis."
+msgstr "Die Aufzeichnung benötigt zusätzliche CPU und Speicher. Änderungen erscheinen nach der nächsten Analyse."
+
+msgid "The last tested threshold is shown, even if the amplitude was rejected."
+msgstr "Die zuletzt geprüfte Schwelle wird auch bei abgelehnter Amplitude angezeigt."
+
+msgid "Time window"
+msgstr "Zeitfenster"
+
+msgid "Display options"
+msgstr "Anzeigeoptionen"
+
+msgid "Move the time window relative to the reference."
+msgstr "Das Zeitfenster relativ zur Referenz verschieben."
+
+msgid "Time-domain stages (shared scale)"
+msgstr "Zeitbereichsstufen (gemeinsame Skala)"
+
+msgid "Time relative to tic"
+msgstr "Zeit relativ zum Tick"
+
+msgid "Tic reference unavailable; time from block end"
+msgstr "Tick-Referenz nicht verfügbar; Zeit ab Blockende"
+
+msgid "Tic detection (independent scales)"
+msgstr "Tick-Erkennung (unabhängige Skalen)"
+
+msgid "Toc detection (independent scales)"
+msgstr "Tack-Erkennung (unabhängige Skalen)"
+
+msgid "Autocorrelation (lag)"
+msgstr "Autokorrelation (Verzögerung)"
+
+msgid "Diagnostic capture could not be allocated."
+msgstr "Für die Diagnoseaufzeichnung konnte kein Speicher reserviert werden."
+
+msgid "Enable capture and wait for a valid measurement."
+msgstr "Aktivieren Sie die Aufzeichnung und warten Sie auf eine gültige Messung."
+
+msgid "Noise suppression is inactive in Light mode."
+msgstr "Die Rauschunterdrückung ist im leichten Modus inaktiv."
+
 #: src/algorithm_settings.c:22
 msgid "Audio and envelope cutoff (Hz)"
 msgstr "Grenzfrequenz für Audio und Hüllkurve (Hz)"

@@ -17,6 +17,94 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+#: src/output_panel.c
+msgid "Raw audio"
+msgstr ""
+
+msgid "High-pass"
+msgstr ""
+
+msgid "Rectified"
+msgstr ""
+
+msgid "Envelope low-pass"
+msgstr ""
+
+msgid "DC removed"
+msgstr ""
+
+msgid "FFT taper"
+msgstr ""
+
+msgid "Folded waveform"
+msgstr ""
+
+msgid "Amplitude smoothing"
+msgstr ""
+
+msgid "Final pulse group threshold (% of peak)"
+msgstr ""
+
+msgid "Defines the final pulse group around each beat's strongest peak. The first local maximum above this percentage of that peak is used as the amplitude endpoint. If the group cannot be separated, amplitude is unavailable."
+msgstr ""
+
+msgid "Detection threshold"
+msgstr ""
+
+msgid "Lift interval"
+msgstr ""
+
+msgid "Autocorrelation"
+msgstr ""
+
+msgid "Algorithm debug"
+msgstr ""
+
+msgid "Capture diagnostic data"
+msgstr ""
+
+msgid "Capture uses additional CPU and memory. Changes appear after the next analysis."
+msgstr ""
+
+msgid "The last tested threshold is shown, even if the amplitude was rejected."
+msgstr ""
+
+msgid "Time window"
+msgstr ""
+
+msgid "Display options"
+msgstr ""
+
+msgid "Move the time window relative to the reference."
+msgstr ""
+
+msgid "Time-domain stages (shared scale)"
+msgstr ""
+
+msgid "Time relative to tic"
+msgstr ""
+
+msgid "Tic reference unavailable; time from block end"
+msgstr ""
+
+msgid "Tic detection (independent scales)"
+msgstr ""
+
+msgid "Toc detection (independent scales)"
+msgstr ""
+
+msgid "Autocorrelation (lag)"
+msgstr ""
+
+msgid "Diagnostic capture could not be allocated."
+msgstr ""
+
+msgid "Enable capture and wait for a valid measurement."
+msgstr ""
+
+msgid "Noise suppression is inactive in Light mode."
+msgstr ""
+
 #: src/algorithm_settings.c:22
 msgid "Audio and envelope cutoff (Hz)"
 msgstr ""

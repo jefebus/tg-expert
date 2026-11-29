@@ -1,0 +1,326 @@
+#include <assert.h>
+#include <math.h>
+
+#include "../src/algo.c"
+
+double algorithm_parameters[ALG_COUNT];
+
+void print_debug(char *format, ...)
+{
+	UNUSED(format);
+}
+
+static cairo_surface_t *render_test_waveform(struct snapshot *snapshot,
+	const struct waveform_options *options)
+{
+	cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 200);
+	cairo_t *cr = cairo_create(surface);
+	render_waveform(cr, 800, 200, snapshot, options, render_theme_get(RENDER_SCREEN));
+	assert(cairo_status(cr) == CAIRO_STATUS_SUCCESS);
+	cairo_destroy(cr);
+	cairo_surface_flush(surface);
+	return surface;
+}
+
+static int same_image(cairo_surface_t *a, cairo_surface_t *b)
+{
+	int stride = cairo_image_surface_get_stride(a);
+	return !memcmp(cairo_image_surface_get_data(a), cairo_image_surface_get_data(b),
+		stride * cairo_image_surface_get_height(a));
+}
+
+static int amplitude_pixel(cairo_surface_t *surface, int x, int y)
+{
+	uint32_t pixel;
+	const unsigned char *data = cairo_image_surface_get_data(surface);
+	memcpy(&pixel, data + y * cairo_image_surface_get_stride(surface) + 4 * x, sizeof(pixel));
+	struct render_rgb color = render_theme_get(RENDER_SCREEN)->amp;
+	return abs((int)((pixel >> 16) & 255) - (int)lround(color.r * 255)) <= 1 &&
+		abs((int)((pixel >> 8) & 255) - (int)lround(color.g * 255)) <= 1 &&
+		abs((int)(pixel & 255) - (int)lround(color.b * 255)) <= 1;
+}
+
+static void fill_signal(struct processing_buffers *p)
+{
+	for(int i = 0; i < p->sample_count; i++)
+		p->samples[i] = (float)(.02 * sin(i * .17) + (i == 1500 ? 8 : 0));
+}
+
+static void test_fall_interval(void)
+{
+	struct processing_buffers p = {0};
+	p.sample_rate = 48000;
+	p.period = 12000;
+	p.waveform = calloc(24000, sizeof(float));
+	assert(p.waveform);
+	p.tic = 3000;
+	p.toc = 9000;
+	for(int k = 0; k < 2; k++) {
+		int ref = k ? p.toc : p.tic;
+		p.waveform[ref - 484] = 4;
+		p.waveform[ref - 483] = 6;
+		p.waveform[ref - 482] = 8;
+		p.waveform[ref - 481] = 2;
+		for(int i = 0; i <= 7; i++)
+			p.waveform[ref - 55 + i] = 5 + 11.0f * i / 7;
+		for(int i = 1; i <= 24; i++)
+			p.waveform[ref - 48 + i] = 16 - 6.0f * i / 24;
+		for(int i = 1; i <= 24; i++)
+			p.waveform[ref - 24 + i] = 10 + 10.0f * i / 24;
+	}
+	algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH] = 0;
+	algorithm_parameters[ALG_AMP_FALL_THRESHOLD] = 20;
+	algorithm_parameters[ALG_AMP_MIN] = 135;
+	compute_amplitude(&p, 51);
+	assert(p.detection_status == DETECTION_STATUS_OK);
+	assert(p.tic_pulse == 480 && p.toc_pulse == 480);
+	assert(p.tic_fall_offset == 48 && p.toc_fall_offset == 48);
+	assert(fabs(51 * p.amp - 225.96) < .1);
+	g_free(p.smooth_waveform);
+	free(p.waveform);
+}
+
+int main(void)
+{
+	algorithm_parameters[ALG_FILTER] = 100;
+	algorithm_parameters[ALG_NOISE_WINDOW] = 20;
+	algorithm_parameters[ALG_NOISE_SEGMENT] = 500;
+	algorithm_parameters[ALG_NOISE_THRESHOLD] = 2;
+	algorithm_parameters[ALG_TAPER] = 100;
+	struct processing_buffers captured = {0}, baseline = {0};
+	captured.sample_rate = baseline.sample_rate = 1000;
+	captured.sample_count = baseline.sample_count = 2000;
+	setup_buffers(&captured);
+	setup_buffers(&baseline);
+	fill_signal(&captured);
+	fill_signal(&baseline);
+	algorithm_trace_enable(1);
+	trace_begin(&captured, 0);
+	assert(captured.trace && captured.trace->count == 1000);
+	prepare_data(&captured, 1);
+	algorithm_trace_enable(0);
+	trace_begin(&baseline, 0);
+	assert(!baseline.trace);
+	prepare_data(&baseline, 1);
+	assert(!memcmp(captured.samples, baseline.samples, 2000 * sizeof(float)));
+	assert(!memcmp(captured.samples_sc, baseline.samples_sc, 2000 * sizeof(float)));
+
+	const float *raw = algorithm_trace_stage(captured.trace, TRACE_RAW);
+	const float *highpass = algorithm_trace_stage(captured.trace, TRACE_HIGHPASS);
+	const float *noise = algorithm_trace_stage(captured.trace, TRACE_NOISE);
+	const float *rectified = algorithm_trace_stage(captured.trace, TRACE_RECTIFIED);
+	const float *envelope = algorithm_trace_stage(captured.trace, TRACE_ENVELOPE);
+	const float *dc = algorithm_trace_stage(captured.trace, TRACE_DC);
+	const float *taper = algorithm_trace_stage(captured.trace, TRACE_TAPER);
+	assert(raw[500] == (float)(.02 * sin(1500 * .17) + 8));
+	assert(highpass[500] != raw[500]);
+	assert(noise[500] == 0);
+	for(int i = 0; i < 1000; i++)
+		assert(rectified[i] == fabsf(noise[i]));
+	assert(envelope[600] != rectified[600]);
+	assert(dc[600] != envelope[600]);
+	assert(taper[999] == 0);
+
+	captured.period = 200.5;
+	captured.phase = 35.25;
+	captured.tic = 50;
+	trace_set_tic(&captured);
+	assert(captured.trace->tic_valid && captured.trace->tic_index == 890);
+	assert(captured.trace->peak >= fabsf(raw[500]));
+	memset(captured.waveform, 0, 201 * sizeof(float));
+	struct processing_buffers *copy = pb_clone(&captured);
+	assert(copy->trace && copy->trace != captured.trace);
+	assert(copy->trace->tic_valid && copy->trace->tic_index == 890);
+	assert(algorithm_trace_stage(copy->trace, TRACE_RAW)[500] == raw[500]);
+	pb_destroy(&captured);
+	assert(algorithm_trace_stage(copy->trace, TRACE_RAW)[500] != 0);
+	pb_destroy_clone(copy);
+
+	algorithm_trace_enable(1);
+	fill_signal(&baseline);
+	trace_begin(&baseline, 1);
+	prepare_data(&baseline, 0);
+	assert(baseline.trace && !baseline.trace->noise_applied);
+	baseline.period = 3000;
+	baseline.phase = 0;
+	baseline.tic = 100;
+	trace_set_tic(&baseline);
+	assert(!baseline.trace->tic_valid);
+	baseline.period = 1000;
+	baseline.tic = 995;
+	trace_set_tic(&baseline);
+	assert(baseline.trace->tic_valid && baseline.trace->tic_index == 995);
+	assert(algorithm_trace_stage(baseline.trace, TRACE_RECTIFIED)[500] ==
+		fabsf(algorithm_trace_stage(baseline.trace, TRACE_HIGHPASS)[500]));
+	algorithm_trace_enable(0);
+	trace_begin(&baseline, 0);
+	assert(!baseline.trace);
+	pb_destroy(&baseline);
+
+	struct processing_buffers amp = {0};
+	float waveform[2000] = {0};
+	for(int i = 0; i < 10; i++) {
+		waveform[125 + i] = i + 1;
+		waveform[625 + i] = i + 1;
+	}
+	waveform[247] = waveform[747] = 6;
+	waveform[248] = waveform[748] = 16;
+	waveform[249] = waveform[749] = 10;
+	waveform[250] = waveform[750] = 20;
+	amp.sample_rate = 1000;
+	amp.sample_count = 1000;
+	amp.period = 1000;
+	amp.waveform = waveform;
+	amp.tic = 250;
+	amp.toc = 750;
+	algorithm_parameters[ALG_AMP_SMOOTH] = 1;
+	algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH] = 100;
+	algorithm_parameters[ALG_AMP_FALL_THRESHOLD] = 20;
+	algorithm_parameters[ALG_AMP_NOISE] = 1.4;
+	algorithm_parameters[ALG_AMP_LIMIT] = 20;
+	algorithm_parameters[ALG_AMP_STEP] = 1.4;
+	algorithm_parameters[ALG_AMP_INITIAL] = 1;
+	algorithm_parameters[ALG_AMP_MIN] = 100;
+	algorithm_parameters[ALG_AMP_DIFFERENCE] = 100;
+	algorithm_trace_enable(1);
+	trace_begin(&amp, 0);
+	compute_amplitude(&amp, 52);
+	assert(amp.trace->smooth_count == 1000);
+	assert(amp.trace->threshold_valid && !amp.trace->threshold_accepted);
+	trace_begin(&amp, 0);
+	algorithm_parameters[ALG_AMP_MIN] = 60;
+	compute_amplitude(&amp, 52);
+	assert(amp.amp > 0 && amp.trace->threshold_accepted);
+	assert(amp.tic_pulse > 0 && amp.toc_pulse > 0);
+	assert(amp.tic_fall_offset == 2 && amp.toc_fall_offset == 2);
+	double expected = .5 / sin(M_PI * (amp.tic_pulse - 2) / amp.period);
+	assert(fabs(amp.amp - expected) < 1e-10);
+	float comparison_waveform[2000];
+	memcpy(comparison_waveform, waveform, sizeof(waveform));
+	struct processing_buffers comparison = {0};
+	comparison.sample_rate = amp.sample_rate;
+	comparison.period = amp.period;
+	comparison.waveform = comparison_waveform;
+	comparison.tic = amp.tic;
+	comparison.toc = amp.toc;
+	compute_amplitude(&comparison, 52);
+	assert(comparison.amp == amp.amp && comparison.be == amp.be);
+	assert(comparison.tic_pulse == amp.tic_pulse && comparison.toc_pulse == amp.toc_pulse);
+	assert(comparison.tic_fall_offset == amp.tic_fall_offset &&
+		comparison.toc_fall_offset == amp.toc_fall_offset);
+	algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH] = 0;
+	algorithm_parameters[ALG_AMP_FALL_THRESHOLD] = 60;
+	compute_amplitude(&comparison, 52);
+	assert(comparison.amp > 0 && comparison.tic_fall_offset == 0 &&
+		comparison.toc_fall_offset == 0);
+	assert(comparison.amp < amp.amp);
+	algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH] = 100;
+	algorithm_parameters[ALG_AMP_FALL_THRESHOLD] = 20;
+	comparison_waveform[747] = comparison_waveform[748] = comparison_waveform[749] = 0;
+	compute_amplitude(&comparison, 52);
+	assert(comparison.amp > 0 && comparison.tic_fall_offset == 2 &&
+		comparison.toc_fall_offset == 0);
+	assert(comparison.be == amp.be);
+
+	struct snapshot snapshot = {0};
+	snapshot.pb = &amp;
+	snapshot.sample_rate = 1000;
+	snapshot.la = 52;
+	struct waveform_options options = {
+		.kind = WAVEFORM_TIC, .font = 12, .negative_span = 150, .debug_view = 1
+	};
+	cairo_surface_t *plain = render_test_waveform(&snapshot, &options);
+	assert(amplitude_pixel(plain, 740, 50));
+	options.debug_view = 0;
+	cairo_surface_t *normal = render_test_waveform(&snapshot, &options);
+	assert(amplitude_pixel(normal, 740, 50));
+	float *saved_smooth = amp.smooth_waveform;
+	amp.smooth_waveform = NULL;
+	cairo_surface_t *normal_without_smooth = render_test_waveform(&snapshot, &options);
+	assert(!same_image(normal, normal_without_smooth));
+	cairo_surface_destroy(normal_without_smooth);
+	amp.smooth_waveform = saved_smooth;
+	cairo_surface_destroy(normal);
+	options.kind = WAVEFORM_TOC;
+	amp.toc_fall_offset = -4;
+	cairo_surface_t *toc = render_test_waveform(&snapshot, &options);
+	assert(amplitude_pixel(toc, 770, 50));
+	cairo_surface_destroy(toc);
+	options.debug_view = 1;
+	toc = render_test_waveform(&snapshot, &options);
+	assert(amplitude_pixel(toc, 770, 50));
+	cairo_surface_destroy(toc);
+	amp.toc_fall_offset = 2;
+	options.kind = WAVEFORM_TIC;
+	double tic_pulse = amp.tic_pulse;
+	amp.tic_pulse = -1;
+	cairo_surface_t *unavailable = render_test_waveform(&snapshot, &options);
+	assert(!amplitude_pixel(unavailable, 740, 50));
+	cairo_surface_destroy(unavailable);
+	amp.tic_pulse = tic_pulse;
+	amp.tic_fall_offset = 0;
+	cairo_surface_t *old_axis = render_test_waveform(&snapshot, &options);
+	assert(amplitude_pixel(old_axis, 750, 50));
+	assert(!same_image(plain, old_axis));
+	cairo_surface_destroy(old_axis);
+	amp.tic_fall_offset = 2;
+	options.show_amp_smooth = 1;
+	cairo_surface_t *smooth = render_test_waveform(&snapshot, &options);
+	assert(!same_image(plain, smooth));
+	options.show_amp_smooth = 0;
+	options.show_amp_threshold = 1;
+	cairo_surface_t *threshold = render_test_waveform(&snapshot, &options);
+	assert(!same_image(plain, threshold));
+	options.show_amp_threshold = 0;
+	options.show_amp_interval = 1;
+	cairo_surface_t *interval = render_test_waveform(&snapshot, &options);
+	assert(!same_image(plain, interval));
+	int middle = (int)round((150 - (amp.tic_pulse + amp.tic_fall_offset) / 2) * 800 / 160);
+	int stride = cairo_image_surface_get_stride(plain);
+	assert(memcmp(cairo_image_surface_get_data(plain) + 156 * stride + 4 * middle,
+		cairo_image_surface_get_data(interval) + 156 * stride + 4 * middle, 4));
+	struct algorithm_trace *saved_trace = amp.trace;
+	amp.trace = NULL;
+	cairo_surface_t *without_capture = render_test_waveform(&snapshot, &options);
+	assert(same_image(interval, without_capture));
+	options.debug_view = 0;
+	cairo_surface_t *normal_interval = render_test_waveform(&snapshot, &options);
+	assert(amplitude_pixel(normal_interval, middle, 156));
+	double saved_pulse = amp.tic_pulse;
+	amp.tic_pulse = -1;
+	cairo_surface_t *rejected = render_test_waveform(&snapshot, &options);
+	options.show_amp_interval = 0;
+	cairo_surface_t *rejected_without_interval = render_test_waveform(&snapshot, &options);
+	assert(same_image(rejected, rejected_without_interval));
+	amp.tic_pulse = saved_pulse;
+	amp.trace = saved_trace;
+	cairo_surface_destroy(plain);
+	cairo_surface_destroy(smooth);
+	cairo_surface_destroy(threshold);
+	cairo_surface_destroy(interval);
+	cairo_surface_destroy(without_capture);
+	cairo_surface_destroy(normal_interval);
+	cairo_surface_destroy(rejected);
+	cairo_surface_destroy(rejected_without_interval);
+	g_free(amp.trace);
+	g_free(amp.debug);
+	g_free(amp.smooth_waveform);
+	algorithm_trace_enable(0);
+
+	double offset;
+	float wrapped[20] = {0};
+	wrapped[18] = 3;
+	wrapped[19] = 8;
+	wrapped[0] = 5;
+	wrapped[1] = 10;
+	assert(amplitude_fall_offset(wrapped, 20, 1, 5, .2, &offset) && offset == 2);
+	assert(amplitude_fall_offset(wrapped, 20, 1, 5, .6, &offset) && offset == 0);
+	for(int i = 0; i < 20; i++) wrapped[i] = 10;
+	assert(!amplitude_fall_offset(wrapped, 20, 1, 5, .2, &offset));
+	for(int i = 625; i < 750; i++) comparison_waveform[i] = 20;
+	compute_amplitude(&comparison, 52);
+	assert(comparison.amp < 0 && comparison.detection_status == DETECTION_STATUS_AMPLITUDE_NOT_FOUND);
+	g_free(comparison.smooth_waveform);
+	test_fall_interval();
+	return 0;
+}
