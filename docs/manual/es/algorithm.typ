@@ -147,6 +147,7 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   [Umbral de rechazo de ruido (× referencia)], [`noise_threshold`], [2], [1–3],
   [Semiancho de búsqueda del período (± ms)], [`guess_search`], [20], [10–30],
   [Semiancho de búsqueda del batido opuesto (± ms)], [`be_search`], [20], [10–30],
+  [Intensidad del suavizado de amplitud (%)], [`amp_smooth_strength`], [100], [0–100],
   [Amplitud mínima aceptada del volante (°)], [`amp_min`], [135], [90–135],
 )
 
@@ -173,6 +174,10 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   puede ayudar si tic y toc están realmente descompensados, pero también
   permite escoger un pico ajeno y falsear el error de batido. Una marcha
   que adelanta o atrasa de forma constante no es motivo para ampliarlo.
+/ Intensidad del suavizado de amplitud:
+  Controla el suavizado antes de buscar los impulsos. Con 0% se usa la
+  onda sin suavizar; 100% corresponde al suavizado predeterminado. Valores
+  mayores pueden reducir ondulaciones, pero también unir rasgos próximos.
 / Amplitud mínima aceptada del volante:
   Puede bajarlo para medir un movimiento de amplitud realmente baja.
   Tanto la estimación del tic como la del toc deben superar este valor;
@@ -194,7 +199,7 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   [Suavizado de alineación tic/toc (ms)], [`tic_smoothing`], [0.5], [0.1–1],
   [Muestras altas descartadas por intervalo de fase (%)], [`trim`], [20], [10–30],
   [Semiancho de búsqueda de eventos de la traza (± ms)], [`event_search`], [20], [10–30],
-  [Suavizado de impulsos de elevación (ms)], [`amp_smoothing`], [1], [0.5–2],
+  [Ventana de suavizado de amplitud (ms)], [`amp_smoothing`], [1], [0.5–2],
   [Umbral inicial del impulso de elevación (% del pico)], [`amp_initial`], [1], [0.1–5],
   [Multiplicador del fondo del impulso de elevación (×)], [`amp_noise`], [1.4], [1.2–2],
   [Límite del umbral del impulso de elevación (% del pico)], [`amp_limit`], [20], [10–30],
@@ -245,9 +250,9 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   recuperarlos. También puede elegir otro rasgo acústico del mismo tic.
   Este ajuste afecta a los puntos individuales del diagrama, no a la
   búsqueda inicial del período.
-/ Suavizado de impulsos de elevación:
-  El detector busca los impulsos en una forma de onda suavizada. Aumentar
-  el suavizado puede quitar ondulaciones, pero, si dos rasgos están muy
+/ Ventana de suavizado de amplitud:
+  El detector busca los impulsos en una forma de onda suavizada. Ampliar
+  la ventana puede quitar ondulaciones, pero, si dos rasgos están muy
   próximos, también puede unirlos y dificultar su identificación.
 / Umbral inicial del impulso de elevación:
   Es el punto de partida de la búsqueda, expresado como porcentaje del

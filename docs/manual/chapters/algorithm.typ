@@ -136,6 +136,7 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   [Noise rejection threshold (× reference)], [`noise_threshold`], [2], [1–3],
   [Period search half-width (± ms)], [`guess_search`], [20], [10–30],
   [Opposite-beat search half-width (± ms)], [`be_search`], [20], [10–30],
+  [Amplitude smoothing strength (%)], [`amp_smooth_strength`], [100], [0–100],
   [Minimum accepted balance amplitude (°)], [`amp_min`], [135], [90–135],
 )
 
@@ -159,6 +160,10 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   with genuinely uneven tic/toc timing, but also allows an unrelated peak
   to be chosen and distort beat error. A steady gain or loss is not a reason
   to widen this search.
+/ Amplitude smoothing strength:
+  Controls smoothing before the lift-pulse search. At 0% the unsmoothed
+  waveform is used; 100% is the default smoothing. Higher values can
+  reduce ripples but may also merge nearby features.
 / Minimum accepted balance amplitude:
   You can lower this for a genuinely low-amplitude movement. Both tic and
   toc estimates must exceed it; lowering it does not help identify the
@@ -179,7 +184,7 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   [Tic/toc alignment smoothing (ms)], [`tic_smoothing`], [0.5], [0.1–1],
   [High samples discarded per phase bin (%)], [`trim`], [20], [10–30],
   [Trace event search half-width (± ms)], [`event_search`], [20], [10–30],
-  [Lift-pulse smoothing (ms)], [`amp_smoothing`], [1], [0.5–2],
+  [Amplitude smoothing window (ms)], [`amp_smoothing`], [1], [0.5–2],
   [Starting lift-pulse threshold (% of peak)], [`amp_initial`], [1], [0.1–5],
   [Lift-pulse background multiplier (×)], [`amp_noise`], [1.4], [1.2–2],
   [Lift-pulse threshold ceiling (% of peak)], [`amp_limit`], [20], [10–30],
@@ -229,8 +234,8 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   them. It may also select another acoustic feature from the same tick.
   This setting affects individual paperstrip dots, not the initial
   period search.
-/ Lift-pulse smoothing:
-  The detector looks for pulses in a smoothed waveform. More smoothing
+/ Amplitude smoothing window:
+  The detector looks for pulses in a smoothed waveform. A wider window
   may remove ripples, but can also merge nearby features and make them
   harder to identify.
 / Starting lift-pulse threshold:

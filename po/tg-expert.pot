@@ -74,7 +74,11 @@ msgid "High samples discarded per phase bin (%)"
 msgstr ""
 
 #: src/algorithm_settings.c:36
-msgid "Lift-pulse smoothing (ms)"
+msgid "Amplitude smoothing window (ms)"
+msgstr ""
+
+#: src/algorithm_settings.c:37
+msgid "Amplitude smoothing strength (%)"
 msgstr ""
 
 #: src/algorithm_settings.c:38
@@ -255,10 +259,17 @@ msgid ""
 "not widen the initial rate search."
 msgstr ""
 
-#: src/algorithm_settings.c:78
+#: src/algorithm_settings.c:79
 msgid ""
-"Smooths the waveform before looking for lift pulses. More smoothing can "
-"reduce ripples but can also merge nearby acoustic features."
+"Sets the smoothing window used before looking for lift pulses. A wider "
+"window can reduce ripples but can also merge nearby acoustic features."
+msgstr ""
+
+#: src/algorithm_settings.c:80
+msgid ""
+"Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
+"waveform; 100% uses the default smoothing. Higher values can reduce ripples "
+"but may also merge nearby acoustic features."
 msgstr ""
 
 #: src/algorithm_settings.c:79

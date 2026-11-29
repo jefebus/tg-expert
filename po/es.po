@@ -73,8 +73,12 @@ msgid "High samples discarded per phase bin (%)"
 msgstr "Muestras altas descartadas por intervalo de fase (%)"
 
 #: src/algorithm_settings.c:36
-msgid "Lift-pulse smoothing (ms)"
-msgstr "Suavizado de impulsos de elevación (ms)"
+msgid "Amplitude smoothing window (ms)"
+msgstr "Ventana de suavizado de amplitud (ms)"
+
+#: src/algorithm_settings.c:37
+msgid "Amplitude smoothing strength (%)"
+msgstr "Intensidad del suavizado de amplitud (%)"
 
 #: src/algorithm_settings.c:38
 #, no-c-format
@@ -290,13 +294,25 @@ msgstr ""
 "la traza. Una ventana mayor puede recuperar puntos ausentes o elegir otro "
 "pico del mismo tic. No amplía la búsqueda inicial de la marcha."
 
-#: src/algorithm_settings.c:78
+#: src/algorithm_settings.c:79
 msgid ""
-"Smooths the waveform before looking for lift pulses. More smoothing can "
-"reduce ripples but can also merge nearby acoustic features."
+"Sets the smoothing window used before looking for lift pulses. A wider "
+"window can reduce ripples but can also merge nearby acoustic features."
 msgstr ""
-"Suaviza la onda antes de buscar impulsos de elevación. Más suavizado puede "
-"reducir ondulaciones, pero también unir elementos acústicos cercanos."
+"Fija la ventana de suavizado antes de buscar impulsos de elevación. Una "
+"ventana mayor puede reducir ondulaciones, pero también unir elementos "
+"acústicos cercanos."
+
+#: src/algorithm_settings.c:80
+msgid ""
+"Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
+"waveform; 100% uses the default smoothing. Higher values can reduce ripples "
+"but may also merge nearby acoustic features."
+msgstr ""
+"Controla el suavizado antes de buscar impulsos de elevación. Con 0% se usa "
+"la onda sin suavizar; 100% corresponde al suavizado predeterminado. Valores "
+"mayores pueden reducir ondulaciones, pero también unir elementos acústicos "
+"cercanos."
 
 #: src/algorithm_settings.c:79
 msgid ""
