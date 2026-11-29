@@ -16,7 +16,165 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ../src/algorithm_settings.c:66
+#: src/algorithm_settings.c:22
+msgid "Audio and envelope cutoff (Hz)"
+msgstr "Frecuencia de corte del audio y la envolvente (Hz)"
+
+#: src/algorithm_settings.c:23
+msgid "Noise energy window (ms)"
+msgstr "Ventana de energía del ruido (ms)"
+
+#: src/algorithm_settings.c:24
+msgid "Noise reference segment length (ms)"
+msgstr "Longitud del segmento de referencia del ruido (ms)"
+
+#: src/algorithm_settings.c:25
+msgid "Noise rejection threshold (× reference)"
+msgstr "Umbral de rechazo de ruido (× referencia)"
+
+#: src/algorithm_settings.c:26
+msgid "FFT edge taper (ms)"
+msgstr "Atenuación de bordes FFT (ms)"
+
+#: src/algorithm_settings.c:27
+msgid "Maximum peak lobes"
+msgstr "Lóbulos máximos del pico"
+
+#: src/algorithm_settings.c:28
+msgid "Period search half-width (± ms)"
+msgstr "Semiancho de búsqueda del período (± ms)"
+
+#: src/algorithm_settings.c:29
+msgid "Minimum shorter-period peak (%)"
+msgstr "Pico mínimo de período más corto (%)"
+
+#: src/algorithm_settings.c:30
+msgid "Double-trigger check threshold (%)"
+msgstr "Umbral de comprobación de doble detección (%)"
+
+#: src/algorithm_settings.c:31
+msgid "Period refinement half-width (± ms)"
+msgstr "Semiancho de ajuste del período (± ms)"
+
+#: src/algorithm_settings.c:32
+msgid "Opposite-beat search half-width (± ms)"
+msgstr "Semiancho de búsqueda del batido opuesto (± ms)"
+
+#: src/algorithm_settings.c:33
+msgid "Tic/toc alignment smoothing (ms)"
+msgstr "Suavizado de alineación tic/toc (ms)"
+
+#: src/algorithm_settings.c:34
+msgid "Trace event search half-width (± ms)"
+msgstr "Semiancho de búsqueda de eventos de la traza (± ms)"
+
+#: src/algorithm_settings.c:35
+msgid "High samples discarded per phase bin (%)"
+msgstr "Muestras altas descartadas por intervalo de fase (%)"
+
+#: src/algorithm_settings.c:36
+msgid "Amplitude smoothing window (ms)"
+msgstr "Ventana de suavizado de amplitud (ms)"
+
+#: src/algorithm_settings.c:37
+msgid "Amplitude smoothing strength (%)"
+msgstr "Intensidad del suavizado de amplitud (%)"
+
+#: src/algorithm_settings.c:38
+#, no-c-format
+msgid "Starting lift-pulse threshold (% of peak)"
+msgstr "Umbral inicial del impulso de elevación (% del pico)"
+
+#: src/algorithm_settings.c:39
+msgid "Lift-pulse background multiplier (×)"
+msgstr "Multiplicador del fondo del impulso de elevación (×)"
+
+#: src/algorithm_settings.c:41
+#, no-c-format
+msgid "Lift-pulse threshold ceiling (% of peak)"
+msgstr "Límite del umbral del impulso de elevación (% del pico)"
+
+#: src/algorithm_settings.c:42
+msgid "Amplitude threshold multiplier"
+msgstr "Multiplicador del umbral de amplitud"
+
+#: src/algorithm_settings.c:43
+msgid "Minimum accepted balance amplitude (°)"
+msgstr "Amplitud mínima aceptada del volante (°)"
+
+#: src/algorithm_settings.c:44
+msgid "Maximum tic/toc amplitude difference (°)"
+msgstr "Diferencia máxima de amplitud tic/toc (°)"
+
+#: src/algorithm_settings.c:45
+msgid "Maximum period multiplier"
+msgstr "Multiplicador máximo del período"
+
+#: src/algorithm_settings.c:46
+msgid "Period instability fraction"
+msgstr "Fracción de inestabilidad del período"
+
+#: src/algorithm_settings.c:47
+msgid "Observation count"
+msgstr "Número de observaciones"
+
+#: src/algorithm_settings.c:48
+msgid "Calibration edge threshold (%)"
+msgstr "Umbral de flanco de calibración (%)"
+
+#: src/algorithm_settings.c:49
+msgid "Minimum observation interval (s)"
+msgstr "Intervalo mínimo entre observaciones (s)"
+
+#: src/algorithm_settings.c:50
+msgid "Fit acceptance precision (s/day)"
+msgstr "Precisión de aceptación del ajuste (s/día)"
+
+#: src/algorithm_settings.c:51
+msgid "Lower position in folded second (%)"
+msgstr "Posición inferior en el segundo plegado (%)"
+
+#: src/algorithm_settings.c:52
+msgid "Upper position in folded second (%)"
+msgstr "Posición superior en el segundo plegado (%)"
+
+#: src/algorithm_settings.c:84
+msgid "Number of accepted reference-pulse observations used for the calibration fit."
+msgstr "Número de observaciones aceptadas del impulso de referencia usadas para el ajuste de calibración."
+
+#: src/algorithm_settings.c:85
+msgid "Rising-edge threshold as a percentage of the difference between the background and the folded pulse peak."
+msgstr "Umbral del flanco ascendente como porcentaje de la diferencia entre el fondo y el pico del impulso plegado."
+
+#: src/algorithm_settings.c:86
+msgid "Minimum time in seconds between accepted calibration observations."
+msgstr "Tiempo mínimo en segundos entre observaciones de calibración aceptadas."
+
+#: src/algorithm_settings.c:87
+msgid "Accepts the calibration fit only when its estimated uncertainty is below this value in seconds per day."
+msgstr "Acepta el ajuste de calibración solo si su incertidumbre estimada es inferior a este valor en segundos por día."
+
+#: src/algorithm_settings.c:88
+msgid "Lower position within the folded second for the reference pulse peak and rising edge."
+msgstr "Posición inferior dentro del segundo plegado para el pico y el flanco ascendente del impulso de referencia."
+
+#: src/algorithm_settings.c:89
+msgid "Upper position within the folded second for the reference pulse peak."
+msgstr "Posición superior dentro del segundo plegado para el pico del impulso de referencia."
+
+#: src/algorithm_settings.c:252
+msgid "Not used in Light mode"
+msgstr "No se usa en modo ligero"
+
+#: src/algorithm_settings.c:252
+msgid "Full mode only"
+msgstr "Solo modo completo"
+
+#: src/algorithm_settings.c:363
+msgid "Edit calibration settings (Expert)"
+msgstr "Editar ajustes de calibración (Experto)"
+
+#: src/algorithm_settings.c:66
 msgid ""
 "Sets the cutoff for both the raw-audio high-pass and the tick-envelope low-"
 "pass. Raising it rejects more low-frequency vibration but preserves finer "
@@ -136,13 +294,25 @@ msgstr ""
 "la traza. Una ventana mayor puede recuperar puntos ausentes o elegir otro "
 "pico del mismo tic. No amplía la búsqueda inicial de la marcha."
 
-#: ../src/algorithm_settings.c:78
+#: src/algorithm_settings.c:78
 msgid ""
-"Smooths the waveform before looking for lift pulses. More smoothing can "
-"reduce ripples but can also merge nearby acoustic features."
+"Sets the smoothing window used before looking for lift pulses. A wider "
+"window can reduce ripples but can also merge nearby acoustic features."
 msgstr ""
-"Suaviza la onda antes de buscar impulsos de elevación. Más suavizado puede "
-"reducir ondulaciones, pero también unir elementos acústicos cercanos."
+"Fija la ventana de suavizado antes de buscar impulsos de elevación. Una "
+"ventana mayor puede reducir ondulaciones, pero también unir elementos "
+"acústicos cercanos."
+
+#: src/algorithm_settings.c:80
+msgid ""
+"Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
+"waveform; 100% uses the default smoothing. Higher values can reduce ripples "
+"but may also merge nearby acoustic features."
+msgstr ""
+"Controla el suavizado antes de buscar impulsos de elevación. Con 0% se usa "
+"la onda sin suavizar; 100% corresponde al suavizado predeterminado. Valores "
+"mayores pueden reducir ondulaciones, pero también unir elementos acústicos "
+"cercanos."
 
 #: ../src/algorithm_settings.c:79
 msgid ""

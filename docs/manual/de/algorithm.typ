@@ -146,6 +146,7 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   [Rauschunterdrückungsschwelle (× Referenz)], [`noise_threshold`], [2], [1–3],
   [Halbbreite der Periodensuche (± ms)], [`guess_search`], [20], [10–30],
   [Suchhalbbreite für den Gegenschlag (± ms)], [`be_search`], [20], [10–30],
+  [Stärke der Amplitudenglättung (%)], [`amp_smooth_strength`], [100], [0–100],
   [Minimal akzeptierte Unruhamplitude (°)], [`amp_min`], [135], [90–135],
 )
 
@@ -171,6 +172,10 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   kann bei tatsächlich ungleichen Tick/Tack-Abständen helfen, erlaubt
   aber auch ein fremdes Maximum und damit einen falschen Abfallfehler.
   Gleichmäßiger Vor- oder Nachgang ist kein Grund für eine Erweiterung.
+/ Stärke der Amplitudenglättung:
+  Steuert die Glättung vor der Suche nach Hebungsimpulsen. Bei 0% wird
+  die ungeglättete Signalform verwendet; 100% ist die Standardglättung.
+  Höhere Werte können Welligkeit verringern, aber auch nahe Merkmale verbinden.
 / Minimal akzeptierte Unruhamplitude:
   Für ein tatsächlich amplitudenarmes Uhrwerk können Sie den Wert senken.
   Tick- und Tack-Schätzung müssen ihn beide überschreiten; niedrigere Werte
@@ -192,7 +197,7 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   [Glättung der Tick/Tack-Ausrichtung (ms)], [`tic_smoothing`], [0.5], [0.1–1],
   [Verworfene hohe Samples je Phasenintervall (%)], [`trim`], [20], [10–30],
   [Halbbreite der Spurereignissuche (± ms)], [`event_search`], [20], [10–30],
-  [Glättung des Hebungsimpulses (ms)], [`amp_smoothing`], [1], [0.5–2],
+  [Amplitudenglättungsfenster (ms)], [`amp_smoothing`], [1], [0.5–2],
   [Anfangsschwelle des Hebungsimpulses (% des Maximums)], [`amp_initial`], [1], [0.1–5],
   [Hintergrundfaktor für Hebungsimpulse (×)], [`amp_noise`], [1.4], [1.2–2],
   [Höchstschwelle des Hebungsimpulses (% des Maximums)], [`amp_limit`], [20], [10–30],
@@ -243,9 +248,9 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   wiederfinden. Dabei kann auch ein anderes akustisches Merkmal desselben
   Ticks gewählt werden. Dieser Regler betrifft einzelne Diagrammpunkte,
   nicht die anfängliche Periodensuche.
-/ Glättung des Hebungsimpulses:
-  Der Detektor sucht Impulse in einer geglätteten Signalform. Mehr
-  Glättung kann Welligkeit entfernen, aber nahe Merkmale auch zusammenführen
+/ Amplitudenglättungsfenster:
+  Der Detektor sucht Impulse in einer geglätteten Signalform. Ein breiteres
+  Fenster kann Welligkeit entfernen, aber nahe Merkmale auch zusammenführen
   und ihre Erkennung erschweren.
 / Anfangsschwelle des Hebungsimpulses:
   Der Ausgangspunkt der Suche ist dieser Anteil des stärksten geglätteten

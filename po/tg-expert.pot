@@ -17,7 +17,165 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: ../src/algorithm_settings.c:66
+#: src/algorithm_settings.c:22
+msgid "Audio and envelope cutoff (Hz)"
+msgstr ""
+
+#: src/algorithm_settings.c:23
+msgid "Noise energy window (ms)"
+msgstr ""
+
+#: src/algorithm_settings.c:24
+msgid "Noise reference segment length (ms)"
+msgstr ""
+
+#: src/algorithm_settings.c:25
+msgid "Noise rejection threshold (× reference)"
+msgstr ""
+
+#: src/algorithm_settings.c:26
+msgid "FFT edge taper (ms)"
+msgstr ""
+
+#: src/algorithm_settings.c:27
+msgid "Maximum peak lobes"
+msgstr ""
+
+#: src/algorithm_settings.c:28
+msgid "Period search half-width (± ms)"
+msgstr ""
+
+#: src/algorithm_settings.c:29
+msgid "Minimum shorter-period peak (%)"
+msgstr ""
+
+#: src/algorithm_settings.c:30
+msgid "Double-trigger check threshold (%)"
+msgstr ""
+
+#: src/algorithm_settings.c:31
+msgid "Period refinement half-width (± ms)"
+msgstr ""
+
+#: src/algorithm_settings.c:32
+msgid "Opposite-beat search half-width (± ms)"
+msgstr ""
+
+#: src/algorithm_settings.c:33
+msgid "Tic/toc alignment smoothing (ms)"
+msgstr ""
+
+#: src/algorithm_settings.c:34
+msgid "Trace event search half-width (± ms)"
+msgstr ""
+
+#: src/algorithm_settings.c:35
+msgid "High samples discarded per phase bin (%)"
+msgstr ""
+
+#: src/algorithm_settings.c:36
+msgid "Amplitude smoothing window (ms)"
+msgstr ""
+
+#: src/algorithm_settings.c:37
+msgid "Amplitude smoothing strength (%)"
+msgstr ""
+
+#: src/algorithm_settings.c:38
+#, no-c-format
+msgid "Starting lift-pulse threshold (% of peak)"
+msgstr ""
+
+#: src/algorithm_settings.c:39
+msgid "Lift-pulse background multiplier (×)"
+msgstr ""
+
+#: src/algorithm_settings.c:41
+#, no-c-format
+msgid "Lift-pulse threshold ceiling (% of peak)"
+msgstr ""
+
+#: src/algorithm_settings.c:42
+msgid "Amplitude threshold multiplier"
+msgstr ""
+
+#: src/algorithm_settings.c:43
+msgid "Minimum accepted balance amplitude (°)"
+msgstr ""
+
+#: src/algorithm_settings.c:44
+msgid "Maximum tic/toc amplitude difference (°)"
+msgstr ""
+
+#: src/algorithm_settings.c:45
+msgid "Maximum period multiplier"
+msgstr ""
+
+#: src/algorithm_settings.c:46
+msgid "Period instability fraction"
+msgstr ""
+
+#: src/algorithm_settings.c:47
+msgid "Observation count"
+msgstr ""
+
+#: src/algorithm_settings.c:48
+msgid "Calibration edge threshold (%)"
+msgstr ""
+
+#: src/algorithm_settings.c:49
+msgid "Minimum observation interval (s)"
+msgstr ""
+
+#: src/algorithm_settings.c:50
+msgid "Fit acceptance precision (s/day)"
+msgstr ""
+
+#: src/algorithm_settings.c:51
+msgid "Lower position in folded second (%)"
+msgstr ""
+
+#: src/algorithm_settings.c:52
+msgid "Upper position in folded second (%)"
+msgstr ""
+
+#: src/algorithm_settings.c:84
+msgid "Number of accepted reference-pulse observations used for the calibration fit."
+msgstr ""
+
+#: src/algorithm_settings.c:85
+msgid "Rising-edge threshold as a percentage of the difference between the background and the folded pulse peak."
+msgstr ""
+
+#: src/algorithm_settings.c:86
+msgid "Minimum time in seconds between accepted calibration observations."
+msgstr ""
+
+#: src/algorithm_settings.c:87
+msgid "Accepts the calibration fit only when its estimated uncertainty is below this value in seconds per day."
+msgstr ""
+
+#: src/algorithm_settings.c:88
+msgid "Lower position within the folded second for the reference pulse peak and rising edge."
+msgstr ""
+
+#: src/algorithm_settings.c:89
+msgid "Upper position within the folded second for the reference pulse peak."
+msgstr ""
+
+#: src/algorithm_settings.c:252
+msgid "Not used in Light mode"
+msgstr ""
+
+#: src/algorithm_settings.c:252
+msgid "Full mode only"
+msgstr ""
+
+#: src/algorithm_settings.c:363
+msgid "Edit calibration settings (Expert)"
+msgstr ""
+
+#: src/algorithm_settings.c:66
 msgid ""
 "Sets the cutoff for both the raw-audio high-pass and the tick-envelope low-"
 "pass. Raising it rejects more low-frequency vibration but preserves finer "
@@ -101,10 +259,17 @@ msgid ""
 "not widen the initial rate search."
 msgstr ""
 
-#: ../src/algorithm_settings.c:78
+#: src/algorithm_settings.c:79
 msgid ""
-"Smooths the waveform before looking for lift pulses. More smoothing can "
-"reduce ripples but can also merge nearby acoustic features."
+"Sets the smoothing window used before looking for lift pulses. A wider "
+"window can reduce ripples but can also merge nearby acoustic features."
+msgstr ""
+
+#: src/algorithm_settings.c:80
+msgid ""
+"Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
+"waveform; 100% uses the default smoothing. Higher values can reduce ripples "
+"but may also merge nearby acoustic features."
 msgstr ""
 
 #: ../src/algorithm_settings.c:79

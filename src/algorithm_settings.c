@@ -33,8 +33,8 @@ static const struct parameter_info parameters[ALG_COUNT] = {
 	{"tic_smoothing", N_("Tic/toc alignment smoothing (ms)"), 1, GROUP_BEAT, 1, 0.5, 0.1, 1, 0.1},
 	{"event_search", N_("Trace event search half-width (± ms)"), 1, GROUP_TRACE, 0, 20, 10, 30, 1},
 	{"trim", N_("High samples discarded per phase bin (%)"), 1, GROUP_FOLD, 0, 20, 10, 30, 1},
-	{"amp_smoothing", N_("Lift-pulse smoothing (ms)"), 1, GROUP_AMPLITUDE, 1, 1, 0.5, 2, 0.1},
-	{"amp_smooth_strength", N_("Lift-pulse smoothing strength (%)"), 0, GROUP_AMPLITUDE, 0, 100, 0, 100, 10},
+	{"amp_smoothing", N_("Amplitude smoothing window (ms)"), 1, GROUP_AMPLITUDE, 1, 1, 0.5, 2, 0.1},
+	{"amp_smooth_strength", N_("Amplitude smoothing strength (%)"), 0, GROUP_AMPLITUDE, 0, 100, 0, 100, 10},
 	/* xgettext:no-c-format */
 	{"amp_initial", N_("Starting lift-pulse threshold (% of peak)"), 1, GROUP_AMPLITUDE, 1, 1, 0.1, 5, 0.1},
 	{"amp_noise", N_("Lift-pulse background multiplier (×)"), 1, GROUP_AMPLITUDE, 1, 1.4, 1.2, 2, 0.1},
@@ -76,8 +76,8 @@ static const char *parameter_help(int i)
 	case ALG_TIC_SMOOTH: return _("Smooths the combined tic/toc envelope before choosing its timing reference. More smoothing reduces fine detail but can shift the point used for alignment.");
 	case ALG_TRIM: return _("When combining repeated cycles into one waveform, discards the highest values at each phase position before averaging. Higher values reject more isolated spikes, but unusual loud beats contribute less to the result.");
 	case ALG_EVENT_SEARCH: return _("Searches this far around each predicted tick for a trace dot. A wider window may recover missing dots or pick another peak from the same tick. It does not widen the initial rate search.");
-	case ALG_AMP_SMOOTH: return _("Smooths the waveform before looking for lift pulses. More smoothing can reduce ripples but can also merge nearby acoustic features.");
-	case ALG_AMP_SMOOTH_STRENGTH: return _("Controls the strength of the smoothing applied to the waveform before looking for lift pulses. Higher values increase smoothing, which can reduce ripples but may also merge nearby acoustic features.");
+	case ALG_AMP_SMOOTH: return _("Sets the smoothing window used before looking for lift pulses. A wider window can reduce ripples but can also merge nearby acoustic features.");
+	case ALG_AMP_SMOOTH_STRENGTH: return _("Controls smoothing before looking for lift pulses. 0% uses the unsmoothed waveform; 100% uses the default smoothing. Higher values can reduce ripples but may also merge nearby acoustic features.");
 	case ALG_AMP_INITIAL: return _("Sets the starting signal threshold relative to the strongest point in the smoothed waveform. The background-based threshold takes precedence if it is higher.");
 	case ALG_AMP_NOISE: return _("Sets a threshold from the estimated background level. Raising it makes weak features less likely to be accepted as lift pulses.");
 	case ALG_AMP_LIMIT: return _("Stops the search when the trial signal threshold reaches this percentage of the waveform peak. Raising it allows the detector to try higher thresholds; it does not raise the maximum balance amplitude.");

@@ -73,8 +73,12 @@ msgid "High samples discarded per phase bin (%)"
 msgstr "Verworfene hohe Samples je Phasenintervall (%)"
 
 #: src/algorithm_settings.c:36
-msgid "Lift-pulse smoothing (ms)"
-msgstr "Glättung des Hebungsimpulses (ms)"
+msgid "Amplitude smoothing window (ms)"
+msgstr "Amplitudenglättungsfenster (ms)"
+
+#: src/algorithm_settings.c:37
+msgid "Amplitude smoothing strength (%)"
+msgstr "Stärke der Amplitudenglättung (%)"
 
 #: src/algorithm_settings.c:38
 #, no-c-format
@@ -293,14 +297,25 @@ msgstr ""
 "Ein breiteres Fenster kann fehlende Punkte finden oder ein anderes Maximum "
 "desselben Ticks wählen. Die anfängliche Gangsuche wird nicht erweitert."
 
-#: src/algorithm_settings.c:78
+#: src/algorithm_settings.c:79
 msgid ""
-"Smooths the waveform before looking for lift pulses. More smoothing can "
-"reduce ripples but can also merge nearby acoustic features."
+"Sets the smoothing window used before looking for lift pulses. A wider "
+"window can reduce ripples but can also merge nearby acoustic features."
 msgstr ""
-"Glättet die Wellenform vor der Suche nach Hebungsimpulsen. Stärkere Glättung "
-"kann Welligkeit verringern, aber auch benachbarte akustische Merkmale "
-"verbinden."
+"Legt das Glättungsfenster vor der Suche nach Hebungsimpulsen fest. Ein "
+"breiteres Fenster kann Welligkeit verringern, aber auch benachbarte "
+"akustische Merkmale verbinden."
+
+#: src/algorithm_settings.c:80
+msgid ""
+"Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
+"waveform; 100% uses the default smoothing. Higher values can reduce ripples "
+"but may also merge nearby acoustic features."
+msgstr ""
+"Steuert die Glättung vor der Suche nach Hebungsimpulsen. Bei 0% wird die "
+"ungeglättete Signalform verwendet; 100% ist die Standardglättung. Höhere "
+"Werte können Welligkeit verringern, aber auch benachbarte akustische "
+"Merkmale verbinden."
 
 #: src/algorithm_settings.c:79
 msgid ""
