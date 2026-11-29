@@ -107,7 +107,7 @@ enum algorithm_parameter {
 	ALG_FILTER, ALG_NOISE_WINDOW, ALG_NOISE_SEGMENT, ALG_NOISE_THRESHOLD,
 	ALG_TAPER, ALG_LOBES, ALG_GUESS_SEARCH, ALG_HARMONIC, ALG_DOUBLE_TRIGGER,
 	ALG_PERIOD_REFINE, ALG_BE_SEARCH, ALG_TIC_SMOOTH, ALG_EVENT_SEARCH,
-	ALG_TRIM, ALG_AMP_SMOOTH, ALG_AMP_SMOOTH_STRENGTH, ALG_AMP_INITIAL, ALG_AMP_NOISE, ALG_AMP_LIMIT,
+	ALG_TRIM, ALG_AMP_SMOOTH, ALG_AMP_SMOOTH_STRENGTH, ALG_AMP_FALL_THRESHOLD, ALG_AMP_INITIAL, ALG_AMP_NOISE, ALG_AMP_LIMIT,
 	ALG_AMP_STEP, ALG_AMP_MIN, ALG_AMP_DIFFERENCE, ALG_PERIOD_LIMIT,
 	ALG_PERIOD_SIGMA, ALG_CAL_COUNT, ALG_CAL_EDGE, ALG_CAL_INTERVAL,
 	ALG_CAL_PRECISION, ALG_CAL_LOCK_LOW, ALG_CAL_LOCK_HIGH, ALG_COUNT
@@ -127,16 +127,43 @@ enum detection_status {
 	DETECTION_STATUS_AMPLITUDE_INCONSISTENT
 };
 
+enum algorithm_trace_stage {
+	TRACE_RAW, TRACE_HIGHPASS, TRACE_NOISE, TRACE_RECTIFIED,
+	TRACE_ENVELOPE, TRACE_DC, TRACE_TAPER, TRACE_STAGE_COUNT
+};
+
+struct algorithm_trace {
+	int count, sample_rate, noise_applied, smooth_count;
+	int tic_valid, tic_index;
+	int threshold_valid, threshold_accepted;
+	double threshold;
+	float peak;
+	float data[];
+};
+
+static inline float *algorithm_trace_stage(struct algorithm_trace *trace, int stage)
+{
+	return trace->data + (size_t)stage * trace->count;
+}
+
+static inline float *algorithm_trace_smooth(struct algorithm_trace *trace)
+{
+	return algorithm_trace_stage(trace, TRACE_STAGE_COUNT);
+}
+
+void algorithm_trace_enable(int enabled);
+
 struct processing_buffers {
 	int sample_rate;
 	int sample_count;
 	float *samples, *samples_sc, *waveform, *waveform_sc, *tic_wf, *slice_wf, *tic_c;
+	float *smooth_waveform;
+	int smooth_count;
 	fftwf_complex *fft, *sc_fft, *tic_fft, *slice_fft;
 	fftwf_plan plan_a, plan_b, plan_c, plan_d, plan_e, plan_f, plan_g;
 	struct filter *hpf, *lpf;
 	double period,sigma,be,waveform_max,phase,tic_pulse,toc_pulse,amp;
-	int tic_cross;
-	int toc_cross;
+	double tic_fall_offset,toc_fall_offset;
 	double candidate_period;
 	double cal_phase;
 	int waveform_max_i;
@@ -148,12 +175,10 @@ struct processing_buffers {
 	uint64_t *events;
 	unsigned char *events_tictoc;
 	float amp_history;
-	float *amp_smooth_wf;
-	int amp_smooth_size;
-#ifdef DEBUG
 	int debug_size;
 	float *debug;
-#endif
+	struct algorithm_trace *trace;
+	int trace_failed;
 };
 
 struct calibration_data {
@@ -506,7 +531,11 @@ struct waveform_options {
 	enum waveform_kind kind;
 	int negative_span;	// ms before the beat, from waveform_negative_span()
 	double font;		// text size (on screen from the window width, at least 12)
-	int show_amp_smooth;	// whether to show the exact detector envelope
+	int debug_view;
+	int show_folded;
+	int show_amp_smooth;
+	int show_amp_threshold;
+	int show_amp_interval;
 };
 
 void render_waveform(cairo_t *c, double width, double height, const struct snapshot *s,
@@ -586,9 +615,14 @@ struct output_panel {
 	int audio_meter_active;
 	int audio_meter_transition_count;
 	int audio_status;
-#ifdef DEBUG
 	GtkWidget *debug_drawing_area;
-#endif
+	GtkWidget *debug_signal_area;
+	GtkWidget *debug_fold_area[2];
+	GtkWidget *debug_layers[TRACE_STAGE_COUNT + 5];
+	GtkWidget *debug_span;
+	GtkWidget *debug_position;
+	int algorithm_diagnostics;
+	char *previous_right_page;
 	struct computer *computer;
 	struct snapshot *snst;
 };
@@ -608,6 +642,7 @@ void op_destroy(struct output_panel *op);
 /* Show the Trend and Correlations pages only where there is a trend: the
  * live panel and runs; snapshots have none. Call after setting op->trend. */
 void op_update_trend_pages(struct output_panel *op);
+void op_set_algorithm_diagnostics(struct output_panel *op, int enabled);
 
 /* Project metadata stored in .tgj files (the "project-metadata" block inside "data").
  * All strings are UTF-8, owned by the structure, and NULL or "" mean "not set".
@@ -662,6 +697,7 @@ struct main_window {
 	GtkWidget *new_session_item;
 	GtkWidget *open_item;
 	GtkWidget *algorithm_item;
+	GtkWidget *algorithm_dialog;
 	GtkWidget *save_item;
 	GtkWidget *save_as_item;
 	GtkWidget *export_item;
@@ -738,6 +774,7 @@ struct main_window {
 
 void algorithm_settings_load(struct main_window *w);
 void algorithm_settings_open(struct main_window *w);
+void algorithm_dialog_state_changed(struct main_window *w);
 int algorithm_settings_custom(int light);
 void algorithm_settings_prune_defaults(GKeyFile *config);
 void request_algorithm_restart(struct main_window *w, int light);

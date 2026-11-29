@@ -33,9 +33,7 @@ struct color { double r, g, b; };
 static const struct color COL_AMP  = {1, .310, .816}; // magenta #FF4FD0
 static const struct color COL_RATE = {.302, .651, 1};
 static const struct color COL_BE   = {.710, .486, 1}; // purple #B57CFF
-#ifdef DEBUG
 static const struct color COL_WAVE = {.902, .902, .902}; // neutral, for both beats
-#endif
 static const struct color COL_AXIS = {1, 1, 1};
 
 #define ALPHA_STALE       0.4
@@ -64,7 +62,6 @@ static void set_signal_color(cairo_t *c, struct color col, int stale)
 	set_color(c, col, stale ? ALPHA_STALE : 1);
 }
 
-#ifdef DEBUG
 static void draw_debug_graph(double a, double b, cairo_t *c, struct processing_buffers *p, GtkWidget *da)
 {
 	if(!p->debug) return;
@@ -80,17 +77,18 @@ static void draw_debug_graph(double a, double b, cairo_t *c, struct processing_b
 	int ai = round(a);
 	int bi = 1+round(b);
 	if(ai < 0) ai = 0;
-	if(bi > p->sample_count) bi = p->sample_count;
+	if(bi > p->debug_size) bi = p->debug_size;
 	for(i=ai; i<bi; i++)
 		if(p->debug[i] > max)
 			max = p->debug[i];
 
+	if(max <= 0) return;
 	int first = 1;
 	for(i=0; i<width; i++) {
 		if( round(a + i*(b-a)/width) != round(a + (i+1)*(b-a)/width) ) {
 			int j = round(a + i*(b-a)/width);
 			if(j < 0) j = 0;
-			if(j >= p->sample_count) j = p->sample_count-1;
+			if(j >= p->debug_size) j = p->debug_size-1;
 
 			int k = round((0.1+p->debug[j]/max)*0.8*height);
 
@@ -102,7 +100,6 @@ static void draw_debug_graph(double a, double b, cairo_t *c, struct processing_b
 		}
 	}
 }
-#endif
 
 static double amplitude_to_time(double lift_angle, double amp)
 {
@@ -580,9 +577,9 @@ static void draw_waveform_panel(GtkWidget *da, cairo_t *c, struct output_panel *
 		font = 12;
 	struct waveform_options o = {
 		.kind = kind,
-		.show_amp_smooth = op->computer != NULL,
 		.negative_span = waveform_negative_span(op->snst),
-		.font = font
+		.font = font,
+		.show_amp_interval = 1
 	};
 	render_waveform(c, a.width, a.height, op->snst, &o, render_theme_get(RENDER_SCREEN));
 }
@@ -679,32 +676,174 @@ static gboolean paperstrip_draw_event(GtkWidget *widget, cairo_t *c, struct outp
 	return FALSE;
 }
 
-#ifdef DEBUG
+static const struct color trace_colors[TRACE_STAGE_COUNT + 5] = {
+	{.90, .90, .90}, {.30, .65, 1}, {1, .52, .22},
+	{.80, .50, 1}, {.35, .95, .45}, {1, .85, .20}, {1, .35, .55},
+	{.90, .90, .90}, {.30, 1, .70}, {1, .65, .20}, {1, .31, .82},
+	{.90, .90, .90}
+};
+
+static gboolean debug_swatch_draw(GtkWidget *widget, cairo_t *c, gpointer data)
+{
+	UNUSED(widget);
+	int index = GPOINTER_TO_INT(data);
+	cairo_set_source_rgb(c, 0, 0, 0);
+	cairo_rectangle(c, 0, 0, 16, 16);
+	cairo_fill(c);
+	set_color(c, trace_colors[index], 1);
+	cairo_rectangle(c, 2, 2, 12, 12);
+	cairo_fill(c);
+	return FALSE;
+}
+
+static void debug_redraw(struct output_panel *op)
+{
+	gtk_widget_queue_draw(op->debug_signal_area);
+	gtk_widget_queue_draw(op->debug_fold_area[0]);
+	gtk_widget_queue_draw(op->debug_fold_area[1]);
+	gtk_widget_queue_draw(op->debug_drawing_area);
+	gtk_widget_queue_draw(op->tic_drawing_area);
+	gtk_widget_queue_draw(op->toc_drawing_area);
+}
+
+static void debug_layer_changed(GtkWidget *widget, struct output_panel *op)
+{
+	UNUSED(widget);
+	debug_redraw(op);
+}
+
+static gboolean debug_signal_draw(GtkWidget *widget, cairo_t *c, struct output_panel *op)
+{
+	GtkAllocation area;
+	gtk_widget_get_allocation(widget, &area);
+	double width = area.width, height = area.height;
+	cairo_set_source_rgb(c, .08, .08, .08);
+	cairo_paint(c);
+	const struct processing_buffers *p = op->snst ? op->snst->pb : NULL;
+	const struct algorithm_trace *trace = p ? p->trace : NULL;
+	if(!trace || trace->count <= 0 || trace->sample_rate <= 0) {
+		cairo_set_source_rgb(c, .9, .9, .9);
+		cairo_move_to(c, 8, 20);
+		cairo_show_text(c, p && p->trace_failed ?
+			_("Diagnostic capture could not be allocated.") :
+			_("Waiting for diagnostic data."));
+		return FALSE;
+	}
+
+	const char *span_id = gtk_combo_box_get_active_id(GTK_COMBO_BOX(op->debug_span));
+	double ms = span_id ? g_ascii_strtod(span_id, NULL) : 200;
+	int count = MIN(trace->count, MAX(1, (int)round(ms * trace->sample_rate / 1000)));
+	double position = gtk_range_get_value(GTK_RANGE(op->debug_position)) / 100;
+	int reference = trace->tic_valid ? trace->tic_index : trace->count;
+	int start = trace->tic_valid ?
+		reference - (int)round(count * .75) + (int)round((position - .5) * count) :
+		(int)round((trace->count - count) * position);
+	double peak = trace->peak;
+	cairo_set_source_rgb(c, .35, .35, .35);
+	cairo_move_to(c, 0, height / 2);
+	cairo_line_to(c, width, height / 2);
+	cairo_stroke(c);
+	if(trace->tic_valid && reference >= start && reference < start + count) {
+		double x = (reference - start) * width / count;
+		double dash[] = {4, 3};
+		cairo_set_dash(c, dash, 2, 0);
+		cairo_move_to(c, x, 0);
+		cairo_line_to(c, x, height);
+		cairo_stroke(c);
+		cairo_set_dash(c, NULL, 0, 0);
+	}
+	if(peak > 0 && width > 0 && height > 0) {
+		for(int stage = 0; stage < TRACE_STAGE_COUNT; stage++) {
+			if(!gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(op->debug_layers[stage])) ||
+					(stage == TRACE_NOISE && !trace->noise_applied)) continue;
+			const float *samples = trace->data + (size_t)stage * trace->count;
+			set_color(c, trace_colors[stage], op->snst->is_old ? ALPHA_STALE : 1);
+			for(int x = 0; x < (int)width; x++) {
+				int from = start + (int)((double)x * count / width);
+				int to = start + (int)((double)(x + 1) * count / width);
+				if(to <= from) to = from + 1;
+				if(to <= 0 || from >= trace->count) continue;
+				from = MAX(0, from);
+				to = MIN(trace->count, to);
+				float lo = samples[from], hi = samples[from];
+				for(int j = from + 1; j < to; j++) {
+					if(samples[j] < lo) lo = samples[j];
+					if(samples[j] > hi) hi = samples[j];
+				}
+				if(!isfinite(lo) || !isfinite(hi)) continue;
+				double y0 = height / 2 - lo * .42 * height / peak;
+				double y1 = height / 2 - hi * .42 * height / peak;
+				cairo_move_to(c, x + .5, y0);
+				cairo_line_to(c, x + .5, y1 == y0 ? y1 + 1 : y1);
+			}
+			cairo_stroke(c);
+		}
+	}
+	char axis[128];
+	snprintf(axis, sizeof(axis), "%.0f ... %.0f ms",
+		1000.0 * (start - reference) / trace->sample_rate,
+		1000.0 * (start + count - reference) / trace->sample_rate);
+	cairo_set_source_rgb(c, .9, .9, .9);
+	cairo_move_to(c, 8, height - 6);
+	cairo_show_text(c, axis);
+	cairo_move_to(c, 8, 18);
+	cairo_show_text(c, trace->tic_valid ?
+		_("Time relative to tic") : _("Tic reference unavailable; time from block end"));
+	if(!trace->noise_applied) {
+		cairo_move_to(c, 8, 34);
+		cairo_show_text(c, _("Noise suppression is inactive in Light mode."));
+	}
+	return FALSE;
+}
+
+static gboolean debug_fold_draw(GtkWidget *widget, cairo_t *c, struct output_panel *op)
+{
+	GtkAllocation area;
+	gtk_widget_get_allocation(widget, &area);
+	struct waveform_options options = {
+		.kind = widget == op->debug_fold_area[1] ? WAVEFORM_TOC : WAVEFORM_TIC,
+		.negative_span = waveform_negative_span(op->snst),
+		.font = 12,
+		.debug_view = 1,
+		.show_folded = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(op->debug_layers[TRACE_STAGE_COUNT])),
+		.show_amp_smooth = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(op->debug_layers[TRACE_STAGE_COUNT + 1])),
+		.show_amp_threshold = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(op->debug_layers[TRACE_STAGE_COUNT + 2])),
+		.show_amp_interval = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(op->debug_layers[TRACE_STAGE_COUNT + 3]))
+	};
+	render_waveform(c, area.width, area.height, op->snst, &options, render_theme_get(RENDER_SCREEN));
+	return FALSE;
+}
+
 static gboolean debug_draw_event(GtkWidget *widget, cairo_t *c, struct output_panel *op)
 {
 	UNUSED(widget);
 	cairo_init(c);
 
 	struct snapshot *snst = op->snst;
-	struct processing_buffers *p;
-	if(snst->calibrate)
-		p = &op->computer->pdata->buffers[0];
-	else
-		p = snst->pb;
+	struct processing_buffers *p = snst && !snst->calibrate ? snst->pb : NULL;
 
-	if(p) {
-		double a = snst->nominal_sr / 10;
-		double b = snst->nominal_sr * 2;
+	if(p && p->trace && gtk_toggle_button_get_active(
+			GTK_TOGGLE_BUTTON(op->debug_layers[TRACE_STAGE_COUNT + 4])) &&
+			p->debug && p->debug_size > 1 && p->sample_rate > 0) {
+		double a = p->sample_rate / 10.0;
+		double b = MIN(p->sample_rate * 2.0, p->debug_size - 1);
+		if(b <= a) return FALSE;
 
 		draw_debug_graph(a,b,c,p,op->debug_drawing_area);
 
 		set_signal_color(c, COL_WAVE, snst->is_old);
 		cairo_stroke(c);
+		GtkAllocation area;
+		gtk_widget_get_allocation(widget, &area);
+		char axis[64];
+		snprintf(axis, sizeof(axis), "%.0f ... %.0f ms",
+			1000 * a / p->sample_rate, 1000 * b / p->sample_rate);
+		cairo_move_to(c, 8, area.height - 6);
+		cairo_show_text(c, axis);
 	}
 
 	return FALSE;
 }
-#endif
 
 static void handle_clear_trace(GtkButton *b, struct output_panel *op)
 {
@@ -1021,15 +1160,46 @@ void op_update_trend_pages(struct output_panel *op)
 static void update_right_side(struct output_panel *op)
 {
 	int cal = op->snst && op->snst->calibrate;
+	int diagnostic = op->algorithm_diagnostics && !cal;
+	GtkWidget *calibration = gtk_stack_get_child_by_name(GTK_STACK(op->right_stack), "calibration");
 	const gchar *current = gtk_stack_get_visible_child_name(GTK_STACK(op->right_stack));
 	// Out of calibration, keep the page the user chose (waveforms or trend)
-	const char *page = cal ? "calibration" :
-		current && strcmp(current, "calibration") ? current : "panels";
+	const char *page = cal ? "calibration" : diagnostic ? "algorithm-debug" :
+		current && strcmp(current, "calibration") && strcmp(current, "algorithm-debug") ? current : "panels";
+	if(cal) gtk_widget_show(calibration);
 	if(!current || strcmp(current, page))
 		gtk_stack_set_visible_child_name(GTK_STACK(op->right_stack), page);
-	gtk_widget_set_sensitive(op->right_switcher, !cal);
+	if(!cal) gtk_widget_hide(calibration);
+	gtk_widget_set_visible(op->right_switcher, !cal && !diagnostic);
+	gtk_widget_set_sensitive(op->right_switcher, !cal && !diagnostic);
 
 	set_frame_title(op->paperstrip_frame, cal ? _(TITLE_PAPERSTRIP_CAL) : _(TITLE_PAPERSTRIP));
+}
+
+void op_set_algorithm_diagnostics(struct output_panel *op, int enabled)
+{
+	if(!op || !op->computer || op->algorithm_diagnostics == !!enabled) return;
+	GtkWidget *page = gtk_stack_get_child_by_name(GTK_STACK(op->right_stack), "algorithm-debug");
+	if(enabled) {
+		const char *current = gtk_stack_get_visible_child_name(GTK_STACK(op->right_stack));
+		g_free(op->previous_right_page);
+		op->previous_right_page = g_strdup(current);
+		op->algorithm_diagnostics = 1;
+		gtk_widget_show(page);
+		algorithm_trace_enable(1);
+	} else {
+		algorithm_trace_enable(0);
+		op->algorithm_diagnostics = 0;
+		GtkWidget *previous = op->previous_right_page ?
+			gtk_stack_get_child_by_name(GTK_STACK(op->right_stack), op->previous_right_page) : NULL;
+		if(previous && gtk_widget_get_visible(previous))
+			gtk_stack_set_visible_child(GTK_STACK(op->right_stack), previous);
+		else
+			gtk_stack_set_visible_child_name(GTK_STACK(op->right_stack), "panels");
+		gtk_widget_hide(page);
+		g_clear_pointer(&op->previous_right_page, g_free);
+	}
+	update_right_side(op);
 }
 
 static GtkWidget *make_calibration_instructions(struct output_panel *op)
@@ -1127,6 +1297,8 @@ void op_set_snapshot(struct output_panel *op, struct snapshot *snst)
 	gtk_widget_set_sensitive(op->paperstrip_window_spin, !snst->calibrate);
 	update_right_side(op);
 	correlations_queue_draw(op);
+	if(op->algorithm_diagnostics)
+		debug_redraw(op);
 }
 
 void op_set_paperstrip_settings(struct output_panel *op, double tick_seconds, double window_seconds)
@@ -1154,6 +1326,8 @@ void op_set_border(struct output_panel *op, int i)
 
 void op_destroy(struct output_panel *op)
 {
+	if(op->computer) algorithm_trace_enable(0);
+	g_free(op->previous_right_page);
 	trend_free(op->trend);
 	snapshot_destroy(op->snst);
 	free(op);
@@ -1164,6 +1338,8 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	struct output_panel *op = malloc(sizeof(struct output_panel));
 
 	op->computer = comp;
+	op->algorithm_diagnostics = 0;
+	op->previous_right_page = NULL;
 	op->snst = snst;
 	op->guide_rate = 0;
 	op->guide_time = 0;
@@ -1298,6 +1474,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_box_pack_start(GTK_BOX(hbox2), right_box, TRUE, TRUE, 0);
 	op->right_stack = gtk_stack_new();
 	op->right_switcher = gtk_stack_switcher_new();
+	gtk_widget_set_no_show_all(op->right_switcher, TRUE);
 	gtk_stack_switcher_set_stack(GTK_STACK_SWITCHER(op->right_switcher), GTK_STACK(op->right_stack));
 	gtk_widget_set_halign(op->right_switcher, GTK_ALIGN_START);
 	gtk_box_pack_start(GTK_BOX(right_box), op->right_switcher, FALSE, FALSE, 0);
@@ -1363,7 +1540,6 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		"correlations", _("Correlations"));
 	op->trend_page = trend_page;
 	op->correlations_page = correlations_page;
-	// No title: the switcher does not offer it, calibration shows it by itself
 	GtkWidget *cal_info = titled_frame(make_calibration_instructions(op), _("Calibration instructions"));
 	gtk_stack_add_named(GTK_STACK(op->right_stack), cal_info, "calibration");
 
@@ -1394,19 +1570,91 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_label_set_ellipsize(GTK_LABEL(op->detection_status_label), PANGO_ELLIPSIZE_END);
 	gtk_box_pack_start(GTK_BOX(vbox3), op->detection_status_label, FALSE, FALSE, 0);
 
-#ifdef DEBUG
+	static const char *layer_names[] = {
+		N_("Raw audio"), N_("High-pass"), N_("Noise suppression"),
+		N_("Rectified"), N_("Envelope low-pass"), N_("DC removed"), N_("FFT taper"),
+		N_("Folded waveform"), N_("Amplitude smoothing"), N_("Detection threshold"),
+		N_("Lift interval"), N_("Autocorrelation")
+	};
+	GtkWidget *debug_scroll = gtk_scrolled_window_new(NULL, NULL);
+	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(debug_scroll), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
+	GtkWidget *debug_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+	gtk_container_set_border_width(GTK_CONTAINER(debug_box), 6);
+	gtk_container_add(GTK_CONTAINER(debug_scroll), debug_box);
+	gtk_stack_add_named(GTK_STACK(op->right_stack), debug_scroll, "algorithm-debug");
+	GtkWidget *navigation = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+	gtk_box_pack_start(GTK_BOX(debug_box), navigation, FALSE, FALSE, 0);
+	GtkWidget *options = gtk_menu_button_new();
+	gtk_button_set_label(GTK_BUTTON(options), _("Display options"));
+	gtk_box_pack_start(GTK_BOX(navigation), options, FALSE, FALSE, 0);
+	GtkWidget *popover = gtk_popover_new(options);
+	GtkWidget *options_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+	gtk_container_set_border_width(GTK_CONTAINER(options_box), 8);
+	gtk_container_add(GTK_CONTAINER(popover), options_box);
+	gtk_menu_button_set_popover(GTK_MENU_BUTTON(options), popover);
+	GtkWidget *grid = gtk_grid_new();
+	gtk_grid_set_column_spacing(GTK_GRID(grid), 10);
+	gtk_box_pack_start(GTK_BOX(options_box), grid, FALSE, FALSE, 0);
+	for(int i = 0; i < TRACE_STAGE_COUNT + 5; i++) {
+		GtkWidget *check = gtk_check_button_new();
+		GtkWidget *item = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+		GtkWidget *swatch = gtk_drawing_area_new();
+		gtk_widget_set_size_request(swatch, 16, 16);
+		g_signal_connect(swatch, "draw", G_CALLBACK(debug_swatch_draw), GINT_TO_POINTER(i));
+		gtk_box_pack_start(GTK_BOX(item), swatch, FALSE, FALSE, 0);
+		gtk_box_pack_start(GTK_BOX(item), gtk_label_new(_(layer_names[i])), FALSE, FALSE, 0);
+		gtk_container_add(GTK_CONTAINER(check), item);
+		op->debug_layers[i] = check;
+		gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(check),
+			i == TRACE_RAW || i == TRACE_ENVELOPE || i >= TRACE_STAGE_COUNT);
+		gtk_grid_attach(GTK_GRID(grid), check, i % 2, i / 2, 1, 1);
+		g_signal_connect(check, "toggled", G_CALLBACK(debug_layer_changed), op);
+	}
+	gtk_widget_set_tooltip_text(op->debug_layers[TRACE_STAGE_COUNT + 2],
+		_("The last tested threshold is shown, even if the amplitude was rejected."));
+	gtk_widget_show_all(options_box);
+	gtk_box_pack_start(GTK_BOX(navigation), gtk_label_new(_("Time window")), FALSE, FALSE, 0);
+	op->debug_span = gtk_combo_box_text_new();
+	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(op->debug_span), "50", "50 ms");
+	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(op->debug_span), "200", "200 ms");
+	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(op->debug_span), "1000", "1000 ms");
+	gtk_combo_box_set_active_id(GTK_COMBO_BOX(op->debug_span), "200");
+	gtk_box_pack_start(GTK_BOX(navigation), op->debug_span, FALSE, FALSE, 0);
+	op->debug_position = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 100, 1);
+	gtk_scale_set_draw_value(GTK_SCALE(op->debug_position), FALSE);
+	gtk_range_set_value(GTK_RANGE(op->debug_position), 50);
+	gtk_widget_set_hexpand(op->debug_position, TRUE);
+	gtk_widget_set_tooltip_text(op->debug_position, _("Move the time window relative to the reference."));
+	gtk_box_pack_start(GTK_BOX(navigation), op->debug_position, TRUE, TRUE, 0);
+	g_signal_connect(op->debug_span, "changed", G_CALLBACK(debug_layer_changed), op);
+	g_signal_connect(op->debug_position, "value-changed", G_CALLBACK(debug_layer_changed), op);
+	op->debug_signal_area = gtk_drawing_area_new();
+	gtk_widget_set_size_request(op->debug_signal_area, 300, 180);
+	gtk_box_pack_start(GTK_BOX(debug_box), titled_frame(op->debug_signal_area,
+		_("Time-domain stages (shared scale)")), FALSE, TRUE, 0);
+	g_signal_connect(op->debug_signal_area, "draw", G_CALLBACK(debug_signal_draw), op);
+	for(int i = 0; i < 2; i++) {
+		op->debug_fold_area[i] = gtk_drawing_area_new();
+		gtk_widget_set_size_request(op->debug_fold_area[i], 300, 150);
+		gtk_box_pack_start(GTK_BOX(debug_box), titled_frame(op->debug_fold_area[i],
+			i ? _("Toc detection (independent scales)") : _("Tic detection (independent scales)")), FALSE, TRUE, 0);
+		g_signal_connect(op->debug_fold_area[i], "draw", G_CALLBACK(debug_fold_draw), op);
+	}
 	op->debug_drawing_area = gtk_drawing_area_new();
-	gtk_box_pack_start(GTK_BOX(vbox3), titled_frame(op->debug_drawing_area,
-			"Debug: processed signal"), TRUE, TRUE, 0);
-	g_signal_connect (op->debug_drawing_area, "draw", G_CALLBACK(debug_draw_event), op);
-	gtk_widget_set_events(op->debug_drawing_area, GDK_EXPOSURE_MASK);
-#endif
+	gtk_widget_set_size_request(op->debug_drawing_area, 300, 100);
+	gtk_box_pack_start(GTK_BOX(debug_box), titled_frame(op->debug_drawing_area,
+		_("Autocorrelation (lag)")), FALSE, TRUE, 0);
+	g_signal_connect(op->debug_drawing_area, "draw", G_CALLBACK(debug_draw_event), op);
+	gtk_widget_show_all(debug_scroll);
+	gtk_widget_hide(debug_scroll);
+	gtk_widget_set_no_show_all(debug_scroll, TRUE);
 
 	// GtkStack only switches to visible children
 	gtk_widget_show_all(vbox3);
 	gtk_widget_show_all(trend_page);
 	gtk_widget_show_all(correlations_page);
 	gtk_widget_show_all(cal_info);
+	gtk_widget_set_no_show_all(cal_info, TRUE);
 	update_right_side(op);
 	update_detection_status(op);
 

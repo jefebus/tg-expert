@@ -682,6 +682,10 @@ static int serialize_snapshot(FILE *f, struct snapshot *s, char *name, const str
 	}
 	if(make_label(f, "pb->waveform")) return 1;
 	if(serialize_float_array(f, s->pb->waveform, s->pb->sample_count)) return 1;
+	if(s->pb->smooth_waveform && s->pb->smooth_count > 0) {
+		if(make_label(f, "pb->smooth_waveform")) return 1;
+		if(serialize_float_array(f, s->pb->smooth_waveform, s->pb->smooth_count)) return 1;
+	}
 	if(make_label(f, "events")) return 1;
 	if(serialize_uint64_t_array(f, s->events, s->events_count)) return 1;
 	if(make_label(f, "events_tictoc")) return 1;
@@ -693,6 +697,10 @@ static int serialize_snapshot(FILE *f, struct snapshot *s, char *name, const str
 	SERIALIZE(int,pb->toc);
 	SERIALIZE(double,pb->tic_pulse);
 	SERIALIZE(double,pb->toc_pulse);
+	if(s->pb->tic_fall_offset != 0)
+		SERIALIZE(double,pb->tic_fall_offset);
+	if(s->pb->toc_fall_offset != 0)
+		SERIALIZE(double,pb->toc_fall_offset);
 	SERIALIZE(int,is_old);
 	SERIALIZE(int,rate_only);
 	SERIALIZE(uint64_t,timestamp);
@@ -797,6 +805,13 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 			(*s)->pb->sample_count = x;
 			continue;
 		}
+		if(!strcmp("pb->smooth_waveform", l)) {
+			uint64_t x;
+			if((*s)->pb->smooth_waveform ||
+					scan_float_array(f, &((*s)->pb->smooth_waveform), INT_MAX, &x)) goto error;
+			(*s)->pb->smooth_count = x;
+			continue;
+		}
 		if(!strcmp("events", l)) {
 			debug("serializer: scanning events\n");
 			uint64_t x;
@@ -839,6 +854,8 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 		SCAN(int,pb->toc);
 		SCAN(double,pb->tic_pulse);
 		SCAN(double,pb->toc_pulse);
+		SCAN(double,pb->tic_fall_offset);
+		SCAN(double,pb->toc_fall_offset);
 		SCAN(int,is_old);
 		SCAN(int,rate_only);
 		SCAN(uint64_t,timestamp);
@@ -869,6 +886,7 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 	}
 	debug("serializer: checking period\n");
 	if((*s)->pb->period <= 0 || (*s)->pb->sample_count < ceil((*s)->pb->period)) goto error;
+	if((*s)->pb->smooth_waveform && (*s)->pb->smooth_count != (int)ceil((*s)->pb->period)) goto error;
 	debug("serializer: checking timestamp\n");
 	if(!(*s)->timestamp) goto error;
 	// A wall-clock time that cannot be real is dropped, the snapshot is kept
@@ -937,9 +955,7 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 	if((*s)->amps_count && (*s)->amps_wp >= (*s)->amps_count)
 		goto error;
 	(*s)->pb->events = NULL;
-#ifdef DEBUG
 	(*s)->pb->debug = NULL;
-#endif
 	return 0;
 
 error:
@@ -949,6 +965,7 @@ error:
 	free(*name);
 	free((*s)->notes);
 	free((*s)->pb->waveform);
+	g_free((*s)->pb->smooth_waveform);
 	free((*s)->pb);
 	free((*s)->amps_time);
 	free((*s)->amps);

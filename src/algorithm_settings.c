@@ -36,6 +36,8 @@ static const struct parameter_info parameters[ALG_COUNT] = {
 	{"amp_smoothing", N_("Amplitude smoothing window (ms)"), 1, GROUP_AMPLITUDE, 1, 1, 0.5, 2, 0.1},
 	{"amp_smooth_strength", N_("Amplitude smoothing strength (%)"), 0, GROUP_AMPLITUDE, 0, 100, 0, 100, 10},
 	/* xgettext:no-c-format */
+	{"amp_fall_threshold", N_("Final pulse group threshold (% of peak)"), 1, GROUP_AMPLITUDE, 0, 20, 5, 90, 1},
+	/* xgettext:no-c-format */
 	{"amp_initial", N_("Starting lift-pulse threshold (% of peak)"), 1, GROUP_AMPLITUDE, 1, 1, 0.1, 5, 0.1},
 	{"amp_noise", N_("Lift-pulse background multiplier (×)"), 1, GROUP_AMPLITUDE, 1, 1.4, 1.2, 2, 0.1},
 	/* xgettext:no-c-format */
@@ -78,6 +80,7 @@ static const char *parameter_help(int i)
 	case ALG_EVENT_SEARCH: return _("Searches this far around each predicted tick for a trace dot. A wider window may recover missing dots or pick another peak from the same tick. It does not widen the initial rate search.");
 	case ALG_AMP_SMOOTH: return _("Sets the smoothing window used before looking for lift pulses. A wider window can reduce ripples but can also merge nearby acoustic features.");
 	case ALG_AMP_SMOOTH_STRENGTH: return _("Controls smoothing before looking for lift pulses. 0% uses the unsmoothed waveform; 100% uses the default smoothing. Higher values can reduce ripples but may also merge nearby acoustic features.");
+	case ALG_AMP_FALL_THRESHOLD: return _("Defines the final pulse group around each beat's strongest peak. The first local maximum above this percentage of that peak is used as the amplitude endpoint. If the group cannot be separated, amplitude is unavailable.");
 	case ALG_AMP_INITIAL: return _("Sets the starting signal threshold relative to the strongest point in the smoothed waveform. The background-based threshold takes precedence if it is higher.");
 	case ALG_AMP_NOISE: return _("Sets a threshold from the estimated background level. Raising it makes weak features less likely to be accepted as lift pulses.");
 	case ALG_AMP_LIMIT: return _("Stops the search when the trial signal threshold reaches this percentage of the waveform peak. Raising it allows the detector to try higher thresholds; it does not raise the maximum balance amplitude.");
@@ -248,12 +251,6 @@ static void set_light_notice(GtkToggleButton *button, GtkWidget *notice)
 	gtk_widget_set_visible(notice, gtk_toggle_button_get_active(button));
 }
 
-static void set_light_parameter_notice(GtkToggleButton *button, GtkWidget *notice)
-{
-	gtk_label_set_text(GTK_LABEL(notice), gtk_toggle_button_get_active(button) ?
-		_("Not used in Light mode") : _("Full mode only"));
-}
-
 static void set_light_parameter_sensitive(GtkToggleButton *button, GtkWidget *line)
 {
 	gtk_widget_set_sensitive(line, !gtk_toggle_button_get_active(button));
@@ -304,6 +301,49 @@ static void update_light_highlight(GtkToggleButton *light, GtkWidget *label)
 	set_parameter_highlight(label, gtk_toggle_button_get_active(light));
 }
 
+struct algorithm_dialog {
+	struct main_window *window;
+	GtkWidget *spins[ALG_COUNT];
+	GtkWidget *light;
+	GtkWidget *calibration_expert;
+	GtkWidget *previous_tab;
+};
+
+static void algorithm_dialog_response(GtkDialog *dialog, int response, struct algorithm_dialog *state)
+{
+	if(response == RESPONSE_RESET) {
+		gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(state->light), FALSE);
+		for(int i = 0; i < ALG_COUNT; i++)
+			if(state->spins[i] && (i < ALG_CAL_COUNT ||
+					gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(state->calibration_expert))))
+				gtk_spin_button_set_value(GTK_SPIN_BUTTON(state->spins[i]), parameters[i].initial);
+	} else if(response == GTK_RESPONSE_APPLY || response == GTK_RESPONSE_OK) {
+		if(save_algorithm_settings(state->window, state->spins,
+				gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(state->light))) &&
+				response == GTK_RESPONSE_OK)
+			gtk_widget_destroy(GTK_WIDGET(dialog));
+	} else
+		gtk_widget_destroy(GTK_WIDGET(dialog));
+}
+
+static void algorithm_dialog_destroy(GtkWidget *dialog, struct algorithm_dialog *state)
+{
+	UNUSED(dialog);
+	struct main_window *w = state->window;
+	w->algorithm_dialog = NULL;
+	algorithm_dialog_state_changed(w);
+	if(state->previous_tab) {
+		if(!gtk_widget_in_destruction(w->window)) {
+			int current = gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook));
+			int live = gtk_notebook_page_num(GTK_NOTEBOOK(w->notebook), w->active_panel->panel);
+			int previous = gtk_notebook_page_num(GTK_NOTEBOOK(w->notebook), state->previous_tab);
+			if(current == live && previous >= 0)
+				gtk_notebook_set_current_page(GTK_NOTEBOOK(w->notebook), previous);
+		}
+		g_object_unref(state->previous_tab);
+	}
+}
+
 void algorithm_settings_open(struct main_window *w)
 {
 	static const char *groups[] = {
@@ -311,12 +351,26 @@ void algorithm_settings_open(struct main_window *w)
 		N_("Automatic BPH"), N_("Beat separation"), N_("Waveform folding"),
 		N_("Trace tracking"), N_("Amplitude detection"), N_("Calibration service details")
 	};
+	if(w->algorithm_dialog) {
+		gtk_window_present(GTK_WINDOW(w->algorithm_dialog));
+		return;
+	}
 	GtkWidget *dialog = gtk_dialog_new_with_buttons(_("Algorithm configuration"),
-		GTK_WINDOW(w->window), GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+		GTK_WINDOW(w->window), GTK_DIALOG_DESTROY_WITH_PARENT,
 		_("Cancel"), GTK_RESPONSE_CANCEL, _("Reset to defaults"), RESPONSE_RESET,
 		_("Apply"), GTK_RESPONSE_APPLY,
 		_("Save"), GTK_RESPONSE_OK, NULL);
-	gtk_window_set_default_size(GTK_WINDOW(dialog), 780, 760);
+	gtk_window_set_default_size(GTK_WINDOW(dialog), 520, 620);
+	struct algorithm_dialog *state = g_new0(struct algorithm_dialog, 1);
+	state->window = w;
+	int current = gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook));
+	GtkWidget *previous = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), current);
+	if(previous) state->previous_tab = g_object_ref(previous);
+	g_object_set_data_full(G_OBJECT(dialog), "algorithm-dialog-state", state, g_free);
+	w->algorithm_dialog = dialog;
+	algorithm_dialog_state_changed(w);
+	gtk_notebook_set_current_page(GTK_NOTEBOOK(w->notebook),
+		gtk_notebook_page_num(GTK_NOTEBOOK(w->notebook), w->active_panel->panel));
 	GtkWidget *content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
 	GtkWidget *warning = gtk_label_new(_("Warning: changing Advanced or Expert parameters can produce incorrect measurements. Applying changes restarts the measurement and clears the live Trend."));
 	gtk_label_set_line_wrap(GTK_LABEL(warning), TRUE);
@@ -336,22 +390,18 @@ void algorithm_settings_open(struct main_window *w)
 	gtk_style_context_add_provider(gtk_widget_get_style_context(light_label),
 		GTK_STYLE_PROVIDER(highlight), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
 	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(light), w->is_light);
-	gtk_widget_set_tooltip_text(light, _("Default: Full"));
 	g_signal_connect_object(light, "toggled", G_CALLBACK(update_light_highlight), light_label, 0);
 	update_light_highlight(GTK_TOGGLE_BUTTON(light), light_label);
 	gtk_box_pack_start(GTK_BOX(basic), light, FALSE, FALSE, 0);
-	GtkWidget *light_help = gtk_expander_new(_("Help"));
-	char *light_help_name = g_strdup_printf(_("Help for %s"), _("Light algorithm"));
-	atk_object_set_name(gtk_widget_get_accessible(light_help), light_help_name);
-	g_free(light_help_name);
 	char *light_description = g_strdup_printf("%s\n%s",
 		_("Light reduces CPU load by processing half the audio samples, using shorter analysis windows and skipping noise suppression. Results update faster but are less stable and more sensitive to noise."),
 		_("Default: Full"));
-	gtk_container_add(GTK_CONTAINER(light_help), help_label(light_description));
+	gtk_widget_set_tooltip_text(light, light_description);
+	gtk_widget_set_tooltip_text(light_label, light_description);
 	g_free(light_description);
-	gtk_box_pack_start(GTK_BOX(basic), light_help, FALSE, FALSE, 0);
 	gtk_notebook_append_page(GTK_NOTEBOOK(tabs), basic, gtk_label_new(_("Basic")));
-	GtkWidget *spins[ALG_COUNT] = {0};
+	GtkWidget **spins = state->spins;
+	state->light = light;
 	GPtrArray *expert_items = g_ptr_array_new();
 	g_object_set_data_full(G_OBJECT(dialog), "expert-items", expert_items, (GDestroyNotify)g_ptr_array_unref);
 	GtkWidget *expert = NULL, *calibration_expert = NULL, *light_notice = NULL;
@@ -368,12 +418,13 @@ void algorithm_settings_open(struct main_window *w)
 			gtk_box_pack_start(GTK_BOX(box), expert, FALSE, FALSE, 0);
 		} else {
 			calibration_expert = gtk_check_button_new_with_label(_("Edit calibration settings (Expert)"));
+			state->calibration_expert = calibration_expert;
 			gtk_box_pack_start(GTK_BOX(box), calibration_expert, FALSE, FALSE, 0);
 		}
 		for(int group = 0; group < GROUP_COUNT; group++) {
 			if((group == GROUP_CALIBRATION) != level) continue;
-			GtkWidget *group_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-			gtk_container_set_border_width(GTK_CONTAINER(group_box), 8);
+			GtkWidget *group_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+			gtk_container_set_border_width(GTK_CONTAINER(group_box), 4);
 			GtkWidget *expert_rows[ALG_COUNT];
 			int n_expert = 0, n_advanced = 0;
 			if(group == GROUP_NOISE) {
@@ -386,7 +437,7 @@ void algorithm_settings_open(struct main_window *w)
 					const struct parameter_info *p = &parameters[i];
 					if(p->group != group || (level ? i < ALG_CAL_COUNT :
 							(!editable_parameter(i) || p->expert != expert_level))) continue;
-					GtkWidget *row = gtk_box_new(GTK_ORIENTATION_VERTICAL, 3);
+					GtkWidget *row = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 					GtkWidget *line = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
 					GtkWidget *label = gtk_label_new(_(p->label));
 					gtk_label_set_xalign(GTK_LABEL(label), 0);
@@ -410,23 +461,12 @@ void algorithm_settings_open(struct main_window *w)
 							set_light_parameter_sensitive(GTK_TOGGLE_BUTTON(light), line);
 							g_signal_connect_object(light, "toggled",
 								G_CALLBACK(set_light_parameter_sensitive), line, 0);
-							GtkWidget *notice = help_label("");
-							set_light_parameter_notice(GTK_TOGGLE_BUTTON(light), notice);
-							g_signal_connect_object(light, "toggled",
-								G_CALLBACK(set_light_parameter_notice), notice, 0);
-							gtk_box_pack_start(GTK_BOX(row), notice, FALSE, FALSE, 0);
 						}
 						char *text = g_strdup_printf(_("%s\nDefault: %.*f"),
 							parameter_help(i), p->digits, p->initial);
 						gtk_widget_set_tooltip_text(spins[i], text);
-						GtkWidget *hint = help_label(text);
+						gtk_widget_set_tooltip_text(label, text);
 						g_free(text);
-						GtkWidget *details = gtk_expander_new(_("Help"));
-						char *name = g_strdup_printf(_("Help for %s"), _(p->label));
-						atk_object_set_name(gtk_widget_get_accessible(details), name);
-						g_free(name);
-						gtk_container_add(GTK_CONTAINER(details), hint);
-						gtk_box_pack_start(GTK_BOX(row), details, FALSE, FALSE, 0);
 						if(!level && p->expert)
 							expert_rows[n_expert++] = row;
 						else if(!level)
@@ -458,20 +498,6 @@ void algorithm_settings_open(struct main_window *w)
 	set_light_notice(GTK_TOGGLE_BUTTON(light), light_notice);
 	g_signal_connect(calibration_expert, "toggled", G_CALLBACK(set_calibration_editable), spins);
 	set_calibration_editable(GTK_TOGGLE_BUTTON(calibration_expert), spins);
-	for(;;) {
-		int response = gtk_dialog_run(GTK_DIALOG(dialog));
-		if(response == RESPONSE_RESET) {
-			gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(light), FALSE);
-			for(int i = 0; i < ALG_COUNT; i++)
-				if(spins[i] && (i < ALG_CAL_COUNT ||
-						gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(calibration_expert))))
-					gtk_spin_button_set_value(GTK_SPIN_BUTTON(spins[i]), parameters[i].initial);
-		} else if(response == GTK_RESPONSE_APPLY || response == GTK_RESPONSE_OK) {
-			if(save_algorithm_settings(w, spins,
-					gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(light))) &&
-					response == GTK_RESPONSE_OK) break;
-		} else
-			break;
-	}
-	gtk_widget_destroy(dialog);
+	g_signal_connect(dialog, "response", G_CALLBACK(algorithm_dialog_response), state);
+	g_signal_connect(dialog, "destroy", G_CALLBACK(algorithm_dialog_destroy), state);
 }

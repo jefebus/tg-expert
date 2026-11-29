@@ -739,7 +739,8 @@ static void update_sensitivity(struct main_window *w)
 
 	// Always allow stopping a running calibration, whichever tab is shown
 	gtk_widget_set_sensitive(w->cal_button,
-		(live || w->calibrate) && !w->restart_algorithm && !w->calibration_stop_pending);
+		(live || w->calibrate) && !w->restart_algorithm && !w->calibration_stop_pending &&
+		!w->algorithm_dialog);
 	gtk_menu_item_set_label(GTK_MENU_ITEM(w->cal_button),
 			w->calibrate ? _("Stop calibration") : _("Start calibration"));
 
@@ -748,7 +749,8 @@ static void update_sensitivity(struct main_window *w)
 	gtk_widget_set_sensitive(w->open_item, !calibration_locked);
 	if(w->record_button)
 		gtk_widget_set_sensitive(w->record_button, !calibration_locked);
-	gtk_widget_set_sensitive(w->algorithm_item, !calibration_locked && !w->restart_audio && !w->restart_algorithm);
+	gtk_widget_set_sensitive(w->algorithm_item, !calibration_locked && !w->restart_audio && !w->restart_algorithm &&
+		!w->algorithm_dialog);
 	gtk_widget_set_sensitive(w->save_item, !calibration_locked);
 	gtk_widget_set_sensitive(w->save_as_item, !calibration_locked);
 	if(w->export_item)
@@ -756,6 +758,16 @@ static void update_sensitivity(struct main_window *w)
 			menu_item_wanted(w->export_item) && !calibration_locked);
 	if(w->report_item)
 		gtk_widget_set_sensitive(w->report_item, !calibration_locked);
+}
+
+void algorithm_dialog_state_changed(struct main_window *w)
+{
+	if(gtk_widget_in_destruction(w->window)) {
+		algorithm_trace_enable(0);
+		return;
+	}
+	op_set_algorithm_diagnostics(w->active_panel, w->algorithm_dialog != NULL);
+	update_sensitivity(w);
 }
 
 static void handle_calibrate(GtkMenuItem *b, struct main_window *w)
@@ -3027,6 +3039,7 @@ static void start_interface(GApplication* app, void *p)
 	w->audio_button_label = NULL;
 	w->listen_button = NULL;
 	w->audio_settings = NULL;
+	w->algorithm_dialog = NULL;
 	w->watch_updating = 0;
 	w->position_updating = 0;
 	w->live_position = POS_NONE;

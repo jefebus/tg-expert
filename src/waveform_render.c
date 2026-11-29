@@ -206,13 +206,15 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 
 	int old = snst->is_old;
 	double period = p ? p->period / snst->sample_rate : 7200. / snst->guessed_bph;
+	double fall_offset = p ? (is_toc ? p->toc_fall_offset : p->tic_fall_offset) : 0;
+	double fall_ms = p && snst->sample_rate > 0 ? 1000 * fall_offset / snst->sample_rate : 0;
 
 	// Amplitude scale (top half): solid every 50 deg, dotted every 10 deg
 	for(i = 10; i < 360; i += 10) {
 		if(2 * i < snst->la) continue;
 		double t = period * amplitude_to_time(snst->la, i);
-		if(t > .001 * negative_span) continue;
-		double x = width * (negative_span - 1000 * t) / total_span;
+		double x = width * (negative_span - fall_ms - 1000 * t) / total_span;
+		if(x < 0 || x >= width) continue;
 		if(th->id == RENDER_SCREEN) x = round(x);
 		cairo_move_to(c, snap(th, x), snap(th, 0));
 		cairo_line_to(c, snap(th, x), half(th, height));
@@ -225,8 +227,8 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 	render_set_rgb(c, th->amp, 1);
 	for(i = 50; i < 360; i += 50) {
 		double t = period * amplitude_to_time(snst->la, i);
-		if(t > .001 * negative_span) continue;
-		double x = width * (negative_span - 1000 * t) / total_span;
+		double x = width * (negative_span - fall_ms - 1000 * t) / total_span;
+		if(x < 0 || x >= width) continue;
 		if(th->id == RENDER_SCREEN) x = round(x);
 		if(x > last_x) {
 			char s[10];
@@ -249,45 +251,59 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 		double a = offset - span * negative_span;
 		double b = offset + span * POSITIVE_SPAN;
 
-		waveform_path(c, th, a, b, p, width, height);
-		cairo_set_line_width(c, th->line_scale);
-		signal_color(c, is_toc ? th->toc : th->tic, old);
-		cairo_stroke_preserve(c);
-		cairo_fill(c);
+		if(!o->debug_view || o->show_folded)
+		{
+			waveform_path(c, th, a, b, p, width, height);
+			cairo_set_line_width(c, th->line_scale);
+			signal_color(c, is_toc ? th->toc : th->tic, old);
+			cairo_stroke_preserve(c);
+			cairo_fill(c);
+		}
 
-		/* Exact detector envelope: signed, not mirrored or peak-pooled. */
-		if(th->id == RENDER_SCREEN && o->show_amp_smooth &&
-				p->amp_smooth_wf && p->amp_smooth_size > 0 && b > a &&
-				p->waveform_max > 0) {
-			const int n = p->amp_smooth_size;
+		/* The threshold and the exact envelope share the same vertical scale. */
+		const struct algorithm_trace *trace = p->trace;
+		if(th->id == RENDER_SCREEN && p->smooth_waveform && p->smooth_count > 0 &&
+				(!o->debug_view || o->show_amp_smooth || o->show_amp_threshold) && b > a) {
+			const int n = p->smooth_count;
+			const float *smooth = p->smooth_waveform;
 			const double mid = half(th, height);
 			double smooth_peak = 0.0;
 			for(int j = 0; j < n; j++) {
-				const double v = fabs(p->amp_smooth_wf[j]);
+				const double v = fabs(smooth[j]);
 				if(v > smooth_peak) smooth_peak = v;
 			}
 			const double gain = smooth_peak > 0.0
 				? 0.35 * height / smooth_peak
 				: 0.0;
 			cairo_save(c);
-			cairo_set_source_rgb(c, .3, 1, .7);
 			cairo_set_line_width(c, th->line_scale);
 			cairo_set_dash(c, NULL, 0, 0);
-			for(int s = (int)ceil(a); s <= (int)floor(b); s++) {
-				int j = s % n;
-				if(j < 0) j += n;
-				double x = (s - a) * width / (b - a);
-				double y = mid - gain * p->amp_smooth_wf[j];
-				if(s == (int)ceil(a)) cairo_move_to(c, x, y);
-				else cairo_line_to(c, x, y);
+			if(!o->debug_view || o->show_amp_smooth) {
+				cairo_set_source_rgb(c, .3, 1, .7);
+				for(int s = (int)ceil(a); s <= (int)floor(b); s++) {
+					int j = s % n;
+					if(j < 0) j += n;
+					double x = (s - a) * width / (b - a);
+					double y = mid - gain * smooth[j];
+					if(s == (int)ceil(a)) cairo_move_to(c, x, y);
+					else cairo_line_to(c, x, y);
+				}
+				cairo_stroke(c);
 			}
-			cairo_stroke(c);
+			if(o->debug_view && o->show_amp_threshold && trace && trace->threshold_valid) {
+				double dash[] = {4, 3};
+				cairo_set_dash(c, dash, 2, 0);
+				cairo_set_source_rgb(c, 1, .65, .2);
+				cairo_move_to(c, 0, mid - gain * trace->threshold);
+				cairo_line_to(c, width, mid - gain * trace->threshold);
+				cairo_stroke(c);
+			}
 			cairo_restore(c);
 		}
 
 		// Detected pulse position: reference colour
 		double pulse = is_toc ? p->toc_pulse : p->tic_pulse;
-		if(pulse > 0) {
+		if(pulse > 0 && span > 0) {
 			double x = (negative_span - pulse / span) * width / total_span;
 			if(th->id == RENDER_SCREEN) x = round(x);
 			cairo_move_to(c, x, 1);
@@ -295,26 +311,42 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 			signal_color(c, th->rate, old);
 			cairo_set_line_width(c, 2 * th->line_scale);
 			cairo_stroke(c);
+
+			x = (negative_span - fall_offset / span) * width / total_span;
+			if(th->id == RENDER_SCREEN) x = round(x);
+			cairo_move_to(c, x, 1);
+			cairo_line_to(c, x, height - 1);
+			signal_color(c, th->amp, old);
+			cairo_stroke(c);
 		}
 
-		/* Draw after the blue pulse marker so overlap remains visible. */
-		int cross = is_toc ? p->toc_cross : p->tic_cross;
-		if(th->id == RENDER_SCREEN && pulse > 0 && span > 0 &&
-				cross >= 0 && cross < ceil(p->period)) {
-			double before = offset - cross;
-			if(before < 0) before += ceil(p->period);
-			double x = round((negative_span - before / span) * width / total_span);
-			double y = 4;
-			if(x >= 0 && x < width && y + 8 < height) {
-				cairo_save(c);
-				cairo_set_source_rgb(c, 1, .45, .15);
-				cairo_move_to(c, x - 5, y);
-				cairo_line_to(c, x + 5, y);
-				cairo_line_to(c, x, y + 8);
-				cairo_close_path(c);
-				cairo_fill(c);
-				cairo_restore(c);
-			}
+		if(th->id == RENDER_SCREEN && o->show_amp_interval &&
+				pulse > 0 && pulse > fall_offset && span > 0 && p->period > 0) {
+			double x0 = (negative_span - pulse / span) * width / total_span;
+			double x1 = (negative_span - fall_offset / span) * width / total_span;
+			double y = height * .78;
+			double arrow = MIN(5, (x1 - x0) / 3);
+			double lift = pulse - fall_offset;
+			double amp = snst->la * .5 / sin(M_PI * lift / p->period);
+			char text[64];
+			snprintf(text, sizeof(text), "%.2f ms / %.1f deg", lift / span, amp);
+			cairo_save(c);
+			cairo_set_source_rgb(c, 1, .31, .82);
+			cairo_set_line_width(c, 2);
+			cairo_move_to(c, x0, y);
+			cairo_line_to(c, x1, y);
+			cairo_move_to(c, x0 + arrow, y - arrow);
+			cairo_line_to(c, x0, y);
+			cairo_line_to(c, x0 + arrow, y + arrow);
+			cairo_move_to(c, x1 - arrow, y - arrow);
+			cairo_line_to(c, x1, y);
+			cairo_line_to(c, x1 - arrow, y + arrow);
+			cairo_stroke(c);
+			cairo_set_font_size(c, font);
+			cairo_text_extents(c, text, &extents);
+			cairo_move_to(c, MAX(0, MIN(width - extents.width, (x0 + x1 - extents.width) / 2)), y - 6);
+			cairo_show_text(c, text);
+			cairo_restore(c);
 		}
 	} else {
 		cairo_move_to(c, snap(th, 0), half(th, height));

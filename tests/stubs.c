@@ -19,6 +19,11 @@ void request_algorithm_restart(struct main_window *w, int light)
 	UNUSED(light);
 }
 
+void algorithm_dialog_state_changed(struct main_window *w)
+{
+	UNUSED(w);
+}
+
 /* Used by correlations.c, trend_render.c and report.c */
 const char *watch_position_code(int pos)
 {

@@ -167,6 +167,12 @@ static void test_round_trip(void)
 	struct project_metadata m = full_meta();
 	const char *n1 = "Notas del snapshot 1\n\xC3\xA1\xC3\xA9;\"'";
 	struct snapshot *s[2] = {make_snapshot(n1), make_snapshot(NULL)};
+	s[0]->pb->tic_fall_offset = 3;
+	s[0]->pb->toc_fall_offset = -2;
+	s[0]->pb->smooth_count = 50;
+	s[0]->pb->smooth_waveform = calloc(50, sizeof(float));
+	CHECK(s[0]->pb->smooth_waveform);
+	s[0]->pb->smooth_waveform[7] = 0.75f;
 	char *names[2] = {"Primero", "Segundo"};
 	FILE *f = tmpfile();
 	CHECK(f && write_file(f, s, names, NULL, 2, &m) == 0);
@@ -174,6 +180,10 @@ static void test_round_trip(void)
 	struct loaded l;
 	CHECK(load(f, &l, 1) == 0);
 	CHECK(l.count == 2);
+	CHECK(l.s[0]->pb->tic_fall_offset == 3 && l.s[0]->pb->toc_fall_offset == -2);
+	CHECK(l.s[1]->pb->tic_fall_offset == 0 && l.s[1]->pb->toc_fall_offset == 0);
+	CHECK(l.s[0]->pb->smooth_count == 50 && l.s[0]->pb->smooth_waveform[7] == 0.75f);
+	CHECK(!l.s[1]->pb->smooth_waveform && !l.s[1]->pb->smooth_count);
 	check_meta_equal(&l.meta, &m);
 	CHECK(l.s[0]->notes && !strcmp(l.s[0]->notes, n1));
 	CHECK(l.s[1]->notes == NULL);
@@ -187,6 +197,11 @@ static void test_round_trip(void)
 
 	/* clone keeps notes in its own memory, destroy frees them */
 	struct snapshot *c = snapshot_clone(s[0]);
+	CHECK(c->pb->tic_fall_offset == 3 && c->pb->toc_fall_offset == -2);
+	CHECK(c->pb->smooth_waveform != s[0]->pb->smooth_waveform);
+	CHECK(c->pb->smooth_count == 50 && c->pb->smooth_waveform[7] == 0.75f);
+	s[0]->pb->smooth_waveform[7] = 0.5f;
+	CHECK(c->pb->smooth_waveform[7] == 0.75f);
 	CHECK(c->notes && c->notes != s[0]->notes && !strcmp(c->notes, n1));
 	s[0]->notes[0] = 'X';
 	CHECK(c->notes[0] == 'N');
