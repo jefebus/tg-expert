@@ -68,7 +68,7 @@ El error de batido describe la asimetría temporal entre los dos semiperíodos a
 === Cálculo de amplitud
 La amplitud no se deduce de la altura del pico. tg-expert estima el tiempo de alzamiento a partir de la onda y lo combina con el ángulo de alzamiento configurado. El modelo supone un movimiento aproximadamente sinusoidal del volante: para el mismo ángulo de alzamiento, un tiempo de alzamiento más corto corresponde a una amplitud mayor.
 
-El algoritmo suaviza la forma de onda con una ventana de aproximadamente 1 ms y calcula un umbral a partir del máximo global y del nivel de fondo. Para cada Tic y Toc busca hacia atrás desde la referencia principal hasta encontrar el inicio detectable del paquete, normalmente próximo al desbloqueo. Ese inicio se combina con la referencia fuerte final de bloqueo/tope para obtener el tiempo acústico de alzamiento mostrado en la forma de onda.
+El algoritmo suaviza la onda con una ventana configurable. Para cada tic y toc encuentra un máximo local temprano tras superar el umbral del impulso de alzamiento. También identifica el grupo alrededor del pico más fuerte cercano, delimitado por un porcentaje configurable de ese pico, y usa el primer máximo local del grupo como extremo final. El intervalo entre ambos da el tiempo acústico de alzamiento. Si no puede separar alguno de los grupos finales dentro de la ventana de búsqueda, la amplitud no está disponible. Este extremo es una estimación acústica, no una prueba del instante exacto del bloqueo o del tope.
 
 #note[Si el desbloqueo queda bajo el umbral, tg-expert comienza demasiado tarde. El tiempo de alzamiento se acorta y la amplitud puede resultar artificialmente alta.]
 

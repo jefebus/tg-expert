@@ -89,8 +89,8 @@ commonly useful movement controls. To investigate a particular stage,
 #ui[Show Expert settings] adds thirteen more under the same headings.
 Changing which controls are shown does not change or apply their values.
 
-You can fold each group and open any parameter's #ui[Help] with mouse or
-keyboard. Values that differ from their defaults are highlighted for easy
+You can fold each group; hover over a parameter or focus its control for its
+help and default value. Values that differ from their defaults are highlighted for easy
 review. BPH, lift angle and sample rate remain in the usual movement and
 audio controls. #ui[Calibration] has its own tab, described in
 @calibration-parameters.
@@ -185,6 +185,7 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   [High samples discarded per phase bin (%)], [`trim`], [20], [10–30],
   [Trace event search half-width (± ms)], [`event_search`], [20], [10–30],
   [Amplitude smoothing window (ms)], [`amp_smoothing`], [1], [0.5–2],
+  [Final pulse group threshold (% of peak)], [`amp_fall_threshold`], [20], [5–90],
   [Starting lift-pulse threshold (% of peak)], [`amp_initial`], [1], [0.1–5],
   [Lift-pulse background multiplier (×)], [`amp_noise`], [1.4], [1.2–2],
   [Lift-pulse threshold ceiling (% of peak)], [`amp_limit`], [20], [10–30],
@@ -238,6 +239,12 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   The detector looks for pulses in a smoothed waveform. A wider window
   may remove ripples, but can also merge nearby features and make them
   harder to identify.
+/ Final pulse group threshold:
+  The contiguous group around each beat's strongest nearby peak is bounded
+  by this percentage of that peak. Its first local maximum is used as the
+  amplitude endpoint. A lower value can merge neighboring sounds; a higher
+  value can exclude an earlier peak. If the group cannot be separated inside
+  the search window, amplitude is unavailable.
 / Starting lift-pulse threshold:
   This is the search's starting point, expressed as a percentage of the
   strongest smoothed waveform peak. It is not always the threshold used:

@@ -140,12 +140,16 @@ los batidos:
 / Tic: el sonido promediado del primer batido.
 / Toc: el sonido promediado del segundo batido.
 / Período completo: el tic y el toc juntos, con los dos resaltados.
-/ Debug: la señal procesada que usa el análisis.
 #shot("waveform-panels.png", [Los paneles de forma de onda. Cada batido muestra
 los clics separados del escape.])
 Los paneles de tic y toc tienen una escala en ms en la parte inferior y una
-escala de amplitud en grados en la parte superior. La línea vertical azul
-marca la amplitud medida a partir de la forma de onda. La vista se amplía
+escala de amplitud en grados en la parte superior. Para medidas aceptadas, la
+línea vertical azul marca el pico detectado cerca del desbloqueo y la línea
+del color de amplitud marca el pico del grupo final usado como otro extremo.
+La curva verde muestra la onda suavizada utilizada por el detector de
+amplitud. Las capturas antiguas pueden no contenerla y no es posible
+reconstruirla exactamente a partir de sus datos.
+La vista se amplía
 hacia la izquierda cuando es necesario para incluir la amplitud mínima
 configurada; las ventanas resaltadas del
 panel de período completo se amplían igual. Esto solo cambia la presentación,
@@ -160,6 +164,28 @@ las formas de onda indica "Amplitud no disponible". La marcha y el error de
 batido siguen disponibles; el error de batido no se ajusta con los tiempos de
 los impulsos de elevación. La versión de depuración también muestra el motivo
 del rechazo de la amplitud.
+
+Al abrir #ui[Configuración del algoritmo…] aparece temporalmente la vista de
+diagnóstico en el panel en vivo y comienza la captura automáticamente. Espere
+a la siguiente medición. Al cerrar el diálogo se detiene la captura y se
+restaura la vista anterior. Las casillas de colores de #ui[Opciones de
+visualización] seleccionan las etapas; la gráfica
+temporal muestra hasta el último segundo del bloque con una escala compartida
+que no cambia al seleccionar capas. El eje temporal es relativo al tic o, si
+esta referencia no está disponible, al final del bloque. El selector de ventana
+y el deslizador ajustan la vista; las zonas fuera de las muestras capturadas
+quedan vacías. En modo ligero no se aplica la supresión de ruido. Tic
+y toc muestran la onda plegada y la salida exacta del detector de amplitud con
+escalas verticales independientes; el umbral usa la escala del detector y es
+el último probado, incluso si se rechaza la amplitud. Para detecciones
+aceptadas, la flecha doble abarca el tiempo de alzamiento medido desde el pico
+detectado cerca del desbloqueo hasta el primer máximo local del grupo final, y muestra la
+amplitud individual correspondiente si está seleccionado #ui[Intervalo de
+alzamiento]. Estas referencias acústicas no prueban la
+identidad de un evento mecánico. La autocorrelación tiene su propio eje de
+retardo. Las etapas de diagnóstico consumen CPU y memoria mientras el diálogo
+está abierto, no se guardan en archivos y no cambian el cálculo. La onda verde
+suavizada se guarda por separado en las nuevas capturas.
 Si se encuentra un período estable pero no se pueden separar el tic y el toc,
 la pantalla cambia automáticamente a "Solo marcha": el error de batido y la
 amplitud aparecen como no disponibles, y no se añaden formas de onda, eventos

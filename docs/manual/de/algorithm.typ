@@ -95,8 +95,9 @@ benötigte Bewegungseinstellungen. Für die Untersuchung einer bestimmten
 Stufe ergänzt #ui[Experteneinstellungen anzeigen] dreizehn weitere unter
 denselben Überschriften. Das Einblenden ändert oder übernimmt keine Werte.
 
-Jede Gruppe lässt sich zusammenklappen, jede #ui[Hilfe] mit Maus oder
-Tastatur öffnen. Vom Standard abweichende Werte sind zur leichteren
+Jede Gruppe lässt sich zusammenklappen; zeigen Sie mit der Maus auf einen
+Parameter oder fokussieren Sie seinen Regler, um Hilfe und Standardwert zu sehen.
+Vom Standard abweichende Werte sind zur leichteren
 Kontrolle hervorgehoben. BPH, Hebungswinkel und Abtastrate bleiben in den
 üblichen Bewegungs- und Audioeinstellungen. Der Reiter #ui[Kalibrierung]
 ist getrennt und wird in @calibration-parameters erklärt.
@@ -198,6 +199,7 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   [Verworfene hohe Samples je Phasenintervall (%)], [`trim`], [20], [10–30],
   [Halbbreite der Spurereignissuche (± ms)], [`event_search`], [20], [10–30],
   [Amplitudenglättungsfenster (ms)], [`amp_smoothing`], [1], [0.5–2],
+  [Schwelle der letzten Impulsgruppe (% des Maximums)], [`amp_fall_threshold`], [20], [5–90],
   [Anfangsschwelle des Hebungsimpulses (% des Maximums)], [`amp_initial`], [1], [0.1–5],
   [Hintergrundfaktor für Hebungsimpulse (×)], [`amp_noise`], [1.4], [1.2–2],
   [Höchstschwelle des Hebungsimpulses (% des Maximums)], [`amp_limit`], [20], [10–30],
@@ -252,6 +254,13 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   Der Detektor sucht Impulse in einer geglätteten Signalform. Ein breiteres
   Fenster kann Welligkeit entfernen, aber nahe Merkmale auch zusammenführen
   und ihre Erkennung erschweren.
+/ Schwelle der letzten Impulsgruppe:
+  Die zusammenhängende Gruppe um das stärkste nahe Maximum jedes Schlags
+  wird durch diesen Prozentsatz des Maximums begrenzt. Ihr erstes lokales
+  Maximum ist der Endpunkt der Amplitudenmessung. Ein kleinerer Wert kann
+  benachbarte Geräusche verbinden, ein höherer ein frühes Maximum ausschließen.
+  Lässt sich die Gruppe im Suchfenster nicht trennen, ist die Amplitude
+  nicht verfügbar.
 / Anfangsschwelle des Hebungsimpulses:
   Der Ausgangspunkt der Suche ist dieser Anteil des stärksten geglätteten
   Signalformmaximums. Er wird nicht immer verwendet: Liefert die
