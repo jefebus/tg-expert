@@ -19,6 +19,7 @@ jobs:
             build-essential autoconf automake libtool pkg-config gettext \
             libgtk-3-dev libjack-jackd2-dev portaudio19-dev libfftw3-dev \
             xvfb xauth devscripts debhelper fakeroot
+      - uses: typst-community/setup-typst@v4
       - name: Build
         run: |
           ./autogen.sh
@@ -26,7 +27,6 @@ jobs:
           make -j2
       - name: Test
         run: xvfb-run -a make test
-      - uses: typst-community/setup-typst@v4
       - name: Inspect binary and build Ubuntu package
         run: |
           ldd ./tg-expert
@@ -41,6 +41,47 @@ jobs:
           name: tg-expert-ubuntu-24.04-amd64
           path: deb/tg-expert_*_amd64.deb
           if-no-files-found: error
+      - name: Build GitHub Pages site
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        shell: bash
+        run: |
+          set -euo pipefail
+          make pages manual
+
+          mkdir -p _site
+          rsync -a --exclude='*.typ' pages/ _site/
+          cp tg-expert-manual.pdf \
+             tg-expert-manual-es.pdf \
+             tg-expert-manual-de.pdf \
+             _site/
+
+          test -s _site/index.html
+          for suffix in '' -es -de; do
+            test -s "_site/tg-expert-manual${suffix}.html"
+            test -s "_site/tg-expert-manual${suffix}.pdf"
+          done
+
+      - name: Upload GitHub Pages artifact
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy-pages:
+    name: Deploy GitHub Pages
+    needs: linux
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
 
   windows:
     name: Windows (MSYS2 MINGW64)

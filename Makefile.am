@@ -123,13 +123,48 @@ tg-expert-manual-es.pdf: $(MANUAL_ES)
 tg-expert-manual-de.pdf: $(MANUAL_DE)
 	$(TYPST) compile $(TYPST_FLAGS) $(MANUAL_DIR)/main-de.typ $@
 manual: $(MANUALS)
+
+# Generated web files go into pages/ in the build tree.
+PAGES_DIR = $(srcdir)/pages
+PAGES_SRC = $(wildcard $(PAGES_DIR)/*.typ)
+PAGES_HTML = $(patsubst $(PAGES_DIR)/%.typ,pages/%.html,$(PAGES_SRC))
+
+MANUAL_HTML = pages/tg-expert-manual.html \
+              pages/tg-expert-manual-es.html \
+              pages/tg-expert-manual-de.html
+
+CLEANFILES += $(PAGES_HTML) $(MANUAL_HTML)
+
+TYPST_HTML_FLAGS = $(TYPST_FLAGS) --features html --format html
+
+pages/%.html: $(PAGES_DIR)/%.typ
+	$(MKDIR_P) "$(@D)"
+	$(TYPST) compile $(TYPST_HTML_FLAGS) "$<" "$@"
+
+pages/tg-expert-manual.html: $(MANUAL_EN)
+	$(MKDIR_P) "$(@D)"
+	$(TYPST) compile $(TYPST_HTML_FLAGS) "$(MANUAL_DIR)/main.typ" "$@"
+
+pages/tg-expert-manual-es.html: $(MANUAL_ES)
+	$(MKDIR_P) "$(@D)"
+	$(TYPST) compile $(TYPST_HTML_FLAGS) "$(MANUAL_DIR)/main-es.typ" "$@"
+
+pages/tg-expert-manual-de.html: $(MANUAL_DE)
+	$(MKDIR_P) "$(@D)"
+	$(TYPST) compile $(TYPST_HTML_FLAGS) "$(MANUAL_DIR)/main-de.typ" "$@"
+
+pages: $(PAGES_HTML) $(MANUAL_HTML)
 else
 manual:
 	@echo "Typst was not found when configure ran. Install it (https://typst.app)" >&2
 	@echo "and run ./configure again to build the user manual." >&2
 	@exit 1
+pages:
+	@echo "Typst was not found when configure ran. Install it (https://typst.app)" >&2
+	@echo "and run ./configure again to build web pages." >&2
+	@exit 1
 endif
-.PHONY: manual
+.PHONY: manual pages
 
 EXTRA_DIST = autogen.sh \
 	     icons \

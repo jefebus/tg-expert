@@ -67,3 +67,4 @@ Makefile.in
 /tg-expert-manual.pdf
 configure~
 packaging/tg-expert.wxs
+pages/tg-expert-manual*.html
