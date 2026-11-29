@@ -68,7 +68,7 @@ Der Abfallfehler beschreibt die zeitliche Asymmetrie der beiden wechselnden Halb
 === Amplitudenberechnung
 Die Amplitude wird nicht aus der Peakhöhe bestimmt. tg-expert ermittelt die Hebungszeit aus der Signalform und kombiniert sie mit dem eingestellten Hebungswinkel. Das Modell nimmt eine annähernd sinusförmige Unruhbewegung an: Beim gleichen Hebungswinkel entspricht eine kürzere Hebungszeit einer größeren Amplitude.
 
-Der Algorithmus glättet die Signalform mit einem Fenster von ungefähr 1 ms und bestimmt eine Schwelle aus Maximalpegel und Hintergrund. Für Tick und Tack sucht er rückwärts von der Hauptreferenz nach dem erkennbaren Beginn des Geräuschpakets, normalerweise nahe der Auslösung. Dieser Beginn wird mit der starken letzten Referenz aus Sperrung/Anschlag zur akustischen Hebungszeit kombiniert.
+Der Algorithmus glättet die Signalform mit einem einstellbaren Fenster. Für Tick und Tack findet er nach dem Überschreiten der Hebungsimpulsschwelle ein frühes lokales Maximum. Außerdem bestimmt er die Gruppe um das stärkste nahe Maximum, begrenzt durch einen einstellbaren Prozentsatz dieses Maximums, und verwendet das erste lokale Maximum der Gruppe als Endpunkt. Das Intervall zwischen beiden ergibt die akustische Hebungszeit. Kann eine der letzten Gruppen im Suchfenster nicht getrennt werden, ist die Amplitude nicht verfügbar. Der Endpunkt ist eine akustische Schätzung und kein Nachweis des exakten Sperrungs- oder Anschlagzeitpunkts.
 
 #note[Liegt die Auslösung unterhalb der Schwelle, beginnt tg-expert zu spät. Die gemessene Hebungszeit wird zu kurz und die angezeigte Amplitude kann zu hoch ausfallen.]
 

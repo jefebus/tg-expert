@@ -150,14 +150,17 @@ The #ui[Waveforms] page on the right shows the averaged sound of the beats:
 / Tic: the averaged sound of the first beat.
 / Toc: the averaged sound of the second beat.
 / Full period: the tic and toc together, with the two highlighted.
-/ Debug: the processed signal used by the analysis.
 
 #shot("waveform-panels.png", [The waveform panels. Each beat shows the
 separate clicks of the escapement.])
 
 The tic and toc panels have a ms scale at the bottom and an amplitude scale in
-degrees at the top. The blue vertical line marks the amplitude measured from
-the waveform. The view expands to the left when needed to include the
+degrees at the top. For accepted measurements, the blue vertical line marks
+the detected peak near unlocking and the amplitude-colored line marks the
+final pulse-group peak used as the other endpoint. The green curve shows the
+smoothed waveform used by the amplitude detector. Older saved snapshots may
+not contain this curve; it cannot be reconstructed exactly from their data.
+The view expands to the left when needed to include the
 configured minimum amplitude; the highlighted
 windows in the full-period panel expand to match. This changes only the
 display, not the amplitude detection.
@@ -171,6 +174,27 @@ When the beat is detected but amplitude cannot be measured, the status below
 the waveforms says "Amplitude unavailable". Rate and beat error remain
 available; the beat error is not refined using lift-pulse timing. The debug
 build also shows the reason for the amplitude rejection.
+
+Opening #ui[Algorithm configuration…] temporarily shows the algorithm
+diagnostic view in the live panel and starts capture automatically. Wait for
+the next measurement. Closing the dialog stops capture and restores the
+previous view. The colored
+checkboxes in that menu select the processing stages; the time graph shows up
+to the last second of the analysis block on a shared scale that does not change
+when layers are selected. Its time axis is relative to the tic, or to the
+block end if the tic reference is unavailable. The window selector and position
+slider adjust the view; areas outside the captured samples are blank. Noise
+suppression is absent in Light mode. Tic and toc show the folded waveform and
+the exact amplitude detector output on independent vertical scales; the
+threshold uses the detector scale and is the last one tested, even on
+rejection. For accepted detections, the double arrow spans the measured lift
+time from the detected peak near unlocking to the first local maximum in the
+final pulse group, and shows the corresponding individual amplitude. The
+arrow is shown when #ui[Lift interval] is selected. These acoustic references do not
+prove the identity of a mechanical event. Autocorrelation has its own lag
+axis. Diagnostic stages cost CPU and memory while the dialog is open, are not
+saved in files, and do not change the calculation. The green smoothed waveform
+is saved separately with new snapshots.
 
 If a stable period is found but tic and toc cannot be separated, the display
 switches automatically to "Rate only": beat error and amplitude are shown as

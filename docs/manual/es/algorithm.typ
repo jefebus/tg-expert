@@ -96,8 +96,8 @@ cinco controles de uso más habitual. Si necesita afinar una etapa concreta,
 #ui[Mostrar ajustes de experto] añade otros trece bajo los mismos encabezados.
 Cambiar lo que se muestra no modifica ni aplica los valores.
 
-Puede plegar cada grupo y abrir la #ui[Ayuda] de cualquier parámetro con
-ratón o teclado. Los valores que se apartan del predeterminado aparecen
+Puede plegar cada grupo; pase el cursor por un parámetro o enfoque su control
+para ver su ayuda y valor predeterminado. Los valores que se apartan del predeterminado aparecen
 resaltados para facilitar su revisión. Los BPH, el ángulo de alzamiento y
 la frecuencia de muestreo siguen en sus controles habituales de movimiento
 y audio. Los ajustes de #ui[Calibración] tienen su propia pestaña y se
@@ -200,6 +200,7 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   [Muestras altas descartadas por intervalo de fase (%)], [`trim`], [20], [10–30],
   [Semiancho de búsqueda de eventos de la traza (± ms)], [`event_search`], [20], [10–30],
   [Ventana de suavizado de amplitud (ms)], [`amp_smoothing`], [1], [0.5–2],
+  [Umbral del grupo de impulsos final (% del pico)], [`amp_fall_threshold`], [20], [5–90],
   [Umbral inicial del impulso de elevación (% del pico)], [`amp_initial`], [1], [0.1–5],
   [Multiplicador del fondo del impulso de elevación (×)], [`amp_noise`], [1.4], [1.2–2],
   [Límite del umbral del impulso de elevación (% del pico)], [`amp_limit`], [20], [10–30],
@@ -254,6 +255,12 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   El detector busca los impulsos en una forma de onda suavizada. Ampliar
   la ventana puede quitar ondulaciones, pero, si dos rasgos están muy
   próximos, también puede unirlos y dificultar su identificación.
+/ Umbral del grupo de impulsos final:
+  El grupo continuo alrededor del pico cercano más fuerte de cada batido se
+  delimita con este porcentaje del pico. Su primer máximo local se usa como
+  extremo de la amplitud. Un valor menor puede unir sonidos vecinos; uno
+  mayor puede excluir un pico temprano. Si no se puede separar el grupo en la
+  ventana de búsqueda, la amplitud no está disponible.
 / Umbral inicial del impulso de elevación:
   Es el punto de partida de la búsqueda, expresado como porcentaje del
   pico más fuerte de la onda suavizada. No siempre será el umbral usado:

@@ -144,12 +144,16 @@ Die Seite #ui[Signalformen] rechts zeigt den gemittelten Klang der Schläge:
 / Tick: der gemittelte Klang des ersten Schlags.
 / Tack: der gemittelte Klang des zweiten Schlags.
 / Volle Periode: Tick und Tack zusammen, die beiden hervorgehoben.
-/ Debug: das aufbereitete Signal, das die Analyse verwendet.
 #shot("waveform-panels.png", [Die Signalform-Anzeigen. Jeder Schlag zeigt die
 getrennten Klicks der Hemmung.])
 Die Anzeigen für Tick und Tack haben unten eine ms-Skala und oben eine
-Amplitudenskala in Grad. Die blaue senkrechte Linie markiert die aus der
-Signalform gemessene Amplitude. Die Ansicht erweitert sich bei Bedarf nach
+Amplitudenskala in Grad. Bei akzeptierten Messungen markiert die blaue
+senkrechte Linie das erkannte Maximum nahe der Entriegelung und die Linie in
+Amplitudenfarbe das als anderen Endpunkt verwendete Maximum der letzten Gruppe.
+Die grüne Kurve zeigt die vom Amplitudendetektor verwendete geglättete
+Signalform. Ältere Aufnahmen enthalten sie möglicherweise nicht; aus deren
+Daten lässt sie sich nicht exakt rekonstruieren.
+Die Ansicht erweitert sich bei Bedarf nach
 links, um die konfigurierte Mindestamplitude einzubeziehen; die
 hervorgehobenen Fenster der vollen Periode werden
 entsprechend erweitert. Dies ändert nur die Darstellung, nicht die
@@ -164,6 +168,28 @@ meldet der Status unter den Signalformen "Amplitude nicht verfügbar". Gang
 und Abfallfehler bleiben verfügbar; der Abfallfehler wird nicht anhand der
 Hebungsimpulse verfeinert. Die Debug-Version zeigt zusätzlich den Grund für
 die Ablehnung der Amplitude.
+
+Beim Öffnen der #ui[Algorithmuskonfiguration…] erscheint vorübergehend die
+Diagnoseansicht im Live-Bereich und die Aufzeichnung beginnt automatisch.
+Warten Sie auf die nächste Messung. Beim Schließen des Dialogs endet die
+Aufzeichnung und die vorherige Ansicht wird wiederhergestellt. Die farbigen
+Kästchen unter #ui[Anzeigeoptionen] wählen die Verarbeitungsstufen;
+das Zeitdiagramm zeigt bis zur letzten Sekunde des Analyseblocks auf einer
+gemeinsamen Skala, die sich bei der Auswahl der Ebenen nicht ändert. Die Zeit
+bezieht sich auf den Tick oder, falls diese Referenz fehlt, auf das Blockende.
+Fensterwahl und Positionsregler passen die Ansicht an; Bereiche außerhalb der
+aufgezeichneten Messwerte bleiben leer. Im leichten Modus entfällt die Rauschunterdrückung. Tick
+und Tack zeigen die gefaltete Signalform und die genaue Ausgabe des
+Amplitudendetektors auf unabhängigen vertikalen Skalen; die Schwelle nutzt die
+Detektorskala und ist die zuletzt geprüfte, auch bei Ablehnung. Bei akzeptierter
+Erkennung reicht der Doppelpfeil vom erkannten Maximum nahe der Entriegelung
+bis zum ersten lokalen Maximum der letzten Impulsgruppe und zeigt die individuelle Amplitude.
+Der Pfeil erscheint, wenn #ui[Hebungsintervall] ausgewählt ist. Diese
+akustischen Referenzen beweisen kein bestimmtes mechanisches Ereignis. Die
+Autokorrelation hat eine eigene Verzögerungsachse. Die Aufzeichnung kostet CPU
+und Speicher, solange der Dialog geöffnet ist; die Diagnosestufen werden nicht
+in Dateien gespeichert und verändern die Berechnung nicht. Die grüne
+geglättete Signalform wird bei neuen Aufnahmen separat gespeichert.
 Wird eine stabile Periode gefunden, aber Tick und Tack lassen sich nicht
 trennen, wechselt die Anzeige automatisch zu "Nur Gang": Abfallfehler und
 Amplitude sind nicht verfügbar. Bis Tick und Tack wieder erkannt werden,

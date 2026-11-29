@@ -143,7 +143,14 @@ The calculation assumes approximately sinusoidal balance motion. For the same li
 - a short lift time corresponds to a higher amplitude;
 - a long lift time corresponds to a lower amplitude.
 
-The algorithm smooths the waveform using a window of approximately 1 ms. It then calculates a threshold based on the global maximum and the background level. For each Tic and Toc, it searches backwards from the central reference until it finds the detectable beginning of the pulse train. This onset is combined with the strong final locking/banking reference to obtain the acoustic lift time shown by the waveform display.
+The algorithm smooths the waveform using a configurable window. For each tic
+and toc it finds an early local maximum after the lift-pulse threshold crossing.
+It also identifies the group around the strongest nearby peak, bounded by a
+configurable percentage of that peak, and uses the first local maximum in that
+group as the final endpoint. The interval between the two gives the acoustic
+lift time. If either final group cannot be separated within the search window,
+amplitude is unavailable. The endpoint is an acoustic estimate, not proof of
+the exact instant of locking or banking.
 
 
 #note(
