@@ -161,6 +161,18 @@ static void footer(struct report *r)
 	cairo_line_to(r->cr, MARGIN_X + CONTENT_W, FOOTER_LINE_Y);
 	cairo_stroke(r->cr);
 
+	if(r->page == 1) {
+		/* TRANSLATORS: disclaimer in the footer of the first PDF page */
+		PangoLayout *notice = layout_new(r, SIZE_SMALL, 0, 1, CONTENT_W);
+		pango_layout_set_text(notice,
+			_("Measurement report made with a timegrapher. It is not a certificate of conformity with any standard."),
+			-1);
+		render_set_rgb(r->cr, r->st->muted, 1);
+		cairo_move_to(r->cr, MARGIN_X, FOOTER_LINE_Y + 17);
+		pango_cairo_show_layout(r->cr, notice);
+		g_object_unref(notice);
+	}
+	
 	/* TRANSLATORS: footer of every page of the PDF report, at the left:
 	 * program name, version, and date and time of the export */
 	char *left = g_strdup_printf(_("Generated with %s %s \xC2\xB7 %s"),
@@ -655,9 +667,6 @@ static void report_header(struct report *r)
 {
 	const struct project_metadata *m = &r->d->project;
 	info_panel(r);
-	/* TRANSLATORS: under the header of the PDF report */
-	muted(r, _("Measurement report made with a timegrapher. It is not a certificate of conformity with any standard."),
-		1, 6);
 	rule(r, 10);
 	if(text_set(m->notes)) {
 		/* TRANSLATORS: heading of the notes in the PDF report */
