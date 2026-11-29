@@ -57,6 +57,12 @@
   show figure.caption: set text(size: 8pt, fill: luma(90))
   show figure: set block(below: 1.8em)
 
+  context {
+    if target() == "html" {
+      html.elem("style", "figure img { max-width: 100%; height: auto; }")
+    }
+  }
+
   align(center + horizon)[
     #text(size: 28pt, weight: "bold", fill: navy)[tg-expert]
     #v(0.3em)
@@ -82,10 +88,14 @@
   caption: caption,
 )
 
-#let shot(file, caption, width: 100%) = figure(
-  box(stroke: 0.5pt + grid-color, image("images/" + file, width: width)),
-  caption: caption,
-)
+#let shot(file, caption, width: 100%) = context {
+  let img = image("images/" + file, width: width)
+  figure(
+    if target() == "html" { img }
+    else { box(stroke: 0.5pt + grid-color, img) },
+    caption: caption,
+  )
+}
 
 #let ui(body) = text(weight: "bold", fill: navy, body)
 
@@ -99,7 +109,7 @@
   )
 
   block(
-    fill: pale,
+    fill: color,
     stroke: 0.5pt + teal,
     inset: 8pt,
     radius: 2pt,
