@@ -17,6 +17,7 @@ Keep them consistent.
 | Run (Record to Pause) | Tramo | Abschnitt |
 | Record / Pause | Grabar / Pausar | Aufzeichnen / Pause |
 | Calibration | Calibración | Kalibrierung |
+| Recording (WAV/FLAC file used as input) | Archivo de audio | Audiodatei |
 
 ## Kept in English in every language
 

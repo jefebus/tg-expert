@@ -89,17 +89,25 @@ static int session_confirm_discard(struct main_window *w);
 static void notes_refresh_snapshot(struct main_window *w);
 static gchar *run_title(int run);
 
+/* The bph in a combo box made by bph_combo_new(): 0 for "guess" or any text
+ * that is not a valid bph */
+static int bph_combo_value(GtkWidget *combo)
+{
+	char *s = gtk_combo_box_text_get_active_text(GTK_COMBO_BOX_TEXT(combo));
+	if(!s)
+		return -1;
+	char *t;
+	int n = (int)strtol(s,&t,10);
+	int bph = *t || n < MIN_BPH || n > MAX_BPH ? 0 : n;
+	g_free(s);
+	return bph;
+}
+
 static void handle_bph_change(GtkComboBox *b, struct main_window *w)
 {
 	if(!w->controls_active) return;
-	char *s = gtk_combo_box_text_get_active_text(GTK_COMBO_BOX_TEXT(b));
-	if(s) {
-		int bph;
-		char *t;
-		int n = (int)strtol(s,&t,10);
-		if(*t || n < MIN_BPH || n > MAX_BPH) bph = 0;
-		else bph = n;
-		g_free(s);
+	int bph = bph_combo_value(GTK_WIDGET(b));
+	if(bph >= 0) {
 		w->bph = bph;
 		refresh_results(w);
 		gtk_widget_queue_draw(w->notebook);
@@ -118,8 +126,24 @@ static void handle_la_change(GtkSpinButton *b, struct main_window *w)
 	watch_sync_selection(w);
 }
 
-/* Show bph in the bph combo box: a preset entry, "guess" (0) or custom text */
-static void set_bph_combo(struct main_window *w, int bph)
+/* An editable list of beat rates: "guess" (0) and the presets */
+static GtkWidget *bph_combo_new(void)
+{
+	GtkWidget *combo = gtk_combo_box_text_new_with_entry();
+	gtk_entry_set_width_chars(GTK_ENTRY(gtk_bin_get_child(GTK_BIN(combo))), 6);
+	/* TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
+	 * The program reads the entry back as a number and treats any non-numeric text as "guess". */
+	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo), _("guess"));
+	for(int i = 0; preset_bph[i]; i++) {
+		char s[32];
+		sprintf(s,"%d", preset_bph[i]);
+		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo), s);
+	}
+	return combo;
+}
+
+/* Show bph in a combo box made by bph_combo_new(): a preset entry, "guess" (0) or custom text */
+static void bph_combo_show(GtkWidget *combo, int bph)
 {
 	int i, current = 0;
 	for(i = 0; preset_bph[i]; i++) {
@@ -129,13 +153,18 @@ static void set_bph_combo(struct main_window *w, int bph)
 		}
 	}
 	if(current || bph == 0)
-		gtk_combo_box_set_active(GTK_COMBO_BOX(w->bph_combo_box), current);
+		gtk_combo_box_set_active(GTK_COMBO_BOX(combo), current);
 	else {
 		char s[32];
 		sprintf(s,"%d",bph);
-		GtkEntry *e = GTK_ENTRY(gtk_bin_get_child(GTK_BIN(w->bph_combo_box)));
+		GtkEntry *e = GTK_ENTRY(gtk_bin_get_child(GTK_BIN(combo)));
 		gtk_entry_set_text(e,s);
 	}
+}
+
+static void set_bph_combo(struct main_window *w, int bph)
+{
+	bph_combo_show(w->bph_combo_box, bph);
 }
 
 /* ---- Saved watches (bph + lift angle presets stored in the config file) ---- */
@@ -410,6 +439,34 @@ void request_audio_restart(struct main_window *w, int api, int device, int rate)
 	unlock_computer(w->computer);
 }
 
+/* Use a recording (TG-07) as the audio input, through the same restart as
+ * request_audio_restart(). channel is the one analysed, or AUDIO_FILE_MIX;
+ * cal is the calibration of the sound card it was recorded with.
+ * Returns 1, doing nothing, while calibrating or restarting. */
+int request_audio_file(struct main_window *w, const char *path, int channel, int cal)
+{
+	if(!path || w->calibrate || w->calibration_stop_pending ||
+			w->restart_audio || w->restart_algorithm)
+		return 1;
+	if(w->listen_active) {
+		pause_audio_monitor();
+		w->listen_active = 0;
+	}
+	g_free(w->pending_audio_file);
+	w->pending_audio_file = g_strdup(path);
+	w->pending_audio_file_channel = channel;
+	w->pending_audio_file_cal = cal < MIN_CAL ? MIN_CAL : cal > MAX_CAL ? MAX_CAL : cal;
+	w->restart_audio = 1;
+	w->audio_message = NULL;
+	update_sensitivity(w);
+
+	lock_computer(w->computer);
+	if(w->computer->recompute >= 0)
+		kill_computer(w);
+	unlock_computer(w->computer);
+	return 0;
+}
+
 static gboolean output_cal(GtkSpinButton *spin, gpointer data)
 {
 	UNUSED(data);
@@ -444,6 +501,8 @@ static void on_shutdown(GApplication *app, void *p)
 	UNUSED(p);
 	debug("Main loop has terminated\n");
 	struct main_window *w = g_object_get_data(G_OBJECT(app), "main-window");
+	// The feeder of a recording must not reach w once it is freed
+	audio_file_set_cycle_trigger(NULL, NULL);
 	if(w) {
 		save_config(w);
 		if(w->computer)
@@ -458,15 +517,30 @@ static void on_shutdown(GApplication *app, void *p)
 		close_config(w);
 		g_free(w->audio_device_name);
 		g_free(w->audio_output_device_name);
+		g_free(w->pending_audio_file);
 		free(w);
 	}
+	audio_file_close();
 	terminate_portaudio();
 }
 
 static void recompute(struct main_window *w);
+static uint64_t file_cycle_trigger(void *data);
 static void computer_callback(void *w);
 guint refresh(struct main_window *w);
 static gboolean watch_audio_monitor(struct main_window *w);
+static void run_start_new(struct main_window *w, int number);
+static void run_close(struct main_window *w);
+static int next_run_number(struct main_window *w);
+static void file_player_update(struct main_window *w);
+
+/* The cal in use and in the top bar (its change handler only applies it
+ * on the real-time tab) */
+static void set_cal_shown(struct main_window *w, int cal)
+{
+	w->cal = cal;
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->cal_spin_button), cal);
+}
 
 static void remove_runtime_timers(struct main_window *w)
 {
@@ -513,6 +587,9 @@ static int open_audio(int device, int rate, double *real_sr)
 
 static guint computer_terminated(struct main_window *w)
 {
+	/* The old computer is destroyed below: a recording at maximum speed
+	 * waits until the new one is set */
+	audio_file_set_cycle_trigger(NULL, NULL);
 	if(w->zombie) {
 		debug("Closing main window\n");
 		gtk_widget_destroy(w->window);
@@ -525,7 +602,46 @@ static guint computer_terminated(struct main_window *w)
 			algorithm_settings_load(w);
 		}
 
+		int play_file = 0;
+		int was_file = audio_file_is_open();
+		if(w->restart_audio && w->pending_audio_file) {
+			char *message = NULL;
+			int failed = audio_file_open(w->pending_audio_file,
+				w->pending_audio_file_channel, &message);
+			g_free(w->pending_audio_file);
+			w->pending_audio_file = NULL;
+			if(!failed) {
+				/* The device settings (pending_audio_*) and its cal are
+				 * kept, to go back to them */
+				if(!was_file)
+					w->device_cal = w->cal;
+				set_cal_shown(w, w->pending_audio_file_cal);
+				w->nominal_sr = audio_file_get_info()->sample_rate;
+				w->audio_ok = 1;
+				w->restart_audio = 0;
+				play_file = 1;
+				w->file_end_pending = 0;
+				w->file_end_handled = 0;
+				/* The recording is a new run from its start; the run in
+				 * progress, from the previous input, goes to its tab */
+				if(w->recording)
+					run_close(w);
+				run_start_new(w, next_run_number(w));
+			} else {
+				/* The device input is opened again below */
+				error("%s", message ? message : _("The recording could not be opened."));
+				g_free(message);
+			}
+		}
+
 		if(w->restart_audio) {
+			/* A device input replaces the recording, whose run ends here */
+			if(was_file) {
+				if(w->recording)
+					run_close(w);
+				set_cal_shown(w, w->device_cal);
+			}
+			audio_file_close();
 			int requested_api = w->pending_audio_api;
 			int api_changed = requested_api != w->audio_api;
 			int requested_device = w->pending_audio_device;
@@ -595,6 +711,7 @@ static guint computer_terminated(struct main_window *w)
 
 			w->computer->callback = computer_callback;
 			w->computer->callback_data = w;
+			audio_file_set_cycle_trigger(file_cycle_trigger, w);
 
 			if(algorithm_changed) {
 				trend_reset(w->active_panel->trend);
@@ -603,6 +720,9 @@ static guint computer_terminated(struct main_window *w)
 			w->restart_algorithm = 0;
 			recompute(w);
 			update_sensitivity(w);
+			if(play_file)
+				audio_file_play();
+			file_player_update(w);
 		}
 	}
 	return FALSE;
@@ -655,6 +775,9 @@ static void handle_quit(GtkMenuItem *m, struct main_window *w)
 static void recompute(struct main_window *w)
 {
 	w->computer_timeout = 0;
+	/* A recording at maximum speed asks for each cycle itself
+	 * (file_cycle_trigger); the settings are still passed on */
+	int run = !audio_file_max_speed_running();
 	lock_computer(w->computer);
 	if(w->computer->recompute >= 0) {
 		if(w->is_light != w->computer->actv->is_light) {
@@ -663,16 +786,54 @@ static void recompute(struct main_window *w)
 			w->computer->bph = w->bph;
 			w->computer->la = w->la;
 			w->computer->calibrate = w->calibrate;
-			w->computer->recompute = 1;
+			if(run)
+				w->computer->recompute = 1;
 		}
 	}
 	unlock_computer(w->computer);
+}
+
+/* Called by the feeder of a recording at maximum speed (audio_file.c): one
+ * more analysis cycle, with the settings last given by recompute() */
+static uint64_t file_cycle_trigger(void *data)
+{
+	struct main_window *w = data;
+	uint64_t cycle = 0;
+	lock_computer(w->computer);
+	if(w->computer->recompute >= 0) {
+		w->computer->recompute = 1;
+		cycle = ++w->computer->cycles_requested;
+	}
+	unlock_computer(w->computer);
+	return cycle;
+}
+
+/* The end of a recording: after one more analysis cycle, so that the last
+ * audio is in the results, the run is closed into its own tab */
+static void file_check_end(struct main_window *w)
+{
+	if(!audio_file_is_open() || w->restart_audio || w->file_end_handled)
+		return;
+	if(audio_file_get_state() != AUDIO_FILE_FINISHED) {
+		w->file_end_pending = 0;
+		return;
+	}
+	if(!w->file_end_pending) {
+		w->file_end_pending = 1;
+		return;
+	}
+	w->file_end_pending = 0;
+	w->file_end_handled = 1;
+	if(w->recording && !w->calibrate && !w->calibration_stop_pending)
+		run_close(w);
 }
 
 static guint kick_computer(struct main_window *w)
 {
 	watch_audio_monitor(w);
 	op_update_settling_status(w->active_panel);
+	file_check_end(w);
+	file_player_update(w);
 	w->computer_timeout++;
 	if(w->calibrate && w->computer_timeout < 10) {
 		return TRUE;
@@ -747,6 +908,10 @@ static void update_sensitivity(struct main_window *w)
 	// Other menu entries are locked while calibrating (Quit stays available)
 	gtk_widget_set_sensitive(w->new_session_item, !calibration_locked);
 	gtk_widget_set_sensitive(w->open_item, !calibration_locked);
+	if(w->open_recording_item)
+		gtk_widget_set_sensitive(w->open_recording_item,
+			!calibration_locked && !w->restart_audio && !w->restart_algorithm);
+	file_player_update(w);
 	if(w->record_button)
 		gtk_widget_set_sensitive(w->record_button, !calibration_locked);
 	gtk_widget_set_sensitive(w->algorithm_item, !calibration_locked && !w->restart_audio && !w->restart_algorithm &&
@@ -2474,8 +2639,496 @@ static void handle_open_session(GtkMenuItem *m, struct main_window *w)
 	}
 }
 
-/* The top bar is three bars (watch, audio, snapshot) in a flow box: side by side
- * when the window is wide, wrapping to a second row when it is narrow. */
+/* Recordings (TG-07) */
+
+static GtkWidget *dialog_grid_row(GtkWidget *grid, int row, const char *title, GtkWidget *value)
+{
+	GtkWidget *label = gtk_label_new(title);
+	gtk_widget_set_halign(label, GTK_ALIGN_END);
+	gtk_grid_attach(GTK_GRID(grid), label, 0, row, 1, 1);
+	if(GTK_IS_LABEL(value))
+		gtk_label_set_xalign(GTK_LABEL(value), 0);
+	gtk_widget_set_hexpand(value, TRUE);
+	gtk_grid_attach(GTK_GRID(grid), value, 1, row, 1, 1);
+	return value;
+}
+
+/* The watch fields of the recording dialog: a saved watch fills in its beat
+ * rate and lift angle, and editing those drops the watch */
+struct recording_watch {
+	struct main_window *w;
+	GtkWidget *watch, *bph, *la;
+	int updating;
+};
+
+static void recording_watch_changed(GtkComboBox *combo, struct recording_watch *r)
+{
+	const gchar *name = gtk_combo_box_get_active_id(combo);
+	int bph;
+	double la;
+	if(r->updating || !name || !*name || get_watch(r->w, name, &bph, &la))
+		return;
+	r->updating++;
+	bph_combo_show(r->bph, bph);
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(r->la), la);
+	r->updating--;
+}
+
+static void recording_values_changed(GtkWidget *widget, struct recording_watch *r)
+{
+	UNUSED(widget);
+	if(r->updating)
+		return;
+	const gchar *name = gtk_combo_box_get_active_id(GTK_COMBO_BOX(r->watch));
+	if(name && *name && !watch_matches(r->w, name, bph_combo_value(r->bph),
+			gtk_spin_button_get_value(GTK_SPIN_BUTTON(r->la)))) {
+		r->updating++;
+		gtk_combo_box_set_active_id(GTK_COMBO_BOX(r->watch), "");
+		r->updating--;
+	}
+}
+
+/* The watch, beat rate and lift angle chosen for a recording, set as if
+ * chosen in the top bar. Returns 0 if the user cancels the change of the
+ * watch of the session. */
+static int recording_use_watch(struct main_window *w, const char *watch, int bph, double la)
+{
+	if(g_strcmp0(watch, selected_watch(w))) {
+		watch_select(w, watch);
+		if(!session_watch_change_allowed(w, watch))
+			return 0;
+		watch_remember(w, watch);
+	}
+	watch_apply(w, bph, la);
+	watch_sync_selection(w);
+	return 1;
+}
+
+/* What the recording is, and the channel, watch and calibration to use with it */
+static void recording_options_dialog(struct main_window *w, const char *path)
+{
+	struct audio_file_info info = {0};
+	char *message = NULL;
+	if(audio_file_probe(path, &info, &message)) {
+		error("%s", message ? message : _("The recording could not be opened."));
+		g_free(message);
+		return;
+	}
+
+	GtkWidget *dialog = gtk_dialog_new_with_buttons(_("Open recording"), GTK_WINDOW(w->window),
+		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+		_("_Cancel"), GTK_RESPONSE_CANCEL, _("_Open"), GTK_RESPONSE_ACCEPT, NULL);
+	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
+	gtk_window_set_resizable(GTK_WINDOW(dialog), FALSE);
+
+	GtkWidget *grid = gtk_grid_new();
+	gtk_grid_set_row_spacing(GTK_GRID(grid), 8);
+	gtk_grid_set_column_spacing(GTK_GRID(grid), 10);
+	gtk_container_set_border_width(GTK_CONTAINER(grid), 12);
+	gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dialog))), grid);
+
+	int row = 0;
+	gchar *name = g_path_get_basename(info.path);
+	GtkWidget *name_label = gtk_label_new(name);
+	gtk_label_set_ellipsize(GTK_LABEL(name_label), PANGO_ELLIPSIZE_MIDDLE);
+	gtk_label_set_max_width_chars(GTK_LABEL(name_label), 50);
+	gtk_widget_set_tooltip_text(name_label, info.path);
+	dialog_grid_row(grid, row++, _("File"), name_label);
+	g_free(name);
+
+	gchar *text = g_strdup_printf("%g kHz", info.sample_rate / 1000.0);
+	dialog_grid_row(grid, row++, _("Sample rate"), gtk_label_new(text));
+	g_free(text);
+
+	char duration[32];
+	format_duration(duration, sizeof(duration), info.duration);
+	dialog_grid_row(grid, row++, _("Duration"), gtk_label_new(duration));
+
+	GtkWidget *channel_combo = NULL;
+	if(info.channels > 1) {
+		channel_combo = gtk_combo_box_text_new();
+		gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(channel_combo), "-1",
+			_("All channels mixed"));
+		for(int i = 0; i < info.channels; i++) {
+			char id[16];
+			snprintf(id, sizeof(id), "%d", i);
+			/* TRANSLATORS: one channel of a recording; %d is its number, from 1 */
+			gchar *label = g_strdup_printf(_("Channel %d"), i + 1);
+			gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(channel_combo), id, label);
+			g_free(label);
+		}
+		gtk_combo_box_set_active(GTK_COMBO_BOX(channel_combo), 0);
+		gtk_widget_set_tooltip_text(channel_combo,
+			_("Use one channel when only it has the microphone,\n"
+			"or when the other one is noisier."));
+		dialog_grid_row(grid, row++, _("Channel"), channel_combo);
+	}
+
+	// The watch in the recording: a wrong beat rate gives no results at all
+	struct recording_watch r = { .w = w, .updating = 1 };
+	r.watch = gtk_combo_box_text_new();
+	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(r.watch), "", _(WATCH_NONE_LABEL));
+	gchar **names = list_watches(w);
+	for(int i = 0; names[i]; i++)
+		gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(r.watch), names[i], names[i]);
+	g_strfreev(names);
+	const char *current_watch = selected_watch(w);
+	if(!current_watch || !gtk_combo_box_set_active_id(GTK_COMBO_BOX(r.watch), current_watch))
+		gtk_combo_box_set_active_id(GTK_COMBO_BOX(r.watch), "");
+	gtk_widget_set_tooltip_text(r.watch, _("Saved watches (bph and lift angle)"));
+	dialog_grid_row(grid, row++, _("Watch"), r.watch);
+
+	r.bph = bph_combo_new();
+	bph_combo_show(r.bph, w->bph);
+	gtk_widget_set_halign(r.bph, GTK_ALIGN_START);
+	gtk_widget_set_tooltip_text(r.bph,
+		_("The beat rate of the watch in the recording,\n"
+		"or \"guess\" to detect it."));
+	dialog_grid_row(grid, row++, _("Beats per hour (bph)"), r.bph);
+
+	r.la = gtk_spin_button_new_with_range(MIN_LA, MAX_LA, 1);
+	gtk_entry_set_width_chars(GTK_ENTRY(r.la), 4);
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(r.la), w->la);
+	gtk_widget_set_halign(r.la, GTK_ALIGN_START);
+	dialog_grid_row(grid, row++, _("Lift angle (degrees)"), r.la);
+	r.updating = 0;
+	g_signal_connect(r.watch, "changed", G_CALLBACK(recording_watch_changed), &r);
+	g_signal_connect(r.bph, "changed", G_CALLBACK(recording_values_changed), &r);
+	g_signal_connect(r.la, "value-changed", G_CALLBACK(recording_values_changed), &r);
+
+	GtkWidget *cal_spin = gtk_spin_button_new_with_range(MIN_CAL, MAX_CAL, 1);
+	gtk_spin_button_set_numeric(GTK_SPIN_BUTTON(cal_spin), FALSE);
+	gtk_entry_set_width_chars(GTK_ENTRY(cal_spin), 6);
+	g_signal_connect(cal_spin, "output", G_CALLBACK(output_cal), NULL);
+	g_signal_connect(cal_spin, "input", G_CALLBACK(input_cal), NULL);
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(cal_spin), w->cal);
+	dialog_grid_row(grid, row++, _("Calibration (s/d)"), cal_spin);
+	gtk_widget_set_halign(cal_spin, GTK_ALIGN_START);
+
+	GtkWidget *help = gtk_label_new(
+		_("The calibration of the sound card the recording was made with. "
+		"It is used while the recording is the input; the input device keeps its own."));
+	gtk_label_set_xalign(GTK_LABEL(help), 0);
+	gtk_label_set_line_wrap(GTK_LABEL(help), TRUE);
+	gtk_label_set_max_width_chars(GTK_LABEL(help), 50);
+	gtk_grid_attach(GTK_GRID(grid), help, 0, row++, 2, 1);
+
+	gtk_widget_show_all(dialog);
+	int response = gtk_dialog_run(GTK_DIALOG(dialog));
+	int channel = AUDIO_FILE_MIX;
+	if(channel_combo) {
+		const gchar *id = gtk_combo_box_get_active_id(GTK_COMBO_BOX(channel_combo));
+		if(id)
+			channel = atoi(id);
+	}
+	gtk_spin_button_update(GTK_SPIN_BUTTON(cal_spin));
+	int cal = (int)gtk_spin_button_get_value(GTK_SPIN_BUTTON(cal_spin));
+	gchar *watch = g_strdup(gtk_combo_box_get_active_id(GTK_COMBO_BOX(r.watch)));
+	int bph = bph_combo_value(r.bph);
+	if(bph < 0)
+		bph = 0;
+	gtk_spin_button_update(GTK_SPIN_BUTTON(r.la));
+	double la = gtk_spin_button_get_value(GTK_SPIN_BUTTON(r.la));
+	gtk_widget_destroy(dialog);
+
+	if(response == GTK_RESPONSE_ACCEPT && recording_use_watch(w, watch && *watch ? watch : NULL,
+			bph, la) && request_audio_file(w, info.path, channel, cal))
+		error("%s", _("The recording cannot be opened now."));
+	g_free(watch);
+	audio_file_info_clear(&info);
+}
+
+/* File > Open recording…, and "Audio file…" in the audio settings */
+void open_recording_dialog(struct main_window *w)
+{
+	static gchar *folder = NULL;	// where the last recording was chosen
+	if(w->calibrate || w->calibration_stop_pending || w->restart_audio || w->restart_algorithm)
+		return;
+	GtkWidget *dialog = gtk_file_chooser_dialog_new(_("Open recording"),
+			GTK_WINDOW(w->window),
+			GTK_FILE_CHOOSER_ACTION_OPEN,
+			_("Cancel"),
+			GTK_RESPONSE_CANCEL,
+			_("Open"),
+			GTK_RESPONSE_ACCEPT,
+			NULL);
+	GtkFileChooser *chooser = GTK_FILE_CHOOSER(dialog);
+
+	GtkFileFilter *filter = gtk_file_filter_new();
+	/* TRANSLATORS: file type in the file chooser */
+	gtk_file_filter_set_name(filter, _("Recordings (WAV, FLAC)"));
+	gtk_file_filter_add_pattern(filter, "*.wav");
+	gtk_file_filter_add_pattern(filter, "*.WAV");
+	gtk_file_filter_add_pattern(filter, "*.flac");
+	gtk_file_filter_add_pattern(filter, "*.FLAC");
+	gtk_file_chooser_add_filter(chooser, filter);
+	GtkFileFilter *all_filter = gtk_file_filter_new();
+	gtk_file_filter_set_name(all_filter, _("All files"));
+	gtk_file_filter_add_pattern(all_filter, "*");
+	gtk_file_chooser_add_filter(chooser, all_filter);
+	gtk_file_chooser_set_filter(chooser, filter);
+	if(folder)
+		gtk_file_chooser_set_current_folder(chooser, folder);
+
+	gchar *path = NULL;
+	if(gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT) {
+		GFile *gf = gtk_file_chooser_get_file(chooser);
+		if(gf) {
+			path = g_file_get_path(gf);
+			g_object_unref(gf);
+		}
+	}
+	gtk_widget_destroy(dialog);
+	if(!path)
+		return;
+
+	g_free(folder);
+	folder = g_path_get_dirname(path);
+	gchar *utf8 = g_filename_to_utf8(path, -1, NULL, NULL, NULL);
+	if(utf8)
+		recording_options_dialog(w, utf8);
+	g_free(utf8);
+	g_free(path);
+}
+
+/* The recording again from its start, in a new run, with the same channel and cal */
+static void file_restart(struct main_window *w)
+{
+	const struct audio_file_info *info = audio_file_get_info();
+	if(!info)
+		return;
+	gchar *path = g_strdup(info->path);
+	request_audio_file(w, path, info->channel, w->cal);
+	g_free(path);
+}
+
+static void handle_file_play(GtkButton *b, struct main_window *w)
+{
+	UNUSED(b);
+	switch(audio_file_get_state()) {
+	case AUDIO_FILE_PLAYING:
+		audio_file_pause();
+		break;
+	case AUDIO_FILE_PAUSED:
+		audio_file_play();
+		break;
+	case AUDIO_FILE_FINISHED:
+		file_restart(w);
+		break;
+	default:
+		break;
+	}
+	file_player_update(w);
+}
+
+static void handle_file_restart(GtkButton *b, struct main_window *w)
+{
+	UNUSED(b);
+	file_restart(w);
+}
+
+static void handle_file_speed(GtkToggleButton *b, struct main_window *w)
+{
+	if(w->file_updating)
+		return;
+	audio_file_set_max_speed(gtk_toggle_button_get_active(b));
+}
+
+/* Back to the input device of the audio settings */
+static void handle_file_close(GtkButton *b, struct main_window *w)
+{
+	UNUSED(b);
+	request_audio_restart(w, w->pending_audio_api, w->pending_audio_device, w->pending_audio_rate);
+}
+
+static void set_button_icon(GtkWidget *button, const char *icon)
+{
+	const gchar *current = NULL;
+	GtkWidget *image = gtk_button_get_image(GTK_BUTTON(button));
+	if(image && GTK_IS_IMAGE(image))
+		gtk_image_get_icon_name(GTK_IMAGE(image), &current, NULL);
+	if(!current || strcmp(current, icon))
+		gtk_button_set_image(GTK_BUTTON(button),
+			gtk_image_new_from_icon_name(icon, GTK_ICON_SIZE_BUTTON));
+}
+
+/* The recording player: shown only while a recording is the input */
+static void file_player_update(struct main_window *w)
+{
+	if(!w->file_player)
+		return;
+	const struct audio_file_info *info = audio_file_get_info();
+	int show = info != NULL;
+	if(gtk_widget_get_visible(w->file_player) != show) {
+		if(show) {
+			gtk_widget_show(w->file_player);
+		} else {
+			// Shown again where the user left it
+			int x, y;
+			gtk_window_get_position(GTK_WINDOW(w->file_player), &x, &y);
+			g_object_set_data(G_OBJECT(w->file_player), "placed", GINT_TO_POINTER(1));
+			g_object_set_data(G_OBJECT(w->file_player), "x", GINT_TO_POINTER(x));
+			g_object_set_data(G_OBJECT(w->file_player), "y", GINT_TO_POINTER(y));
+			gtk_widget_hide(w->file_player);
+		}
+	}
+	if(!show)
+		return;
+
+	gchar *name = g_path_get_basename(info->path);
+	if(g_strcmp0(gtk_label_get_text(GTK_LABEL(w->file_name_label)), name)) {
+		gtk_label_set_text(GTK_LABEL(w->file_name_label), name);
+		gtk_widget_set_tooltip_text(w->file_name_label, info->path);
+	}
+	g_free(name);
+
+	enum audio_file_state state = audio_file_get_state();
+	int locked = w->calibrate || w->calibration_stop_pending || w->restart_algorithm ||
+		w->restart_audio;
+	// Calibration measures in real time: the recording is analysed at 1x meanwhile
+	if((w->calibrate || w->calibration_stop_pending) && audio_file_get_max_speed())
+		audio_file_set_max_speed(0);
+	const char *label;
+	if(state == AUDIO_FILE_PLAYING) {
+		set_button_icon(w->file_play_button, "media-playback-pause-symbolic");
+		/* TRANSLATORS: button of the recording player: stop playing the recording for now */
+		label = _("Pause");
+		gtk_widget_set_tooltip_text(w->file_play_button,
+			_("Pause the playback of the recording.\n"
+			"The run goes on when it plays again."));
+	} else {
+		set_button_icon(w->file_play_button, "media-playback-start-symbolic");
+		/* TRANSLATORS: button of the recording player */
+		label = _("Play");
+		gtk_widget_set_tooltip_text(w->file_play_button, state == AUDIO_FILE_FINISHED ?
+			_("Play the recording again from its start, in a new run.") :
+			_("Play the recording."));
+	}
+	if(g_strcmp0(gtk_button_get_label(GTK_BUTTON(w->file_play_button)), label))
+		gtk_button_set_label(GTK_BUTTON(w->file_play_button), label);
+	gtk_widget_set_sensitive(w->file_play_button, !locked || state == AUDIO_FILE_PLAYING ||
+		(state == AUDIO_FILE_PAUSED && !w->restart_audio));
+	gtk_widget_set_sensitive(w->file_restart_button, !locked);
+	// Maximum speed is of no use at the end, and calibration needs real time
+	gtk_widget_set_sensitive(w->file_speed_button, !locked && state != AUDIO_FILE_FINISHED);
+	gtk_widget_set_sensitive(w->file_close_button, !locked && w->controls_active);
+
+	double duration = info->duration;
+	double position = audio_file_position();
+	if(position > duration)
+		position = duration;
+	gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(w->file_progress),
+		duration > 0 ? position / duration : 0);
+	char a[32], b[32], text[80];
+	format_duration(a, sizeof(a), position);
+	format_duration(b, sizeof(b), duration);
+	snprintf(text, sizeof(text), "%s / %s", a, b);
+	gtk_progress_bar_set_text(GTK_PROGRESS_BAR(w->file_progress), text);
+
+	w->file_updating = 1;
+	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(w->file_speed_button), audio_file_get_max_speed());
+	w->file_updating = 0;
+}
+
+/* Closing the player closes the recording, as its Close button does */
+static gboolean file_player_delete(GtkWidget *widget, GdkEvent *event, struct main_window *w)
+{
+	UNUSED(widget);
+	UNUSED(event);
+	if(gtk_widget_get_sensitive(w->file_close_button))
+		handle_file_close(NULL, w);
+	return TRUE;
+}
+
+static void file_player_map(GtkWidget *player, struct main_window *w)
+{
+	UNUSED(w);
+	if(g_object_get_data(G_OBJECT(player), "placed"))
+		gtk_window_move(GTK_WINDOW(player),
+			GPOINTER_TO_INT(g_object_get_data(G_OBJECT(player), "x")),
+			GPOINTER_TO_INT(g_object_get_data(G_OBJECT(player), "y")));
+}
+
+/* A small window of its own, over the main window, so that its controls are
+ * not taken for those of the run (Pause, Snapshot) */
+static void make_file_player(struct main_window *w)
+{
+	GtkWidget *player = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+	w->file_player = player;
+	/* TRANSLATORS: title of the window with the controls of a recording used as input */
+	gtk_window_set_title(GTK_WINDOW(player), _("Recording player"));
+	gtk_window_set_transient_for(GTK_WINDOW(player), GTK_WINDOW(w->window));
+	gtk_window_set_destroy_with_parent(GTK_WINDOW(player), TRUE);
+	gtk_window_set_type_hint(GTK_WINDOW(player), GDK_WINDOW_TYPE_HINT_UTILITY);
+	gtk_window_set_skip_taskbar_hint(GTK_WINDOW(player), TRUE);
+	gtk_window_set_resizable(GTK_WINDOW(player), FALSE);
+	gtk_window_set_position(GTK_WINDOW(player), GTK_WIN_POS_CENTER_ON_PARENT);
+	// The keyboard stays with the main window (Ctrl+Space, ...)
+	gtk_window_set_focus_on_map(GTK_WINDOW(player), FALSE);
+	g_signal_connect(player, "delete-event", G_CALLBACK(file_player_delete), w);
+	g_signal_connect(player, "map", G_CALLBACK(file_player_map), w);
+	g_signal_connect(player, "destroy", G_CALLBACK(gtk_widget_destroyed), &w->file_player);
+
+	GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+	gtk_container_set_border_width(GTK_CONTAINER(vbox), 8);
+	gtk_container_add(GTK_CONTAINER(player), vbox);
+
+	w->file_name_label = gtk_label_new(NULL);
+	gtk_label_set_xalign(GTK_LABEL(w->file_name_label), 0);
+	gtk_label_set_ellipsize(GTK_LABEL(w->file_name_label), PANGO_ELLIPSIZE_MIDDLE);
+	gtk_label_set_max_width_chars(GTK_LABEL(w->file_name_label), 45);
+	gtk_box_pack_start(GTK_BOX(vbox), w->file_name_label, FALSE, FALSE, 0);
+
+	w->file_progress = gtk_progress_bar_new();
+	gtk_progress_bar_set_show_text(GTK_PROGRESS_BAR(w->file_progress), TRUE);
+	gtk_widget_set_size_request(w->file_progress, 320, -1);
+	gtk_widget_set_tooltip_text(w->file_progress, _("Position in the recording and its length."));
+	gtk_box_pack_start(GTK_BOX(vbox), w->file_progress, FALSE, FALSE, 0);
+
+	GtkWidget *hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+	gtk_box_pack_start(GTK_BOX(vbox), hbox, FALSE, FALSE, 0);
+
+	w->file_play_button = gtk_button_new_with_label(_("Play"));
+	gtk_button_set_always_show_image(GTK_BUTTON(w->file_play_button), TRUE);
+	set_button_icon(w->file_play_button, "media-playback-start-symbolic");
+	gtk_box_pack_start(GTK_BOX(hbox), w->file_play_button, FALSE, FALSE, 0);
+	g_signal_connect(w->file_play_button, "clicked", G_CALLBACK(handle_file_play), w);
+
+	w->file_restart_button = gtk_button_new_from_icon_name("media-skip-backward-symbolic",
+		GTK_ICON_SIZE_BUTTON);
+	gtk_widget_set_tooltip_text(w->file_restart_button,
+		_("Start the recording again\n"
+		"from its beginning, in a\n"
+		"new run."));
+	gtk_box_pack_start(GTK_BOX(hbox), w->file_restart_button, FALSE, FALSE, 0);
+	g_signal_connect(w->file_restart_button, "clicked", G_CALLBACK(handle_file_restart), w);
+
+	/* TRANSLATORS: toggle button: analyze the recording as fast as possible
+	 * instead of in real time. Short */
+	w->file_speed_button = gtk_toggle_button_new_with_label(_("Max speed"));
+	gtk_widget_set_tooltip_text(w->file_speed_button,
+		_("Analyze the recording as fast\n"
+		"as the computer can, instead\n"
+		"of in real time. The results\n"
+		"are the same; there is no\n"
+		"live listening."));
+	gtk_box_pack_start(GTK_BOX(hbox), w->file_speed_button, FALSE, FALSE, 0);
+	g_signal_connect(w->file_speed_button, "toggled", G_CALLBACK(handle_file_speed), w);
+
+	/* TRANSLATORS: button of the recording player: stop using the recording
+	 * and go back to the input device */
+	w->file_close_button = gtk_button_new_with_label(_("Close"));
+	gtk_widget_set_tooltip_text(w->file_close_button,
+		_("Close the recording and go\n"
+		"back to the input device."));
+	gtk_box_pack_end(GTK_BOX(hbox), w->file_close_button, FALSE, FALSE, 0);
+	g_signal_connect(w->file_close_button, "clicked", G_CALLBACK(handle_file_close), w);
+
+	gtk_widget_show_all(vbox);
+}
+
+/* The top bar is three bars (watch, audio and snapshot) in a flow box: side
+ * by side when the window is wide, wrapping to more rows when it is narrow. */
 static GtkWidget *make_bar(struct main_window *w)
 {
 	GtkWidget *bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
@@ -2654,28 +3307,9 @@ static void init_main_window(struct main_window *w)
 	gtk_box_pack_start(GTK_BOX(hbox), label, FALSE, FALSE, 0);
 
 	// BPH combo box
-	w->bph_combo_box = gtk_combo_box_text_new_with_entry();
-	gtk_entry_set_width_chars(GTK_ENTRY(gtk_bin_get_child(GTK_BIN(w->bph_combo_box))), 6);
+	w->bph_combo_box = bph_combo_new();
 	gtk_box_pack_start(GTK_BOX(hbox), w->bph_combo_box, FALSE, FALSE, 0);
-	// Fill in pre-defined values
-	/* TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
-	 * The program reads the entry back as a number and treats any non-numeric text as "guess". */
-	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(w->bph_combo_box), _("guess"));
-	int i,current = 0;
-	for(i = 0; preset_bph[i]; i++) {
-		char s[100];
-		sprintf(s,"%d", preset_bph[i]);
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(w->bph_combo_box), s);
-		if(w->bph == preset_bph[i]) current = i+1;
-	}
-	if(current || w->bph == 0)
-		gtk_combo_box_set_active(GTK_COMBO_BOX(w->bph_combo_box), current);
-	else {
-		char s[32];
-		sprintf(s,"%d",w->bph);
-		GtkEntry *e = GTK_ENTRY(gtk_bin_get_child(GTK_BIN(w->bph_combo_box)));
-		gtk_entry_set_text(e,s);
-	}
+	bph_combo_show(w->bph_combo_box, w->bph);
 	g_signal_connect (w->bph_combo_box, "changed", G_CALLBACK(handle_bph_change), w);
 
 	// Lift angle label
@@ -2783,6 +3417,7 @@ static void init_main_window(struct main_window *w)
 	g_signal_connect(w->snapshot_name_entry, "changed", G_CALLBACK(handle_name_change), w);
 	g_object_set_data(G_OBJECT(w->snapshot_name_entry), "name-label", name_label); // "Current run:" on runs
 
+	make_file_player(w);
 	// Menu bar: File, Settings, Tools, Help
 	GtkWidget *file_menu = menu_bar_add(menu_bar, _("_File"));
 	GtkWidget *settings_menu = menu_bar_add(menu_bar, _("_Settings"));
@@ -2803,6 +3438,12 @@ static void init_main_window(struct main_window *w)
 	gtk_widget_add_accelerator(w->open_item, "activate", accel,
 		GDK_KEY_o, GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
 
+	// A WAV or FLAC recording as the audio input (TG-07)
+	w->open_recording_item = gtk_menu_item_new_with_label(_("Open recording…"));
+	gtk_widget_set_tooltip_text(w->open_recording_item,
+		_("Analyze a WAV or FLAC recording instead of the live input."));
+	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->open_recording_item);
+	g_signal_connect_swapped(w->open_recording_item, "activate", G_CALLBACK(open_recording_dialog), w);
 	w->save_item = gtk_menu_item_new_with_label(_("Save"));
 	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->save_item);
 	g_signal_connect(w->save_item, "activate", G_CALLBACK(handle_save), w);
@@ -2931,6 +3572,7 @@ static void init_main_window(struct main_window *w)
 	gtk_window_maximize(GTK_WINDOW(w->window));
 	gtk_widget_show_all(w->window);
 	gtk_widget_hide(w->snapshot_name);
+	file_player_update(w);
 	notes_panel_set_visible(w->notes, notes_panel_remembered_visible(w));
 	gtk_window_set_focus(GTK_WINDOW(w->window), NULL);
 
@@ -2951,6 +3593,7 @@ guint refresh(struct main_window *w)
 	if(!w->computer)
 		return FALSE;
 	lock_computer(w->computer);
+	uint64_t cycle = w->computer->cycles_done;
 	struct snapshot *s = w->computer->curr;
 	if(s) {
 		double trace_centering = w->active_snapshot->trace_centering;
@@ -2979,7 +3622,7 @@ guint refresh(struct main_window *w)
 		// Keep, every 2 s, the last live state with a waveform: the end of
 		// the run, if the signal is lost before Pause or Save
 		struct snapshot *a = w->active_snapshot;
-		gint64 now = g_get_monotonic_time();
+		gint64 now = audio_clock_us();
 		if(a->pb && !a->calibrate && !a->is_old &&
 				now - w->last_live_us >= TREND_INTERVAL_S * G_USEC_PER_SEC) {
 			if(w->last_live)
@@ -3016,6 +3659,8 @@ guint refresh(struct main_window *w)
 		}
 		update_sensitivity(w);
 	}
+	// A recording at maximum speed gives its next second once this is shown
+	audio_file_cycle_done(cycle);
 	return FALSE;
 }
 
@@ -3062,6 +3707,21 @@ static void start_interface(GApplication* app, void *p)
 	w->listen_warning_shown = 0;
 	w->audio_message = NULL;
 	w->audio_ok = 0;
+	w->pending_audio_file = NULL;
+	w->pending_audio_file_channel = AUDIO_FILE_MIX;
+	w->pending_audio_file_cal = 0;
+	w->device_cal = 0;
+	w->open_recording_item = NULL;
+	w->file_player = NULL;
+	w->file_name_label = NULL;
+	w->file_play_button = NULL;
+	w->file_restart_button = NULL;
+	w->file_progress = NULL;
+	w->file_speed_button = NULL;
+	w->file_close_button = NULL;
+	w->file_updating = 0;
+	w->file_end_pending = 0;
+	w->file_end_handled = 0;
 	w->audio_button = NULL;
 	w->audio_button_label = NULL;
 	w->listen_button = NULL;
@@ -3175,6 +3835,7 @@ static void start_interface(GApplication* app, void *p)
 	}
 	w->computer->callback = computer_callback;
 	w->computer->callback_data = w;
+	audio_file_set_cycle_trigger(file_cycle_trigger, w);
 
 	w->active_snapshot = w->computer->curr;
 	w->computer->curr = NULL;
@@ -3213,6 +3874,14 @@ static void handle_activate(GApplication* app, void *p)
 	if(w) gtk_window_present(GTK_WINDOW(w->window));
 }
 
+static int is_audio_file_name(const char *path)
+{
+	gchar *lower = g_ascii_strdown(path, -1);
+	int audio = g_str_has_suffix(lower, ".wav") || g_str_has_suffix(lower, ".flac");
+	g_free(lower);
+	return audio;
+}
+
 static void handle_open(GApplication* app, GFile **files, int cnt, char *hint, void *p)
 {
 	UNUSED(hint);
@@ -3222,11 +3891,18 @@ static void handle_open(GApplication* app, GFile **files, int cnt, char *hint, v
 		gtk_window_present(GTK_WINDOW(w->window));
 		// A session is one file: the first one given replaces the current session
 		char *path = g_file_get_path(files[0]);
-		if(path) {
+		if(path && is_audio_file_name(path)) {
+			// A recording is an audio input (TG-07), all its channels mixed
+			gchar *utf8 = g_filename_to_utf8(path, -1, NULL, NULL, NULL);
+			if(!utf8 || request_audio_file(w, utf8, AUDIO_FILE_MIX, w->cal))
+				session_message(w, GTK_MESSAGE_WARNING,
+					_("The recording cannot be opened now."), NULL);
+			g_free(utf8);
+		} else if(path) {
 			if(session_open(w, path))
 				gtk_notebook_set_current_page(GTK_NOTEBOOK(w->notebook), -1);
-			g_free(path);
 		}
+		g_free(path);
 		if(cnt > 1)
 			session_message(w, GTK_MESSAGE_INFO,
 				_("Only the first file was opened: a session is one file."), NULL);
@@ -3293,6 +3969,16 @@ int main(int argc, char **argv)
 		argv++; argc--;
 	}
 #endif
+	/* --max-speed: recordings given on the command line are analysed as
+	 * fast as possible instead of in real time (TG-07) */
+	for(int i = 1; i < argc; i++) {
+		if(!strcmp(argv[i], "--max-speed")) {
+			audio_file_set_max_speed(1);
+			memmove(argv + i, argv + i + 1, (argc - i) * sizeof(*argv));
+			argc--;
+			break;
+		}
+	}
 
 	GtkApplication *app = gtk_application_new ("li.ciovil.tg", G_APPLICATION_HANDLES_OPEN);
 	g_signal_connect (app, "startup", G_CALLBACK (start_interface), NULL);

@@ -25,6 +25,8 @@
  * setting that changes the results changes (bph, lift angle, cal, sample
  * rate, light algorithm), and it stops after TREND_MAX_HOURS hours. With
  * the bph guessed, a short-lived different guess is left out instead.
+ * Times are those of the signal (audio_clock_us()), so a recording gives its
+ * own times however fast it is analysed.
  * Runs in the GUI thread only. */
 
 #include "tg.h"
@@ -60,7 +62,7 @@ struct trend *trend_clone(const struct trend *t)
 		c->capacity = t->count;
 	}
 	c->frozen = 1;
-	c->end_us = t->frozen ? t->end_us : g_get_monotonic_time();
+	c->end_us = t->frozen ? t->end_us : audio_clock_us();
 	return c;
 }
 
@@ -80,7 +82,7 @@ void trend_start_settling(struct trend *t, int seconds)
 {
 	if(t && !t->frozen)
 		t->settling_until_us = seconds > 0 ?
-			g_get_monotonic_time() + (gint64)seconds * 1000000 : 0;
+			audio_clock_us() + (gint64)seconds * 1000000 : 0;
 }
 
 static void stats_add(struct trend_stats *s, double v)
@@ -151,7 +153,7 @@ void trend_get_plot_ranges(const struct trend *t, double t0, double t1,
 double trend_elapsed(const struct trend *t)
 {
 	if(!t || !t->count) return 0;
-	gint64 end = t->frozen ? t->end_us : g_get_monotonic_time();
+	gint64 end = t->frozen ? t->end_us : audio_clock_us();
 	return (end - t->start_us) / 1e6;
 }
 
@@ -232,7 +234,7 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 			!isfinite(s->rate) || !isfinite(s->be))
 		return;	// no good signal: a gap
 
-	gint64 now = g_get_monotonic_time();
+	gint64 now = audio_clock_us();
 
 	/* Readings taken with other settings are not comparable: the recording
 	 * starts over when the user changes lift angle, cal, sample rate or the

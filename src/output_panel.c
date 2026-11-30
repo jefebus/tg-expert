@@ -619,7 +619,7 @@ static double guide_rate(struct output_panel *op)
 	if(!op->computer)
 		return rate;
 
-	gint64 now = g_get_monotonic_time();
+	gint64 now = audio_clock_us();
 	if(!op->guide_time || fabs(rate - op->guide_rate) > GUIDE_RATE_JUMP) {
 		op->guide_rate = rate;
 	} else {
@@ -1055,7 +1055,7 @@ void op_set_settling_setting(struct output_panel *op, int seconds,
 void op_update_settling_status(struct output_panel *op)
 {
 	if(!op || !op->settling_status || !op->trend) return;
-	gint64 remaining = op->trend->settling_until_us - g_get_monotonic_time();
+	gint64 remaining = op->trend->settling_until_us - audio_clock_us();
 	char text[80];
 	if(remaining > 0)
 		snprintf(text, sizeof(text), _("Settling: %d s remaining"),

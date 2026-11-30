@@ -250,31 +250,29 @@ static struct callback_info {
 	bool	light;		//!< Light algorithm in use, copy half data
 } info;
 
-static int paudio_callback(const void *input_buffer,
-			   void *output_buffer,
-			   unsigned long frame_count,
-			   const PaStreamCallbackTimeInfo *time_info,
-			   PaStreamCallbackFlags status_flags,
-			   void *data)
+static int file_input;	// the samples come from a recording (audio_file.c), not a device
+
+/* Add frames of 1 or 2 interleaved channels to the analysis buffer, the
+ * listening buffer and the input level. Called by the input device callback
+ * or the recording feeder; only one of them runs at a time. NULL samples are
+ * silence. Without listen, the frames are not heard (a recording played
+ * faster than real time). */
+static void push_frames(const float *input_samples, unsigned long frame_count, int channels,
+	bool light, bool listen)
 {
-	UNUSED(output_buffer);
-	UNUSED(time_info);
-	UNUSED(status_flags);
-	const float *input_samples = (const float*)input_buffer;
 	unsigned long i;
-	const struct callback_info *info = data;
 	unsigned wp = write_pointer;
 	double level_sum = 0;
 	for(i = 0; input_samples && i < frame_count; i++) {
 		double frame_sum = 0;
-		for(int channel = 0; channel < info->channels; channel++)
-			frame_sum += input_samples[i * info->channels + channel] *
-				input_samples[i * info->channels + channel];
-		level_sum += frame_sum / info->channels;
+		for(int channel = 0; channel < channels; channel++)
+			frame_sum += input_samples[i * channels + channel] *
+				input_samples[i * channels + channel];
+		level_sum += frame_sum / channels;
 	}
 	float current_level = frame_count ? sqrt(level_sum / frame_count) : 0;
 	gint monitor_write_generation = g_atomic_int_get(&monitor_generation);
-	gboolean monitor_write = input_samples && g_atomic_int_get(&monitor_active);
+	gboolean monitor_write = listen && input_samples && g_atomic_int_get(&monitor_active);
 	unsigned monitor_new_head = 0;
 	if(monitor_write) {
 		unsigned head = (unsigned)g_atomic_int_get(&monitor_head);
@@ -286,14 +284,14 @@ static int paudio_callback(const void *input_buffer,
 		monitor_new_head = head + copy_frames;
 		for(unsigned i = 0; i < copy_frames; i++) {
 			double sample = 0;
-			for(int channel = 0; channel < info->channels; channel++)
-				sample += input_samples[i * info->channels + channel];
+			for(int channel = 0; channel < channels; channel++)
+				sample += input_samples[i * channels + channel];
 			monitor_ring[(head + i) % MONITOR_RING_CAPACITY] =
-				(float)(sample / info->channels);
+				(float)(sample / channels);
 		}
 	}
 
-	if (info->light) {
+	if (light) {
 		static bool even = true;
 		/* Copy every other sample.  It would be much more efficient to
 		 * just drop the sample rate if the sound hardware supports it.
@@ -304,7 +302,7 @@ static int paudio_callback(const void *input_buffer,
 				pa_buffers[wp++] = 0;
 				if(wp >= PA_BUFF_SIZE) wp -= PA_BUFF_SIZE;
 			}
-		} else if(info->channels == 1) {
+		} else if(channels == 1) {
 			for(i = even ? 0 : 1; i < frame_count; i += 2) {
 				pa_buffers[wp++] = input_samples[i];
 				if (wp >= PA_BUFF_SIZE) wp -= PA_BUFF_SIZE;
@@ -324,7 +322,7 @@ static int paudio_callback(const void *input_buffer,
 			memset(pa_buffers + wp, 0, len * sizeof(*pa_buffers));
 			if(len < frame_count)
 				memset(pa_buffers, 0, (frame_count - len) * sizeof(*pa_buffers));
-		} else if(info->channels == 1) {
+		} else if(channels == 1) {
 			memcpy(pa_buffers + wp, input_samples, len * sizeof(*pa_buffers));
 			if(len < frame_count)
 				memcpy(pa_buffers, input_samples + len, (frame_count - len) * sizeof(*pa_buffers));
@@ -345,7 +343,84 @@ static int paudio_callback(const void *input_buffer,
 	timestamp += frame_count;
 	input_level = 0.8f * input_level + 0.2f * current_level;
 	pthread_mutex_unlock(&audio_mutex);
+}
+
+static int paudio_callback(const void *input_buffer,
+			   void *output_buffer,
+			   unsigned long frame_count,
+			   const PaStreamCallbackTimeInfo *time_info,
+			   PaStreamCallbackFlags status_flags,
+			   void *data)
+{
+	UNUSED(output_buffer);
+	UNUSED(time_info);
+	UNUSED(status_flags);
+	const struct callback_info *info = data;
+	push_frames((const float*)input_buffer, frame_count, info->channels, info->light, true);
 	return 0;
+}
+
+/* Mono frames of the recording in use, at the rate given to start_audio_file_input().
+ * Each call should hold at most PA_BUFF_SIZE frames. listen is 0 for frames
+ * given faster than real time, which are not heard. */
+void audio_push_frames(const float *samples, unsigned long frames, int listen)
+{
+	if(file_input && frames)
+		push_frames(samples, frames, 1, info.light, listen);
+}
+
+/* Use a recording as the input: the input device is closed and the
+ * analysis buffer emptied. PortAudio stays initialized, for listening and so
+ * that devices can still be listed. The samples are then given by
+ * audio_push_frames(). Starting a device input again with start_portaudio()
+ * (after terminate_portaudio()) ends this. */
+int start_audio_file_input(int sample_rate)
+{
+	if(sample_rate <= 0 || sample_rate > (int)MAX_SAMPLE_RATE)
+		return 1;
+	if(!audio_mutex_initialized) {
+		if(pthread_mutex_init(&audio_mutex,NULL)) {
+			audio_error(_("Failed to setup audio mutex"));
+			return 1;
+		}
+		audio_mutex_initialized = 1;
+	}
+	if(input_stream) {
+		PaError err = Pa_StopStream(input_stream);
+		if(err != paNoError && err != paStreamIsStopped)
+			debug("Audio input: stop failed: %s\n", Pa_GetErrorText(err));
+		err = Pa_CloseStream(input_stream);
+		if(err != paNoError)
+			debug("Audio input: close failed: %s\n", Pa_GetErrorText(err));
+		input_stream = NULL;
+	}
+	stream_open = 0;
+	if(pa_init_count <= 0) {
+		PaError err = Pa_Initialize();
+		if(err == paNoError)
+			pa_init_count++;
+		else
+			fprintf(stderr, "Audio: PortAudio not available, recordings cannot be heard: %s\n",
+				Pa_GetErrorText(err));
+	}
+
+	pthread_mutex_lock(&audio_mutex);
+	info.channels = 1;
+	info.light = false;
+	memset(pa_buffers, 0, sizeof(pa_buffers));
+	write_pointer = 0;
+	timestamp = 0;
+	input_level = 0;
+	pthread_mutex_unlock(&audio_mutex);
+	monitor_source_rate = sample_rate;
+	file_input = 1;
+	fprintf(stderr, "Audio input: recording, %d Hz\n", sample_rate);
+	return 0;
+}
+
+int audio_file_input_active(void)
+{
+	return file_input;
 }
 
 int start_portaudio(int *nominal_sample_rate, double *real_sample_rate)
@@ -746,7 +821,8 @@ int start_audio_monitor(int device, double volume, char **error_message)
 {
 	if(error_message)
 		*error_message = NULL;
-	if(pa_init_count <= 0 || !stream_open || device < 0 || device >= Pa_GetDeviceCount()) {
+	if(pa_init_count <= 0 || (!stream_open && !file_input) ||
+			device < 0 || device >= Pa_GetDeviceCount()) {
 		if(error_message)
 			*error_message = g_strdup(_("Live listening requires an active input and a selected output device."));
 		return 1;
@@ -1059,6 +1135,7 @@ int terminate_portaudio()
 		input_stream = NULL;
 	}
 	stream_open = 0;
+	file_input = 0;
 	if(pa_init_count <= 0)
 		return 0;
 	pa_init_count--;

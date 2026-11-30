@@ -254,6 +254,7 @@ static void *computing_thread(void *void_computer)
 			while(!c->recompute)
 				pthread_cond_wait(&c->cond, &c->mutex);
 			if(c->recompute > 0) c->recompute = 0;
+			uint64_t serving = c->cycles_requested;
 			int calibrate = c->calibrate;
 			c->actv->bph = c->bph;
 			c->actv->la = c->la;
@@ -306,6 +307,7 @@ static void *computing_thread(void *void_computer)
 				c->clear_trace = 0;
 			}
 			c->curr = snapshot_clone(c->actv);
+			c->cycles_done = serving;
 		pthread_mutex_unlock(&c->mutex);
 
 		if(callback) callback(callback_data);
@@ -443,6 +445,8 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	c->recompute = 0;
 	c->calibrate = 0;
 	c->clear_trace = 0;
+	c->cycles_requested = 0;
+	c->cycles_done = 0;
 	c->thread_joined = 0;
 
 	if(pthread_mutex_init(&c->mutex, NULL)) goto thread_init_error;

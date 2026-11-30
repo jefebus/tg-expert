@@ -8,6 +8,8 @@ MOSTLYCLEANFILES = $(EXTRA_PROGRAMS)
 tg_expert_SOURCES = src/algo.c \
 		   src/algorithm_settings.c \
 		   src/audio.c \
+		   src/audio_clock.c \
+		   src/audio_file.c \
 		   src/audio_settings.c \
 		   src/computer.c \
 		   src/config.c \
@@ -25,6 +27,34 @@ tg_expert_SOURCES = src/algo.c \
 		   src/trend_render.c \
 		   src/waveform_render.c \
 		   src/tg.h
+
+# dr_wav and dr_flac (mackron/dr_libs, public domain or MIT-0) read WAV and
+# FLAC recordings in src/audio_file.c. They are not kept in the repository:
+# make downloads them once into src/, at a fixed commit so that their
+# interface does not change, and checks their SHA-256. To update them, change
+# the commit and the checksums together. If curl cannot verify the
+# certificate of a proxy, use another curl, for example on Windows:
+#   make CURL="/c/Windows/System32/curl.exe --ssl-no-revoke"
+DR_LIBS_COMMIT = dfbebc36e7a17a0f9511798c1bd77d96f0e74413
+DR_LIBS_URL = https://raw.githubusercontent.com/mackron/dr_libs/$(DR_LIBS_COMMIT)
+DR_WAV_SHA256 = b5e762adf507b1d7ed02bc479475b5520a80522f32fa8e25701c4279e50f5969
+DR_FLAC_SHA256 = bd569c910a7c465e481fd50af84e2871e81e2154e30ac510d98f953cc0d5a546
+DR_LIBS = $(srcdir)/src/dr_wav.h $(srcdir)/src/dr_flac.h
+CURL = curl
+BUILT_SOURCES = $(DR_LIBS)
+MAINTAINERCLEANFILES = $(DR_LIBS)
+
+$(srcdir)/src/dr_wav.h:
+	$(CURL) -fsSL -o $@.tmp $(DR_LIBS_URL)/dr_wav.h || { rm -f $@.tmp; exit 1; }
+	echo "$(DR_WAV_SHA256)  $@.tmp" | sha256sum -c --status || \
+	  { echo "$@: SHA-256 does not match" >&2; rm -f $@.tmp; exit 1; }
+	mv -f $@.tmp $@
+
+$(srcdir)/src/dr_flac.h:
+	$(CURL) -fsSL -o $@.tmp $(DR_LIBS_URL)/dr_flac.h || { rm -f $@.tmp; exit 1; }
+	echo "$(DR_FLAC_SHA256)  $@.tmp" | sha256sum -c --status || \
+	  { echo "$@: SHA-256 does not match" >&2; rm -f $@.tmp; exit 1; }
+	mv -f $@.tmp $@
 
 tg_expert_dbg_SOURCES = $(tg_expert_SOURCES)
 tg_expert_prf_SOURCES = $(tg_expert_SOURCES)
@@ -94,7 +124,7 @@ MANUAL_EN = $(srcdir)/version $(MANUAL_DIR)/main.typ $(MANUAL_DIR)/lib.typ \
 	    $(MANUAL_DIR)/chapters/main-window.typ $(MANUAL_DIR)/chapters/measuring.typ \
 	    $(MANUAL_DIR)/chapters/algorithm.typ \
 	    $(MANUAL_DIR)/chapters/trend.typ $(MANUAL_DIR)/chapters/calibration.typ \
-	    $(MANUAL_DIR)/chapters/files.typ $(MANUAL_DIR)/chapters/swiss_lever.typ \
+	    $(MANUAL_DIR)/chapters/files.typ $(MANUAL_DIR)/chapters/recordings.typ $(MANUAL_DIR)/chapters/swiss_lever.typ \
 	    $(MANUAL_DIR)/chapters/troubleshooting.typ \
 	    $(MANUAL_DIR)/chapters/appendix.typ
 MANUAL_ES = $(srcdir)/version $(MANUAL_DIR)/main-es.typ $(MANUAL_DIR)/lib.typ \
@@ -103,7 +133,7 @@ MANUAL_ES = $(srcdir)/version $(MANUAL_DIR)/main-es.typ $(MANUAL_DIR)/lib.typ \
 	    $(MANUAL_DIR)/es/main-window.typ $(MANUAL_DIR)/es/measuring.typ \
 	    $(MANUAL_DIR)/es/algorithm.typ \
 	    $(MANUAL_DIR)/es/trend.typ $(MANUAL_DIR)/es/calibration.typ \
-	    $(MANUAL_DIR)/es/files.typ $(MANUAL_DIR)/es/swiss_lever.typ \
+	    $(MANUAL_DIR)/es/files.typ $(MANUAL_DIR)/es/recordings.typ $(MANUAL_DIR)/es/swiss_lever.typ \
 	    $(MANUAL_DIR)/es/troubleshooting.typ \
 	    $(MANUAL_DIR)/es/appendix.typ
 MANUAL_DE = $(srcdir)/version $(MANUAL_DIR)/main-de.typ $(MANUAL_DIR)/lib.typ \
@@ -112,7 +142,7 @@ MANUAL_DE = $(srcdir)/version $(MANUAL_DIR)/main-de.typ $(MANUAL_DIR)/lib.typ \
 	    $(MANUAL_DIR)/de/main-window.typ $(MANUAL_DIR)/de/measuring.typ \
 	    $(MANUAL_DIR)/de/algorithm.typ \
 	    $(MANUAL_DIR)/de/trend.typ $(MANUAL_DIR)/de/calibration.typ \
-	    $(MANUAL_DIR)/de/files.typ $(MANUAL_DIR)/de/swiss_lever.typ \
+	    $(MANUAL_DIR)/de/files.typ $(MANUAL_DIR)/de/recordings.typ $(MANUAL_DIR)/de/swiss_lever.typ \
 	    $(MANUAL_DIR)/de/troubleshooting.typ \
 	    $(MANUAL_DIR)/de/appendix.typ
 TYPST_FLAGS = --root "$(srcdir)"
@@ -207,24 +237,26 @@ tests_algorithm_trim_SOURCES = tests/algorithm_trim.c
 tests_calibration_fallback_SOURCES = tests/calibration_fallback.c tests/stubs.c \
 		  src/algo.c src/algorithm_settings.c src/audio.c
 tests_correlations_SOURCES = tests/correlations.c tests/stubs.c tests/stubs_output.c \
-		  src/algorithm_settings.c src/render.c src/trend.c
+		  src/algorithm_settings.c src/audio_clock.c src/render.c src/trend.c
 tests_detection_status_SOURCES = tests/detection_status.c tests/stubs.c \
-		  src/algo.c src/algorithm_settings.c src/audio.c src/computer.c \
+		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c src/computer.c \
 		  src/correlations.c src/paperstrip_render.c src/render.c src/trend.c \
 		  src/trend_render.c src/waveform_render.c
 tests_detection_status_debug_SOURCES = $(tests_detection_status_SOURCES)
 tests_detection_status_debug_CPPFLAGS = $(AM_CPPFLAGS) -DDEBUG
 tests_rate_only_SOURCES = tests/rate_only.c tests/stubs.c \
-		  src/algo.c src/algorithm_settings.c src/audio.c src/serializer.c src/trend.c
+		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
+		  src/serializer.c src/trend.c
 tests_render_preview_SOURCES = tests/render_preview.c \
-		  src/correlations.c src/paperstrip_render.c src/render.c src/report.c \
-		  src/serializer.c src/session.c src/trend.c src/trend_render.c \
+		  src/audio_clock.c src/correlations.c src/paperstrip_render.c src/render.c \
+		  src/report.c src/serializer.c src/session.c src/trend.c src/trend_render.c \
 		  src/waveform_render.c
 tests_serializer_metadata_SOURCES = tests/serializer_metadata.c tests/stubs.c \
-		  src/algo.c src/algorithm_settings.c src/audio.c src/serializer.c src/trend.c
+		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
+		  src/serializer.c src/trend.c
 tests_session_file_SOURCES = tests/session_file.c
 tests_trend_be_ranges_SOURCES = tests/trend_be_ranges.c tests/stubs.c \
-		  src/algorithm_settings.c src/trend.c
+		  src/algorithm_settings.c src/audio_clock.c src/trend.c
 
 # Run without arguments; render_preview is run apart, it writes two PDFs
 TEST_RUN = tests/algorithm_settings$(EXEEXT) \

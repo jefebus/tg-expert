@@ -252,6 +252,51 @@ uint64_t get_timestamp(int light);
 int analyze_pa_data(struct processing_data *pd, int bph, double la, uint64_t events_from);
 int analyze_pa_data_cal(struct processing_data *pd, struct calibration_data *cd);
 void set_audio_light(bool light);
+int start_audio_file_input(int sample_rate);
+int audio_file_input_active(void);
+void audio_push_frames(const float *samples, unsigned long frames, int listen);
+
+/* audio_clock.c: the time of the signal, live or in a recording (TG-07) */
+gint64 audio_clock_us(void);
+void audio_clock_use_file(int sample_rate);
+void audio_clock_advance(uint64_t frames);
+void audio_clock_use_live(void);
+
+/* audio_file.c: a WAV or FLAC recording as the audio input (TG-07) */
+#define AUDIO_FILE_MIX -1	// channel choice: all channels mixed to mono
+
+enum audio_file_state {
+	AUDIO_FILE_CLOSED,
+	AUDIO_FILE_PLAYING,
+	AUDIO_FILE_PAUSED,
+	AUDIO_FILE_FINISHED	// paused at the end
+};
+
+struct audio_file_info {
+	gchar *path;	// UTF-8
+	gint64 size;	// bytes
+	int sample_rate;
+	int channels;	// in the file
+	int channel;	// the one analysed, or AUDIO_FILE_MIX
+	uint64_t frames;
+	double duration;	// s
+};
+
+int audio_file_probe(const char *path, struct audio_file_info *info, char **error_message);
+void audio_file_info_clear(struct audio_file_info *info);
+int audio_file_open(const char *path, int channel, char **error_message);
+void audio_file_close(void);
+int audio_file_is_open(void);
+const struct audio_file_info *audio_file_get_info(void);
+void audio_file_play(void);
+void audio_file_pause(void);
+enum audio_file_state audio_file_get_state(void);
+double audio_file_position(void);
+void audio_file_set_max_speed(int max_speed);
+int audio_file_get_max_speed(void);
+int audio_file_max_speed_running(void);
+void audio_file_set_cycle_trigger(uint64_t (*trigger)(void *), void *data);
+void audio_file_cycle_done(uint64_t cycle);
 
 enum audio_input_status {
 	AUDIO_STATUS_UNAVAILABLE = -1,
@@ -366,6 +411,11 @@ struct computer {
 	int clear_trace;
 	void (*callback)(void *);
 	void *callback_data;
+	/* Analysis cycles asked for by a recording played at maximum speed
+	 * (TG-07): each cycle sets cycles_done to the cycles_requested it
+	 * started with, so it served every request made before it began */
+	uint64_t cycles_requested;
+	uint64_t cycles_done;
 
 	struct processing_data *pdata;
 	struct calibration_data *cdata;
@@ -415,7 +465,7 @@ struct trend {
 	int count, capacity;
 	int full;	// TREND_MAX_SAMPLES reached: recording stopped
 	int frozen;	// copy kept by a snapshot tab
-	gint64 start_us, last_us, end_us;	// monotonic time; end_us only if frozen
+	gint64 start_us, last_us, end_us;	// audio_clock_us() time; end_us only if frozen
 	gint64 settling_until_us;
 	// settings the readings were taken with
 	int bph, cal, nominal_sr, is_light, algorithm_custom;
@@ -730,7 +780,7 @@ struct main_window {
 	int run_number;		// the current run, while recording
 	int64_t run_start;	// when it started, seconds since 1970 UTC
 	struct snapshot *last_live;	// last usable live state of the current run, or NULL
-	gint64 last_live_us;	// monotonic time it was copied
+	gint64 last_live_us;	// audio_clock_us() time it was copied
 	char *run_notes;	// notes of the run being recorded (UTF-8, owned), or NULL
 	int run_last_snap;	// the highest snapshot number given in the run being recorded
 
@@ -761,8 +811,25 @@ struct main_window {
 	int pending_audio_rate;
 	int pending_audio_api;
 	gchar *audio_device_name;	// input device to reopen at startup (saved by name)
-	int audio_ok;	// an input stream is open
+	int audio_ok;	// an input stream is open, or a recording is the input
 	const char *audio_message;	// result of the last audio change, or NULL
+	gchar *pending_audio_file;	// recording to use as the input on the next audio restart
+	int pending_audio_file_channel;	// its channel, or AUDIO_FILE_MIX
+	int pending_audio_file_cal;	// its calibration, 0.1 s/d
+	int device_cal;	// the input device's cal, kept while a recording is the input
+
+	/* Recording controls (TG-07), shown only while a recording is the input */
+	GtkWidget *open_recording_item;	// File > Open recording…
+	GtkWidget *file_player;	// the recording player window, shown while a recording is the input
+	GtkWidget *file_name_label;
+	GtkWidget *file_play_button;
+	GtkWidget *file_restart_button;
+	GtkWidget *file_progress;
+	GtkWidget *file_speed_button;
+	GtkWidget *file_close_button;
+	int file_updating;	// the speed button is set programmatically
+	int file_end_pending;	// the end was reached: one more analysis, then the run closes
+	int file_end_handled;
 
 	GKeyFile *config_file;
 	gchar *config_file_name;
@@ -788,6 +855,8 @@ extern int testing;
 void print_debug(char *format,...);
 void error(char *format,...);
 void request_audio_restart(struct main_window *w, int api, int device, int rate);
+int request_audio_file(struct main_window *w, const char *path, int channel, int cal);
+void open_recording_dialog(struct main_window *w);
 const char *watch_position_code(int pos);
 const char *watch_position_label(int pos);
 GtkWidget *correlations_create_page(struct output_panel *op);

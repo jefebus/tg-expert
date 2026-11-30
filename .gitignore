@@ -53,6 +53,11 @@ Makefile.in
 *.trs
 *.tar.gz
 
+# third-party headers downloaded by make (see DR_LIBS in Makefile.am)
+/src/dr_wav.h
+/src/dr_flac.h
+/src/dr_*.h.tmp
+
 # translations compiled by make (the .po and .pot files are sources)
 /po/*.gmo
 /po/locale/

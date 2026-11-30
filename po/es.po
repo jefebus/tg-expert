@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-11-30 16:15+0100\n"
+"POT-Creation-Date: 2026-11-30 18:16+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -515,8 +515,36 @@ msgstr "Sistema de audio desconocido"
 msgid "Error closing audio: %s"
 msgstr "Error al cerrar el audio: %s"
 
+msgid "The file could not be read as a WAV or FLAC recording."
+msgstr "No se pudo leer el archivo como audio WAV o FLAC."
+
+#, c-format
+msgid ""
+"The sample rate of this recording (%d Hz) is not supported. Supported rates: "
+"%s Hz."
+msgstr ""
+"La frecuencia de muestreo de este archivo de audio (%d Hz) no está admitida. "
+"Frecuencias admitidas: %s Hz."
+
+msgid "The recording has no audio channels."
+msgstr "El archivo de audio no tiene canales."
+
+msgid "The chosen channel is not in the recording."
+msgstr "El canal elegido no está en el archivo de audio."
+
+msgid "The recording could not be used as the audio input."
+msgstr "No se pudo usar el archivo de audio como entrada."
+
+#, c-format
+msgid "The recording could not be started: %s"
+msgstr "No se pudo iniciar el archivo de audio: %s"
+
 msgid "Opening audio input…"
 msgstr "Abriendo la entrada de audio…"
+
+#, c-format
+msgid "Recording: %s · %s"
+msgstr "Archivo de audio: %s · %s"
 
 msgid "No audio input"
 msgstr "Sin entrada de audio"
@@ -525,6 +553,15 @@ msgstr "Sin entrada de audio"
 #, c-format
 msgid "%s (default)"
 msgstr "%s (predeterminado)"
+
+#. TRANSLATORS: input device list entry; %s is the file name of the recording in use
+#, c-format
+msgid "Recording: %s"
+msgstr "Archivo de audio: %s"
+
+#. TRANSLATORS: input device list entry: choose a WAV or FLAC recording as the input
+msgid "Audio file…"
+msgstr "Archivo de audio…"
 
 #, c-format
 msgid "%s (system default)"
@@ -706,6 +743,11 @@ msgstr "Mostrar"
 msgid "B.E."
 msgstr "B.E."
 
+#. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
+#. * The program reads the entry back as a number and treats any non-numeric text as "guess".
+msgid "guess"
+msgstr "auto"
+
 #. TRANSLATORS: entry of the saved watches list meaning that no watch is selected
 msgid "(none)"
 msgstr "(ninguno)"
@@ -762,6 +804,9 @@ msgstr ""
 
 msgid "_Audio settings…"
 msgstr "_Ajustes de audio…"
+
+msgid "The recording could not be opened."
+msgstr "No se pudo abrir el archivo de audio."
 
 msgid "Could not open this input. It may be in use or disabled."
 msgstr "No se pudo abrir esta entrada. Puede estar en uso o desactivada."
@@ -917,6 +962,7 @@ msgid "File %s already exists. Do you want to replace it?"
 msgstr "El archivo %s ya existe. ¿Desea reemplazarlo?"
 
 #. TRANSLATORS: button: stop recording the current run. Short
+#. TRANSLATORS: button of the recording player: stop playing the recording for now
 msgid "Pause"
 msgstr "Pausar"
 
@@ -1046,6 +1092,144 @@ msgstr "Abrir sesión"
 msgid "Open"
 msgstr "Abrir"
 
+msgid "Open recording"
+msgstr "Abrir archivo de audio"
+
+msgid "_Open"
+msgstr "_Abrir"
+
+msgid "File"
+msgstr "Archivo"
+
+msgid "Duration"
+msgstr "Duración"
+
+msgid "All channels mixed"
+msgstr "Todos los canales mezclados"
+
+#. TRANSLATORS: one channel of a recording; %d is its number, from 1
+#, c-format
+msgid "Channel %d"
+msgstr "Canal %d"
+
+msgid ""
+"Use one channel when only it has the microphone,\n"
+"or when the other one is noisier."
+msgstr ""
+"Use un solo canal si solo ese lleva el micrófono,\n"
+"o si el otro tiene más ruido."
+
+msgid "Channel"
+msgstr "Canal"
+
+msgid "Saved watches (bph and lift angle)"
+msgstr "Relojes guardados (bph y ángulo de alzamiento)"
+
+#. TRANSLATORS: label of the watch of the session on the project page
+msgid "Watch"
+msgstr "Reloj"
+
+msgid ""
+"The beat rate of the watch in the recording,
+"
+"or \"guess\" to detect it."
+msgstr ""
+"El ritmo del reloj del archivo de audio,
+"
+"o \"adivinar\" para detectarlo."
+
+msgid "Beats per hour (bph)"
+msgstr "Frecuencia (bph)"
+
+msgid "Lift angle (degrees)"
+msgstr "Ángulo de alzamiento (grados)"
+
+msgid "Calibration (s/d)"
+msgstr "Calibración (s/día)"
+
+msgid ""
+"The calibration of the sound card the recording was made with. It is used "
+"while the recording is the input; the input device keeps its own."
+msgstr ""
+"La calibración de la tarjeta de sonido con la que se grabó el archivo. Se "
+"usa mientras el archivo de audio es la entrada; el dispositivo de entrada "
+"conserva la suya."
+
+msgid "The recording cannot be opened now."
+msgstr "El archivo de audio no se puede abrir ahora."
+
+#. TRANSLATORS: file type in the file chooser
+msgid "Recordings (WAV, FLAC)"
+msgstr "Archivos de audio (WAV, FLAC)"
+
+msgid ""
+"Pause the playback of the recording.
+"
+"The run goes on when it plays again."
+msgstr ""
+"Pausa la reproducci?n del archivo de audio.
+"
+"La medida sigue al volver a reproducir."
+
+#. TRANSLATORS: button of the recording player
+msgid "Play"
+msgstr "Reproducir"
+
+msgid "Play the recording again from its start, in a new run."
+msgstr ""
+"Reproducir de nuevo el archivo de audio desde el principio, en un tramo "
+"nuevo."
+
+msgid "Play the recording."
+msgstr "Reproducir el archivo de audio."
+
+#. TRANSLATORS: title of the window with the controls of a recording used as input
+msgid "Recording player"
+msgstr "Reproductor de archivo de audio"
+
+msgid "Position in the recording and its length."
+msgstr "Posición en el archivo de audio y su duración."
+
+msgid ""
+"Start the recording again\n"
+"from its beginning, in a\n"
+"new run."
+msgstr ""
+"Reproducir el archivo de\n"
+"audio desde el principio,\n"
+"en un tramo nuevo."
+
+#. TRANSLATORS: toggle button: analyze the recording as fast as possible
+#. * instead of in real time. Short
+msgid "Max speed"
+msgstr "Velocidad máx."
+
+msgid ""
+"Analyze the recording as fast\n"
+"as the computer can, instead\n"
+"of in real time. The results\n"
+"are the same; there is no\n"
+"live listening."
+msgstr ""
+"Analizar el archivo de audio\n"
+"tan rápido como pueda el\n"
+"ordenador, en lugar de en\n"
+"tiempo real. Los resultados\n"
+"son los mismos; no hay\n"
+"escucha en directo."
+
+#. TRANSLATORS: button of the recording player: stop using the recording
+#. * and go back to the input device
+msgid "Close"
+msgstr "Cerrar"
+
+msgid ""
+"Close the recording and go\n"
+"back to the input device."
+msgstr ""
+"Cerrar el archivo de audio y\n"
+"volver al dispositivo de entrada."
+
 msgid ""
 "Timegrapher for mechanical watches, using a microphone and the computer's "
 "sound card."
@@ -1066,25 +1250,11 @@ msgstr "Acerca de tg-expert"
 msgid "Source code and releases on GitHub"
 msgstr "Código fuente y versiones en GitHub"
 
-msgid "Saved watches (bph and lift angle)"
-msgstr "Relojes guardados (bph y ángulo de alzamiento)"
-
 msgid "Save the current bph and lift angle as a watch"
 msgstr "Guardar los bph y el ángulo de alzamiento actuales como reloj"
 
 msgid "Delete the selected watch"
 msgstr "Eliminar el reloj seleccionado"
-
-msgid "Beats per hour (bph)"
-msgstr "Frecuencia (bph)"
-
-#. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
-#. * The program reads the entry back as a number and treats any non-numeric text as "guess".
-msgid "guess"
-msgstr "auto"
-
-msgid "Lift angle (degrees)"
-msgstr "Ángulo de alzamiento (grados)"
 
 msgid ""
 "Listen to the live input through headphones. Speakers can feed back into the "
@@ -1149,6 +1319,13 @@ msgstr "Nueva sesión"
 
 msgid "Open session…"
 msgstr "Abrir sesión…"
+
+msgid "Open recording…"
+msgstr "Abrir archivo de audio…"
+
+msgid "Analyze a WAV or FLAC recording instead of the live input."
+msgstr ""
+"Analizar un archivo de audio WAV o FLAC en lugar de la entrada en directo."
 
 msgid "Save as…"
 msgstr "Guardar como…"
@@ -1271,10 +1448,6 @@ msgstr "Último servicio"
 
 msgid "YYYY, YYYY-MM or YYYY-MM-DD"
 msgstr "AAAA, AAAA-MM o AAAA-MM-DD"
-
-#. TRANSLATORS: label of the watch of the session on the project page
-msgid "Watch"
-msgstr "Reloj"
 
 msgid "The watch of the session: the one chosen in the saved watches list."
 msgstr "El reloj de la sesión: el elegido en la lista de relojes guardados."
@@ -1737,9 +1910,6 @@ msgstr "Tramos"
 
 msgid "Period"
 msgstr "Periodo"
-
-msgid "Duration"
-msgstr "Duración"
 
 msgid "Positions"
 msgstr "Posiciones"

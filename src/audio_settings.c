@@ -30,6 +30,7 @@
 
 #define LEVEL_FLOOR_DB -60.0	// the level bar spans LEVEL_FLOOR_DB to 0 dBFS
 #define LEVEL_UPDATE_MS 100
+#define AUDIO_DEVICE_FILE -100	// "Audio file…" in the input device list (TG-07)
 
 struct audio_settings {
 	struct main_window *w;
@@ -110,6 +111,15 @@ static gchar *audio_summary(struct main_window *w)
 {
 	if(w->restart_audio)
 		return g_strdup(_("Opening audio input…"));
+	const struct audio_file_info *file = audio_file_get_info();
+	if(file) {
+		gchar *name = g_path_get_basename(file->path);
+		gchar *rate = rate_label(file->sample_rate);
+		gchar *s = g_strdup_printf(_("Recording: %s · %s"), name, rate);
+		g_free(rate);
+		g_free(name);
+		return s;
+	}
 	const char *device = get_audio_input_device_name();
 	if(!w->audio_ok || !device)
 		return g_strdup(_("No audio input"));
@@ -152,15 +162,29 @@ static void fill_device_combo(struct audio_settings *as)
 		}
 		free_audio_input_devices(devices, names, count);
 	}
+	/* A recording as the input: its name while it is, else an entry to choose one */
+	const struct audio_file_info *file = audio_file_get_info();
+	if(file) {
+		gchar *name = g_path_get_basename(file->path);
+		/* TRANSLATORS: input device list entry; %s is the file name of the recording in use */
+		gchar *text = g_strdup_printf(_("Recording: %s"), name);
+		combo_append_int(as->device_combo, AUDIO_DEVICE_FILE, text);
+		g_free(text);
+		g_free(name);
+	} else {
+		/* TRANSLATORS: input device list entry: choose a WAV or FLAC recording as the input */
+		combo_append_int(as->device_combo, AUDIO_DEVICE_FILE, _("Audio file…"));
+	}
 	/* Nothing is selected when no input is open */
-	combo_set_active_int(as->device_combo, w->audio_ok ? w->audio_device : AUDIO_DEVICE_DEFAULT);
+	combo_set_active_int(as->device_combo, file ? AUDIO_DEVICE_FILE :
+		w->audio_ok ? w->audio_device : AUDIO_DEVICE_DEFAULT);
 }
 
 static void fill_rate_combo(struct audio_settings *as)
 {
 	struct main_window *w = as->w;
 	gtk_combo_box_text_remove_all(GTK_COMBO_BOX_TEXT(as->rate_combo));
-	if(!w->audio_ok) return;
+	if(!w->audio_ok || audio_file_is_open()) return;
 	int rates[16];
 	int n = list_supported_sample_rates(w->audio_device, rates, 16);
 	for(int i = 0; i < n; i++) {
@@ -228,7 +252,7 @@ static void refresh(struct audio_settings *as)
 	as->updating = 0;
 	gtk_widget_set_sensitive(as->api_combo, allowed);
 	gtk_widget_set_sensitive(as->device_combo, allowed);
-	gtk_widget_set_sensitive(as->rate_combo, allowed && as->w->audio_ok);
+	gtk_widget_set_sensitive(as->rate_combo, allowed && as->w->audio_ok && !audio_file_is_open());
 	gtk_widget_set_sensitive(as->output_combo, monitor_allowed && have_outputs);
 	gtk_widget_set_sensitive(as->volume_scale, monitor_allowed);
 	update_status(as);
@@ -254,10 +278,19 @@ static void handle_device_changed(GtkComboBox *combo, struct audio_settings *as)
 	int device;
 	if(as->updating || !audio_change_allowed(w) || !combo_active_int(as->device_combo, &device))
 		return;
-	if(w->audio_ok && device == w->audio_device)
+	if(device == AUDIO_DEVICE_FILE) {
+		open_recording_dialog(w);
+		// Back to the input in use, if nothing was opened
+		if(w->audio_settings == as)
+			refresh(as);
 		return;
-	/* Keep the current rate if the new device has it */
-	request_audio_restart(w, w->audio_api, device, pick_rate(device, w->nominal_sr));
+	}
+	int file = audio_file_is_open();
+	if(w->audio_ok && !file && device == w->audio_device)
+		return;
+	/* Keep the current rate if the new device has it (the device's rate, for a recording) */
+	request_audio_restart(w, w->audio_api, device,
+		pick_rate(device, file ? w->pending_audio_rate : w->nominal_sr));
 }
 
 static void handle_rate_changed(GtkComboBox *combo, struct audio_settings *as)

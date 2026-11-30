@@ -1,6 +1,7 @@
 src/algo.c
 src/algorithm_settings.c
 src/audio.c
+src/audio_file.c
 src/audio_settings.c
 src/computer.c
 src/config.c

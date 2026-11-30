@@ -24,6 +24,7 @@
 #include "es/trend.typ"
 #include "es/calibration.typ"
 #include "es/files.typ"
+#include "es/recordings.typ"
 #include "es/swiss_lever.typ"
 #include "es/algorithm.typ"
 #include "es/troubleshooting.typ"

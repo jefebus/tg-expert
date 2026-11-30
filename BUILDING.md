@@ -12,7 +12,17 @@ The report uses the DejaVu Sans font, like the manual, when it is
 installed, and the system's sans-serif font otherwise. The Windows installer
 does not include it.
 
-Tools: a C99 compiler, autoconf, automake, libtool, make, pkg-config, git.
+Tools: a C99 compiler, autoconf, automake, libtool, make, pkg-config, git,
+curl and `sha256sum`.
+
+WAV and FLAC recordings are read with `dr_wav.h` and `dr_flac.h` from
+[dr_libs](https://github.com/mackron/dr_libs) (public domain or MIT-0). They
+are not in the repository: `make` downloads them into `src/` the first time,
+at the commit fixed by `DR_LIBS_COMMIT` in `Makefile.am`, and stops if their
+SHA-256 differs. If curl rejects the certificate of a company proxy (MSYS2's
+curl does not use the Windows certificate store), use the Windows one:
+`make CURL="/c/Windows/System32/curl.exe --ssl-no-revoke"`, or copy the two
+files from that commit into `src/` yourself.
 
 Translations: `msgfmt`, `msgmerge` and `xgettext` from GNU gettext (package
 `gettext` in MSYS2, Debian, Fedora and Homebrew). Without them the program
@@ -101,7 +111,8 @@ A single test can also be built by hand, for example:
 # Project metadata, notes, "Saved state" and date of snapshots in .tgj files
 gcc -g -DPROGRAM_NAME='"tg-expert"' -DVERSION='"test"' -o serializer_metadata \
     tests/serializer_metadata.c tests/stubs.c \
-    src/algo.c src/algorithm_settings.c src/audio.c src/serializer.c src/trend.c \
+    src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
+    src/serializer.c src/trend.c \
     $(pkg-config --cflags --libs gtk+-3.0 portaudio-2.0 fftw3f) -lm -lpthread
 ./serializer_metadata
 

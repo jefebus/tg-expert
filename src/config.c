@@ -118,7 +118,17 @@ gboolean save_config_checked(struct main_window *w, GError **error)
 #define SAVE(NAME,PLACE,TYPE) \
 	g_key_file_set_ ## TYPE (w->config_file, "tg", #NAME, w -> PLACE);
 
+	/* While a recording is the input, nominal_sr and cal are its own: the
+	 * input device's rate (pending_audio_rate) and cal are saved instead */
+	int nominal_sr = w->nominal_sr;
+	int cal = w->cal;
+	if(audio_file_is_open()) {
+		w->nominal_sr = w->pending_audio_rate;
+		w->cal = w->device_cal;
+	}
 	CONFIG_FIELDS(SAVE);
+	w->nominal_sr = nominal_sr;
+	w->cal = cal;
 	if(w->audio_device_name)
 		g_key_file_set_string(w->config_file, "tg", AUDIO_DEVICE_NAME_KEY, w->audio_device_name);
 	if(w->audio_output_device_name)
