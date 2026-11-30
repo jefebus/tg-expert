@@ -349,8 +349,8 @@ msgstr ""
 
 #: src/algorithm_settings.c:79
 msgid ""
-"Sets the smoothing window used before looking for lift pulses. A wider "
-"window can reduce ripples but can also merge nearby acoustic features."
+"Smooths the waveform before looking for lift pulses. More smoothing can "
+"reduce ripples but can also merge nearby acoustic features."
 msgstr ""
 
 #: src/algorithm_settings.c:80

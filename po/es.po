@@ -382,7 +382,7 @@ msgstr ""
 "la traza. Una ventana mayor puede recuperar puntos ausentes o elegir otro "
 "pico del mismo tic. No amplía la búsqueda inicial de la marcha."
 
-#: src/algorithm_settings.c:78
+#: src/algorithm_settings.c:79
 msgid ""
 "Sets the smoothing window used before looking for lift pulses. A wider "
 "window can reduce ripples but can also merge nearby acoustic features."
