@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.12.1\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-11-30 16:07+0100\n"
+"POT-Creation-Date: 2026-11-30 16:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,224 +17,179 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/algorithm_settings.c:22
 msgid "Audio and envelope cutoff (Hz)"
 msgstr ""
 
-#: src/algorithm_settings.c:23
 msgid "Noise energy window (ms)"
 msgstr ""
 
-#: src/algorithm_settings.c:24
 msgid "Noise reference segment length (ms)"
 msgstr ""
 
-#: src/algorithm_settings.c:25
 msgid "Noise rejection threshold (× reference)"
 msgstr ""
 
-#: src/algorithm_settings.c:26
 msgid "FFT edge taper (ms)"
 msgstr ""
 
-#: src/algorithm_settings.c:27
 msgid "Maximum peak lobes"
 msgstr ""
 
-#: src/algorithm_settings.c:28
 msgid "Period search half-width (± ms)"
 msgstr ""
 
-#: src/algorithm_settings.c:29
 msgid "Minimum shorter-period peak (%)"
 msgstr ""
 
-#: src/algorithm_settings.c:30
 msgid "Double-trigger check threshold (%)"
 msgstr ""
 
-#: src/algorithm_settings.c:31
 msgid "Period refinement half-width (± ms)"
 msgstr ""
 
-#: src/algorithm_settings.c:32
 msgid "Opposite-beat search half-width (± ms)"
 msgstr ""
 
-#: src/algorithm_settings.c:33
 msgid "Tic/toc alignment smoothing (ms)"
 msgstr ""
 
-#: src/algorithm_settings.c:34
 msgid "Trace event search half-width (± ms)"
 msgstr ""
 
-#: src/algorithm_settings.c:35
 msgid "High samples discarded per phase bin (%)"
 msgstr ""
 
-#: src/algorithm_settings.c:36
 msgid "Amplitude smoothing window (ms)"
 msgstr ""
 
-#: src/algorithm_settings.c:37
 msgid "Amplitude smoothing strength (%)"
 msgstr ""
 
-#: src/algorithm_settings.c:39
 #, no-c-format
 msgid "Final pulse group threshold (% of peak)"
 msgstr ""
 
-#: src/algorithm_settings.c:41
 #, no-c-format
 msgid "Starting lift-pulse threshold (% of peak)"
 msgstr ""
 
-#: src/algorithm_settings.c:42
 msgid "Lift-pulse background multiplier (×)"
 msgstr ""
 
-#: src/algorithm_settings.c:44
 #, no-c-format
 msgid "Lift-pulse threshold ceiling (% of peak)"
 msgstr ""
 
-#: src/algorithm_settings.c:45
 msgid "Amplitude threshold multiplier"
 msgstr ""
 
-#: src/algorithm_settings.c:46
 msgid "Minimum accepted balance amplitude (°)"
 msgstr ""
 
-#: src/algorithm_settings.c:47
 msgid "Maximum tic/toc amplitude difference (°)"
 msgstr ""
 
-#: src/algorithm_settings.c:48
 msgid "Maximum period multiplier"
 msgstr ""
 
-#: src/algorithm_settings.c:49
 msgid "Period instability fraction"
 msgstr ""
 
-#: src/algorithm_settings.c:50
 msgid "Observation count"
 msgstr ""
 
-#: src/algorithm_settings.c:51
 msgid "Calibration edge threshold (%)"
 msgstr ""
 
-#: src/algorithm_settings.c:52
 msgid "Minimum observation interval (s)"
 msgstr ""
 
-#: src/algorithm_settings.c:53
 msgid "Fit acceptance precision (s/day)"
 msgstr ""
 
-#: src/algorithm_settings.c:54
 msgid "Lower position in folded second (%)"
 msgstr ""
 
-#: src/algorithm_settings.c:55
 msgid "Upper position in folded second (%)"
 msgstr ""
 
-#: src/algorithm_settings.c:69
 msgid ""
 "Sets the cutoff for both the raw-audio high-pass and the tick-envelope low-"
 "pass. Raising it rejects more low-frequency vibration but preserves finer "
 "detail in the envelope."
 msgstr ""
 
-#: src/algorithm_settings.c:70
 msgid ""
 "Mutes audio where the windowed energy exceeds this multiple of the reference "
 "level. Higher values mute less; use a higher value if strong, genuine ticks "
 "are being removed. Full mode only."
 msgstr ""
 
-#: src/algorithm_settings.c:71
 msgid ""
 "Sets how much audio is combined into each local energy measurement. A longer "
 "window spreads the influence of a short impact over more time. Full mode "
 "only."
 msgstr ""
 
-#: src/algorithm_settings.c:72
 msgid ""
 "Takes the highest local energy in each segment, then uses the median of "
 "those peaks as the reference. Longer segments mean fewer reference "
 "measurements per analysis block. Full mode only."
 msgstr ""
 
-#: src/algorithm_settings.c:73
 msgid ""
 "With manual BPH, searches this far on either side of the expected tic-to-tic "
 "interval. Widen it if a clock gains or loses enough to put the true period "
 "outside the window. This setting also affects automatic BPH checks."
 msgstr ""
 
-#: src/algorithm_settings.c:74
 msgid ""
 "After finding the initial period, searches this far around each predicted "
 "correlation peak. Widen only if the correct peak falls outside the window; a "
 "wider search can pick a neighboring peak."
 msgstr ""
 
-#: src/algorithm_settings.c:75
 msgid ""
 "A shorter candidate period must exceed this percentage of the original "
 "correlation peak to be accepted. Higher values make Auto less willing to "
 "choose the shorter period."
 msgstr ""
 
-#: src/algorithm_settings.c:76
 msgid ""
 "Compares the correlation near 1.5 times the candidate period with the peak "
 "at the candidate period. A value below this threshold triggers a check for a "
 "doubled period. Raising the threshold makes that check more likely."
 msgstr ""
 
-#: src/algorithm_settings.c:77
 msgid ""
 "Looks for the opposite beat near halfway through the measured cycle. Widen "
 "it if tic and toc are genuinely uneven; a steady gain or loss is not a "
 "reason to widen it."
 msgstr ""
 
-#: src/algorithm_settings.c:78
 msgid ""
 "Smooths the combined tic/toc envelope before choosing its timing reference. "
 "More smoothing reduces fine detail but can shift the point used for "
 "alignment."
 msgstr ""
 
-#: src/algorithm_settings.c:79
 msgid ""
 "When combining repeated cycles into one waveform, discards the highest "
 "values at each phase position before averaging. Higher values reject more "
 "isolated spikes, but unusual loud beats contribute less to the result."
 msgstr ""
 
-#: src/algorithm_settings.c:80
 msgid ""
 "Searches this far around each predicted tick for a trace dot. A wider window "
 "may recover missing dots or pick another peak from the same tick. It does "
 "not widen the initial rate search."
 msgstr ""
 
-#: src/algorithm_settings.c:81
 msgid ""
 "Sets the smoothing window used before looking for lift pulses. A wider "
 "window can reduce ripples but can also merge nearby acoustic features."
 msgstr ""
 
-#: src/algorithm_settings.c:83
 #, no-c-format
 msgid ""
 "Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
@@ -242,378 +197,297 @@ msgid ""
 "but may also merge nearby acoustic features."
 msgstr ""
 
-#: src/algorithm_settings.c:84
 msgid ""
 "Defines the final pulse group around each beat's strongest peak. The first "
 "local maximum above this percentage of that peak is used as the amplitude "
 "endpoint. If the group cannot be separated, amplitude is unavailable."
 msgstr ""
 
-#: src/algorithm_settings.c:85
 msgid ""
 "Sets the starting signal threshold relative to the strongest point in the "
 "smoothed waveform. The background-based threshold takes precedence if it is "
 "higher."
 msgstr ""
 
-#: src/algorithm_settings.c:86
 msgid ""
 "Sets a threshold from the estimated background level. Raising it makes weak "
 "features less likely to be accepted as lift pulses."
 msgstr ""
 
-#: src/algorithm_settings.c:87
 msgid ""
 "Stops the search when the trial signal threshold reaches this percentage of "
 "the waveform peak. Raising it allows the detector to try higher thresholds; "
 "it does not raise the maximum balance amplitude."
 msgstr ""
 
-#: src/algorithm_settings.c:88
 msgid ""
 "Rejects a result if either the tic or toc amplitude estimate does not exceed "
 "this value. Lowering it can admit a weaker swing, but it does not improve "
 "pulse detection."
 msgstr ""
 
-#: src/algorithm_settings.c:89
 msgid ""
 "Accepts a pulse pair only if the two inferred amplitudes differ by less than "
 "this value. Raising it permits more disagreement; it does not make the "
 "estimates more accurate."
 msgstr ""
 
-#: src/algorithm_settings.c:90
 msgid ""
 "Number of accepted reference-pulse observations used for the calibration fit."
 msgstr ""
 
-#: src/algorithm_settings.c:91
 msgid ""
 "Rising-edge threshold as a percentage of the difference between the "
 "background and the folded pulse peak."
 msgstr ""
 
-#: src/algorithm_settings.c:92
 msgid "Minimum time in seconds between accepted calibration observations."
 msgstr ""
 
-#: src/algorithm_settings.c:93
 msgid ""
 "Accepts the calibration fit only when its estimated uncertainty is below "
 "this value in seconds per day."
 msgstr ""
 
-#: src/algorithm_settings.c:94
 msgid ""
 "Lower position within the folded second for the reference pulse peak and "
 "rising edge."
 msgstr ""
 
-#: src/algorithm_settings.c:95
 msgid "Upper position within the folded second for the reference pulse peak."
 msgstr ""
 
-#: src/algorithm_settings.c:155
 #, c-format
 msgid "Invalid algorithm setting: %s. Using its default."
 msgstr ""
 
-#: src/algorithm_settings.c:161
 msgid ""
 "Algorithm window settings are incompatible with supported sample rates. "
 "Using defaults for the affected windows."
 msgstr ""
 
-#: src/algorithm_settings.c:208
 msgid "Algorithm window settings are incompatible with supported sample rates."
 msgstr ""
 
-#: src/algorithm_settings.c:222 src/algorithm_settings.c:233
 #, c-format
 msgid "Could not save algorithm settings: %s"
 msgstr ""
 
-#: src/algorithm_settings.c:351
 msgid "Signal conditioning"
 msgstr ""
 
-#: src/algorithm_settings.c:351 src/output_panel.c:1574
 msgid "Noise suppression"
 msgstr ""
 
-#: src/algorithm_settings.c:351
 msgid "Period detection"
 msgstr ""
 
-#: src/algorithm_settings.c:352
 msgid "Automatic BPH"
 msgstr ""
 
-#: src/algorithm_settings.c:352
 msgid "Beat separation"
 msgstr ""
 
-#: src/algorithm_settings.c:352
 msgid "Waveform folding"
 msgstr ""
 
-#: src/algorithm_settings.c:353
 msgid "Trace tracking"
 msgstr ""
 
-#: src/algorithm_settings.c:353
 msgid "Amplitude detection"
 msgstr ""
 
-#: src/algorithm_settings.c:353
 msgid "Calibration service details"
 msgstr ""
 
-#: src/algorithm_settings.c:359
 msgid "Algorithm configuration"
 msgstr ""
 
-#: src/algorithm_settings.c:361 src/interface.c:1597 src/interface.c:1628
-#: src/interface.c:2445
 msgid "Cancel"
 msgstr ""
 
-#: src/algorithm_settings.c:361
 msgid "Reset to defaults"
 msgstr ""
 
-#: src/algorithm_settings.c:362
 msgid "Apply"
 msgstr ""
 
-#: src/algorithm_settings.c:363 src/interface.c:1599 src/interface.c:1630
-#: src/interface.c:2806
 msgid "Save"
 msgstr ""
 
-#: src/algorithm_settings.c:376
 msgid ""
 "Warning: changing Advanced or Expert parameters can produce incorrect "
 "measurements. Applying changes restarts the measurement and clears the live "
 "Trend."
 msgstr ""
 
-#: src/algorithm_settings.c:381
 msgid "Highlighted parameters differ from their defaults."
 msgstr ""
 
-#: src/algorithm_settings.c:389
 msgid "Light algorithm"
 msgstr ""
 
-#: src/algorithm_settings.c:398
 msgid ""
 "Light reduces CPU load by processing half the audio samples, using shorter "
 "analysis windows and skipping noise suppression. Results update faster but "
 "are less stable and more sensitive to noise."
 msgstr ""
 
-#: src/algorithm_settings.c:399
 msgid "Default: Full"
 msgstr ""
 
-#: src/algorithm_settings.c:403
 msgid "Basic"
 msgstr ""
 
-#: src/algorithm_settings.c:416
 msgid "Calibration"
 msgstr ""
 
-#: src/algorithm_settings.c:416
 msgid "Advanced"
 msgstr ""
 
-#: src/algorithm_settings.c:418
 msgid "Show Expert settings"
 msgstr ""
 
-#: src/algorithm_settings.c:421
 msgid "Edit calibration settings (Expert)"
 msgstr ""
 
-#: src/algorithm_settings.c:432
 msgid ""
 "When Light mode is applied, these settings are inactive; their values are "
 "retained."
 msgstr ""
 
-#: src/algorithm_settings.c:466
 #, c-format
 msgid ""
 "%s\n"
 "Default: %.*f"
 msgstr ""
 
-#: src/audio.c:359
 msgid "Failed to setup audio mutex"
 msgstr ""
 
-#: src/audio.c:385
 msgid "No audio system available"
 msgstr ""
 
-#: src/audio.c:420
 #, c-format
 msgid "No default audio input device found for %s"
 msgstr ""
 
-#: src/audio.c:427
 msgid "Unable to query selected audio input device"
 msgstr ""
 
-#: src/audio.c:433
 msgid "Selected audio input has no supported sample rate"
 msgstr ""
 
-#: src/audio.c:440
 msgid "Selected audio device has no input channels"
 msgstr ""
 
-#: src/audio.c:522
 msgid ""
 "Audio device is busy. If JACK (jackd/PipeWire-JACK) is running, try "
 "selecting JACK in the audio settings or stop JACK first."
 msgstr ""
 
-#: src/audio.c:526
 msgid ""
 "Could not open audio input on macOS. Check System Settings > Privacy & "
 "Security > Microphone and allow access for this application."
 msgstr ""
 
-#: src/audio.c:568
 #, c-format
 msgid "Error opening audio input: %s"
 msgstr ""
 
-#: src/audio.c:605 src/audio.c:667
 msgid "Unknown device"
 msgstr ""
 
-#: src/audio.c:751
 msgid "Live listening requires an active input and a selected output device."
 msgstr ""
 
-#: src/audio.c:757
 msgid "The selected audio output is unavailable."
 msgstr ""
 
-#: src/audio.c:793
 msgid "The selected audio output does not support a usable sample rate."
 msgstr ""
 
-#: src/audio.c:813
 #, c-format
 msgid "Could not start live listening: %s"
 msgstr ""
 
-#: src/audio.c:905
 msgid "Unknown audio system"
 msgstr ""
 
-#: src/audio.c:1067
 #, c-format
 msgid "Error closing audio: %s"
 msgstr ""
 
-#: src/audio_settings.c:112
 msgid "Opening audio input…"
 msgstr ""
 
-#: src/audio_settings.c:115
 msgid "No audio input"
 msgstr ""
 
 #. TRANSLATORS: %s is the name of the audio input device that the system uses by default
-#: src/audio_settings.c:149
 #, c-format
 msgid "%s (default)"
 msgstr ""
 
-#: src/audio_settings.c:185
 #, c-format
 msgid "%s (system default)"
 msgstr ""
 
-#: src/audio_settings.c:200
 msgid "Audio settings are locked during calibration."
 msgstr ""
 
-#: src/audio_settings.c:204
 msgid ""
 "Input settings are locked on snapshot tabs; live listening still uses the "
 "current input."
 msgstr ""
 
-#: src/audio_settings.c:209
 msgid "Live listening is active. Use headphones to avoid acoustic feedback."
 msgstr ""
 
-#: src/audio_settings.c:298
 msgid "The selected output could not be opened; live listening is off."
 msgstr ""
 
-#: src/audio_settings.c:376
 msgid "Audio settings"
 msgstr ""
 
-#: src/audio_settings.c:377 src/interface.c:493
 msgid "_Close"
 msgstr ""
 
-#: src/audio_settings.c:386
 msgid "Audio system"
 msgstr ""
 
-#: src/audio_settings.c:389
 msgid ""
 "The sound system used for recording and live listening.\n"
 "Choosing another one selects its\n"
 "default input and the default rate."
 msgstr ""
 
-#: src/audio_settings.c:394
 msgid "Input device"
 msgstr ""
 
-#: src/audio_settings.c:399
 msgid "Sample rate"
 msgstr ""
 
-#: src/audio_settings.c:401
 msgid "Only the rates the input device accepts are listed."
 msgstr ""
 
-#: src/audio_settings.c:404
 msgid "Input level"
 msgstr ""
 
-#: src/audio_settings.c:414
 msgid "Output device"
 msgstr ""
 
-#: src/audio_settings.c:418
 msgid "Only output devices from the selected audio system are listed."
 msgstr ""
 
-#: src/audio_settings.c:421
 msgid "Listening volume (%)"
 msgstr ""
 
-#: src/audio_settings.c:427
 msgid ""
 "Independent of input gain. Raising headphone volume does not improve the "
 "measurement signal."
 msgstr ""
 
-#: src/audio_settings.c:431
 msgid ""
 "Use headphones; speakers can feed back into the microphone. Listen for clock "
 "ticks versus room noise, try different pickup positions and contact "
@@ -622,63 +496,48 @@ msgid ""
 "gain, and the sound does not provide an automatic mechanical diagnosis."
 msgstr ""
 
-#: src/audio_settings.c:471
 msgid "Listening LIVE"
 msgstr ""
 
-#: src/audio_settings.c:471 src/interface.c:2714
 msgid "Listen LIVE"
 msgstr ""
 
-#: src/audio_settings.c:483
 msgid "Click to change the audio settings."
 msgstr ""
 
-#: src/computer.c:457
 msgid "Unable to initialize computing thread"
 msgstr ""
 
-#: src/correlations.c:227 src/trend_render.c:241
 msgid "No long-term statistics"
 msgstr ""
 
-#: src/correlations.c:231 src/report.c:704 src/report.c:1192
-#: src/trend_render.c:253
 msgid "No readings were recorded"
 msgstr ""
 
-#: src/correlations.c:238
 msgid "No valid points for this graph in the selected time range"
 msgstr ""
 
-#: src/correlations.c:242
 msgid "No points for the selected position"
 msgstr ""
 
-#: src/correlations.c:277 src/correlations.c:279
 msgid "Amplitude (°)"
 msgstr ""
 
-#: src/correlations.c:277
 msgid "Rate (s/d)"
 msgstr ""
 
-#: src/correlations.c:279 src/serializer.c:1054 src/trend_render.c:538
 msgid "Beat error (ms)"
 msgstr ""
 
 #. TRANSLATORS: correlation graph: number of readings beyond the scales,
 #. * which are not drawn. Short, shown above the plot at the right
-#: src/correlations.c:304 src/trend_render.c:195
 #, c-format
 msgid "Off scale: %d"
 msgstr ""
 
-#: src/correlations.c:374 src/correlations.c:378 src/correlations.c:382
 msgid "Unavailable"
 msgstr ""
 
-#: src/correlations.c:383
 #, c-format
 msgid ""
 "Elapsed: %s\n"
@@ -688,168 +547,132 @@ msgid ""
 "Beat error: %s"
 msgstr ""
 
-#: src/correlations.c:406 src/report.c:734
 msgid "Amplitude → rate"
 msgstr ""
 
-#: src/correlations.c:406 src/report.c:734
 msgid "B.E. → rate"
 msgstr ""
 
-#: src/correlations.c:406 src/report.c:734
 msgid "B.E. → amplitude"
 msgstr ""
 
-#: src/correlations.c:409
 msgid ""
 "Within one position, shows how rate changes with amplitude. Isochronism "
 "curve."
 msgstr ""
 
-#: src/correlations.c:410
 msgid "Shows whether beat error and rate change together."
 msgstr ""
 
-#: src/correlations.c:411
 msgid ""
 "Shows whether beat error remains stable or changes at certain amplitudes."
 msgstr ""
 
 #. TRANSLATORS: Trend page column head over the list of watch positions. Short, shown in a narrow column
-#: src/correlations.c:416 src/trend_render.c:364
 msgid "Position"
 msgstr ""
 
-#: src/correlations.c:418 src/output_panel.c:1094 src/output_panel.c:1121
 msgid "All"
 msgstr ""
 
 #. TRANSLATORS: Trend page: label of the time span selector (All, Last 1 h, ...). Short
-#: src/correlations.c:424 src/output_panel.c:1523
 msgid "Show"
 msgstr ""
 
-#: src/correlations.c:427 src/output_panel.c:1519
 msgid "B.E."
 msgstr ""
 
 #. TRANSLATORS: entry of the saved watches list meaning that no watch is selected
-#: src/interface.c:144 src/notes_panel.c:444
 msgid "(none)"
 msgstr ""
 
-#: src/interface.c:292
 msgid "Save watch"
 msgstr ""
 
-#: src/interface.c:294 src/interface.c:799 src/interface.c:2044
-#: src/interface.c:2280 src/report_dialog.c:237
 msgid "_Cancel"
 msgstr ""
 
-#: src/interface.c:295 src/interface.c:2046
 msgid "_Save"
 msgstr ""
 
 #. TRANSLATORS: "bph guess" is the text shown for automatic beat rate detection; it replaces %s in the next message
-#: src/interface.c:304 src/interface.c:2079 src/interface.c:2080
 msgid "bph guess"
 msgstr ""
 
-#: src/interface.c:305
 #, c-format
 msgid "Save the current settings (%s, lift angle %g deg) as:"
 msgstr ""
 
-#: src/interface.c:315
 msgid "Watch name"
 msgstr ""
 
-#: src/interface.c:327
 #, c-format
 msgid "Please enter a name of up to %d characters, without '[' or ']'."
 msgstr ""
 
-#: src/interface.c:334
 #, c-format
 msgid ""
 "A watch named \"%s\" already exists.\n"
 "Replace it with the current settings?"
 msgstr ""
 
-#: src/interface.c:366
 #, c-format
 msgid ""
 "Delete the saved watch \"%s\"?\n"
 "The current bph and lift angle are kept."
 msgstr ""
 
-#: src/interface.c:488
 msgid "No audio input could be opened."
 msgstr ""
 
-#: src/interface.c:490
 msgid ""
 "Choose an audio system and input device in the audio settings, or check the "
 "system's microphone settings."
 msgstr ""
 
-#: src/interface.c:494
 msgid "_Audio settings…"
 msgstr ""
 
-#: src/interface.c:561
 msgid "Could not open this input. It may be in use or disabled."
 msgstr ""
 
-#: src/interface.c:570
 msgid "The chosen input could not be opened; using the default input."
 msgstr ""
 
-#: src/interface.c:573
 msgid "The chosen rate is not available; using the default rate."
 msgstr ""
 
-#: src/interface.c:590
 msgid "Failed to restart computation thread"
 msgstr ""
 
-#: src/interface.c:745
 msgid "Stop calibration"
 msgstr ""
 
-#: src/interface.c:745 src/interface.c:2855
 msgid "Start calibration"
 msgstr ""
 
-#: src/interface.c:796
 msgid ""
 "Use headphones for live listening. Speakers can feed back into the "
 "microphone; TG-Expert cannot detect whether headphones are connected."
 msgstr ""
 
-#: src/interface.c:800
 msgid "_Continue"
 msgstr ""
 
-#: src/interface.c:817
 msgid "Live listening could not be started."
 msgstr ""
 
-#: src/interface.c:840
 msgid ""
 "Live listening stopped because the selected output failed. Select an "
 "available output and activate listening again."
 msgstr ""
 
-#: src/interface.c:868
 #, c-format
 msgid ""
 "The correction was applied in memory but could not be saved:\n"
 "%s"
 msgstr ""
 
-#: src/interface.c:884
 #, c-format
 msgid ""
 "Calibration is not complete.\n"
@@ -861,310 +684,244 @@ msgid ""
 "Replace the previous correction with this estimate?"
 msgstr ""
 
-#: src/interface.c:896
 msgid "_Keep previous calibration"
 msgstr ""
 
-#: src/interface.c:897
 msgid "_Apply estimate"
 msgstr ""
 
 #. TRANSLATORS: the run being recorded, in the notes panel; %s is "Run 2"
-#: src/interface.c:955 src/report.c:975 src/report_dialog.c:103
 #, c-format
 msgid "%s (in progress)"
 msgstr ""
 
-#: src/interface.c:961
 msgid ""
 "Paused: no run is being recorded. Select a run or snapshot tab to write its "
 "notes, or press Record."
 msgstr ""
 
 #. TRANSLATORS: label of the name field on a run tab
-#: src/interface.c:982
 msgid "Current run:"
 msgstr ""
 
-#: src/interface.c:982 src/interface.c:2777
 msgid "Current snapshot:"
 msgstr ""
 
-#: src/interface.c:1056
 msgid "(not set)"
 msgstr ""
 
 #. TRANSLATORS: watch position. Translate the words, keep the code (DU) unchanged
-#: src/interface.c:1058
 msgid "Dial up (DU)"
 msgstr ""
 
 #. TRANSLATORS: watch position. Translate the words, keep the code (DD) unchanged
-#: src/interface.c:1060
 msgid "Dial down (DD)"
 msgstr ""
 
 #. TRANSLATORS: watch position. Translate the words, keep the code (CU) unchanged
-#: src/interface.c:1062
 msgid "Crown up (CU)"
 msgstr ""
 
 #. TRANSLATORS: watch position. Translate the words, keep the code (CD) unchanged
-#: src/interface.c:1064
 msgid "Crown down (CD)"
 msgstr ""
 
 #. TRANSLATORS: watch position. Translate the words, keep the code (CL) unchanged
-#: src/interface.c:1066
 msgid "Crown left (CL)"
 msgstr ""
 
 #. TRANSLATORS: watch position. Translate the words, keep the code (CR) unchanged
-#: src/interface.c:1068
 msgid "Crown right (CR)"
 msgstr ""
 
 #. TRANSLATORS: title of a run (a period of continuous recording, from
 #. * Record to Pause), with its number. Short (tab title)
-#: src/interface.c:1083 src/report.c:968 src/report_dialog.c:96
-#: src/serializer.c:651
 #, c-format
 msgid "Run %d"
 msgstr ""
 
 #. TRANSLATORS: PDF report, heads of the table of the runs. Short
-#: src/interface.c:1083 src/report.c:968 src/report.c:1079
-#: src/report_dialog.c:96 src/serializer.c:651
 msgid "Run"
 msgstr ""
 
 #. TRANSLATORS: default title of a snapshot tab, short (tab title)
 #. TRANSLATORS: tab titles, short. "Real time" is the live measurement tab, "Snapshot" a kept measurement
-#: src/interface.c:1106 src/interface.c:1295 src/notes_panel.c:476
-#: src/report.c:832 src/report_dialog.c:36
 msgid "Snapshot"
 msgstr ""
 
-#: src/interface.c:1228
 #, c-format
 msgid "Could not open the manual (%s): %s"
 msgstr ""
 
-#: src/interface.c:1228
 msgid "unknown error"
 msgstr ""
 
-#: src/interface.c:1295 src/interface.c:1848 src/interface.c:1849
 msgid "Real time"
 msgstr ""
 
-#: src/interface.c:1477
 msgid "All files"
 msgstr ""
 
-#: src/interface.c:1510 src/interface.c:1526 src/interface.c:1535
 msgid "Error opening file\n"
 msgstr ""
 
-#: src/interface.c:1558
 #, c-format
 msgid "File %s already exists. Do you want to replace it?"
 msgstr ""
 
 #. TRANSLATORS: button: stop recording the current run. Short
-#: src/interface.c:1828
 msgid "Pause"
 msgstr ""
 
 #. TRANSLATORS: button: start recording a new run. Short
-#: src/interface.c:1830
 msgid "Record"
 msgstr ""
 
-#: src/interface.c:1836
 msgid ""
 "Stop recording.\n"
 "The run ends and is\n"
 "kept in its own tab."
 msgstr ""
 
-#: src/interface.c:1839
 msgid ""
 "Start recording a\n"
 "new run. Its Trend\n"
 "starts from zero."
 msgstr ""
 
-#: src/interface.c:1849
 msgid "paused"
 msgstr ""
 
 #. TRANSLATORS: notice when a new run starts; %s is a duration such as 3:10:00
-#: src/interface.c:1928
 #, c-format
 msgid ""
 "The last run ended %s ago. The new run is a separate measurement: its Trend "
 "starts from zero."
 msgstr ""
 
-#: src/interface.c:1992
 msgid ""
 "The session could not be saved. The previous file, if any, was not changed."
 msgstr ""
 
-#: src/interface.c:2020
 msgid "Save session"
 msgstr ""
 
-#: src/interface.c:2040
 msgid "Save the changes to the current session?"
 msgstr ""
 
-#: src/interface.c:2042
 msgid "If you do not save them, they will be lost."
 msgstr ""
 
-#: src/interface.c:2045
 msgid "_Discard"
 msgstr ""
 
-#: src/interface.c:2077
 #, c-format
 msgid ""
 "The watch \"%s\" of this session is not among the saved watches. Nothing was "
 "added or changed."
 msgstr ""
 
-#: src/interface.c:2082
 #, c-format
 msgid ""
 "The saved watch \"%s\" has other settings (%s, lift angle %g°) than the last "
 "measurement of this session (%s, lift angle %g°). Nothing was changed."
 msgstr ""
 
-#: src/interface.c:2090
 #, c-format
 msgid "This session was measured with the watch \"%s\"."
 msgstr ""
 
-#: src/interface.c:2191
 #, c-format
 msgid "Error reading file: %s"
 msgstr ""
 
-#: src/interface.c:2272
 #, c-format
 msgid "Use the watch \"%s\" for this session?"
 msgstr ""
 
-#: src/interface.c:2273
 msgid "Remove the watch from this session?"
 msgstr ""
 
-#: src/interface.c:2278
 msgid ""
 "The session already has measurements. Start a new session for the other "
 "watch, or associate this session with it. The measurements keep their own "
 "settings and names."
 msgstr ""
 
-#: src/interface.c:2281
 msgid "_New session"
 msgstr ""
 
-#: src/interface.c:2282
 msgid "_Associate"
 msgstr ""
 
-#: src/interface.c:2381
 msgid "Could not create the export filename."
 msgstr ""
 
-#: src/interface.c:2388
 msgid "CSV format"
 msgstr ""
 
-#: src/interface.c:2392
 msgid "Portable CSV (comma, decimal point)"
 msgstr ""
 
-#: src/interface.c:2396
 msgid "Localized CSV (semicolon, decimal comma)"
 msgstr ""
 
-#: src/interface.c:2402
 msgid "Export Trend as CSV"
 msgstr ""
 
-#: src/interface.c:2422
 msgid "Invalid CSV format."
 msgstr ""
 
-#: src/interface.c:2433
 msgid "Error writing file"
 msgstr ""
 
-#: src/interface.c:2442
 msgid "Open session"
 msgstr ""
 
-#: src/interface.c:2447
 msgid "Open"
 msgstr ""
 
-#: src/interface.c:2576
 msgid ""
 "Timegrapher for mechanical watches, using a microphone and the computer's "
 "sound card."
 msgstr ""
 
-#: src/interface.c:2577
 msgid ""
 "Free software under the GNU General Public License, version 2. It comes with "
 "absolutely no warranty."
 msgstr ""
 
-#: src/interface.c:2578 src/interface.c:2885
 msgid "About tg-expert"
 msgstr ""
 
-#: src/interface.c:2589
 msgid "Source code and releases on GitHub"
 msgstr ""
 
-#: src/interface.c:2642
 msgid "Saved watches (bph and lift angle)"
 msgstr ""
 
-#: src/interface.c:2645
 msgid "Save the current bph and lift angle as a watch"
 msgstr ""
 
-#: src/interface.c:2648
 msgid "Delete the selected watch"
 msgstr ""
 
-#: src/interface.c:2653
 msgid "Beats per hour (bph)"
 msgstr ""
 
 #. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
 #. * The program reads the entry back as a number and treats any non-numeric text as "guess".
-#: src/interface.c:2663 src/report.c:784
 msgid "guess"
 msgstr ""
 
-#: src/interface.c:2683 src/serializer.c:1055
 msgid "Lift angle (degrees)"
 msgstr ""
 
-#: src/interface.c:2716
 msgid ""
 "Listen to the live input through headphones. Speakers can feed back into the "
 "microphone."
 msgstr ""
 
-#: src/interface.c:2746
 msgid ""
 "Position of the watch.\n"
 "\n"
@@ -1178,11 +935,9 @@ msgid ""
 "snapshot."
 msgstr ""
 
-#: src/interface.c:2765
 msgid "Take Snapshot"
 msgstr ""
 
-#: src/interface.c:2767
 msgid ""
 "Keep the current\n"
 "measurement in a\n"
@@ -1191,63 +946,48 @@ msgid ""
 "Shortcut: Ctrl+Space"
 msgstr ""
 
-#: src/interface.c:2787
 msgid "_File"
 msgstr ""
 
-#: src/interface.c:2788
 msgid "_Settings"
 msgstr ""
 
-#: src/interface.c:2789
 msgid "_Tools"
 msgstr ""
 
-#: src/interface.c:2790
 msgid "_Help"
 msgstr ""
 
-#: src/interface.c:2794
 msgid "New session"
 msgstr ""
 
-#: src/interface.c:2800
 msgid "Open session…"
 msgstr ""
 
-#: src/interface.c:2812
 msgid "Save as…"
 msgstr ""
 
-#: src/interface.c:2821
 msgid "Export data…"
 msgstr ""
 
-#: src/interface.c:2822
 msgid "Export the Trend of the selected tab as CSV."
 msgstr ""
 
-#: src/interface.c:2830
 msgid "Export report…"
 msgstr ""
 
-#: src/interface.c:2831
 msgid "Write a PDF report of the session."
 msgstr ""
 
-#: src/interface.c:2839
 msgid "Quit"
 msgstr ""
 
-#: src/interface.c:2846
 msgid "Audio settings…"
 msgstr ""
 
-#: src/interface.c:2850
 msgid "Algorithm configuration…"
 msgstr ""
 
-#: src/interface.c:2857
 msgid ""
 "Measures the error of\n"
 "your sound card clock,\n"
@@ -1261,189 +1001,148 @@ msgid ""
 "in the cal field."
 msgstr ""
 
-#: src/interface.c:2872
 msgid "Project and notes panel"
 msgstr ""
 
-#: src/interface.c:2876
 msgid "User manual"
 msgstr ""
 
-#: src/interface.c:2877
 msgid "Open the user manual (PDF)."
 msgstr ""
 
-#: src/interface.c:2901
 msgid "Use this watch"
 msgstr ""
 
-#: src/interface.c:2903
 msgid ""
 "Selects the watch and applies its bph and lift angle to new measurements."
 msgstr ""
 
-#: src/interface.c:3156
 msgid "The saved input was not found; using the default input."
 msgstr ""
 
-#: src/interface.c:3158
 msgid "The saved rate is not available; using the default rate."
 msgstr ""
 
-#: src/interface.c:3172
 msgid "Error starting computation thread"
 msgstr ""
 
-#: src/interface.c:3232
 msgid "Only the first file was opened: a session is one file."
 msgstr ""
 
-#: src/notes_panel.c:97
 msgid ""
 "Date of the last service: a year, a month or a day (YYYY, YYYY-MM or YYYY-MM-"
 "DD). It is kept as typed."
 msgstr ""
 
-#: src/notes_panel.c:101
 msgid ""
 "Not a valid date. Use YYYY, YYYY-MM or YYYY-MM-DD; it is not saved until it "
 "is valid."
 msgstr ""
 
-#: src/notes_panel.c:317
 msgid "Drag to change the width of the panel"
 msgstr ""
 
-#: src/notes_panel.c:343
 msgid "Hide the panel"
 msgstr ""
 
 #. TRANSLATORS: page of the notes panel with the project details and notes. Short
-#: src/notes_panel.c:351
 msgid "Project"
 msgstr ""
 
 #. TRANSLATORS: foldable group of the project page: name, reference, owner...
-#: src/notes_panel.c:354
 msgid "Identification"
 msgstr ""
 
-#: src/notes_panel.c:364 src/report.c:616
 msgid "Project name"
 msgstr ""
 
-#: src/notes_panel.c:364 src/report.c:617
 msgid "Job reference"
 msgstr ""
 
-#: src/notes_panel.c:364 src/report.c:621
 msgid "Owner"
 msgstr ""
 
-#: src/notes_panel.c:364 src/report.c:619
 msgid "Last service"
 msgstr ""
 
-#: src/notes_panel.c:382
 msgid "YYYY, YYYY-MM or YYYY-MM-DD"
 msgstr ""
 
 #. TRANSLATORS: label of the watch of the session on the project page
-#: src/notes_panel.c:387 src/report.c:618
 msgid "Watch"
 msgstr ""
 
-#: src/notes_panel.c:393
 msgid "The watch of the session: the one chosen in the saved watches list."
 msgstr ""
 
-#: src/notes_panel.c:398
 msgid "General notes"
 msgstr ""
 
 #. TRANSLATORS: page of the notes panel with the notes of the selected
 #. * run or snapshot. Short
-#: src/notes_panel.c:408
 msgid "Measurement"
 msgstr ""
 
-#: src/notes_panel.c:470
 msgid "Select a run or snapshot tab to write its notes."
 msgstr ""
 
 #. TRANSLATORS: title of the notes of a run or snapshot; %s is its title,
 #. * such as "Run 2", "2.3 (DU)" or "Run 3 (in progress)"
-#: src/notes_panel.c:476
 #, c-format
 msgid "Notes of: %s"
 msgstr ""
 
-#: src/output_panel.c:178
 msgid "No watch detected: no valid beat period found."
 msgstr ""
 
-#: src/output_panel.c:180
 msgid "No watch detected: the detected period is too long."
 msgstr ""
 
-#: src/output_panel.c:182
 msgid "No watch detected: tic and toc could not be separated."
 msgstr ""
 
-#: src/output_panel.c:184
 msgid "No watch detected: the beat period is too unstable."
 msgstr ""
 
-#: src/output_panel.c:186
 msgid ""
 "Rate only: tic and toc could not be separated; beat error and amplitude are "
 "unavailable."
 msgstr ""
 
-#: src/output_panel.c:188
 msgid "Amplitude unavailable: lift pulses could not be measured."
 msgstr ""
 
-#: src/output_panel.c:190
 msgid "Amplitude unavailable: the measured amplitude is too low."
 msgstr ""
 
-#: src/output_panel.c:192
 msgid "Amplitude unavailable: the measured amplitude is too high."
 msgstr ""
 
-#: src/output_panel.c:194
 msgid "Amplitude unavailable: tic and toc amplitudes differ too much."
 msgstr ""
 
-#: src/output_panel.c:200 src/output_panel.c:211
 msgid "No watch detected."
 msgstr ""
 
-#: src/output_panel.c:202
 msgid "Rate only: beat error and amplitude unavailable."
 msgstr ""
 
-#: src/output_panel.c:207
 msgid "Amplitude unavailable."
 msgstr ""
 
 #. TRANSLATORS: status tooltip. Keep the leading "0:"
-#: src/output_panel.c:471
 msgid ""
 "0: no audio input. The four squares by the clock show analysis windows with "
 "a valid period."
 msgstr ""
 
 #. TRANSLATORS: status tooltip. Keep the leading "?:"
-#: src/output_panel.c:473
 msgid ""
 "?: audio is present, but no beat rate has been recognized yet. The four "
 "squares show analysis windows with a valid period."
 msgstr ""
 
 #. TRANSLATORS: status tooltip. Keep the leading "!:" and the column name BEAT, it is not translated
-#: src/output_panel.c:475
 msgid ""
 "!: no valid rhythm at the selected beat rate. A free estimate, when "
 "available, is marked with ~ in the BEAT column. The four squares show "
@@ -1451,62 +1150,49 @@ msgid ""
 msgstr ""
 
 #. TRANSLATORS: status tooltip
-#: src/output_panel.c:477
 msgid ""
 "Audio input and a valid beat period are detected. The four squares show "
 "analysis windows with a valid period."
 msgstr ""
 
-#: src/output_panel.c:728
 msgid "Diagnostic capture could not be allocated."
 msgstr ""
 
-#: src/output_panel.c:729
 msgid "Waiting for diagnostic data."
 msgstr ""
 
-#: src/output_panel.c:791
 msgid "Time relative to tic"
 msgstr ""
 
-#: src/output_panel.c:791
 msgid "Tic reference unavailable; time from block end"
 msgstr ""
 
-#: src/output_panel.c:794
 msgid "Noise suppression is inactive in Light mode."
 msgstr ""
 
 #. TRANSLATORS: title of the paper strip panel
-#: src/output_panel.c:995
 msgid "Paper strip: beat timing over time"
 msgstr ""
 
 #. TRANSLATORS: title of the paper strip panel while calibrating
-#: src/output_panel.c:997
 msgid "Paper strip: reference ticks"
 msgstr ""
 
-#: src/output_panel.c:1061
 #, c-format
 msgid "Settling: %d s remaining"
 msgstr ""
 
-#: src/output_panel.c:1122
 msgid "Last 1 h"
 msgstr ""
 
-#: src/output_panel.c:1123
 msgid "Last 6 h"
 msgstr ""
 
-#: src/output_panel.c:1124
 msgid "Last 24 h"
 msgstr ""
 
 #. TRANSLATORS: keep cal (wait), cal (acq.), cal (done), cal (fail) in English, they are shown like that in the results bar.
 #. * Also keep the word "done" in English where it is mentioned as a status, and keep the markup tags.
-#: src/output_panel.c:1210
 msgid ""
 "<span size='x-large' weight='bold'>Calibration in progress</span>\n"
 "\n"
@@ -1539,73 +1225,57 @@ msgid ""
 "sample rate."
 msgstr ""
 
-#: src/output_panel.c:1255 src/output_panel.c:1291
 msgid "Provisional estimate: insufficient data"
 msgstr ""
 
-#: src/output_panel.c:1260
 msgid "The estimate may change; completing calibration is recommended."
 msgstr ""
 
-#: src/output_panel.c:1276
 msgid "Calibration complete"
 msgstr ""
 
-#: src/output_panel.c:1279
 msgid "Calibration fit failed; improve the signal and try again."
 msgstr ""
 
-#: src/output_panel.c:1286
 #, c-format
 msgid "Provisional estimate: ~%s s/d"
 msgstr ""
 
 #. TRANSLATORS: paper strip button: erase the trace. Short, shown in a narrow button
-#: src/output_panel.c:1414
 msgid "Clear"
 msgstr ""
 
 #. TRANSLATORS: paper strip button: center the trace. Short, shown in a narrow button
-#: src/output_panel.c:1422
 msgid "Center"
 msgstr ""
 
 #. TRANSLATORS: paper strip setting: time between marks on the vertical (Y) axis. Short
-#: src/output_panel.c:1446
 msgid "Y mark (s)"
 msgstr ""
 
-#: src/output_panel.c:1454
 msgid "Time between marks on the vertical axis, in seconds."
 msgstr ""
 
 #. TRANSLATORS: paper strip setting: time span shown on the vertical (Y) axis. Short
-#: src/output_panel.c:1460
 msgid "Y window (s)"
 msgstr ""
 
-#: src/output_panel.c:1466
 msgid "Fixed time span shown vertically. It does not change automatically."
 msgstr ""
 
-#: src/output_panel.c:1484
 msgid "Waveforms"
 msgstr ""
 
-#: src/output_panel.c:1488
 msgid "Trend"
 msgstr ""
 
-#: src/output_panel.c:1492
 msgid "Trend: rate, amplitude, and BE over time"
 msgstr ""
 
 #. TRANSLATORS: Trend page button: start the statistics over. Short, shown in a narrow button
-#: src/output_panel.c:1500
 msgid "Reset"
 msgstr ""
 
-#: src/output_panel.c:1501
 msgid ""
 "Start the statistics over.\n"
 "They also start over when bph, lift angle,\n"
@@ -1613,169 +1283,131 @@ msgid ""
 msgstr ""
 
 #. TRANSLATORS: Trend page: label of the rate range selector (Auto, +-10 s/d, +-50 s/d). Short
-#: src/output_panel.c:1508
 msgid "Rate"
 msgstr ""
 
 #. TRANSLATORS: Trend page rate range: chosen automatically. Short, shown in a narrow combo box
-#: src/output_panel.c:1511
 msgid "Auto"
 msgstr ""
 
 #. TRANSLATORS: Trend page rate range; translate the unit s/d as in the other Trend page texts
-#: src/output_panel.c:1513
 msgid "±10 s/d"
 msgstr ""
 
 #. TRANSLATORS: Trend page rate range; translate the unit s/d as in the other Trend page texts
-#: src/output_panel.c:1515
 msgid "±50 s/d"
 msgstr ""
 
-#: src/output_panel.c:1528
 msgid "Settling time (s)"
 msgstr ""
 
-#: src/output_panel.c:1532
 msgid ""
 "Seconds to wait at startup and after a position change; 0 disables settling."
 msgstr ""
 
-#: src/output_panel.c:1540 src/report.c:737
 msgid "Correlations"
 msgstr ""
 
-#: src/output_panel.c:1543
 msgid "Calibration instructions"
 msgstr ""
 
-#: src/output_panel.c:1549
 msgid "Tic: averaged sound of the first beat"
 msgstr ""
 
-#: src/output_panel.c:1556
 msgid "Toc: averaged sound of the second beat"
 msgstr ""
 
-#: src/output_panel.c:1563
 msgid "Full period: tic and toc (highlighted)"
 msgstr ""
 
-#: src/output_panel.c:1574
 msgid "Raw audio"
 msgstr ""
 
-#: src/output_panel.c:1574
 msgid "High-pass"
 msgstr ""
 
-#: src/output_panel.c:1575
 msgid "Rectified"
 msgstr ""
 
-#: src/output_panel.c:1575
 msgid "Envelope low-pass"
 msgstr ""
 
-#: src/output_panel.c:1575
 msgid "DC removed"
 msgstr ""
 
-#: src/output_panel.c:1575
 msgid "FFT taper"
 msgstr ""
 
-#: src/output_panel.c:1576
 msgid "Folded waveform"
 msgstr ""
 
-#: src/output_panel.c:1576
 msgid "Amplitude smoothing"
 msgstr ""
 
-#: src/output_panel.c:1576
 msgid "Detection threshold"
 msgstr ""
 
-#: src/output_panel.c:1577
 msgid "Lift interval"
 msgstr ""
 
-#: src/output_panel.c:1577
 msgid "Autocorrelation"
 msgstr ""
 
-#: src/output_panel.c:1588
 msgid "Display options"
 msgstr ""
 
-#: src/output_panel.c:1614
 msgid "The last tested threshold is shown, even if the amplitude was rejected."
 msgstr ""
 
-#: src/output_panel.c:1616
 msgid "Time window"
 msgstr ""
 
-#: src/output_panel.c:1627
 msgid "Move the time window relative to the reference."
 msgstr ""
 
-#: src/output_panel.c:1634
 msgid "Time-domain stages (shared scale)"
 msgstr ""
 
-#: src/output_panel.c:1640
 msgid "Toc detection (independent scales)"
 msgstr ""
 
-#: src/output_panel.c:1640
 msgid "Tic detection (independent scales)"
 msgstr ""
 
-#: src/output_panel.c:1646
 msgid "Autocorrelation (lag)"
 msgstr ""
 
 #. TRANSLATORS: legend of the paper strip, short, shown in a narrow row
-#: src/paperstrip_render.c:118
 msgid "reference tick"
 msgstr ""
 
 #. TRANSLATORS: legend of the paper strip, short, shown in a narrow row. "cal" is the calibration value and stays as is
-#: src/paperstrip_render.c:120
 msgid "current cal"
 msgstr ""
 
 #. TRANSLATORS: legend of the paper strip: the first sound of a watch beat (tic-toc). Short, shown in a narrow row
 #. TRANSLATORS: legend of the waveform graphs in the report: the first sound of a beat. Short
-#: src/paperstrip_render.c:123 src/waveform_render.c:438
 msgid "tic"
 msgstr ""
 
 #. TRANSLATORS: legend of the paper strip: the second sound of a watch beat (tic-toc). Short, shown in a narrow row
 #. TRANSLATORS: legend of the waveform graphs in the report: the second sound of a beat. Short
-#: src/paperstrip_render.c:125 src/waveform_render.c:440
 msgid "toc"
 msgstr ""
 
 #. TRANSLATORS: legend of the paper strip, short, shown in a narrow row
-#: src/paperstrip_render.c:127
 msgid "amplitude"
 msgstr ""
 
-#: src/paperstrip_render.c:130
 msgid "rate guide"
 msgstr ""
 
 #. TRANSLATORS: legend of the graphs: readings taken while no watch
 #. * position was set. Short
 #. TRANSLATORS: Trend page: readings taken while no watch position was set. Short, shown in a narrow column
-#: src/render.c:205 src/trend_render.c:376
 msgid "not set"
 msgstr ""
 
-#: src/report.c:168
 msgid ""
 "Measurement report made with a timegrapher. It is not a certificate of "
 "conformity with any standard."
@@ -1783,200 +1415,161 @@ msgstr ""
 
 #. TRANSLATORS: footer of every page of the PDF report, at the left:
 #. * program name, version, and date and time of the export
-#: src/report.c:178
 #, c-format
 msgid "Generated with %s %s · %s"
 msgstr ""
 
 #. TRANSLATORS: footer of every page of the PDF report, at the right
-#: src/report.c:181
 #, c-format
 msgid "page %d of %d"
 msgstr ""
 
 #. TRANSLATORS: title of the PDF report when the project has no name
-#: src/report.c:202
 msgid "Timegrapher report"
 msgstr ""
 
 #. TRANSLATORS: under the program name in the header of every page of the PDF report
-#: src/report.c:292
 msgid "Timegrapher measurement report"
 msgstr ""
 
 #. TRANSLATORS: PDF report, in the panel with the project details: when it was made
-#: src/report.c:623
 msgid "Report date"
 msgstr ""
 
 #. TRANSLATORS: heading of the notes in the PDF report
-#: src/report.c:673 src/report.c:874 src/report.c:1184
 msgid "Notes"
 msgstr ""
 
 #. TRANSLATORS: heading of the PDF report: the long-term statistics and
 #. * graphs of a run, as on the Trend page
-#: src/report.c:695 src/report.c:1191
 msgid "Trends"
 msgstr ""
 
 #. TRANSLATORS: PDF report: the time the trends of a run cover; %s is a
 #. * duration such as 1:32:10
-#: src/report.c:700
 #, c-format
 msgid "Interval: the whole run, 0:00 to %s."
 msgstr ""
 
 #. TRANSLATORS: PDF report: when a run started and ended (date and local time)
-#: src/report.c:855
 #, c-format
 msgid "From %s to %s"
 msgstr ""
 
 #. TRANSLATORS: PDF report: when a snapshot was taken (date and local time)
-#: src/report.c:858
 #, c-format
 msgid "Taken: %s"
 msgstr ""
 
 #. TRANSLATORS: PDF report: the watch position of a snapshot
-#: src/report.c:863
 #, c-format
 msgid "Position: %s"
 msgstr ""
 
 #. TRANSLATORS: PDF report, under the readings of a snapshot
-#: src/report.c:881
 msgid ""
 "The reading was not current when this was taken: there was no valid signal."
 msgstr ""
 
 #. TRANSLATORS: PDF report: heading of the table of the runs on the first page
-#: src/report.c:1071
 msgid "Runs"
 msgstr ""
 
-#: src/report.c:1079
 msgid "Period"
 msgstr ""
 
-#: src/report.c:1079
 msgid "Duration"
 msgstr ""
 
-#: src/report.c:1079
 msgid "Positions"
 msgstr ""
 
-#: src/report.c:1080
 msgid "Mean rate"
 msgstr ""
 
-#: src/report.c:1080
 msgid "Mean amp."
 msgstr ""
 
-#: src/report.c:1080
 msgid "Mean B.E."
 msgstr ""
 
-#: src/report.c:1080
 msgid "Snapshots"
 msgstr ""
 
 #. TRANSLATORS: PDF report, under the table of the runs, after a dot
 #. * that marks a run in the table
-#: src/report.c:1152
 msgid "The run being recorded when the report was exported."
 msgstr ""
 
 #. TRANSLATORS: PDF report, under the heading of the final state of the run being recorded
-#: src/report.c:1198
 msgid "The real-time tab when the report was exported; the run goes on."
 msgstr ""
 
 #. TRANSLATORS: PDF report, under the heading of the final state of a run
-#: src/report.c:1200
 msgid ""
 "End of the run: the real-time tab when it was paused, or when the session "
 "was saved."
 msgstr ""
 
-#: src/report.c:1232
 msgid "The real-time tab, frozen when the report was exported."
 msgstr ""
 
 #. TRANSLATORS: PDF report: heading of the snapshots of older
 #. * files, which do not say in which run they were taken
-#: src/report.c:1241
 msgid "Other snapshots"
 msgstr ""
 
-#: src/report.c:1242
 msgid ""
 "Snapshots of files written before runs: it is not known in which run they "
 "were taken."
 msgstr ""
 
 #. TRANSLATORS: Export report dialog: the Trend page contents of a run
-#: src/report_dialog.c:120
 msgid "Trends: statistics, graphs and correlations"
 msgstr ""
 
-#: src/report_dialog.c:121
 msgid "This run has no Trend readings."
 msgstr ""
 
 #. TRANSLATORS: Export report dialog: the real-time tab at the end of a
 #. * run. Checked by default only for runs without snapshots
-#: src/report_dialog.c:124
 msgid "State when exporting"
 msgstr ""
 
-#: src/report_dialog.c:124
 msgid "Final state"
 msgstr ""
 
-#: src/report_dialog.c:125
 msgid "There is no measurement with a waveform in this run."
 msgstr ""
 
 #. TRANSLATORS: PDF report: heading of the last state of a run; %s is
 #. * "Run 2" or "Run 3 (in progress)"
-#: src/report_dialog.c:158
 #, c-format
 msgid "%s: state when exporting"
 msgstr ""
 
-#: src/report_dialog.c:158
 #, c-format
 msgid "%s: final state"
 msgstr ""
 
-#: src/report_dialog.c:235 src/report_dialog.c:395
 msgid "Export report"
 msgstr ""
 
 #. TRANSLATORS: button of the Export report dialog
-#: src/report_dialog.c:239
 msgid "_Export"
 msgstr ""
 
 #. TRANSLATORS: Export report dialog: the parts of the report
-#: src/report_dialog.c:247
 msgid "Contents"
 msgstr ""
 
-#: src/report_dialog.c:272 src/report_dialog.c:307
 msgid "There are no runs in the session."
 msgstr ""
 
 #. TRANSLATORS: Export report dialog; unchecked by default
-#: src/report_dialog.c:285
 msgid "Current state: the real-time tab, frozen when exporting"
 msgstr ""
 
-#: src/report_dialog.c:286
 msgid ""
 "Not available: there is no valid measurement on the real-time tab, or it is "
 "calibrating."
@@ -1984,249 +1577,195 @@ msgstr ""
 
 #. TRANSLATORS: Export report dialog: snapshots of files written
 #. * before runs, which do not say in which run they were taken
-#: src/report_dialog.c:293
 msgid "Other snapshots (older files)"
 msgstr ""
 
 #. TRANSLATORS: Export report dialog: colour, owner
-#: src/report_dialog.c:304
 msgid "Options"
 msgstr ""
 
 #. TRANSLATORS: Export report dialog: the table of the runs on the first page
-#: src/report_dialog.c:306
 msgid "Table of the runs on the first page"
 msgstr ""
 
 #. TRANSLATORS: Export report dialog: graphs in colour
-#: src/report_dialog.c:310
 msgid "Colour"
 msgstr ""
 
-#: src/report_dialog.c:313
 msgid "Monochrome"
 msgstr ""
 
 #. TRANSLATORS: Export report dialog; unchecked by default
-#: src/report_dialog.c:318
 msgid "Include the owner"
 msgstr ""
 
-#: src/report_dialog.c:361
 msgid "Current state"
 msgstr ""
 
-#: src/report_dialog.c:409
 msgid ""
 "This build cannot write PDF files: the Cairo PDF backend is not available."
 msgstr ""
 
-#: src/report_dialog.c:412
 msgid ""
 "The report could not be written. The previous file, if any, was not changed."
 msgstr ""
 
-#: src/serializer.c:1053
 msgid "Elapsed time (s)"
 msgstr ""
 
-#: src/serializer.c:1053
 msgid "Position (code)"
 msgstr ""
 
-#: src/serializer.c:1053 src/trend_render.c:503
 msgid "Rate (s/day)"
 msgstr ""
 
-#: src/serializer.c:1054 src/trend_render.c:520
 msgid "Amplitude (degrees)"
 msgstr ""
 
-#: src/serializer.c:1054
 msgid "Validity"
 msgstr ""
 
-#: src/serializer.c:1055
 msgid "Beat rate (bph)"
 msgstr ""
 
-#: src/serializer.c:1055
 msgid "Calibration (s/day)"
 msgstr ""
 
-#: src/serializer.c:1056
 msgid "Sample rate (Hz)"
 msgstr ""
 
-#: src/serializer.c:1056
 msgid "Algorithm"
 msgstr ""
 
-#: src/serializer.c:1094
 msgid "Light (custom)"
 msgstr ""
 
-#: src/serializer.c:1094
 msgid "Full (custom)"
 msgstr ""
 
-#: src/serializer.c:1095
 msgid "Light"
 msgstr ""
 
-#: src/serializer.c:1095
 msgid "Full"
 msgstr ""
 
-#: src/serializer.c:1098
 msgid "Settling"
 msgstr ""
 
-#: src/serializer.c:1098
 msgid "Valid"
 msgstr ""
 
-#: src/trend_render.c:242
 msgid "This snapshot was saved without them."
 msgstr ""
 
 #. TRANSLATORS: Trend page of the real-time tab when not recording
-#: src/trend_render.c:248
 msgid "Paused"
 msgstr ""
 
-#: src/trend_render.c:249
 msgid "Press Record to start a new run."
 msgstr ""
 
-#: src/trend_render.c:251
 msgid "Not recorded during calibration"
 msgstr ""
 
-#: src/trend_render.c:255
 msgid "Waiting for a steady signal"
 msgstr ""
 
-#: src/trend_render.c:256
 msgid "A reading is recorded every 2 s while the signal is good."
 msgstr ""
 
 #. TRANSLATORS: Trend page column head: the latest reading. Short, shown in a narrow column
-#: src/trend_render.c:278
 msgid "now"
 msgstr ""
 
 #. TRANSLATORS: Trend page column head: average. Short, shown in a narrow column
-#: src/trend_render.c:280
 msgid "avg"
 msgstr ""
 
 #. TRANSLATORS: Trend page column head: minimum. Short, shown in a narrow column
-#: src/trend_render.c:282
 msgid "min"
 msgstr ""
 
 #. TRANSLATORS: Trend page column head: maximum. Short, shown in a narrow column
-#: src/trend_render.c:284
 msgid "max"
 msgstr ""
 
 #. TRANSLATORS: Trend page column head: difference between maximum and minimum. Short, shown in a narrow column
-#: src/trend_render.c:286
 msgid "spread"
 msgstr ""
 
 #. TRANSLATORS: Trend page row: rate in seconds per day (s/d). Short, shown in a narrow column
-#: src/trend_render.c:303
 msgid "Rate s/d"
 msgstr ""
 
 #. TRANSLATORS: Trend page row: amplitude in degrees. Keep the degree sign. Short, shown in a narrow column
-#: src/trend_render.c:305
 msgid "Ampl. °"
 msgstr ""
 
 #. TRANSLATORS: Trend page row: beat error in milliseconds (ms). Short, shown in a narrow column
-#: src/trend_render.c:307
 msgid "Beat err. ms"
 msgstr ""
 
 #. TRANSLATORS: Trend page. %s is a duration such as 2:15:03, the number is a percentage
-#: src/trend_render.c:336
 #, c-format
 msgid "%s since the start, %.0f %% with signal (100 h limit reached)"
 msgstr ""
 
-#: src/trend_render.c:337
 #, c-format
 msgid "%s since the start, %.0f %% with signal"
 msgstr ""
 
 #. TRANSLATORS: Trend page: the settings used for the readings. "cal" is the calibration value and stays as is
-#: src/trend_render.c:341
 #, c-format
 msgid "%d bph, lift angle %.0f°, cal %+.1f s/d"
 msgstr ""
 
 #. TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column
-#: src/trend_render.c:354
 msgid "time"
 msgstr ""
 
 #. TRANSLATORS: Trend page column head: average rate in this position. Short, shown in a narrow column
-#: src/trend_render.c:356
 msgid "rate"
 msgstr ""
 
 #. TRANSLATORS: Trend page column head: average amplitude in this position. Short, shown in a narrow column
-#: src/trend_render.c:358
 msgid "ampl."
 msgstr ""
 
 #. TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column
-#: src/trend_render.c:360
 msgid "BE"
 msgstr ""
 
-#: src/trend_render.c:402
 #, c-format
 msgid "Positional error (largest difference in rate): %.1f s/d"
 msgstr ""
 
-#: src/trend_render.c:404
 msgid "Measure more positions to see the positional error."
 msgstr ""
 
-#: src/trend_render.c:410
 msgid "Set the watch position to also get statistics per position."
 msgstr ""
 
-#: src/trend_render.c:501
 #, c-format
 msgid "Rate (s/d), dashed: average %+.1f"
 msgstr ""
 
-#: src/trend_render.c:518
 #, c-format
 msgid "Amplitude (°), dashed: average %.1f"
 msgstr ""
 
-#: src/trend_render.c:536
 #, c-format
 msgid "Beat error (ms), dashed: average %.1f"
 msgstr ""
 
 #. TRANSLATORS: legend of the waveform graphs: the sound of a whole period (tic and toc). Short
-#: src/waveform_render.c:442
 msgid "full period"
 msgstr ""
 
 #. TRANSLATORS: legend of the waveform graphs: the line at the detected lift pulse. Short
-#: src/waveform_render.c:444
 msgid "lift pulse"
 msgstr ""
 
 #. TRANSLATORS: legend of the waveform graphs: the amplitude scale in degrees at the top. Short
-#: src/waveform_render.c:446
 msgid "amplitude scale (deg)"
 msgstr ""
