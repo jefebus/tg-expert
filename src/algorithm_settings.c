@@ -36,7 +36,7 @@ static const struct parameter_info parameters[ALG_COUNT] = {
 	{"amp_smoothing", N_("Amplitude smoothing window (ms)"), 1, GROUP_AMPLITUDE, 1, 1, 0.5, 2, 0.1},
 	{"amp_smooth_strength", N_("Amplitude smoothing strength (%)"), 0, GROUP_AMPLITUDE, 0, 100, 0, 100, 10},
 	/* xgettext:no-c-format */
-	{"amp_fall_threshold", N_("Final pulse group threshold (% of peak)"), 1, GROUP_AMPLITUDE, 0, 40, 5, 90, 1},
+	{"amp_fall_threshold", N_("Final pulse group threshold (% of peak)"), 1, GROUP_AMPLITUDE, 0, 75, 5, 90, 1},
 	/* xgettext:no-c-format */
 	{"amp_initial", N_("Starting lift-pulse threshold (% of peak)"), 1, GROUP_AMPLITUDE, 1, 1, 0.1, 5, 0.1},
 	{"amp_noise", N_("Lift-pulse background multiplier (×)"), 1, GROUP_AMPLITUDE, 1, 1.4, 1.2, 2, 0.1},

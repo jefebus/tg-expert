@@ -78,10 +78,16 @@ Summarised:   4.0 s to 1198.0 s of the recording, 100% with signal
                        mean       sd      min      max
 Rate (s/d)             +3.1     0.52     +2.0     +4.2
 Amplitude (deg)         243      1.8      239      247
+  tic (deg)             246      2.1      241      251
+  toc (deg)             240      1.9      236      244
 Beat error (ms)        0.05    0.012     0.03     0.08
 
 Analysed in 21.4 s (56.1x real time)
 ```
+
+The tic and toc rows appear when both beats were measured separately for most
+of the recording. They show the same statistics as the amplitude row, for
+each beat independently.
 
 What it includes, to compare a recording with other timegraphers: the readings of the Trend (see @trend), one every 2 s of the recording while the signal is good, as the program records them when it plays the recording at maximum speed. Readings without a steady signal, with the rate only, or within the settling time are left out; the amplitude is left out where it is not available. The statistics are those of the Trend page: mean, standard deviation, minimum and maximum. #ui[Summarised] gives the part of the recording they cover and, as the Trend page, how much of it had a good signal: the first readings come once the analysis has enough sound, and with `--bph guess` a beat rate that changes for more than a minute starts the readings over. A metric without readings shows `no data`, not zero.
 

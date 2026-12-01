@@ -354,6 +354,8 @@ struct snapshot {
 	double rate;
 	double be;
 	double amp;
+	double tic_amp; /* 0 = not available separately */
+	double toc_amp; /* 0 = not available separately */
 
 	double trace_centering;
 	double trace_zoom;
@@ -477,6 +479,7 @@ struct trend {
 	double la;
 	gint64 guess_mismatch_us;	// since when the guessed bph differs from bph, 0 if it does not
 	struct trend_stats rate, amp, be;
+	struct trend_stats tic_amp, toc_amp;	/* 0-count when not separately available */
 	struct trend_stats pos_rate[POS_COUNT], pos_amp[POS_COUNT], pos_be[POS_COUNT];
 };
 
@@ -569,6 +572,8 @@ struct trend_render_options {
 	double font;		// text size (on screen from the window width, at least 12)
 	int calibrating;	// for the message when there are no readings
 	int paused;		// the live recording is paused (message when empty)
+	double now_tic_amp;	// current tic amplitude in degrees, 0 = not available
+	double now_toc_amp;	// current toc amplitude in degrees, 0 = not available
 };
 
 void render_trend(cairo_t *c, double width, double height, const struct trend *t,
@@ -698,6 +703,17 @@ void op_destroy(struct output_panel *op);
  * live panel and runs; snapshots have none. Call after setting op->trend. */
 void op_update_trend_pages(struct output_panel *op);
 void op_set_algorithm_diagnostics(struct output_panel *op, int enabled);
+
+/**
+ * @brief Format the amplitude of a snapshot for display.
+ *
+ * Returns "244°" when only the mean is available, or "244° (241°/247°)" when
+ * the tic and toc were measured separately. The degree sign is UTF-8.
+ * @param s Buffer of at least 20 bytes.
+ * @param n Buffer size.
+ * @param snst Snapshot to read.
+ */
+void snapshot_amp_string(char *s, size_t n, const struct snapshot *snst);
 
 /* Project metadata stored in .tgj files (the "project-metadata" block inside "data").
  * All strings are UTF-8, owned by the structure, and NULL or "" mean "not set".

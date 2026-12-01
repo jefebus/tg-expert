@@ -192,6 +192,8 @@ int trend_set_samples(struct trend *t, const float *tm, const float *rate, const
 	memset(&t->rate, 0, sizeof(t->rate));
 	memset(&t->amp, 0, sizeof(t->amp));
 	memset(&t->be, 0, sizeof(t->be));
+	memset(&t->tic_amp, 0, sizeof(t->tic_amp));
+	memset(&t->toc_amp, 0, sizeof(t->toc_amp));
 	memset(t->pos_rate, 0, sizeof(t->pos_rate));
 	memset(t->pos_amp, 0, sizeof(t->pos_amp));
 	memset(t->pos_be, 0, sizeof(t->pos_be));
@@ -306,5 +308,7 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 	if(s->amp > 0) {
 		stats_add(&t->amp, s->amp);
 		stats_add(&t->pos_amp[position], s->amp);
+		if(s->tic_amp > 0) stats_add(&t->tic_amp, s->tic_amp);
+		if(s->toc_amp > 0) stats_add(&t->toc_amp, s->toc_amp);
 	}
 }

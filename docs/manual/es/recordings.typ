@@ -78,10 +78,16 @@ Summarised:   4.0 s to 1198.0 s of the recording, 100% with signal
                        mean       sd      min      max
 Rate (s/d)             +3.1     0.52     +2.0     +4.2
 Amplitude (deg)         243      1.8      239      247
+  tic (deg)             246      2.1      241      251
+  toc (deg)             240      1.9      236      244
 Beat error (ms)        0.05    0.012     0.03     0.08
 
 Analysed in 21.4 s (56.1x real time)
 ```
+
+Las filas de tic y toc aparecen cuando ambos golpes se midieron por separado
+durante la mayor parte de la grabación. Muestran las mismas estadísticas que
+la fila de amplitud, para cada golpe de forma independiente.
 
 Qué incluye, para comparar una grabación con otros cronocomparadores: las lecturas de la Tendencia (véase @trend), una cada 2 s de la grabación mientras la señal es buena, tal como las registra el programa al reproducir el archivo a velocidad máxima. Se dejan fuera las lecturas sin señal estable, las que solo tienen marcha y las del tiempo de estabilización; la amplitud se deja fuera donde no está disponible. Las estadísticas son las de la página Tendencia: media, desviación típica, mínimo y máximo. #ui[Summarised] indica la parte de la grabación que abarcan y, como la página Tendencia, qué parte de ella tuvo una señal buena: las primeras lecturas llegan cuando el análisis tiene sonido suficiente, y con `--bph guess` una frecuencia que cambia durante más de un minuto hace empezar de nuevo las lecturas. Una medida sin lecturas muestra `no data`, no cero.
 

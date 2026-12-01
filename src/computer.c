@@ -243,6 +243,22 @@ void compute_results(struct snapshot *s)
 		s->amp = s->rate_only ? 0 : s->la * s->pb->amp; // 0 = not available
 		if(s->amp < algorithm_parameters[ALG_AMP_MIN] || s->amp > 360)
 			s->amp = 0;
+		/* Tic and toc amplitudes separately, when the accepted pair is stored. */
+		s->tic_amp = s->toc_amp = 0;
+		if(!s->rate_only && s->pb->tic_pulse > 0 && s->pb->toc_pulse > 0 &&
+				s->pb->period > 0) {
+			double tic_lift = s->pb->tic_pulse - s->pb->tic_fall_offset;
+			double toc_lift = s->pb->toc_pulse - s->pb->toc_fall_offset;
+			if(tic_lift > 0 && toc_lift > 0) {
+				double ta = s->la * .5 / sin(M_PI * tic_lift / s->pb->period);
+				double ca = s->la * .5 / sin(M_PI * toc_lift / s->pb->period);
+				if(ta >= algorithm_parameters[ALG_AMP_MIN] && ta <= 360 &&
+						ca >= algorithm_parameters[ALG_AMP_MIN] && ca <= 360) {
+					s->tic_amp = ta;
+					s->toc_amp = ca;
+				}
+			}
+		}
 	} else
 		s->guessed_bph = s->bph ? s->bph : DEFAULT_BPH;
 }

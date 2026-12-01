@@ -78,10 +78,16 @@ Summarised:   4.0 s to 1198.0 s of the recording, 100% with signal
                        mean       sd      min      max
 Rate (s/d)             +3.1     0.52     +2.0     +4.2
 Amplitude (deg)         243      1.8      239      247
+  tic (deg)             246      2.1      241      251
+  toc (deg)             240      1.9      236      244
 Beat error (ms)        0.05    0.012     0.03     0.08
 
 Analysed in 21.4 s (56.1x real time)
 ```
+
+Die Tic- und Toc-Zeilen erscheinen, wenn beide Schläge für den Großteil der
+Aufzeichnung getrennt gemessen wurden. Sie zeigen dieselben Statistiken wie
+die Amplitudenzeile, für jeden Schlag einzeln.
 
 Was sie enthält, um eine Aufzeichnung mit anderen Zeitwaagen zu vergleichen: die Messwerte des Verlaufs (siehe @trend), einer alle 2 s der Aufzeichnung, solange das Signal gut ist, so wie das Programm sie beim Abspielen der Datei mit maximalem Tempo aufzeichnet. Messwerte ohne stabiles Signal, nur mit Gang oder in der Einschwingzeit werden weggelassen; die Amplitude fehlt, wo sie nicht verfügbar ist. Die Statistiken sind die der Verlaufsseite: Mittelwert, Standardabweichung, Minimum und Maximum. #ui[Summarised] nennt den Teil der Aufzeichnung, den sie abdecken, und wie die Verlaufsseite, welcher Anteil davon ein gutes Signal hatte: Die ersten Messwerte kommen, sobald die Analyse genug Ton hat, und mit `--bph guess` lässt eine Schlagzahl, die sich länger als eine Minute ändert, die Messwerte neu beginnen. Eine Größe ohne Messwerte zeigt `no data`, nicht null.
 

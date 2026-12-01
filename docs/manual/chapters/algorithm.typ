@@ -185,7 +185,7 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   [High samples discarded per phase bin (%)], [`trim`], [20], [10–30],
   [Trace event search half-width (± ms)], [`event_search`], [20], [10–30],
   [Amplitude smoothing window (ms)], [`amp_smoothing`], [1], [0.5–2],
-  [Final pulse group threshold (% of peak)], [`amp_fall_threshold`], [40], [5–90],
+  [Final pulse group threshold (% of peak)], [`amp_fall_threshold`], [75], [5–90],
   [Starting lift-pulse threshold (% of peak)], [`amp_initial`], [1], [0.1–5],
   [Lift-pulse background multiplier (×)], [`amp_noise`], [1.4], [1.2–2],
   [Lift-pulse threshold ceiling (% of peak)], [`amp_limit`], [20], [10–30],

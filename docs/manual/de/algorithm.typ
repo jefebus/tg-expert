@@ -199,7 +199,7 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   [Verworfene hohe Samples je Phasenintervall (%)], [`trim`], [20], [10–30],
   [Halbbreite der Spurereignissuche (± ms)], [`event_search`], [20], [10–30],
   [Amplitudenglättungsfenster (ms)], [`amp_smoothing`], [1], [0.5–2],
-  [Schwelle der letzten Impulsgruppe (% des Maximums)], [`amp_fall_threshold`], [40], [5–90],
+  [Schwelle der letzten Impulsgruppe (% des Maximums)], [`amp_fall_threshold`], [75], [5–90],
   [Anfangsschwelle des Hebungsimpulses (% des Maximums)], [`amp_initial`], [1], [0.1–5],
   [Hintergrundfaktor für Hebungsimpulse (×)], [`amp_noise`], [1.4], [1.2–2],
   [Höchstschwelle des Hebungsimpulses (% des Maximums)], [`amp_limit`], [20], [10–30],

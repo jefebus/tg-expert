@@ -53,6 +53,10 @@ y el error de batido (ms):
 - *mín.* y *máx.*;
 - *rango*: máx. menos mín.;
 - *σ*: la desviación típica.
+
+Cuando las amplitudes de tic y toc se miden por separado, aparecen dos filas
+indentadas bajo la fila de amplitud, con las mismas estadísticas para cada
+golpe de forma independiente.
 Debajo, la página muestra cuánto tiempo lleva el registro, el porcentaje de
 ese tiempo con buena señal, y los bph, el ángulo de alzamiento y el valor cal
 usados.

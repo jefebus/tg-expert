@@ -57,6 +57,10 @@ The table at the top shows, for rate (s/d), amplitude (°) and beat error
 - *spread*: max minus min;
 - *σ*: the standard deviation.
 
+When tic and toc amplitudes are measured separately, two indented rows appear
+under the amplitude row, showing the same statistics for each beat
+independently.
+
 Below it, the page shows how long the recording has run, the share of that
 time with a good signal, and the bph, lift angle and cal used.
 

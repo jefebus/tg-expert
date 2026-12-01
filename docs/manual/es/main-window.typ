@@ -82,7 +82,10 @@ describen en @algorithm; la referencia completa de parámetros está en
 == La tabla de resultados
 La tabla situada en la parte superior de cada pestaña muestra:
 / RATE: la marcha en s/d, corregida con el valor cal.
-/ AMP.: la amplitud en grados, cuando puede medirse.
+/ AMP.: la amplitud en grados, cuando puede medirse. Cuando las amplitudes
+  de tic y toc se miden por separado, se muestran entre paréntesis después de
+  la media: `244° (246°/242°)`, donde el primer valor es el tic y el segundo
+  el toc.
 / B.E.: el error de batido en ms.
 / L.A.: el ángulo de alzamiento usado.
 / BEAT: la frecuencia de batido usada, en bph. Un valor marcado con \~ es una

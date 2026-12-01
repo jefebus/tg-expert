@@ -200,7 +200,7 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   [Muestras altas descartadas por intervalo de fase (%)], [`trim`], [20], [10–30],
   [Semiancho de búsqueda de eventos de la traza (± ms)], [`event_search`], [20], [10–30],
   [Ventana de suavizado de amplitud (ms)], [`amp_smoothing`], [1], [0.5–2],
-  [Umbral del grupo de impulsos final (% del pico)], [`amp_fall_threshold`], [40], [5–90],
+  [Umbral del grupo de impulsos final (% del pico)], [`amp_fall_threshold`], [75], [5–90],
   [Umbral inicial del impulso de elevación (% del pico)], [`amp_initial`], [1], [0.1–5],
   [Multiplicador del fondo del impulso de elevación (×)], [`amp_noise`], [1.4], [1.2–2],
   [Límite del umbral del impulso de elevación (% del pico)], [`amp_limit`], [20], [10–30],

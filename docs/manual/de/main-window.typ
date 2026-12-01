@@ -86,7 +86,10 @@ Der Erkennungsablauf und die #ui[Algorithmuskonfiguration…] werden in
 == Die Ergebnistabelle
 Die Tabelle oben in jedem Reiter zeigt:
 / RATE: die Gangabweichung in s/d, korrigiert um den Wert cal.
-/ AMP.: die Amplitude in Grad, sofern sie sich messen lässt.
+/ AMP.: die Amplitude in Grad, sofern sie sich messen lässt. Werden Tick-
+  und Tack-Amplitude getrennt gemessen, erscheinen sie in Klammern hinter dem
+  Mittelwert: `244° (246°/242°)`, wobei der erste Wert der Tick und der zweite
+  der Tack ist.
 / B.E.: der Abfallfehler in ms.
 / L.A.: der verwendete Hebungswinkel.
 / BEAT: die verwendete Schlagzahl in bph. Ein mit \~ markierter Wert ist eine

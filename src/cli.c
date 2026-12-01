@@ -477,6 +477,10 @@ static void print_summary(const struct options *o, const struct audio_file_info 
 	printf("\n%-17s %9s %8s %8s %8s\n", "", "mean", "sd", "min", "max");
 	print_stat_row("Rate (s/d)", &t->rate, 1, 1);
 	print_stat_row("Amplitude (deg)", &t->amp, 0, 0);
+	if(t->tic_amp.n || t->toc_amp.n) {
+		print_stat_row("  tic (deg)", &t->tic_amp, 0, 0);
+		print_stat_row("  toc (deg)", &t->toc_amp, 0, 0);
+	}
 	print_stat_row("Beat error (ms)", &t->be, 2, 0);
 
 	printf("\nAnalysed in %.1f s", wall_s);

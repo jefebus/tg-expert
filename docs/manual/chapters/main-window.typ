@@ -83,7 +83,10 @@ described in @algorithm, with the complete parameter reference in
 The table at the top of each tab shows:
 
 / RATE: the rate in s/d, corrected with the cal value.
-/ AMP.: the amplitude in degrees, when it can be measured.
+/ AMP.: the amplitude in degrees, when it can be measured. When the tic and
+  toc amplitudes are measured separately, they are shown in parentheses after
+  the mean: `244° (246°/242°)` where the first value is the tic and the
+  second is the toc.
 / B.E.: the beat error in ms.
 / L.A.: the lift angle used.
 / BEAT: the beat rate used, in bph. A value marked with \~ is a free estimate,

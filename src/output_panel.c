@@ -327,6 +327,26 @@ static double print_number(cairo_t *c, double x, double y, char *s)
 	return x;
 }
 
+void snapshot_amp_string(char *s, size_t n, const struct snapshot *snst)
+{
+	if(snst->amp <= 0) {
+		g_strlcpy(s, "---", n);
+		return;
+	}
+	if(snst->tic_amp > 0 || snst->toc_amp > 0) {
+		if(snst->tic_amp > 0 && snst->toc_amp > 0)
+			snprintf(s, n, "%.0f\xC2\xB0 (%.0f/%.0f)",
+				snst->amp, snst->tic_amp, snst->toc_amp);
+		else if(snst->tic_amp > 0)
+			snprintf(s, n, "%.0f\xC2\xB0 (%.0f/\xe2\x80\x94)",
+				snst->amp, snst->tic_amp);
+		else
+			snprintf(s, n, "%.0f\xC2\xB0 (\xe2\x80\x94/%.0f)",
+				snst->amp, snst->toc_amp);
+	} else
+		snprintf(s, n, "%.0f\xC2\xB0", snst->amp);
+}
+
 /* Two-row results table, like a hardware timegrapher: column titles on top,
  * values below. The columns share the width to the right of the watch icon. */
 #define RESULT_COLUMNS 5
@@ -338,7 +358,7 @@ static void draw_results_table(cairo_t *c, double x0, double width, double heigh
 		struct snapshot *snst, struct processing_buffers *p, int show_candidate_bph)
 {
 	static const char *titles[RESULT_COLUMNS] = {"RATE", "AMP.", "B.E.", "L.A.", "BEAT"};
-	char num[RESULT_COLUMNS][16];
+	char num[RESULT_COLUMNS][20];  /* col 1 (amp) may hold "305° (323/287)" = 16 bytes */
 	const char *unit[RESULT_COLUMNS];
 	cairo_text_extents_t e;
 	int i;
@@ -352,8 +372,8 @@ static void draw_results_table(cairo_t *c, double x0, double width, double heigh
 		snprintf(num[0], sizeof(num[0]), "%s%d", rate > 0 ? "+" : rate < 0 ? "-" : "", abs(rate));
 		unit[0] = "s/d";
 		if(!snst->rate_only && snst->amp > 0) {
-			snprintf(num[1], sizeof(num[1]), "%.0f", snst->amp);
-			unit[1] = "\xC2\xB0";
+			snapshot_amp_string(num[1], sizeof(num[1]), snst);
+			unit[1] = "";
 		} else {
 			strcpy(num[1], "---");
 			unit[1] = "";
@@ -387,8 +407,15 @@ static void draw_results_table(cairo_t *c, double x0, double width, double heigh
 	cairo_text_extents(c, "0", &e);
 	cell = e.x_advance;
 	for(i = 0; i < RESULT_COLUMNS; i++) {
-		cairo_text_extents(c, unit[i], &e);
-		double wd = cell * strlen(num[i]) + e.x_advance;
+		double wd;
+		if(i == 1) {
+			/* amp column: full string including tic/toc suffix, not digit-cell * count */
+			cairo_text_extents(c, num[1], &e);
+			wd = e.x_advance;
+		} else {
+			cairo_text_extents(c, unit[i], &e);
+			wd = cell * strlen(num[i]) + e.x_advance;
+		}
 		if(wd > widest) widest = wd;
 	}
 	if(widest > col_w * 0.92) {
@@ -437,9 +464,19 @@ static void draw_results_table(cairo_t *c, double x0, double width, double heigh
 			set_color(c, COL_AXIS, 1);
 		cairo_text_extents(c, unit[i], &e);
 		double digits = cell * strlen(num[i]);
-		double x = x0 + col_w * (i + 0.5) - (digits + e.x_advance) / 2;
-		x = print_number(c, x, y_value, num[i]);
-		print_s(c, x, y_value, (char *)unit[i]);
+		double x;
+		if(i == 1) {
+			/* amp: treat the whole string (including tic/toc suffix) as a plain string */
+			cairo_text_extents(c, num[1], &e);
+			x = x0 + col_w * (i + 0.5) - e.x_advance / 2;
+			print_s(c, x, y_value, num[1]);
+		} else {
+			cairo_text_extents(c, unit[i], &e);
+			digits = cell * strlen(num[i]);
+			x = x0 + col_w * (i + 0.5) - (digits + e.x_advance) / 2;
+			x = print_number(c, x, y_value, num[i]);
+			print_s(c, x, y_value, (char *)unit[i]);
+		}
 	}
 }
 
@@ -1023,7 +1060,9 @@ static gboolean trend_draw_event(GtkWidget *widget, cairo_t *c, struct output_pa
 		.be_range = op->trend_be_range,
 		.font = font,
 		.calibrating = op->snst && op->snst->calibrate,
-		.paused = op->paused
+		.paused = op->paused,
+		.now_tic_amp = op->snst ? op->snst->tic_amp : 0,
+		.now_toc_amp = op->snst ? op->snst->toc_amp : 0,
 	};
 	render_trend(c, a.width, a.height, op->trend, &o, render_theme_get(RENDER_SCREEN));
 	return FALSE;

@@ -207,8 +207,8 @@ double render_trend_stats_height(const struct trend *t, double font)
 	const double line = font * 1.35;
 	double y = font + 4;
 	y += line;		// column heads
-	y += 3 * line;		// rate, amplitude, beat error
-	y += line * 0.85;	// duration and coverage
+	int amp_rows = t && (t->tic_amp.n || t->toc_amp.n) ? 3 : 1;
+	y += (2 + amp_rows) * line;	// rate, amplitude row(s), beat error	y += line * 0.85;	// duration and coverage
 	y += line * 1.2;	// settings
 	int set_positions = 0, rows = 0;
 	for(int p = POS_NONE; p < POS_COUNT; p++) {
@@ -298,25 +298,31 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 		const struct trend_stats *st;
 		double now;
 		int digits, sign;
-	} rows[3] = {
+	} rows[5] = {
 		/* TRANSLATORS: Trend page row: rate in seconds per day (s/d). Short, shown in a narrow column */
 		{N_("Rate s/d"), th->rate, &t->rate, last->rate, 1, 1},
 		/* TRANSLATORS: Trend page row: amplitude in degrees. Keep the degree sign. Short, shown in a narrow column */
 		{N_("Ampl. \xC2\xB0"), th->amp, &t->amp, last->amp, 0, 0},
+		/* TRANSLATORS: Trend page row: tic amplitude in degrees. Keep the degree sign. Short, shown in a narrow column */
+		{N_("  tic \xC2\xB0"), th->amp, &t->tic_amp, o->now_tic_amp, 0, 0},
+		/* TRANSLATORS: Trend page row: toc amplitude in degrees. Keep the degree sign. Short, shown in a narrow column */
+		{N_("  toc \xC2\xB0"), th->amp, &t->toc_amp, o->now_toc_amp, 0, 0},
 		/* TRANSLATORS: Trend page row: beat error in milliseconds (ms). Short, shown in a narrow column */
 		{N_("Beat err. ms"), th->be, &t->be, last->be, 2, 0},
 	};
+	int nrows = (t->tic_amp.n || t->toc_amp.n || o->now_tic_amp > 0 || o->now_toc_amp > 0) ? 5 : 3;
+	/* When showing tic/toc, keep the combined amplitude row and add tic/toc under it */
 	cairo_set_font_size(c, font);
-	for(int r = 0; r < 3; r++) {
+	for(int r = 0; r < nrows; r++) {
 		const struct trend_stats *st = rows[r].st;
-		render_set_rgb(c, rows[r].col, 1);
+		render_set_rgb(c, rows[r].col, r == 2 || r == 3 ? 0.7 : 1);
 		trend_text(c, x0 + 4, y, 0, _(rows[r].name));
 		render_set_rgb(c, th->axis, 0.9);
 		double values[6] = {rows[r].now, trend_stats_mean(st), st->min, st->max,
 			st->max - st->min, trend_stats_sd(st)};
 		for(i = 0; i < 6; i++) {
 			// The amplitude is not always available
-			if((i != 0 && !st->n) || (i == 0 && r == 1 && rows[r].now <= 0))
+			if((i != 0 && !st->n) || (i == 0 && r >= 1 && r <= 3 && rows[r].now <= 0))
 				snprintf(s, sizeof(s), "\xE2\x80\x94");
 			else if(i < 4 && rows[r].sign)
 				snprintf(s, sizeof(s), "%+.*f", rows[r].digits, values[i]);
@@ -514,9 +520,15 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 	double amp_mean = trend_stats_mean(&t->amp);
 	trend_draw_average(c, th, gx, gw, amp_top, amp_bottom, amp_floor, 360, &t->amp, th->amp);
 	off = trend_draw_series(c, cols, n, gx, gw, amp_top, amp_bottom, amp_floor, 360, th->amp, th);
-	if(t->amp.n)
-		snprintf(s, sizeof(s), _("Amplitude (\xC2\xB0), dashed: average %.1f"), amp_mean);
-	else
+	if(t->amp.n) {
+		if(t->tic_amp.n && t->toc_amp.n)
+			snprintf(s, sizeof(s), _("Amplitude (\xC2\xB0), dashed: average %.1f (%.1f/%.1f)"),
+				amp_mean,
+				trend_stats_mean(&t->tic_amp),
+				trend_stats_mean(&t->toc_amp));
+		else
+			snprintf(s, sizeof(s), _("Amplitude (\xC2\xB0), dashed: average %.1f"), amp_mean);
+	} else
 		snprintf(s, sizeof(s), "%s", _("Amplitude (degrees)"));
 	trend_graph_title(c, th, gx, gw, amp_top - font * 0.4, font, th->amp, s, off);
 

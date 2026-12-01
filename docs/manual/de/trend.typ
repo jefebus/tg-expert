@@ -44,6 +44,7 @@ den letzten Messwert. Aufnahmen speichern die Markierungen; ältere
 Programmversionen können sie ignorieren.
 
 == Statistik seit dem Start
+== Statistik seit dem Start
 Die Tabelle oben zeigt für Gangabweichung (s/t), Amplitude (°) und
 Abfallfehler (ms):
 - *aktuell*: den letzten Messwert;
@@ -51,6 +52,10 @@ Abfallfehler (ms):
 - *Min.* und *Max.*;
 - *Spanne*: Max. minus Min.;
 - *σ*: die Standardabweichung.
+
+Werden Tick- und Tack-Amplitude getrennt gemessen, erscheinen unter der
+Amplitudenzeile zwei eingerückte Zeilen mit denselben Statistiken für jeden
+Schlag einzeln.
 Darunter zeigt die Seite, wie lange die Aufzeichnung läuft, welchen Anteil
 dieser Zeit ein gutes Signal vorlag, und die verwendeten Werte für bph,
 Hebungswinkel und cal.

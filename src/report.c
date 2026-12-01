@@ -770,9 +770,11 @@ static void results_table(struct report *r, const struct snapshot *s)
 	static const char *heads[6] = {"RATE", "AMP.", "B.E.", "BEAT", "L.A.", "cal"};
 	char v[6][48];
 	snprintf(v[0], sizeof(v[0]), "%+.1f s/d", s->rate);
-	if(!s->rate_only && s->amp > 0)
-		snprintf(v[1], sizeof(v[1]), "%.0f\xC2\xB0", s->amp);
-	else
+	if(!s->rate_only && s->amp > 0) {
+		char amp[48];
+		snapshot_amp_string(amp, sizeof(amp), s);
+		g_strlcpy(v[1], amp, sizeof(v[1]));
+	} else
 		snprintf(v[1], sizeof(v[1]), "\xE2\x80\x94");
 	if(!s->rate_only)
 		snprintf(v[2], sizeof(v[2]), "%.2f ms", s->be);
