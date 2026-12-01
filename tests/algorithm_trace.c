@@ -80,6 +80,85 @@ static void test_fall_interval(void)
 	free(p.waveform);
 }
 
+/* Unlock, impulse and drop blocks as in patek324_DU_30min: the tic's impulse block is louder
+ * than its drop block, and the toc's reference sits on the impulse block. Each drop block has a
+ * double maximum, so its first maximum must be the endpoint. */
+static void test_louder_middle_block(void)
+{
+	struct processing_buffers p = {0};
+	p.sample_rate = 48000;
+	p.period = 12000;
+	p.waveform = calloc(24000, sizeof(float));
+	assert(p.waveform);
+	p.tic = 3000;
+	p.toc = 9000;
+	float *w = p.waveform;
+	/* Unlocking: peak 409 samples before the tic reference, so the tic pulse is 407 samples. */
+	w[p.tic - 411] = 4; w[p.tic - 410] = 6; w[p.tic - 409] = 8; w[p.tic - 408] = 2;
+	/* Impulse block, louder than the drop block. */
+	for(int d = -5; d <= 5; d++)
+		w[p.tic - 270 + d] = 30 - 4 * abs(d);
+	/* Drop block at the reference: first maximum at -6, highest maximum at 0. */
+	const float tic_drop[] = {9, 11, 13, 14, 15, 14, 13, 12, 16, 18, 20};
+	for(int i = 0; i < 11; i++)
+		w[p.tic - 10 + i] = tic_drop[i];
+	/* Toc: unlocking 139 samples before the reference (pulse 137), impulse block at the reference. */
+	w[p.toc - 141] = 4; w[p.toc - 140] = 6; w[p.toc - 139] = 8; w[p.toc - 138] = 2;
+	for(int d = -5; d <= 5; d++)
+		w[p.toc + d] = 18 - 2 * abs(d);
+	/* Drop block 258..270 samples later: first maximum at +264, highest maximum at +270. */
+	const float toc_drop[] = {10, 13, 16, 18, 19, 19.5, 20, 18, 16, 15, 20, 23, 25};
+	for(int i = 0; i < 13; i++)
+		w[p.toc + 258 + i] = toc_drop[i];
+
+	algorithm_parameters[ALG_AMP_SMOOTH] = 1;
+	algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH] = 0;
+	algorithm_parameters[ALG_AMP_FALL_THRESHOLD] = 40;
+	algorithm_parameters[ALG_AMP_INITIAL] = 1;
+	algorithm_parameters[ALG_AMP_NOISE] = 1.4;
+	algorithm_parameters[ALG_AMP_LIMIT] = 20;
+	algorithm_parameters[ALG_AMP_STEP] = 1.4;
+	algorithm_parameters[ALG_AMP_MIN] = 135;
+	algorithm_parameters[ALG_AMP_DIFFERENCE] = 60;
+
+	/* The strongest groups alone (impulse block for the tic) give an impossible amplitude. */
+	int ends[AMP_FALL_CANDIDATES];
+	assert(amplitude_fall_candidates(w, 12000, (int)p.tic, -1499, 1499, 1500, .4,
+		ends, AMP_FALL_CANDIDATES) == 2 && ends[0] == -270 && ends[1] == -6);
+	assert(amplitude_fall_candidates(w, 12000, (int)p.toc, -1499, 1499, 1500, .4,
+		ends, AMP_FALL_CANDIDATES) == 2 && ends[0] == 264 && ends[1] == 0);
+
+	compute_amplitude(&p, 52);
+	assert(p.detection_status == DETECTION_STATUS_OK);
+	assert(p.tic_pulse == 407 && p.toc_pulse == 137);
+	assert(p.tic_fall_offset == 6 && p.toc_fall_offset == -264);
+	/* Both lift times are 401 samples: 26 / sin(pi * 401 / 12000) = 248.0 degrees. */
+	double expected = 26 / sin(M_PI * 401 / 12000);
+	assert(fabs(52 * p.amp - expected) < 1e-9);
+	assert(fabs(expected - 248.0) < .5);
+
+	/* An impulse block three times louder than the drop block hides the drop block from a search
+	 * over the whole range (it is below 40% of the strongest group), but not from the search in
+	 * the window of plausible lift times. */
+	for(int d = -5; d <= 5; d++)
+		w[p.tic - 270 + d] = 60 - 8 * abs(d);
+	assert(amplitude_fall_candidates(w, 12000, (int)p.tic, -1499, 1499, 1500, .4,
+		ends, AMP_FALL_CANDIDATES) == 1 && ends[0] == -270);
+	compute_amplitude(&p, 52);
+	assert(p.detection_status == DETECTION_STATUS_OK);
+	assert(p.tic_pulse == 407 && p.toc_pulse == 137);
+	assert(p.tic_fall_offset == 6 && p.toc_fall_offset == -264);
+	assert(fabs(52 * p.amp - expected) < 1e-9);
+
+	/* Without a plausible final pulse, the strongest groups still give the reason. */
+	for(int i = 0; i < 11; i++)
+		w[p.tic - 10 + i] = 0;
+	compute_amplitude(&p, 52);
+	assert(p.amp < 0 && p.detection_status == DETECTION_STATUS_AMPLITUDE_TOO_HIGH);
+	g_free(p.smooth_waveform);
+	free(p.waveform);
+}
+
 int main(void)
 {
 	algorithm_parameters[ALG_FILTER] = 100;
@@ -307,20 +386,26 @@ int main(void)
 	g_free(amp.smooth_waveform);
 	algorithm_trace_enable(0);
 
-	double offset;
+	int ends[AMP_FALL_CANDIDATES];
 	float wrapped[20] = {0};
 	wrapped[18] = 3;
 	wrapped[19] = 8;
 	wrapped[0] = 5;
 	wrapped[1] = 10;
-	assert(amplitude_fall_offset(wrapped, 20, 1, 5, .2, &offset) && offset == 2);
-	assert(amplitude_fall_offset(wrapped, 20, 1, 5, .6, &offset) && offset == 0);
+	/* One group across the wrap point: its first maximum, two samples before the reference. */
+	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .2, ends, AMP_FALL_CANDIDATES) == 1 &&
+		ends[0] == -2);
+	/* A higher boundary splits it: the strongest group comes first. */
+	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, ends, AMP_FALL_CANDIDATES) == 2 &&
+		ends[0] == 0 && ends[1] == -2);
+	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, ends, 1) == 1 && ends[0] == 0);
 	for(int i = 0; i < 20; i++) wrapped[i] = 10;
-	assert(!amplitude_fall_offset(wrapped, 20, 1, 5, .2, &offset));
+	assert(!amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .2, ends, AMP_FALL_CANDIDATES));
 	for(int i = 625; i < 750; i++) comparison_waveform[i] = 20;
 	compute_amplitude(&comparison, 52);
 	assert(comparison.amp < 0 && comparison.detection_status == DETECTION_STATUS_AMPLITUDE_NOT_FOUND);
 	g_free(comparison.smooth_waveform);
 	test_fall_interval();
+	test_louder_middle_block();
 	return 0;
 }

@@ -66,6 +66,19 @@ void error(char *format, ...)
 	fputc('\n', stderr);
 }
 
+#ifdef DEBUG
+/* tg-expert-cli-dbg: the debug messages of the analysis, on stderr */
+int testing = 0;
+
+void print_debug(char *format, ...)
+{
+	va_list args;
+	va_start(args, format);
+	vfprintf(stderr, format, args);
+	va_end(args);
+}
+#endif
+
 void request_algorithm_restart(struct main_window *w, int light)
 {
 	UNUSED(w);
@@ -91,6 +104,7 @@ struct options {
 	int force;
 	int progress;		// 1 shown, 0 not, -1 when stderr is a terminal
 	int settling;		// s, or -1 for the one of tg-expert.ini
+	int diagnose;		// --diagnose
 };
 
 static void usage(FILE *f)
@@ -121,6 +135,9 @@ static void usage(FILE *f)
 "      --progress            show the progress on the error output, also\n"
 "                            when it is not a terminal\n"
 "  -q, --no-progress         do not show the progress\n"
+"      --diagnose            also print, on the error output, the detection\n"
+"                            status of the analysis cycles: why some had no\n"
+"                            rate or no amplitude\n"
 "  -h, --help                show this help and exit\n"
 "      --version             show the version and exit\n"
 "\n"
@@ -231,6 +248,10 @@ static int parse_options(int argc, char **argv, struct options *o)
 			o->progress = 0;
 			continue;
 		}
+		if(!strcmp(a, "--diagnose")) {
+			o->diagnose = 1;
+			continue;
+		}
 		if(!strcmp(a, "--force")) {
 			o->force = 1;
 			continue;
@@ -303,6 +324,10 @@ struct analysis {
 	struct snapshot *last_live;	// the last one with a waveform, every 2 s
 	gint64 last_live_us;
 	uint64_t cycles;
+	/* --diagnose: the detection status of each analysis cycle, and of the
+	 * cycles with a rate but no amplitude */
+	uint64_t status_count[DETECTION_STATUS_AMPLITUDE_INCONSISTENT + 1];
+	uint64_t amp_missing[DETECTION_STATUS_AMPLITUDE_INCONSISTENT + 1];
 };
 
 /* What refresh() does in the program with each analysis cycle */
@@ -321,6 +346,13 @@ static void cycle_results(struct analysis *a)
 	s->la = a->la;
 	s->cal = a->cal;
 	compute_results(s);
+	unsigned st = (unsigned)s->detection_status;
+	if(st < G_N_ELEMENTS(a->status_count)) {
+		a->status_count[st]++;
+		// A rate, but no amplitude: why the amplitude was not accepted
+		if(s->pb && !s->is_old && !s->rate_only && s->amp <= 0)
+			a->amp_missing[st]++;
+	}
 	trend_update(a->trend, s, POS_NONE);
 	gint64 now = audio_clock_us();
 	if(s->pb && !s->calibrate && !s->is_old &&
@@ -451,6 +483,39 @@ static void print_summary(const struct options *o, const struct audio_file_info 
 	if(wall_s > 0 && info->duration > 0)
 		printf(" (%.1fx real time)", info->duration / wall_s);
 	printf("\n");
+}
+
+/* --diagnose, on stderr: how the analysis cycles ended (one cycle per
+ * second of the recording), as the detection status of the program */
+static void print_diagnosis(const struct analysis *a)
+{
+	static const char *names[] = {
+		[DETECTION_STATUS_OK] = "ok",
+		[DETECTION_STATUS_NO_WAVEFORM] = "no waveform",
+		[DETECTION_STATUS_PERIOD_TOO_LONG] = "period too long",
+		[DETECTION_STATUS_NO_BEAT] = "no beat (tic/toc not separated)",
+		[DETECTION_STATUS_UNSTABLE] = "unstable period",
+		[DETECTION_STATUS_RATE_ONLY] = "rate only",
+		[DETECTION_STATUS_AMPLITUDE_NOT_FOUND] = "amplitude: pulses not found",
+		[DETECTION_STATUS_AMPLITUDE_TOO_LOW] = "amplitude: too low",
+		[DETECTION_STATUS_AMPLITUDE_TOO_HIGH] = "amplitude: too high (>= 360)",
+		[DETECTION_STATUS_AMPLITUDE_INCONSISTENT] = "amplitude: tic/toc differ too much",
+	};
+	uint64_t total = 0, missing = 0;
+	for(size_t i = 0; i < G_N_ELEMENTS(a->status_count); i++) {
+		total += a->status_count[i];
+		missing += a->amp_missing[i];
+	}
+	fprintf(stderr, "\nDiagnosis: %llu analysis cycles\n", (unsigned long long)total);
+	for(size_t i = 0; i < G_N_ELEMENTS(a->status_count); i++)
+		if(a->status_count[i])
+			fprintf(stderr, "  %-36s %8llu  %5.1f%%\n", names[i],
+				(unsigned long long)a->status_count[i],
+				100.0 * a->status_count[i] / total);
+	fprintf(stderr, "Cycles with a rate but no amplitude: %llu\n", (unsigned long long)missing);
+	for(size_t i = 0; i < G_N_ELEMENTS(a->amp_missing); i++)
+		if(a->amp_missing[i])
+			fprintf(stderr, "  %-36s %8llu\n", names[i], (unsigned long long)a->amp_missing[i]);
 }
 
 static int tgj_writer(FILE *f, void *data)
@@ -656,6 +721,8 @@ static int run(int argc, char **argv)
 	double wall_s = (g_get_monotonic_time() - wall0) / 1e6;
 
 	print_summary(&o, info, &a, is_light, w->settling_seconds, clock0, wall_s);
+	if(o.diagnose)
+		print_diagnosis(&a);
 	fflush(stdout);
 	status = ferror(stdout) ? EXIT_OUTPUT : EXIT_OK;
 	if(status == EXIT_OK && o.tgj)

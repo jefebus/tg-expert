@@ -240,11 +240,18 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   may remove ripples, but can also merge nearby features and make them
   harder to identify.
 / Final pulse group threshold:
-  The contiguous group around each beat's strongest nearby peak is bounded
-  by this percentage of that peak. Its first local maximum is used as the
-  amplitude endpoint. A lower value can merge neighboring sounds; a higher
-  value can exclude an earlier peak. If the group cannot be separated inside
-  the search window, amplitude is unavailable.
+  Each contiguous pulse group near a beat is bounded by this percentage of
+  its peak. Only groups that can end a lift time within the accepted
+  amplitude range (from the minimum amplitude to 360°) are considered, and
+  up to four of the strongest of them are kept for each beat; groups weaker
+  than this percentage of the strongest one are ignored. The
+  tic and toc groups whose amplitudes agree best, within the accepted range,
+  are used, and the first local maximum of each group is the amplitude
+  endpoint. This copes with a final pulse that is quieter than the impulse
+  sound before it, and with a final pulse that has a double maximum. A lower
+  value can merge neighboring sounds; a higher value can exclude an earlier
+  peak. If no group can be separated inside the search window, amplitude is
+  unavailable.
 / Starting lift-pulse threshold:
   This is the search's starting point, expressed as a percentage of the
   strongest smoothed waveform peak. It is not always the threshold used:

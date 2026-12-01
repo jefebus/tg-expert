@@ -61,6 +61,7 @@ tg-expert-cli --watch "Reverso" --cal +1.5 --tgj aufnahme.tgj aufnahme.wav
 - `--settling SEKUNDEN` lässt die Messwerte der ersten Sekunden der Aufzeichnung weg (siehe @trend), statt der im Programm gespeicherten Einschwingzeit. `--settling 0` behält alle.
 - `--tgj DATEI` speichert die Aufzeichnung zusätzlich als Sitzung mit einem Abschnitt, nach der Aufzeichnung benannt, wie es das Programm am Ende einer Audiodatei tut. Eine vorhandene Datei wird nur mit `--force` ersetzt.
 - Während der Analyse zeigt eine Zeile auf der Fehlerausgabe den Fortschritt: Anteil und Sekunden der analysierten Aufzeichnung, Tempo und welcher Anteil bisher ein gutes Signal hatte. Sie erscheint, wenn die Fehlerausgabe ein Terminal ist; `--progress` zeigt sie immer, `-q` nie.
+- `--diagnose` gibt zusätzlich auf der Fehlerausgabe aus, wie die Analysezyklen (einer pro Sekunde der Aufzeichnung) endeten, mit dem Erkennungsstatus des Programms, und warum Zyklen mit Gang keine Amplitude hatten.
 
 Die Zusammenfassung sieht so aus:
 

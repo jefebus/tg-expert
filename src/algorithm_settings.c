@@ -81,7 +81,7 @@ static const char *parameter_help(int i)
 	case ALG_AMP_SMOOTH: return _("Sets the smoothing window used before looking for lift pulses. A wider window can reduce ripples but can also merge nearby acoustic features.");
 	/* xgettext:no-c-format */
 	case ALG_AMP_SMOOTH_STRENGTH: return _("Controls smoothing before looking for lift pulses. 0% uses the unsmoothed waveform; 100% uses the default smoothing. Higher values can reduce ripples but may also merge nearby acoustic features.");
-	case ALG_AMP_FALL_THRESHOLD: return _("Defines the final pulse group around each beat's strongest peak. The first local maximum above this percentage of that peak is used as the amplitude endpoint. If the group cannot be separated, amplitude is unavailable.");
+	case ALG_AMP_FALL_THRESHOLD: return _("Bounds each pulse group near a beat at this percentage of its peak; groups weaker than this percentage of the strongest one are ignored. The tic and toc groups giving the most consistent amplitude are used, and the first local maximum of each is the amplitude endpoint. If no group can be separated, amplitude is unavailable.");
 	case ALG_AMP_INITIAL: return _("Sets the starting signal threshold relative to the strongest point in the smoothed waveform. The background-based threshold takes precedence if it is higher.");
 	case ALG_AMP_NOISE: return _("Sets a threshold from the estimated background level. Raising it makes weak features less likely to be accepted as lift pulses.");
 	case ALG_AMP_LIMIT: return _("Stops the search when the trial signal threshold reaches this percentage of the waveform peak. Raising it allows the detector to try higher thresholds; it does not raise the maximum balance amplitude.");

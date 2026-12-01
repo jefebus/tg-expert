@@ -199,7 +199,7 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   [Verworfene hohe Samples je Phasenintervall (%)], [`trim`], [20], [10–30],
   [Halbbreite der Spurereignissuche (± ms)], [`event_search`], [20], [10–30],
   [Amplitudenglättungsfenster (ms)], [`amp_smoothing`], [1], [0.5–2],
-  [Schwelle der letzten Impulsgruppe (% des Maximums)], [`amp_fall_threshold`], [20], [5–90],
+  [Schwelle der letzten Impulsgruppe (% des Maximums)], [`amp_fall_threshold`], [40], [5–90],
   [Anfangsschwelle des Hebungsimpulses (% des Maximums)], [`amp_initial`], [1], [0.1–5],
   [Hintergrundfaktor für Hebungsimpulse (×)], [`amp_noise`], [1.4], [1.2–2],
   [Höchstschwelle des Hebungsimpulses (% des Maximums)], [`amp_limit`], [20], [10–30],
@@ -255,12 +255,19 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   Fenster kann Welligkeit entfernen, aber nahe Merkmale auch zusammenführen
   und ihre Erkennung erschweren.
 / Schwelle der letzten Impulsgruppe:
-  Die zusammenhängende Gruppe um das stärkste nahe Maximum jedes Schlags
-  wird durch diesen Prozentsatz des Maximums begrenzt. Ihr erstes lokales
-  Maximum ist der Endpunkt der Amplitudenmessung. Ein kleinerer Wert kann
-  benachbarte Geräusche verbinden, ein höherer ein frühes Maximum ausschließen.
-  Lässt sich die Gruppe im Suchfenster nicht trennen, ist die Amplitude
-  nicht verfügbar.
+  Jede zusammenhängende Impulsgruppe nahe einem Schlag wird durch diesen
+  Prozentsatz ihres Maximums begrenzt. Berücksichtigt werden nur Gruppen, die
+  eine Hebungszeit im zulässigen Amplitudenbereich (von der Mindestamplitude
+  bis 360°) beenden können; je Schlag werden bis zu vier der stärksten davon
+  behalten, und Gruppen, die schwächer als dieser Prozentsatz der stärksten
+  sind, werden ignoriert. Verwendet werden die Tick- und
+  Tack-Gruppen, deren Amplituden im zulässigen Bereich am besten
+  übereinstimmen; das erste lokale Maximum jeder Gruppe ist der Endpunkt der
+  Amplitudenmessung. So bleibt die Messung richtig, wenn der letzte Impuls
+  leiser als das vorausgehende Hebungsgeräusch ist oder ein doppeltes Maximum
+  hat. Ein kleinerer Wert kann benachbarte Geräusche verbinden, ein höherer
+  ein frühes Maximum ausschließen. Lässt sich im Suchfenster keine Gruppe
+  trennen, ist die Amplitude nicht verfügbar.
 / Anfangsschwelle des Hebungsimpulses:
   Der Ausgangspunkt der Suche ist dieser Anteil des stärksten geglätteten
   Signalformmaximums. Er wird nicht immer verwendet: Liefert die

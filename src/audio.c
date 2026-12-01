@@ -1253,12 +1253,18 @@ int analyze_pa_data(struct processing_data *pd, int bph, double la, uint64_t eve
 	 * one before found a period, so the later steps are then put back as if
 	 * not processed: nothing reads them but these flags. The algorithm trace
 	 * (debug view) keeps the processing in order. */
+#ifdef DEBUG
+	int parallel = 0;	// in order, so that the debug messages of a step stay together
+#else
 	int parallel = !algorithm_trace_enabled() &&
 		!process_steps_parallel(p, bph, la, pd->is_light);
+#endif
 	int last_ready = -1;
 	for(i=0; i<NSTEPS; i++) {
-		if(!parallel)
+		if(!parallel) {
+			debug("-- step %d: %.0f s window\n", i, (double)p[i].sample_count / p[i].sample_rate);
 			process(&p[i], bph, la, pd->is_light);
+		}
 		if(!p[i].period_ready) break;
 		if(p[i].ready) last_ready = i;
 		debug("step %d : %f +- %f\n",i,p[i].period/p[i].sample_rate,p[i].sigma/p[i].sample_rate);

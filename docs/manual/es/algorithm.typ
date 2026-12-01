@@ -256,11 +256,17 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   la ventana puede quitar ondulaciones, pero, si dos rasgos están muy
   próximos, también puede unirlos y dificultar su identificación.
 / Umbral del grupo de impulsos final:
-  El grupo continuo alrededor del pico cercano más fuerte de cada batido se
-  delimita con este porcentaje del pico. Su primer máximo local se usa como
-  extremo de la amplitud. Un valor menor puede unir sonidos vecinos; uno
-  mayor puede excluir un pico temprano. Si no se puede separar el grupo en la
-  ventana de búsqueda, la amplitud no está disponible.
+  Cada grupo continuo de impulsos cercano a un batido se delimita con este
+  porcentaje de su pico. Solo se consideran los grupos que pueden cerrar un
+  tiempo de alzamiento dentro del rango de amplitud aceptado (de la amplitud
+  mínima a 360°), y se conservan hasta cuatro de los más fuertes de cada
+  batido; los más débiles que este porcentaje del más fuerte se ignoran. Se usan los grupos del tic y del toc cuyas amplitudes coinciden
+  mejor dentro del rango aceptado, y el primer máximo local de cada grupo es
+  el extremo de la amplitud. Así se resuelve un impulso final más débil que
+  el sonido de impulso anterior y un impulso final con doble máximo. Un valor
+  menor puede unir sonidos vecinos; uno mayor puede excluir un pico temprano.
+  Si no se puede separar ningún grupo en la ventana de búsqueda, la amplitud
+  no está disponible.
 / Umbral inicial del impulso de elevación:
   Es el punto de partida de la búsqueda, expresado como porcentaje del
   pico más fuerte de la onda suavizada. No siempre será el umbral usado:

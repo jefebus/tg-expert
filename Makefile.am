@@ -1,6 +1,7 @@
 SUBDIRS = icons po
 bin_PROGRAMS = tg-expert tg-expert-cli
 EXTRA_PROGRAMS = tg-expert-dbg \
+		 tg-expert-cli-dbg \
 		 tg-expert-prf \
 		 tg-expert-vlg
 MOSTLYCLEANFILES = $(EXTRA_PROGRAMS)
@@ -71,6 +72,13 @@ tg_expert_cli_SOURCES = src/cli.c \
 		       src/trend.c \
 		       src/tg.h
 
+# make tg-expert-cli-dbg: the same with the debug messages of the analysis
+# on stderr (very many: redirect them, 2> debug.log)
+tg_expert_cli_dbg_SOURCES = $(tg_expert_cli_SOURCES)
+tg_expert_cli_dbg_CPPFLAGS = $(AM_CPPFLAGS) -DDEBUG
+tg_expert_cli_dbg_CFLAGS = $(AM_CFLAGS) -ggdb
+tg_expert_cli_dbg_LDFLAGS = $(AM_LDFLAGS)
+
 tg_expert_dbg_SOURCES = $(tg_expert_SOURCES)
 tg_expert_prf_SOURCES = $(tg_expert_SOURCES)
 tg_expert_vlg_SOURCES = $(tg_expert_SOURCES)
@@ -114,6 +122,7 @@ tg_expert_SOURCES += icons/tg-timer.rc
 endif
 tg_expert_LDFLAGS += -mwindows
 tg_expert_cli_LDFLAGS += -mconsole
+tg_expert_cli_dbg_LDFLAGS += -mconsole
 tg_expert_dbg_LDFLAGS += -mconsole
 tg_expert_prf_LDFLAGS += -mconsole
 tg_expert_vlg_LDFLAGS += -mconsole

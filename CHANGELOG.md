@@ -36,6 +36,15 @@
 - Beat error is shown with two decimals (0.05 ms) in the results bar, the
   Trend page and the PDF report.
 
+### Fixed
+
+- Amplitude is found when the final pulse of a beat is quieter than the
+  impulse sound before it, as on some Patek Philippe 324 recordings, which
+  showed no amplitude at all. tg-expert now compares the strongest pulse
+  groups of the tic and the toc and uses the pair whose amplitudes agree
+  best, still ending at the first maximum of a final pulse with a double
+  maximum.
+
 ### Compatibility
 
 - The `.tgj` format is unchanged. Sessions with deleted runs or snapshots

@@ -61,6 +61,7 @@ tg-expert-cli --watch "Reverso" --cal +1.5 --tgj toma.tgj toma.wav
 - `--settling SEGUNDOS` deja fuera las lecturas de los primeros segundos de la grabación (véase @trend), en lugar del tiempo de estabilización guardado en el programa. `--settling 0` las conserva todas.
 - `--tgj ARCHIVO` guarda además la grabación como una sesión con un tramo, con el nombre de la grabación, como hace el programa al final de un archivo de audio. Un archivo existente solo se sustituye con `--force`.
 - Mientras analiza, una línea en la salida de errores muestra el progreso: la parte y los segundos de la grabación analizados, la velocidad y qué parte ha tenido hasta ese momento una señal buena. Se muestra cuando la salida de errores es un terminal; `--progress` la muestra siempre, `-q` nunca.
+- `--diagnose` imprime además en la salida de errores cómo terminaron los ciclos de análisis (uno por segundo de grabación), con el estado de detección del programa, y por qué los ciclos con marcha no tuvieron amplitud.
 
 El resumen tiene este aspecto:
 

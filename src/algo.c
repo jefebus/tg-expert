@@ -607,7 +607,10 @@ static int peak_detector(float *buff, int a, int b)
 {
 	int i_max;
 	double max = vmax(buff, a, b+1, &i_max);
-	if(max <= 0) return -1;
+	if(max <= 0) {
+		debug("no positive peak in [%d, %d]\n", a, b);
+		return -1;
+	}
 
 	int i;
 	float v[b-a+1];
@@ -617,10 +620,18 @@ static int peak_detector(float *buff, int a, int b)
 
 	for(i=a+1; i<i_max; i++)
 		if(buff[i] <= med) break;
-	if(i==i_max) return -1;
+	if(i==i_max) {
+		debug("peak at %d not isolated on the left in [%d, %d] (max = %f med = %f)\n",
+			i_max, a, b, max, med);
+		return -1;
+	}
 	for(i=i_max+1; i<=b; i++)
 		if(buff[i] <= med) break;
-	if(i==b+1) return -1;
+	if(i==b+1) {
+		debug("peak at %d not isolated on the right in [%d, %d] (max = %f med = %f)\n",
+			i_max, a, b, max, med);
+		return -1;
+	}
 
 	int cnt = 0, down = 1;
 	for(i=a+1; i<=b; i++) {
@@ -1194,36 +1205,121 @@ static void locate_events(struct processing_buffers *p)
 		p->events_tictoc[j] = 0;
 }
 
-/* Return the first local maximum in the threshold-bounded group around the strongest peak. */
-static int amplitude_fall_offset(const float *waveform, int size, int reference,
-	int radius, double fraction, double *offset)
+/* Maximum number of final pulse groups compared per beat. */
+#define AMP_FALL_CANDIDATES 4
+/* Margin of the lift-time window in which final pulse candidates are searched. */
+#define AMP_WINDOW_MARGIN_MS 0.5
+
+/**
+ * @brief Find candidate endpoints of the lift time for one beat.
+ *
+ * The strongest local maxima between @p lo and @p hi samples from the reference are taken
+ * in decreasing order; each one defines a group bounded by @p fraction of its height, and
+ * the group's first local maximum is the candidate endpoint, so a final pulse with a double
+ * maximum resolves to its first maximum. The strongest group comes first: it is the one a
+ * single-candidate search would pick. Groups weaker than @p fraction of the strongest one
+ * end the search; groups that do not close inside ±@p radius are skipped.
+ *
+ * @param waveform Smoothed, circular waveform of one period.
+ * @param size Waveform size in samples.
+ * @param reference Tic or toc reference position.
+ * @param lo First offset from the reference to search.
+ * @param hi Last offset from the reference to search.
+ * @param radius Groups must close strictly inside ±radius samples from the reference.
+ * @param fraction Group boundary as a fraction of its peak.
+ * @param ends Receives the endpoint offsets from the reference, strongest group first.
+ * @param max Capacity of @p ends.
+ * @return Number of candidates stored.
+ */
+static int amplitude_fall_candidates(const float *waveform, int size, int reference,
+	int lo, int hi, int radius, double fraction, int *ends, int max)
 {
-	int peak_at = -radius;
-	float peak = waveform[(reference - radius + size) % size];
-	for(int i = -radius + 1; i <= radius; i++) {
-		float value = waveform[(reference + i + size) % size];
-		if(value > peak) {
-			peak = value;
-			peak_at = i;
+	if(lo < -radius + 1) lo = -radius + 1;
+	if(hi > radius - 1) hi = radius - 1;
+	if(hi < lo || max < 1) return 0;
+#define AMP_WF(i) waveform[((reference + (i)) % size + size) % size]
+	int used_start[2 * AMP_FALL_CANDIDATES], used_end[2 * AMP_FALL_CANDIDATES];
+	int used = 0, count = 0;
+	float strongest = 0;
+	while(count < max && used < 2 * AMP_FALL_CANDIDATES) {
+		/* Strongest local maximum of the window outside the groups already taken. */
+		int peak_at = 0, found = 0;
+		float peak = 0;
+		for(int i = lo; i <= hi; i++) {
+			int skip = 0;
+			for(int u = 0; u < used && !skip; u++)
+				skip = i >= used_start[u] && i <= used_end[u];
+			if(skip) continue;
+			float value = AMP_WF(i);
+			if(!(value >= AMP_WF(i - 1) && value > AMP_WF(i + 1))) continue;
+			if(!found || value > peak) {
+				peak = value;
+				peak_at = i;
+				found = 1;
+			}
 		}
+		if(!found || !isfinite(peak) || peak <= 0) break;
+		if(!used) strongest = peak;
+		else if(peak < strongest * fraction) break;
+		double threshold = peak * fraction;
+		int start = peak_at;
+		while(start > -radius && AMP_WF(start - 1) > threshold)
+			start--;
+		int end = peak_at;
+		while(end < radius && AMP_WF(end + 1) > threshold)
+			end++;
+		used_start[used] = start;
+		used_end[used] = end;
+		used++;
+		if(start == -radius || end == radius) {
+			debug("amp fall: group at %d not closed (%d..%d, radius %d samples)\n",
+				peak_at, start, end, radius);
+			continue;
+		}
+		int first = start;
+		while(first < peak_at && AMP_WF(first + 1) >= AMP_WF(first))
+			first++;
+		debug("amp fall: peak at %d (%.0f), group %d..%d, first max at %d samples from reference\n",
+			peak_at, peak, start, end, first);
+		ends[count++] = first;
 	}
-	if(!isfinite(peak) || peak <= 0) return 0;
-	double threshold = peak * fraction;
-	int start = peak_at;
-	while(start > -radius && waveform[(reference + start - 1 + size) % size] > threshold)
-		start--;
-	int end = peak_at;
-	while(end < radius && waveform[(reference + end + 1 + size) % size] > threshold)
-		end++;
-	if(start == -radius || end == radius) return 0;
-	int first = start;
-	while(first < peak_at &&
-			waveform[(reference + first + 1 + size) % size] >=
-			waveform[(reference + first + size) % size])
-		first++;
-	*offset = -first;
-	return 1;
+#undef AMP_WF
+	return count;
 }
+
+/* Lift time in samples that gives @p amp degrees with lift angle @p la. */
+static double amplitude_lift_samples(double period, double la, double amp)
+{
+	double s = amp > 0 ? la / (2 * amp) : 1;
+	return period / M_PI * asin(fmin(1, fmax(0, s)));
+}
+
+/**
+ * @brief Classify a pair of tic and toc lift times.
+ *
+ * @param tic_amp Receives the tic amplitude in degrees, 0 if the lift time is not positive.
+ * @param toc_amp Receives the toc amplitude in degrees, 0 if the lift time is not positive.
+ * @return DETECTION_STATUS_OK if both amplitudes are plausible and consistent.
+ */
+static enum detection_status amplitude_pair_status(double period, double la,
+	double tic_lift, double toc_lift, double *tic_amp, double *toc_amp)
+{
+	*tic_amp = *toc_amp = 0;
+	if(tic_lift <= 0 || toc_lift <= 0)
+		return DETECTION_STATUS_AMPLITUDE_TOO_HIGH;
+	/* Apply the sinusoidal relation between lift time, event period, and balance amplitude. */
+	*tic_amp = la * .5 / sin(M_PI * tic_lift / period);
+	*toc_amp = la * .5 / sin(M_PI * toc_lift / period);
+	/* Accept only physically plausible and mutually consistent tic/toc amplitudes. */
+	if(*tic_amp <= algorithm_parameters[ALG_AMP_MIN] || *toc_amp <= algorithm_parameters[ALG_AMP_MIN])
+		return DETECTION_STATUS_AMPLITUDE_TOO_LOW;
+	if(*tic_amp >= 360 || *toc_amp >= 360)
+		return DETECTION_STATUS_AMPLITUDE_TOO_HIGH;
+	if(fabs(*tic_amp - *toc_amp) >= algorithm_parameters[ALG_AMP_DIFFERENCE])
+		return DETECTION_STATUS_AMPLITUDE_INCONSISTENT;
+	return DETECTION_STATUS_OK;
+}
+
 
 /**
  * @brief Estimate balance amplitude from acoustic lift time.
@@ -1283,14 +1379,16 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 	p->tic_pulse = p->toc_pulse = -1;
 	p->tic_fall_offset = p->toc_fall_offset = 0;
 	enum detection_status rejection = DETECTION_STATUS_AMPLITUDE_NOT_FOUND;
-	double tic_fall, toc_fall;
 	int radius = (int)floor(p->period / 8);
 	double fall_fraction = algorithm_parameters[ALG_AMP_FALL_THRESHOLD] / 100;
-	if(radius < 1 ||
-			!amplitude_fall_offset(smooth_wf, wf_size, p->tic, radius, fall_fraction, &tic_fall) ||
-			!amplitude_fall_offset(smooth_wf, wf_size, p->toc, radius, fall_fraction, &toc_fall)) {
+	/* Lift times of the accepted amplitude range; candidates are searched only where they
+	 * can end such a lift time, with a margin because a group's first maximum precedes its peak. */
+	double lift_min = amplitude_lift_samples(p->period, la, 360);
+	double lift_max = amplitude_lift_samples(p->period, la, algorithm_parameters[ALG_AMP_MIN]);
+	int margin = (int)ceil(p->sample_rate * AMP_WINDOW_MARGIN_MS / 1000);
+	if(radius < 1) {
 		p->detection_status = rejection;
-		debug("amp failed: final pulse group unavailable\n");
+		debug("amp failed: period too short\n");
 		return;
 	}
 	/* Try progressively higher thresholds until both directions produce plausible amplitudes. */
@@ -1328,24 +1426,69 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 			} else
 				goto next_threshold;
 		}
-		/* Apply the sinusoidal relation between lift time, event period, and balance amplitude. */
-		double tic_lift = tic_pulse - tic_fall;
-		double toc_lift = toc_pulse - toc_fall;
-		if(tic_lift <= 0 || toc_lift <= 0) goto next_threshold;
-		double tic_amp_abs = .5 / sin(M_PI * tic_lift / p->period);
-		double toc_amp_abs = .5 / sin(M_PI * toc_lift / p->period);
-		/* Apply the sinusoidal relation between lift time, event period, and balance amplitude. */
-		double tic_amp = la * tic_amp_abs;
-		double toc_amp = la * toc_amp_abs;
-		/* Accept only physically plausible and mutually consistent tic/toc amplitudes. */
-		if(tic_amp <= algorithm_parameters[ALG_AMP_MIN] ||
-				toc_amp <= algorithm_parameters[ALG_AMP_MIN]) {
-			rejection = DETECTION_STATUS_AMPLITUDE_TOO_LOW;
-		} else if(tic_amp >= 360 || toc_amp >= 360) {
-			rejection = DETECTION_STATUS_AMPLITUDE_TOO_HIGH;
-		} else if(fabs(tic_amp - toc_amp) >= algorithm_parameters[ALG_AMP_DIFFERENCE]) {
-			rejection = DETECTION_STATUS_AMPLITUDE_INCONSISTENT;
-		} else {
+		/* The strongest group of each beat in the whole search range decides the rejection
+		 * reason, so that it reports why the most visible pulses give no amplitude. */
+		int found = 0;
+		double best_diff = INFINITY;
+		double tic_amp_abs = 0, toc_amp_abs = 0, tic_fall = 0, toc_fall = 0;
+		int tic_strongest, toc_strongest;
+		if(amplitude_fall_candidates(smooth_wf, wf_size, p->tic, -radius + 1, radius - 1,
+					radius, fall_fraction, &tic_strongest, 1) &&
+				amplitude_fall_candidates(smooth_wf, wf_size, p->toc, -radius + 1, radius - 1,
+					radius, fall_fraction, &toc_strongest, 1)) {
+			double ta, ca;
+			double tic_lift = tic_pulse + tic_strongest;
+			double toc_lift = toc_pulse + toc_strongest;
+			rejection = amplitude_pair_status(p->period, la, tic_lift, toc_lift, &ta, &ca);
+			debug("amp strongest pair: tic %.2f ms = %.0f deg, toc %.2f ms = %.0f deg%s\n",
+				1000 * tic_lift / p->sample_rate, ta, 1000 * toc_lift / p->sample_rate, ca,
+				rejection == DETECTION_STATUS_OK ? "" : " (rejected)");
+			/* An acceptable strongest pair stays a candidate even if it is outside the window. */
+			if(rejection == DETECTION_STATUS_OK) {
+				best_diff = fabs(ta - ca);
+				found = 1;
+				tic_amp_abs = .5 / sin(M_PI * tic_lift / p->period);
+				toc_amp_abs = .5 / sin(M_PI * toc_lift / p->period);
+				tic_fall = -tic_strongest;
+				toc_fall = -toc_strongest;
+			}
+		}
+		/* Candidate final pulses of each beat, only where they can end a plausible lift time:
+		 * the louder of two blocks is not always the last one. */
+		int tic_ends[AMP_FALL_CANDIDATES], toc_ends[AMP_FALL_CANDIDATES];
+		int tic_count = amplitude_fall_candidates(smooth_wf, wf_size, p->tic,
+			(int)floor(lift_min - tic_pulse) - margin, (int)ceil(lift_max - tic_pulse) + margin,
+			radius, fall_fraction, tic_ends, AMP_FALL_CANDIDATES);
+		int toc_count = amplitude_fall_candidates(smooth_wf, wf_size, p->toc,
+			(int)floor(lift_min - toc_pulse) - margin, (int)ceil(lift_max - toc_pulse) + margin,
+			radius, fall_fraction, toc_ends, AMP_FALL_CANDIDATES);
+		if(!tic_count || !toc_count)
+			debug("amp: no final pulse group in the lift-time window\n");
+		/* Both beats share one balance amplitude: take the pair of candidates that agrees best. */
+		for(int a = 0; a < tic_count && toc_count; a++) {
+			for(int b = 0; b < toc_count; b++) {
+				double tic_lift = tic_pulse + tic_ends[a];
+				double toc_lift = toc_pulse + toc_ends[b];
+				double ta, ca;
+				enum detection_status status = amplitude_pair_status(p->period, la,
+					tic_lift, toc_lift, &ta, &ca);
+				debug("amp pair %d/%d: tic %.2f ms = %.0f deg, toc %.2f ms = %.0f deg%s\n", a, b,
+					1000 * tic_lift / p->sample_rate, ta, 1000 * toc_lift / p->sample_rate, ca,
+					status == DETECTION_STATUS_OK ? "" : " (rejected)");
+				if(status == DETECTION_STATUS_OK && fabs(ta - ca) < best_diff) {
+					best_diff = fabs(ta - ca);
+					found = 1;
+					tic_amp_abs = .5 / sin(M_PI * tic_lift / p->period);
+					toc_amp_abs = .5 / sin(M_PI * toc_lift / p->period);
+					tic_fall = -tic_ends[a];
+					toc_fall = -toc_ends[b];
+				}
+			}
+		}
+		/* Without an acceptable pair, keep searching; the reason is reported if no threshold succeeds. */
+		if(found) {
+			debug("amp: fall %.2f ms (tic), %.2f ms (toc) chosen\n",
+				1000 * tic_fall / p->sample_rate, 1000 * toc_fall / p->sample_rate);
 			/* Apply the sinusoidal relation between lift time, event period, and balance amplitude. */
 			p->amp = (tic_amp_abs + toc_amp_abs) / 2;
 			p->tic_pulse = tic_pulse;
