@@ -443,6 +443,12 @@ msgstr ""
 msgid "Opening audio input…"
 msgstr ""
 
+#. TRANSLATORS: first line of the notes of a run made from
+#. a WAV or FLAC file; %s is the file name
+#, c-format
+msgid "Created from recording: %s"
+msgstr ""
+
 #, c-format
 msgid "Recording: %s · %s"
 msgstr ""
@@ -1909,4 +1915,43 @@ msgstr ""
 
 #. TRANSLATORS: legend of the waveform graphs: the amplitude scale in degrees at the top. Short
 msgid "amplitude scale (deg)"
+msgstr ""
+
+#. TRANSLATORS: question before deleting a run; %s is its title, "Run 2 name"
+#, c-format
+msgid "Delete the run \"%s\"?"
+msgstr ""
+
+#. TRANSLATORS: question before deleting a snapshot; %s is its title, "2.3 name (DU)"
+#, c-format
+msgid "Delete the snapshot \"%s\"?"
+msgstr ""
+
+msgid "The session file is not changed until it is saved."
+msgstr ""
+
+msgid "It has no snapshots."
+msgstr ""
+
+msgid "Its snapshot is deleted with it."
+msgstr ""
+
+#. TRANSLATORS: before deleting a run; %d is the number of its snapshots, 2 or more
+#, c-format
+msgid "Its %d snapshots are deleted with it."
+msgstr ""
+
+#. TRANSLATORS: button of the question before deleting a run or snapshot
+msgid "_Delete"
+msgstr ""
+
+msgid ""
+"Delete this run or snapshot from the session.\n"
+"A run is deleted with its snapshots."
+msgstr ""
+
+msgid "Delete run or snapshot…"
+msgstr ""
+
+msgid "Delete the run or snapshot of the selected tab. A run is deleted with its snapshots."
 msgstr ""

@@ -152,6 +152,7 @@ static inline float *algorithm_trace_smooth(struct algorithm_trace *trace)
 }
 
 void algorithm_trace_enable(int enabled);
+int algorithm_trace_enabled(void);
 
 struct processing_buffers {
 	int sample_rate;
@@ -295,7 +296,7 @@ double audio_file_position(void);
 void audio_file_set_max_speed(int max_speed);
 int audio_file_get_max_speed(void);
 int audio_file_max_speed_running(void);
-void audio_file_set_cycle_trigger(uint64_t (*trigger)(void *), void *data);
+void audio_file_set_cycle_trigger(uint64_t (*trigger)(void *, int), void *data);
 void audio_file_cycle_done(uint64_t cycle);
 
 enum audio_input_status {
@@ -402,6 +403,7 @@ struct computer {
 	int thread_joined;
 	pthread_mutex_t mutex;
 	pthread_cond_t cond;
+	pthread_cond_t done_cond;	// signalled when a cycle ends (computer_wait_cycle)
 
 // controlled by interface
 	int recompute;
@@ -431,6 +433,7 @@ void computer_destroy(struct computer *c);
 struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int light);
 void lock_computer(struct computer *c);
 void unlock_computer(struct computer *c);
+int computer_wait_cycle(struct computer *c, uint64_t cycle, int timeout_ms);
 void compute_results(struct snapshot *s);
 
 /* trend.c: long-term statistics of the live measurement */
@@ -782,7 +785,11 @@ struct main_window {
 	struct snapshot *last_live;	// last usable live state of the current run, or NULL
 	gint64 last_live_us;	// audio_clock_us() time it was copied
 	char *run_notes;	// notes of the run being recorded (UTF-8, owned), or NULL
+	char *run_name;	// name of the run being recorded (UTF-8, owned, the recording's file), or NULL
 	int run_last_snap;	// the highest snapshot number given in the run being recorded
+	int run_number_used;	// the highest run number given in the session, also of deleted runs
+	GtkWidget *delete_item;	// File > Delete run or snapshot… (TG-35)
+	GtkWidget *delete_button;	// the same, next to the name field of a run or snapshot tab
 
 	struct computer *computer;
 	struct snapshot *active_snapshot;
@@ -950,6 +957,11 @@ void notes_panel_set_visible(struct notes_panel *np, int visible);
 char *session_sanitize_filename_part(const char *text);
 char *session_suggest_filename(const char *date, const char *name);
 char *session_suggest_filename_ext(const char *date, const char *name, const char *ext);
+/* session.c: deleting runs and snapshots (TG-35), on the entries of a session */
+int session_run_snapshot_count(const struct snapshot *const *s, int n, int run);
+int session_delete_marks(const struct snapshot *const *s, int n, int index,
+	unsigned char *deleted);
+int session_next_run_number(const struct snapshot *const *s, int n, int used);
 
 /* interface.c: the run being recorded as a run entry (a copy with its notes),
  * NULL if not recording or there is nothing to keep */

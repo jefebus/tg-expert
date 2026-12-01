@@ -18,6 +18,7 @@
 */
 
 #include "tg.h"
+#include <time.h>
 
 static int count_events_buffer(const uint64_t *events, int wp, int nevents)
 {
@@ -308,6 +309,7 @@ static void *computing_thread(void *void_computer)
 			}
 			c->curr = snapshot_clone(c->actv);
 			c->cycles_done = serving;
+			pthread_cond_broadcast(&c->done_cond);
 		pthread_mutex_unlock(&c->mutex);
 
 		if(callback) callback(callback_data);
@@ -341,6 +343,7 @@ void computer_destroy(struct computer *c)
 		snapshot_destroy(c->curr);
 	pthread_mutex_destroy(&c->mutex);
 	pthread_cond_destroy(&c->cond);
+	pthread_cond_destroy(&c->done_cond);
 	free(c);
 }
 
@@ -354,6 +357,7 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	int initialized_buffers = 0;
 	int mutex_initialized = 0;
 	int cond_initialized = 0;
+	int done_cond_initialized = 0;
 
 	if(light) nominal_sr /= 2;
 	set_audio_light(light);
@@ -453,6 +457,8 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	mutex_initialized = 1;
 	if(pthread_cond_init(&c->cond, NULL)) goto thread_init_error;
 	cond_initialized = 1;
+	if(pthread_cond_init(&c->done_cond, NULL)) goto thread_init_error;
+	done_cond_initialized = 1;
 	if(pthread_create(&c->thread, NULL, computing_thread, c)) goto thread_init_error;
 
 	return c;
@@ -460,6 +466,8 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 thread_init_error:
 	error(_("Unable to initialize computing thread"));
 error:
+	if(done_cond_initialized)
+		pthread_cond_destroy(&c->done_cond);
 	if(cond_initialized)
 		pthread_cond_destroy(&c->cond);
 	if(mutex_initialized)
@@ -506,4 +514,30 @@ void unlock_computer(struct computer *c)
 	if(c->recompute)
 		pthread_cond_signal(&c->cond);
 	pthread_mutex_unlock(&c->mutex);
+}
+
+/* Wait, up to timeout_ms, until the analysis has finished the cycle asked
+ * for (cycles_requested). Returns 1 if it has, 0 on timeout or if the
+ * computer is being terminated. */
+int computer_wait_cycle(struct computer *c, uint64_t cycle, int timeout_ms)
+{
+	struct timespec ts;
+	clock_gettime(CLOCK_REALTIME, &ts);
+	ts.tv_sec += timeout_ms / 1000;
+	ts.tv_nsec += (long)(timeout_ms % 1000) * 1000000L;
+	if(ts.tv_nsec >= 1000000000L) {
+		ts.tv_sec++;
+		ts.tv_nsec -= 1000000000L;
+	}
+	int done = 1;
+	pthread_mutex_lock(&c->mutex);
+	while(c->cycles_done < cycle && c->recompute >= 0)
+		if(pthread_cond_timedwait(&c->done_cond, &c->mutex, &ts)) {
+			done = 0;
+			break;
+		}
+	if(c->cycles_done < cycle)
+		done = 0;
+	pthread_mutex_unlock(&c->mutex);
+	return done;
 }

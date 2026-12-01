@@ -134,3 +134,53 @@ int session_write_file_safely(const char *path, int (*writer)(FILE *f, void *dat
 	g_free(tmp);
 	return failed;
 }
+
+/* ---- Deleting runs and snapshots (TG-35) ----
+ * The measurements of a session as an array of entries: runs
+ * (saved_state) and snapshots, each snapshot with the run it was taken in
+ * (run, 0 for older files without runs). */
+
+/* The snapshots taken in run `run` (> 0) */
+int session_run_snapshot_count(const struct snapshot *const *s, int n, int run)
+{
+	int count = 0;
+	if(run <= 0) return 0;
+	for(int i = 0; i < n; i++)
+		if(s[i] && !s[i]->saved_state && s[i]->run == run)
+			count++;
+	return count;
+}
+
+/* What goes when entry `index` is deleted: itself and, for a run, the
+ * snapshots taken in it (not those of other runs, nor those without a run).
+ * deleted[] (n entries) is set to 1 for them and 0 for the others. Returns
+ * how many, 0 if index is not an entry. Nothing is renumbered. */
+int session_delete_marks(const struct snapshot *const *s, int n, int index,
+	unsigned char *deleted)
+{
+	if(!s || !deleted || n <= 0) return 0;
+	memset(deleted, 0, n);
+	if(index < 0 || index >= n || !s[index]) return 0;
+	deleted[index] = 1;
+	int count = 1;
+	const struct snapshot *target = s[index];
+	if(target->saved_state && target->run > 0)
+		for(int i = 0; i < n; i++)
+			if(i != index && s[i] && !s[i]->saved_state && s[i]->run == target->run) {
+				deleted[i] = 1;
+				count++;
+			}
+	return count;
+}
+
+/* The number of the next run: one after the highest of the runs in the
+ * session and of `used`, the highest number given in it so far, so that the
+ * number of a deleted run is not given again */
+int session_next_run_number(const struct snapshot *const *s, int n, int used)
+{
+	int max = used > 0 ? used : 0;
+	for(int i = 0; i < n; i++)
+		if(s[i] && s[i]->saved_state && s[i]->run > max)
+			max = s[i]->run;
+	return max + 1;
+}

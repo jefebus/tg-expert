@@ -226,6 +226,7 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/rate_only \
 		  tests/render_preview \
 		  tests/serializer_metadata \
+		  tests/session_delete \
 		  tests/session_file \
 		  tests/trend_be_ranges
 
@@ -254,6 +255,9 @@ tests_render_preview_SOURCES = tests/render_preview.c \
 tests_serializer_metadata_SOURCES = tests/serializer_metadata.c tests/stubs.c \
 		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
 		  src/serializer.c src/trend.c
+tests_session_delete_SOURCES = tests/session_delete.c tests/stubs.c \
+		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
+		  src/serializer.c src/session.c src/trend.c
 tests_session_file_SOURCES = tests/session_file.c
 tests_trend_be_ranges_SOURCES = tests/trend_be_ranges.c tests/stubs.c \
 		  src/algorithm_settings.c src/audio_clock.c src/trend.c
@@ -269,6 +273,7 @@ TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/detection_status_debug$(EXEEXT) \
 	   tests/rate_only$(EXEEXT) \
 	   tests/serializer_metadata$(EXEEXT) \
+	   tests/session_delete$(EXEEXT) \
 	   tests/session_file$(EXEEXT) \
 	   tests/trend_be_ranges$(EXEEXT)
 # Not "..._PROGRAMS": automake would take it for programs to install
