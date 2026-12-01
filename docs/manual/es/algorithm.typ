@@ -263,7 +263,12 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   batido; los más débiles que este porcentaje del más fuerte se ignoran. Se usan los grupos del tic y del toc cuyas amplitudes coinciden
   mejor dentro del rango aceptado, y el primer máximo local de cada grupo es
   el extremo de la amplitud. Así se resuelve un impulso final más débil que
-  el sonido de impulso anterior y un impulso final con doble máximo. Un valor
+  el sonido de impulso anterior y un impulso final con doble máximo. Nunca se
+  usa un grupo más débil que una cuarta parte del sonido más fuerte de su
+  batido, para que el ruido anterior al batido no se tome por un impulso
+  final; y se rechazan los impulsos de elevación que darían un error de
+  batido mayor que el semiancho de búsqueda del batido opuesto, de modo que la
+  búsqueda sigue con un umbral más alto. Un valor
   menor puede unir sonidos vecinos; uno mayor puede excluir un pico temprano.
   Si no se puede separar ningún grupo en la ventana de búsqueda, la amplitud
   no está disponible.

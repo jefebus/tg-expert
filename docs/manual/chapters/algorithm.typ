@@ -248,7 +248,11 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   tic and toc groups whose amplitudes agree best, within the accepted range,
   are used, and the first local maximum of each group is the amplitude
   endpoint. This copes with a final pulse that is quieter than the impulse
-  sound before it, and with a final pulse that has a double maximum. A lower
+  sound before it, and with a final pulse that has a double maximum. A group
+  weaker than a quarter of the strongest sound of its beat is never used, so
+  that noise before the beat is not taken for a final pulse; and lift pulses
+  that would give a beat error beyond the opposite-beat search half-width are
+  refused, so that the search goes on with a higher threshold. A lower
   value can merge neighboring sounds; a higher value can exclude an earlier
   peak. If no group can be separated inside the search window, amplitude is
   unavailable.

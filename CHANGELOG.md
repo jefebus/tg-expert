@@ -24,10 +24,40 @@
   and beat error of the whole recording and how much of it had a good
   signal, using the same analysis and Trend rules as tg-expert and the
   settings of `tg-expert.ini`. `--tgj` also saves the recording as a session
-  with one run. It is installed on Windows, Linux and macOS, with a man page.
+  with one run. `--settling` overrides the settling time of the program,
+  `--progress` and `-q` show or hide the progress line, and `--diagnose`
+  says why cycles had no amplitude. It is installed on Windows, Linux and
+  macOS, with a man page.
+- The tic and toc amplitudes are shown separately: after the mean in the
+  results bar and the PDF report, as `244° (246/242)`, as two rows under the
+  amplitude in the Trend table and in the summary of `tg-expert-cli`, and in
+  the title of the Trend amplitude graph.
+- The tic and toc waveforms can show how the amplitude was measured: the
+  smoothed waveform the detector uses (green), the last detection threshold
+  tried, and an arrow over the lift time with its length in ms and the
+  amplitude of that beat.
+- Opening Algorithm configuration… shows the stages of the live analysis in
+  the panel: raw audio, filters, noise suppression, envelope, folded
+  waveform, amplitude smoothing, threshold, lift interval and
+  autocorrelation, with a time window and a position slider. It replaces the
+  Debug page of the waveforms.
+- Two new amplitude settings: the smoothing strength and the final pulse
+  group threshold.
+- The manual, in English, Spanish and German, and the downloads are on the
+  web at https://jefebus.github.io/tg-expert/.
 
 ### Changed
 
+- The amplitude is measured from the detected peak near unlocking to the
+  first maximum of the final pulse of the beat, not to the beat reference.
+  tg-expert compares the strongest pulse groups of the tic and the toc that
+  can end a lift time between the minimum amplitude and 360°, and uses the
+  pair whose amplitudes agree best. This finds the amplitude when the final
+  pulse is quieter than the impulse sound before it, as on some Patek
+  Philippe 324 recordings, and when it has a double maximum. Noise before a
+  beat is not taken for its final pulse, and lift pulses that would give an
+  impossible beat error are refused. The final pulse group threshold is 75 %
+  by default. Amplitudes can differ slightly from those of 0.12.0.
 - The ✕ on a run or snapshot tab now deletes it after asking, the same as the
   delete button. Runs and measurements opened from a file have it too.
   Nothing is renumbered, and the file on disk changes only when you save.
@@ -35,20 +65,15 @@
   for live input as well as for recordings.
 - Beat error is shown with two decimals (0.05 ms) in the results bar, the
   Trend page and the PDF report.
-
-### Fixed
-
-- Amplitude is found when the final pulse of a beat is quieter than the
-  impulse sound before it, as on some Patek Philippe 324 recordings, which
-  showed no amplitude at all. tg-expert now compares the strongest pulse
-  groups of the tic and the toc and uses the pair whose amplitudes agree
-  best, still ending at the first maximum of a final pulse with a double
-  maximum.
+- In Algorithm configuration, the help and the default value of a setting
+  are shown when you hover over it or give it the focus.
+- The disclaimer of the PDF report is in the footer of its first page.
 
 ### Compatibility
 
-- The `.tgj` format is unchanged. Sessions with deleted runs or snapshots
-  open in older versions as usual.
+- New snapshots also save the smoothed waveform and the end of the lift
+  time of each beat. Snapshots saved before do not show the green curve.
+  Sessions with deleted runs or snapshots open in older versions as usual.
 - The list of recent sessions is kept in a new `[recent]` group of
   `tg-expert.ini`. Older versions ignore it.
 

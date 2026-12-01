@@ -265,7 +265,11 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   übereinstimmen; das erste lokale Maximum jeder Gruppe ist der Endpunkt der
   Amplitudenmessung. So bleibt die Messung richtig, wenn der letzte Impuls
   leiser als das vorausgehende Hebungsgeräusch ist oder ein doppeltes Maximum
-  hat. Ein kleinerer Wert kann benachbarte Geräusche verbinden, ein höherer
+  hat. Eine Gruppe, die schwächer als ein Viertel des stärksten Geräuschs
+  ihres Schlags ist, wird nie verwendet, damit Rauschen vor dem Schlag nicht
+  als letzter Impuls gilt; und Hebungsimpulse, die einen Abfallfehler über
+  der Suchhalbbreite für den Gegenschlag ergäben, werden verworfen, sodass die
+  Suche mit einer höheren Schwelle weitergeht. Ein kleinerer Wert kann benachbarte Geräusche verbinden, ein höherer
   ein frühes Maximum ausschließen. Lässt sich im Suchfenster keine Gruppe
   trennen, ist die Amplitude nicht verfügbar.
 / Anfangsschwelle des Hebungsimpulses:

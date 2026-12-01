@@ -1209,6 +1209,10 @@ static void locate_events(struct processing_buffers *p)
 #define AMP_FALL_CANDIDATES 4
 /* Margin of the lift-time window in which final pulse candidates are searched. */
 #define AMP_WINDOW_MARGIN_MS 0.5
+/* A final pulse candidate must reach this share of the strongest group of its beat, so
+ * that a noise bump in an otherwise silent lift-time window is not taken for the final pulse.
+ * Low enough for a final pulse three times quieter than the impulse sound before it. */
+#define AMP_CANDIDATE_FLOOR 0.25
 
 /**
  * @brief Find candidate endpoints of the lift time for one beat.
@@ -1217,8 +1221,9 @@ static void locate_events(struct processing_buffers *p)
  * in decreasing order; each one defines a group bounded by @p fraction of its height, and
  * the group's first local maximum is the candidate endpoint, so a final pulse with a double
  * maximum resolves to its first maximum. The strongest group comes first: it is the one a
- * single-candidate search would pick. Groups weaker than @p fraction of the strongest one
- * end the search; groups that do not close inside ±@p radius are skipped.
+ * single-candidate search would pick. Groups weaker than @p fraction of the strongest one,
+ * or with a peak below @p min_peak, end the search; groups that do not close inside
+ * ±@p radius are skipped.
  *
  * @param waveform Smoothed, circular waveform of one period.
  * @param size Waveform size in samples.
@@ -1227,12 +1232,13 @@ static void locate_events(struct processing_buffers *p)
  * @param hi Last offset from the reference to search.
  * @param radius Groups must close strictly inside ±radius samples from the reference.
  * @param fraction Group boundary as a fraction of its peak.
+ * @param min_peak Lowest accepted group peak, in waveform units; 0 accepts any.
  * @param ends Receives the endpoint offsets from the reference, strongest group first.
  * @param max Capacity of @p ends.
  * @return Number of candidates stored.
  */
 static int amplitude_fall_candidates(const float *waveform, int size, int reference,
-	int lo, int hi, int radius, double fraction, int *ends, int max)
+	int lo, int hi, int radius, double fraction, double min_peak, int *ends, int max)
 {
 	if(lo < -radius + 1) lo = -radius + 1;
 	if(hi > radius - 1) hi = radius - 1;
@@ -1259,6 +1265,10 @@ static int amplitude_fall_candidates(const float *waveform, int size, int refere
 			}
 		}
 		if(!found || !isfinite(peak) || peak <= 0) break;
+		if(peak < min_peak) {
+			debug("amp fall: peak at %d (%.1f) below the floor %.1f\n", peak_at, peak, min_peak);
+			break;
+		}
 		if(!used) strongest = peak;
 		else if(peak < strongest * fraction) break;
 		double threshold = peak * fraction;
@@ -1391,6 +1401,18 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 		debug("amp failed: period too short\n");
 		return;
 	}
+	/* Lowest peak of a final pulse candidate, from the strongest sound of each beat. */
+	double tic_floor = 0, toc_floor = 0;
+	for(i = -radius + 1; i < radius; i++) {
+		double x = smooth_wf[(((int)p->tic + i) % wf_size + wf_size) % wf_size];
+		double y = smooth_wf[(((int)p->toc + i) % wf_size + wf_size) % wf_size];
+		if(x > tic_floor) tic_floor = x;
+		if(y > toc_floor) toc_floor = y;
+	}
+	tic_floor *= AMP_CANDIDATE_FLOOR;
+	toc_floor *= AMP_CANDIDATE_FLOOR;
+	/* Largest beat error the opposite beat search can produce: onsets that give more are wrong. */
+	double be_limit = p->sample_rate * algorithm_parameters[ALG_BE_SEARCH] / 1000;
 	/* Try progressively higher thresholds until both directions produce plausible amplitudes. */
 	while(threshold < algorithm_parameters[ALG_AMP_LIMIT] / 100 * glob_max) {
 		if(p->trace) {
@@ -1426,6 +1448,16 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 			} else
 				goto next_threshold;
 		}
+		/* The onsets also refine the beat error. If that beat error is beyond the range in which
+		 * the opposite beat was searched, an onset is in the noise before the beat: a higher
+		 * threshold has to find it. */
+		if(be_limit > 0 &&
+				fabs(p->period/2 - fabs(p->toc - p->tic + tic_pulse - toc_pulse)) > be_limit) {
+			debug("amp: onsets give a beat error of %.2f ms, beyond %.0f ms\n",
+				fabs(p->period/2 - fabs(p->toc - p->tic + tic_pulse - toc_pulse)) * 1000 /
+				p->sample_rate, algorithm_parameters[ALG_BE_SEARCH]);
+			goto next_threshold;
+		}
 		/* The strongest group of each beat in the whole search range decides the rejection
 		 * reason, so that it reports why the most visible pulses give no amplitude. */
 		int found = 0;
@@ -1433,9 +1465,9 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 		double tic_amp_abs = 0, toc_amp_abs = 0, tic_fall = 0, toc_fall = 0;
 		int tic_strongest, toc_strongest;
 		if(amplitude_fall_candidates(smooth_wf, wf_size, p->tic, -radius + 1, radius - 1,
-					radius, fall_fraction, &tic_strongest, 1) &&
+					radius, fall_fraction, 0, &tic_strongest, 1) &&
 				amplitude_fall_candidates(smooth_wf, wf_size, p->toc, -radius + 1, radius - 1,
-					radius, fall_fraction, &toc_strongest, 1)) {
+					radius, fall_fraction, 0, &toc_strongest, 1)) {
 			double ta, ca;
 			double tic_lift = tic_pulse + tic_strongest;
 			double toc_lift = toc_pulse + toc_strongest;
@@ -1458,10 +1490,10 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 		int tic_ends[AMP_FALL_CANDIDATES], toc_ends[AMP_FALL_CANDIDATES];
 		int tic_count = amplitude_fall_candidates(smooth_wf, wf_size, p->tic,
 			(int)floor(lift_min - tic_pulse) - margin, (int)ceil(lift_max - tic_pulse) + margin,
-			radius, fall_fraction, tic_ends, AMP_FALL_CANDIDATES);
+			radius, fall_fraction, tic_floor, tic_ends, AMP_FALL_CANDIDATES);
 		int toc_count = amplitude_fall_candidates(smooth_wf, wf_size, p->toc,
 			(int)floor(lift_min - toc_pulse) - margin, (int)ceil(lift_max - toc_pulse) + margin,
-			radius, fall_fraction, toc_ends, AMP_FALL_CANDIDATES);
+			radius, fall_fraction, toc_floor, toc_ends, AMP_FALL_CANDIDATES);
 		if(!tic_count || !toc_count)
 			debug("amp: no final pulse group in the lift-time window\n");
 		/* Both beats share one balance amplitude: take the pair of candidates that agrees best. */

@@ -327,26 +327,6 @@ static double print_number(cairo_t *c, double x, double y, char *s)
 	return x;
 }
 
-void snapshot_amp_string(char *s, size_t n, const struct snapshot *snst)
-{
-	if(snst->amp <= 0) {
-		g_strlcpy(s, "---", n);
-		return;
-	}
-	if(snst->tic_amp > 0 || snst->toc_amp > 0) {
-		if(snst->tic_amp > 0 && snst->toc_amp > 0)
-			snprintf(s, n, "%.0f\xC2\xB0 (%.0f/%.0f)",
-				snst->amp, snst->tic_amp, snst->toc_amp);
-		else if(snst->tic_amp > 0)
-			snprintf(s, n, "%.0f\xC2\xB0 (%.0f/\xe2\x80\x94)",
-				snst->amp, snst->tic_amp);
-		else
-			snprintf(s, n, "%.0f\xC2\xB0 (\xe2\x80\x94/%.0f)",
-				snst->amp, snst->toc_amp);
-	} else
-		snprintf(s, n, "%.0f\xC2\xB0", snst->amp);
-}
-
 /* Two-row results table, like a hardware timegrapher: column titles on top,
  * values below. The columns share the width to the right of the watch icon. */
 #define RESULT_COLUMNS 5

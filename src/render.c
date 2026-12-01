@@ -242,3 +242,21 @@ void render_text(cairo_t *cr, double x, double y, double align, const char *text
 	cairo_move_to(cr, x - align * extents.x_advance, y);
 	cairo_show_text(cr, text);
 }
+
+/* The amplitude of a snapshot as shown on screen and in the report (declared in tg.h) */
+void snapshot_amp_string(char *s, size_t n, const struct snapshot *snst)
+{
+	if(snst->amp <= 0) {
+		g_strlcpy(s, "---", n);
+		return;
+	}
+	if(snst->tic_amp > 0 && snst->toc_amp > 0)
+		snprintf(s, n, "%.0f\xC2\xB0 (%.0f/%.0f)",
+			snst->amp, snst->tic_amp, snst->toc_amp);
+	else if(snst->tic_amp > 0)
+		snprintf(s, n, "%.0f\xC2\xB0 (%.0f/\xE2\x80\x94)", snst->amp, snst->tic_amp);
+	else if(snst->toc_amp > 0)
+		snprintf(s, n, "%.0f\xC2\xB0 (\xE2\x80\x94/%.0f)", snst->amp, snst->toc_amp);
+	else
+		snprintf(s, n, "%.0f\xC2\xB0", snst->amp);
+}

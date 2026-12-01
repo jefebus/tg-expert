@@ -123,9 +123,9 @@ static void test_louder_middle_block(void)
 
 	/* The strongest groups alone (impulse block for the tic) give an impossible amplitude. */
 	int ends[AMP_FALL_CANDIDATES];
-	assert(amplitude_fall_candidates(w, 12000, (int)p.tic, -1499, 1499, 1500, .4,
+	assert(amplitude_fall_candidates(w, 12000, (int)p.tic, -1499, 1499, 1500, .4, 0,
 		ends, AMP_FALL_CANDIDATES) == 2 && ends[0] == -270 && ends[1] == -6);
-	assert(amplitude_fall_candidates(w, 12000, (int)p.toc, -1499, 1499, 1500, .4,
+	assert(amplitude_fall_candidates(w, 12000, (int)p.toc, -1499, 1499, 1500, .4, 0,
 		ends, AMP_FALL_CANDIDATES) == 2 && ends[0] == 264 && ends[1] == 0);
 
 	compute_amplitude(&p, 52);
@@ -142,7 +142,7 @@ static void test_louder_middle_block(void)
 	 * the window of plausible lift times. */
 	for(int d = -5; d <= 5; d++)
 		w[p.tic - 270 + d] = 60 - 8 * abs(d);
-	assert(amplitude_fall_candidates(w, 12000, (int)p.tic, -1499, 1499, 1500, .4,
+	assert(amplitude_fall_candidates(w, 12000, (int)p.tic, -1499, 1499, 1500, .4, 0,
 		ends, AMP_FALL_CANDIDATES) == 1 && ends[0] == -270);
 	compute_amplitude(&p, 52);
 	assert(p.detection_status == DETECTION_STATUS_OK);
@@ -155,6 +155,66 @@ static void test_louder_middle_block(void)
 		w[p.tic - 10 + i] = 0;
 	compute_amplitude(&p, 52);
 	assert(p.amp < 0 && p.detection_status == DETECTION_STATUS_AMPLITUDE_TOO_HIGH);
+	g_free(p.smooth_waveform);
+	free(p.waveform);
+}
+
+/* Noise before the toc: at the first thresholds the toc onset is found on a noise spike 1400
+ * samples before the reference, and a noise bump lies where such an onset would end a plausible
+ * lift time. Neither may give the amplitude or the beat error. */
+static void test_noise_before_beat(void)
+{
+	struct processing_buffers p = {0};
+	p.sample_rate = 48000;
+	p.period = 12000;
+	p.waveform = calloc(24000, sizeof(float));
+	assert(p.waveform);
+	p.tic = 3000;
+	p.toc = 9000;
+	float *w = p.waveform;
+	/* Both beats: unlocking peak 409 samples before the reference (pulse 407), drop block at
+	 * the reference with its first maximum 6 samples before it. Lift 401 samples, 248 deg. */
+	const float drop[] = {9, 11, 13, 14, 15, 14, 13, 12, 16, 18, 20};
+	for(int k = 0; k < 2; k++) {
+		int ref = k ? p.toc : p.tic;
+		w[ref - 411] = 4; w[ref - 410] = 6; w[ref - 409] = 8; w[ref - 408] = 2;
+		for(int i = 0; i < 11; i++)
+			w[ref - 10 + i] = drop[i];
+	}
+	algorithm_parameters[ALG_AMP_SMOOTH] = 1;
+	algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH] = 0;
+	algorithm_parameters[ALG_AMP_FALL_THRESHOLD] = 40;
+	algorithm_parameters[ALG_AMP_INITIAL] = 1;
+	algorithm_parameters[ALG_AMP_NOISE] = 1.4;
+	algorithm_parameters[ALG_AMP_LIMIT] = 20;
+	algorithm_parameters[ALG_AMP_STEP] = 1.4;
+	algorithm_parameters[ALG_AMP_MIN] = 135;
+	algorithm_parameters[ALG_AMP_DIFFERENCE] = 60;
+	double expected = 26 / sin(M_PI * 401 / 12000);
+
+	/* A weak spike and a weak bump: the bump is below a quarter of the toc's strongest sound,
+	 * so it is no candidate, the threshold rises above the spike and the real onset is found. */
+	w[p.toc - 1401] = .5f; w[p.toc - 1400] = .6f; w[p.toc - 1399] = .5f;
+	w[p.toc - 901] = .4f; w[p.toc - 900] = .7f; w[p.toc - 899] = .4f;
+	algorithm_parameters[ALG_BE_SEARCH] = 0;	// beat error check off: the floor alone
+	compute_amplitude(&p, 52);
+	assert(p.detection_status == DETECTION_STATUS_OK);
+	assert(p.tic_pulse == 407 && p.toc_pulse == 407);
+	assert(p.tic_fall_offset == 6 && p.toc_fall_offset == 6);
+	assert(fabs(52 * p.amp - expected) < 1e-9);
+	assert(fabs(p.be) < 1e-9);
+
+	/* A strong spike, above every threshold tried, and a bump above the floor. Without the beat
+	 * error check, the bump pairs with the tic: 200 deg against 248 deg, and a beat error of
+	 * 991 samples (20.6 ms). With it, the onsets are refused and there is no amplitude. */
+	w[p.toc - 1401] = 5; w[p.toc - 1400] = 7; w[p.toc - 1399] = 5;
+	w[p.toc - 901] = 2; w[p.toc - 900] = 6; w[p.toc - 899] = 2;
+	compute_amplitude(&p, 52);
+	assert(p.detection_status == DETECTION_STATUS_OK && p.toc_pulse == 1398);
+	algorithm_parameters[ALG_BE_SEARCH] = 20;
+	compute_amplitude(&p, 52);
+	assert(p.amp < 0 && p.detection_status != DETECTION_STATUS_OK);
+	algorithm_parameters[ALG_BE_SEARCH] = 0;
 	g_free(p.smooth_waveform);
 	free(p.waveform);
 }
@@ -393,19 +453,24 @@ int main(void)
 	wrapped[0] = 5;
 	wrapped[1] = 10;
 	/* One group across the wrap point: its first maximum, two samples before the reference. */
-	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .2, ends, AMP_FALL_CANDIDATES) == 1 &&
+	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .2, 0, ends, AMP_FALL_CANDIDATES) == 1 &&
 		ends[0] == -2);
 	/* A higher boundary splits it: the strongest group comes first. */
-	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, ends, AMP_FALL_CANDIDATES) == 2 &&
+	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, 0, ends, AMP_FALL_CANDIDATES) == 2 &&
 		ends[0] == 0 && ends[1] == -2);
-	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, ends, 1) == 1 && ends[0] == 0);
+	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, 0, ends, 1) == 1 && ends[0] == 0);
+	/* Groups whose peak is below the floor are not candidates. */
+	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, 9, ends, AMP_FALL_CANDIDATES) == 1 &&
+		ends[0] == 0);
+	assert(!amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, 11, ends, AMP_FALL_CANDIDATES));
 	for(int i = 0; i < 20; i++) wrapped[i] = 10;
-	assert(!amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .2, ends, AMP_FALL_CANDIDATES));
+	assert(!amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .2, 0, ends, AMP_FALL_CANDIDATES));
 	for(int i = 625; i < 750; i++) comparison_waveform[i] = 20;
 	compute_amplitude(&comparison, 52);
 	assert(comparison.amp < 0 && comparison.detection_status == DETECTION_STATUS_AMPLITUDE_NOT_FOUND);
 	g_free(comparison.smooth_waveform);
 	test_fall_interval();
 	test_louder_middle_block();
+	test_noise_before_beat();
 	return 0;
 }
