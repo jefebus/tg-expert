@@ -108,9 +108,162 @@ static void test_safe_write(void)
 	g_free(dir);
 }
 
+/* TG-36: File > Open recent */
+
+static int list_length(gchar **l)
+{
+	int n = 0;
+	while(l && l[n]) n++;
+	return n;
+}
+
+/* The kept form of a path, to compare with the list */
+static char *kept(const char *path)
+{
+	gchar **l = session_recent_add(NULL, path, 1);
+	char *s = g_strdup(l[0]);
+	g_strfreev(l);
+	return s;
+}
+
+static int same_file(const char *a, const char *b)
+{
+	char *ka = session_recent_key(a), *kb = session_recent_key(b);
+	int r = ka && kb && !strcmp(ka, kb);
+	g_free(ka);
+	g_free(kb);
+	return r;
+}
+
+/* Add path to l, which is replaced */
+static gchar **add(gchar **l, const char *path)
+{
+	gchar **n = session_recent_add((const gchar *const *)l, path, RECENT_SESSIONS_MAX);
+	g_strfreev(l);
+	return n;
+}
+
+static void test_recent(void)
+{
+	char *dir = g_dir_make_tmp("tg-recent-XXXXXX", NULL);
+	CHECK(dir);
+	char *p[6];
+	for(int i = 0; i < 6; i++) {
+		char name[32];
+		snprintf(name, sizeof(name), "sesión %d.tgj", i);
+		p[i] = g_build_filename(dir, name, NULL);
+	}
+
+	/* The newest first */
+	gchar **l = NULL;
+	l = add(l, p[0]);
+	l = add(l, p[1]);
+	l = add(l, p[2]);
+	CHECK(list_length(l) == 3);
+	CHECK(same_file(l[0], p[2]) && same_file(l[1], p[1]) && same_file(l[2], p[0]));
+
+	/* Opening or saving one again moves it first, without a duplicate */
+	l = add(l, p[0]);
+	CHECK(list_length(l) == 3);
+	CHECK(same_file(l[0], p[0]) && same_file(l[1], p[2]) && same_file(l[2], p[1]));
+
+	/* The same file written another way is not a duplicate */
+	char *dotted = g_build_filename(dir, ".", "sesión 2.tgj", NULL);
+	l = add(l, dotted);
+	CHECK(list_length(l) == 3 && same_file(l[0], p[2]) && same_file(l[1], p[0]));
+	char *kept_dotted = kept(dotted);
+	CHECK(!strstr(kept_dotted, G_DIR_SEPARATOR_S "." G_DIR_SEPARATOR_S));	// kept without "."
+	g_free(kept_dotted);
+	g_free(dotted);
+#ifdef _WIN32
+	/* Windows: no case, and '/' or '\' */
+	char *upper = g_utf8_strup(p[2], -1);
+	CHECK(same_file(upper, p[2]));
+	for(char *c = upper; *c; c++) if(*c == '\\') *c = '/';
+	CHECK(same_file(upper, p[2]));
+	g_free(upper);
+#else
+	char *upper = g_utf8_strup(p[2], -1);
+	CHECK(!same_file(upper, p[2]));	// other systems tell case apart
+	g_free(upper);
+#endif
+	CHECK(!same_file(p[1], p[2]));
+
+	/* At most RECENT_SESSIONS_MAX: the oldest goes */
+	l = add(l, p[3]);
+	l = add(l, p[4]);
+	l = add(l, p[5]);
+	CHECK(RECENT_SESSIONS_MAX == 4);
+	CHECK(list_length(l) == 4);
+	CHECK(same_file(l[0], p[5]) && same_file(l[1], p[4]) && same_file(l[2], p[3]) &&
+		same_file(l[3], p[2]));
+
+	/* Kept in the settings and read back the same, after a restart */
+	GKeyFile *kf = g_key_file_new();
+	g_key_file_set_integer(kf, "tg", "bph", 21600);	// other settings stay
+	session_recent_write(kf, (const gchar *const *)l);
+	gsize size;
+	gchar *data = g_key_file_to_data(kf, &size, NULL);
+	g_key_file_free(kf);
+	kf = g_key_file_new();
+	CHECK(g_key_file_load_from_data(kf, data, size, G_KEY_FILE_NONE, NULL));
+	g_free(data);
+	gchar **r = session_recent_read(kf, RECENT_SESSIONS_MAX);
+	CHECK(list_length(r) == 4);
+	for(int i = 0; i < 4; i++)
+		CHECK(!strcmp(r[i], l[i]));
+	CHECK(g_key_file_get_integer(kf, "tg", "bph", NULL) == 21600);
+	g_strfreev(r);
+
+	/* A shorter list replaces the longer one: no old entries stay */
+	gchar *two[] = {l[1], l[0], NULL};
+	session_recent_write(kf, (const gchar *const *)two);
+	r = session_recent_read(kf, RECENT_SESSIONS_MAX);
+	CHECK(list_length(r) == 2 && !strcmp(r[0], l[1]) && !strcmp(r[1], l[0]));
+	g_strfreev(r);
+
+	/* Settings edited by hand: empty, repeated and extra entries are left out */
+	g_key_file_remove_group(kf, "recent", NULL);
+	g_key_file_set_string(kf, "recent", "file1", l[0]);
+	g_key_file_set_string(kf, "recent", "file2", "");
+	g_key_file_set_string(kf, "recent", "file3", l[0]);
+	g_key_file_set_string(kf, "recent", "file4", l[1]);
+	g_key_file_set_string(kf, "recent", "file5", l[2]);	// beyond the limit
+	r = session_recent_read(kf, RECENT_SESSIONS_MAX);
+	CHECK(list_length(r) == 2 && !strcmp(r[0], l[0]) && !strcmp(r[1], l[1]));
+	g_strfreev(r);
+
+	/* No settings yet: an empty list */
+	g_key_file_free(kf);
+	kf = g_key_file_new();
+	r = session_recent_read(kf, RECENT_SESSIONS_MAX);
+	CHECK(list_length(r) == 0);
+	g_strfreev(r);
+	g_key_file_free(kf);
+
+	/* A file that is missing stays listed (a drive may be disconnected):
+	 * the list does not look at the disk */
+	CHECK(!g_file_test(p[5], G_FILE_TEST_EXISTS) && same_file(l[0], p[5]));
+
+	/* Nothing to add */
+	gchar **same = session_recent_add((const gchar *const *)l, NULL, RECENT_SESSIONS_MAX);
+	CHECK(list_length(same) == 4);
+	g_strfreev(same);
+	same = session_recent_add((const gchar *const *)l, "", RECENT_SESSIONS_MAX);
+	CHECK(list_length(same) == 4);
+	g_strfreev(same);
+
+	g_strfreev(l);
+	for(int i = 0; i < 6; i++)
+		g_free(p[i]);
+	g_rmdir(dir);
+	g_free(dir);
+}
+
 int main(void)
 {
 	test_names();
 	test_safe_write();
+	test_recent();
 	return 0;
 }
