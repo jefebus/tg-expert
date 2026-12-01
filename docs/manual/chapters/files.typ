@@ -11,23 +11,39 @@ A session is one `.tgj` file with everything measured on a watch: the project de
 - #ui[Save] writes the whole session to its file, whichever tab is shown. The first time, it works as #ui[Save as…].
 - #ui[Save as…] writes the session to another file, which becomes the session file.
 
-Before a session is replaced, or the program closed, with unsaved changes, the program asks whether to save them. New runs and snapshots, renamed snapshots, changed positions, closed snapshots and the project details are changes; while recording in a session that has runs, snapshots or a file, new live readings are changes too. Watching the real-time tab while paused is not.
+Before a session is replaced, or the program closed, with unsaved changes, the program asks whether to save them. New runs and snapshots, renamed snapshots, changed positions, deleted runs and snapshots and the project details are changes; while recording in a session that has runs, snapshots or a file, new live readings are changes too. Watching the real-time tab while paused is not.
 
 == Runs and snapshots <runs>
 The program records in *runs*. A run is a period of continuous recording: it starts with #ui[Record] and ends with #ui[Pause], both on the button next to #ui[Take Snapshot]. The title of the real-time tab shows the state: #ui[Real time ● Run 2] while recording, #ui[Real time ❚❚ paused] while not.
 
 - Starting the program and #ui[New session] start recording run 1. Opening a session leaves it paused.
-- #ui[Pause] ends the run. It goes to a tab of its own, #ui[Run 1], #ui[Run 2]…, with its Trend and Correlations pages and the real-time tab as it was at the end. Its measurement is kept as it is: it cannot be closed or moved to another position. It can be given a name in the #ui[Current run] field, shown after its number: #ui[Run 2 after adjustment].
+- #ui[Pause] ends the run. It goes to a tab of its own, #ui[Run 1], #ui[Run 2]…, with its Trend and Correlations pages and the real-time tab as it was at the end. Its measurement is kept as it is: it cannot be moved to another position. It can be deleted, with its snapshots (see @delete). It can be given a name in the #ui[Current run] field, shown after its number: #ui[Run 2 after adjustment].
 - #ui[Record] starts a new run. Its Trend starts from zero: runs are separate measurements and are never joined, even when they follow each other. After a break of more than 10 minutes a notice says how long it was.
 - While paused, the real-time tab still analyses the sound, so that the watch and the microphone can be placed, but nothing is recorded and no snapshot can be taken.
 
 A *snapshot* keeps the moment: readings, paper strip and waveforms. It does not stop the recording, so it has no Trend of its own; the Trend belongs to its run, which its tab tooltip names. Snapshots saved by older versions with a Trend keep it.
 
-Snapshots are numbered within their run: #ui[2.1], #ui[2.2]… are the first and second snapshots of run 2, followed by the position when one is set, as in #ui[2.3 (DU)]. A name typed in the #ui[Current snapshot] field goes after the number: #ui[2.3 after adjustment (DU)]. The number is kept: closing a snapshot does not renumber the others. Snapshots of files from older versions, which have no run, keep their name.
+Snapshots are numbered within their run: #ui[2.1], #ui[2.2]… are the first and second snapshots of run 2, followed by the position when one is set, as in #ui[2.3 (DU)]. A name typed in the #ui[Current snapshot] field goes after the number: #ui[2.3 after adjustment (DU)]. The number is kept: deleting a snapshot does not renumber the others. Snapshots of files from older versions, which have no run, keep their name.
 
 The tabs are in order after #ui[Real time]: first the snapshots of the run being recorded, then the newest run, followed by its snapshots, then the run before it, and so on. In each group the newest snapshot comes first. Snapshot tabs show a camera. Snapshots of files from older versions, which have no run, come last.
 
 Each run and snapshot has its own notes, written on the #ui[Measurement] page of the notes panel (see @notes-panel). On the real-time tab that page holds the notes of the run being recorded: they go with the run to its tab on #ui[Pause], and into the file on #ui[Save].
+
+== Deleting runs and snapshots <delete>
+A run or snapshot that is not wanted can be deleted from the session in three ways, which all do the same:
+
+- the #ui[✕] on its tab;
+- the delete button next to the #ui[Current run] or #ui[Current snapshot] field, for the tab shown;
+- #ui[Delete run or snapshot…] in the #ui[File] menu, for the tab shown.
+
+A tab is never just closed: closing it deletes its run or snapshot. This works for every run and snapshot, also those opened from a file.
+
+- The program asks first, with the title of the run or snapshot. #ui[Cancel] leaves everything as it was.
+- A snapshot is deleted alone: the other snapshots of its run and the run stay.
+- A run is deleted with the snapshots taken in it; the question says how many there are.
+- The run being recorded cannot be deleted: it is the real-time tab. Press #ui[Pause] first; it then has a tab of its own. Its snapshots can be deleted while it is recorded.
+- Nothing is renumbered: the other runs and snapshots keep their numbers, and the number of a deleted run is not given again in the session.
+- Deleting is a change of the session (`*` in the title). The file on disk is changed only by the next #ui[Save]; until then, opening the file again, or closing without saving, brings the deleted runs and snapshots back.
 
 == Saving
 #ui[Save] writes the runs, the snapshots and the run being recorded, up to that moment, with the real-time tab as it is then. Saving again writes the run in progress again: it is not duplicated. While calibrating, the real-time tab is not saved.
@@ -40,10 +56,13 @@ The file is written to a temporary file in the same folder and only replaces the
 
 == Opening
 - #ui[Open session…] in the #ui[File] menu;
+- #ui[Open recent] in the #ui[File] menu: the last 4 sessions opened or saved, the newest first (see below);
 - double-click a `.tgj` file on systems where the file type is registered (the Windows installer and `make install` do this);
 - give a file on the command line: `tg-expert file.tgj`. A session is one file: when several are given, only the first one is opened.
 
-Each run and each snapshot opens in its own tab, and the session is paused. The measurements of the file are kept as they are: they cannot be moved to another position or closed. Runs and snapshots can still be renamed; the name is not part of the measurement. A run cannot be resumed, since the internal buffers are not saved.
+Each run and each snapshot opens in its own tab, and the session is paused. The measurements of the file are kept as they are: they cannot be moved to another position, but they can be deleted (see @delete). Runs and snapshots can still be renamed; the name is not part of the measurement. A run cannot be resumed, since the internal buffers are not saved.
+
+#ui[Open recent] lists the sessions by file name; the tooltip shows the whole path. A session opened or saved, also with #ui[Save as…], goes first; one that was already listed moves first instead of appearing twice. The list is kept in the settings file, so it stays after restarting the program. Choosing an entry opens the session as #ui[Open session…] does, asking first about unsaved changes. If the file is no longer there, or cannot be read, a message says so and the current session stays as it is; the entry stays in the list, since the file may be on a drive that is not connected.
 
 To go on measuring, for example after the program closed unexpectedly, press #ui[Record]: a new run starts, with the next number, and new snapshots belong to it. The next #ui[Save] keeps everything from the file and adds the new run and snapshots.
 

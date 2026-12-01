@@ -134,3 +134,185 @@ int session_write_file_safely(const char *path, int (*writer)(FILE *f, void *dat
 	g_free(tmp);
 	return failed;
 }
+
+/* ---- Deleting runs and snapshots (TG-35) ----
+ * The measurements of a session as an array of entries: runs
+ * (saved_state) and snapshots, each snapshot with the run it was taken in
+ * (run, 0 for older files without runs). */
+
+/* The snapshots taken in run `run` (> 0) */
+int session_run_snapshot_count(const struct snapshot *const *s, int n, int run)
+{
+	int count = 0;
+	if(run <= 0) return 0;
+	for(int i = 0; i < n; i++)
+		if(s[i] && !s[i]->saved_state && s[i]->run == run)
+			count++;
+	return count;
+}
+
+/* What goes when entry `index` is deleted: itself and, for a run, the
+ * snapshots taken in it (not those of other runs, nor those without a run).
+ * deleted[] (n entries) is set to 1 for them and 0 for the others. Returns
+ * how many, 0 if index is not an entry. Nothing is renumbered. */
+int session_delete_marks(const struct snapshot *const *s, int n, int index,
+	unsigned char *deleted)
+{
+	if(!s || !deleted || n <= 0) return 0;
+	memset(deleted, 0, n);
+	if(index < 0 || index >= n || !s[index]) return 0;
+	deleted[index] = 1;
+	int count = 1;
+	const struct snapshot *target = s[index];
+	if(target->saved_state && target->run > 0)
+		for(int i = 0; i < n; i++)
+			if(i != index && s[i] && !s[i]->saved_state && s[i]->run == target->run) {
+				deleted[i] = 1;
+				count++;
+			}
+	return count;
+}
+
+/* The number of the next run: one after the highest of the runs in the
+ * session and of `used`, the highest number given in it so far, so that the
+ * number of a deleted run is not given again */
+int session_next_run_number(const struct snapshot *const *s, int n, int used)
+{
+	int max = used > 0 ? used : 0;
+	for(int i = 0; i < n; i++)
+		if(s[i] && s[i]->saved_state && s[i]->run > max)
+			max = s[i]->run;
+	return max + 1;
+}
+
+/* ---- Recent sessions (TG-36) ----
+ * The last session files opened or saved, the newest first, kept in the
+ * settings file as [recent] file1=… fileN=…. Paths are UTF-8, as the
+ * session paths. */
+
+#define RECENT_GROUP "recent"
+
+/* The path as it is kept: absolute and without "." and ".." */
+static char *recent_canonical(const char *path)
+{
+#if GLIB_CHECK_VERSION(2,58,0)
+	return g_canonicalize_filename(path, NULL);
+#else
+	if(g_path_is_absolute(path)) return g_strdup(path);
+	char *cwd = g_get_current_dir();
+	char *s = g_build_filename(cwd, path, NULL);
+	g_free(cwd);
+	return s;
+#endif
+}
+
+/* The form of a path used to tell whether two paths are the same file: the
+ * kept form and, on Windows, with '\' separators and without case */
+char *session_recent_key(const char *path)
+{
+	if(!path || !*path) return NULL;
+	char *s = recent_canonical(path);
+#ifdef _WIN32
+	for(char *p = s; *p; p++)
+		if(*p == '/') *p = '\\';
+	char *folded = g_utf8_casefold(s, -1);
+	g_free(s);
+	s = folded;
+#endif
+	return s;
+}
+
+/* A new list (NULL-terminated, g_strfreev()): path first, then those of
+ * list that are not the same file, at most max in all. path NULL or not
+ * UTF-8 only cleans list: no empty, invalid or repeated entries. */
+gchar **session_recent_add(const gchar *const *list, const char *path, int max)
+{
+	if(max < 1) max = 1;
+	gchar **out = g_new0(gchar *, max + 1);
+	gchar **keys = g_new0(gchar *, max + 1);
+	int n = 0;
+	if(path && *path && g_utf8_validate(path, -1, NULL)) {
+		out[n] = recent_canonical(path);
+		keys[n++] = session_recent_key(path);
+	}
+	for(int i = 0; list && list[i] && n < max; i++) {
+		if(!*list[i] || !g_utf8_validate(list[i], -1, NULL)) continue;
+		char *key = session_recent_key(list[i]);
+		int seen = 0;
+		for(int j = 0; j < n && !seen; j++)
+			seen = !strcmp(keys[j], key);
+		if(seen) {
+			g_free(key);
+			continue;
+		}
+		out[n] = recent_canonical(list[i]);
+		keys[n++] = key;
+	}
+	g_strfreev(keys);
+	return out;
+}
+
+/* The list in the settings, cleaned (see session_recent_add) */
+gchar **session_recent_read(GKeyFile *kf, int max)
+{
+	gchar **raw = g_new0(gchar *, max + 1);
+	int n = 0;
+	for(int i = 1; kf && i <= max; i++) {
+		char key[16];
+		snprintf(key, sizeof(key), "file%d", i);
+		gchar *s = g_key_file_get_string(kf, RECENT_GROUP, key, NULL);
+		if(s) raw[n++] = s;
+	}
+	gchar **list = session_recent_add((const gchar *const *)raw, NULL, max);
+	g_strfreev(raw);
+	return list;
+}
+
+/* Replace the list in the settings (the file itself is written by the caller) */
+void session_recent_write(GKeyFile *kf, const gchar *const *list)
+{
+	if(!kf) return;
+	g_key_file_remove_group(kf, RECENT_GROUP, NULL);
+	for(int i = 0; list && list[i]; i++) {
+		char key[16];
+		snprintf(key, sizeof(key), "file%d", i + 1);
+		g_key_file_set_string(kf, RECENT_GROUP, key, list[i]);
+	}
+}
+
+/* ---- Runs made from a recording (TG-07, TG-38) ---- */
+
+#define RUN_NAME_MAX_CHARS 40	// a run named after a long file name is cut to this
+
+/* The name of a run made from the recording at path (UTF-8): its file name
+ * without the extension, cut to RUN_NAME_MAX_CHARS. NULL if nothing is
+ * left; free() it. */
+char *session_recording_run_name(const char *path)
+{
+	if(!path) return NULL;
+	gchar *name = g_path_get_basename(path);
+	char *dot = strrchr(name, '.');
+	if(dot && dot != name)
+		*dot = 0;
+	g_strstrip(name);
+	if(g_utf8_strlen(name, -1) > RUN_NAME_MAX_CHARS) {
+		gchar *cut = g_utf8_substring(name, 0, RUN_NAME_MAX_CHARS - 1);
+		g_free(name);
+		name = g_strconcat(cut, "\xE2\x80\xA6", NULL);	// …
+		g_free(cut);
+	}
+	char *s = *name ? strdup(name) : NULL;
+	g_free(name);
+	return s;
+}
+
+/* The first line of the notes of such a run; g_free() it */
+gchar *session_recording_note(const char *path)
+{
+	gchar *base = g_path_get_basename(path ? path : "");
+	/* TRANSLATORS: first line of the notes of a run made from
+	 * a WAV or FLAC file; %s is the file name */
+	gchar *note = g_strdup_printf(_("Created from recording: %s"), base);
+	g_free(base);
+	return note;
+}

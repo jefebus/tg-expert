@@ -542,6 +542,12 @@ msgstr "No se pudo iniciar el archivo de audio: %s"
 msgid "Opening audio input…"
 msgstr "Abriendo la entrada de audio…"
 
+#. TRANSLATORS: first line of the notes of a run made from
+#. a WAV or FLAC file; %s is the file name
+#, c-format
+msgid "Created from recording: %s"
+msgstr "Creado a partir del archivo de audio: %s"
+
 #, c-format
 msgid "Recording: %s · %s"
 msgstr "Archivo de audio: %s · %s"
@@ -1092,11 +1098,14 @@ msgstr "Abrir sesión"
 msgid "Open"
 msgstr "Abrir"
 
-msgid "Open recording"
-msgstr "Abrir archivo de audio"
+#. TRANSLATORS: a WAV or FLAC file used as the audio input: it is imported,
+#. * it is not a session file that is opened
+msgid "Import recording"
+msgstr "Importar archivo de audio"
 
-msgid "_Open"
-msgstr "_Abrir"
+#. TRANSLATORS: button of the Import recording dialog
+msgid "_Import"
+msgstr "_Importar"
 
 msgid "File"
 msgstr "Archivo"
@@ -1130,12 +1139,10 @@ msgid "Watch"
 msgstr "Reloj"
 
 msgid ""
-"The beat rate of the watch in the recording,
-"
+"The beat rate of the watch in the recording,\n"
 "or \"guess\" to detect it."
 msgstr ""
-"El ritmo del reloj del archivo de audio,
-"
+"El ritmo del reloj del archivo de audio,\n"
 "o \"adivinar\" para detectarlo."
 
 msgid "Beats per hour (bph)"
@@ -1163,12 +1170,10 @@ msgid "Recordings (WAV, FLAC)"
 msgstr "Archivos de audio (WAV, FLAC)"
 
 msgid ""
-"Pause the playback of the recording.
-"
+"Pause the playback of the recording.\n"
 "The run goes on when it plays again."
 msgstr ""
-"Pausa la reproducci?n del archivo de audio.
-"
+"Pausa la reproducción del archivo de audio.\n"
 "La medida sigue al volver a reproducir."
 
 #. TRANSLATORS: button of the recording player
@@ -1320,8 +1325,8 @@ msgstr "Nueva sesión"
 msgid "Open session…"
 msgstr "Abrir sesión…"
 
-msgid "Open recording…"
-msgstr "Abrir archivo de audio…"
+msgid "Import recording…"
+msgstr "Importar archivo de audio…"
 
 msgid "Analyze a WAV or FLAC recording instead of the live input."
 msgstr ""
@@ -2195,8 +2200,8 @@ msgid "Amplitude (°), dashed: average %.1f"
 msgstr "Amplitud (°), línea discontinua: media %.1f"
 
 #, c-format
-msgid "Beat error (ms), dashed: average %.1f"
-msgstr "Error de batido (ms), línea discontinua: media %.1f"
+msgid "Beat error (ms), dashed: average %.2f"
+msgstr "Error de batido (ms), línea discontinua: media %.2f"
 
 #. TRANSLATORS: legend of the waveform graphs: the sound of a whole period (tic and toc). Short
 msgid "full period"
@@ -2209,3 +2214,50 @@ msgstr "impulso de elevación"
 #. TRANSLATORS: legend of the waveform graphs: the amplitude scale in degrees at the top. Short
 msgid "amplitude scale (deg)"
 msgstr "escala de amplitud (grados)"
+
+#. TRANSLATORS: question before deleting a run; %s is its title, "Run 2 name"
+#, c-format
+msgid "Delete the run \"%s\"?"
+msgstr "¿Eliminar el tramo «%s»?"
+
+#. TRANSLATORS: question before deleting a snapshot; %s is its title, "2.3 name (DU)"
+#, c-format
+msgid "Delete the snapshot \"%s\"?"
+msgstr "¿Eliminar la captura «%s»?"
+
+msgid "The session file is not changed until it is saved."
+msgstr "El archivo de la sesión no cambia hasta que se guarde."
+
+msgid "It has no snapshots."
+msgstr "No tiene capturas."
+
+msgid "Its snapshot is deleted with it."
+msgstr "Su captura se elimina con él."
+
+#. TRANSLATORS: before deleting a run; %d is the number of its snapshots, 2 or more
+#, c-format
+msgid "Its %d snapshots are deleted with it."
+msgstr "Sus %d capturas se eliminan con él."
+
+#. TRANSLATORS: button of the question before deleting a run or snapshot
+msgid "_Delete"
+msgstr "_Eliminar"
+
+msgid ""
+"Delete this run or snapshot from the session.\n"
+"A run is deleted with its snapshots."
+msgstr ""
+"Eliminar este tramo o captura de la sesión.\n"
+"Un tramo se elimina con sus capturas."
+
+msgid "Delete run or snapshot…"
+msgstr "Eliminar tramo o captura…"
+
+msgid "Delete the run or snapshot of the selected tab. A run is deleted with its snapshots."
+msgstr "Elimina el tramo o la captura de la pestaña seleccionada. Un tramo se elimina con sus capturas."
+
+msgid "Open recent"
+msgstr "Abrir reciente"
+
+msgid "The session file cannot be found. It may have been moved, renamed or deleted, or be on a drive that is not connected."
+msgstr "No se encuentra el archivo de la sesión. Puede que se haya movido, cambiado de nombre o eliminado, o que esté en una unidad que no está conectada."

@@ -30,6 +30,11 @@
             </ProgId>
           </Component>
 
+          <!-- tg-expert-cli (TG-38): recordings analysed from the command line -->
+          <Component Id='CliExecutable' Guid='#UUID#'>
+            <File Id='TgCliEXE' Name='tg-expert-cli.exe' DiskId='1' Source='tg-expert-cli.exe' KeyPath='yes' />
+          </Component>
+
           <Component Id='License' Guid='#UUID#'>
             <File Id='License' Name='LICENSE' DiskId='1' Source='LICENSE' KeyPath='yes' />
           </Component>
@@ -79,6 +84,7 @@
 
     <Feature Id='Complete' Level='1' ConfigurableDirectory='INSTALLDIR'>
       <ComponentRef Id='MainExecutable' />
+      <ComponentRef Id='CliExecutable' />
       <ComponentRef Id='License' />
       <ComponentRef Id='Readme' />
       <ComponentRef Id='Manual' />

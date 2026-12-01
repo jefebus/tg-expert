@@ -96,6 +96,7 @@ do
 done
 
 cp "$ABSDIR/../tg-expert.exe" "$TARGET/tg-expert.exe"
+cp "$ABSDIR/../tg-expert-cli.exe" "$TARGET/tg-expert-cli.exe"
 cd "$TARGET"
 cp "$ABSDIR/tg-expert.wxs" "$TARGET"
 cp "$ABSDIR/LICENSE.rtf" "$TARGET"

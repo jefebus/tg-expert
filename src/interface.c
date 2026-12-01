@@ -88,6 +88,8 @@ static int session_watch_change_allowed(struct main_window *w, const char *name)
 static int session_confirm_discard(struct main_window *w);
 static void notes_refresh_snapshot(struct main_window *w);
 static gchar *run_title(int run);
+static void delete_update(struct main_window *w);
+static void session_remember(struct main_window *w, const char *path);
 
 /* The bph in a combo box made by bph_combo_new(): 0 for "guess" or any text
  * that is not a valid bph */
@@ -511,6 +513,7 @@ static void on_shutdown(GApplication *app, void *p)
 		if(w->last_live)
 			snapshot_destroy(w->last_live);
 		free(w->run_notes);
+		free(w->run_name);
 		project_metadata_free(&w->project);
 		g_free(w->session_path);
 		notes_panel_free(w->notes);
@@ -525,7 +528,7 @@ static void on_shutdown(GApplication *app, void *p)
 }
 
 static void recompute(struct main_window *w);
-static uint64_t file_cycle_trigger(void *data);
+static uint64_t file_cycle_trigger(void *data, int show);
 static void computer_callback(void *w);
 guint refresh(struct main_window *w);
 static gboolean watch_audio_monitor(struct main_window *w);
@@ -626,6 +629,7 @@ static guint computer_terminated(struct main_window *w)
 				 * progress, from the previous input, goes to its tab */
 				if(w->recording)
 					run_close(w);
+				// Named after the recording (run_name_from_recording)
 				run_start_new(w, next_run_number(w));
 			} else {
 				/* The device input is opened again below */
@@ -794,17 +798,32 @@ static void recompute(struct main_window *w)
 }
 
 /* Called by the feeder of a recording at maximum speed (audio_file.c): one
- * more analysis cycle, with the settings last given by recompute() */
-static uint64_t file_cycle_trigger(void *data)
+ * more analysis cycle, with the settings last given by recompute(). Returns
+ * its number once it has been computed; with show, its results are then
+ * shown (refresh() reports it with audio_file_cycle_done()). */
+static uint64_t file_cycle_trigger(void *data, int show)
 {
 	struct main_window *w = data;
 	uint64_t cycle = 0;
+	int computed = 0;
 	lock_computer(w->computer);
 	if(w->computer->recompute >= 0) {
 		w->computer->recompute = 1;
 		cycle = ++w->computer->cycles_requested;
 	}
 	unlock_computer(w->computer);
+	/* Wait for the analysis, not for the screen, before the next frames
+	 * are given */
+	while(cycle && !(computed = computer_wait_cycle(w->computer, cycle, 50))) {
+		lock_computer(w->computer);
+		int terminating = w->computer->recompute < 0;
+		unlock_computer(w->computer);
+		if(terminating || !audio_file_max_speed_running())
+			break;
+	}
+	// computer_callback() leaves the screen alone at maximum speed
+	if(computed && show)
+		gdk_threads_add_idle((GSourceFunc)refresh, w);
 	return cycle;
 }
 
@@ -908,6 +927,9 @@ static void update_sensitivity(struct main_window *w)
 	// Other menu entries are locked while calibrating (Quit stays available)
 	gtk_widget_set_sensitive(w->new_session_item, !calibration_locked);
 	gtk_widget_set_sensitive(w->open_item, !calibration_locked);
+	if(w->recent_item)
+		gtk_widget_set_sensitive(w->recent_item, !calibration_locked &&
+			GPOINTER_TO_INT(g_object_get_data(G_OBJECT(w->recent_item), "has-entries")));
 	if(w->open_recording_item)
 		gtk_widget_set_sensitive(w->open_recording_item,
 			!calibration_locked && !w->restart_audio && !w->restart_algorithm);
@@ -923,6 +945,7 @@ static void update_sensitivity(struct main_window *w)
 			menu_item_wanted(w->export_item) && !calibration_locked);
 	if(w->report_item)
 		gtk_widget_set_sensitive(w->report_item, !calibration_locked);
+	delete_update(w);
 }
 
 void algorithm_dialog_state_changed(struct main_window *w)
@@ -1169,6 +1192,7 @@ static void handle_tab_changed(GtkNotebook *nbk, GtkWidget *panel, guint x, stru
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->cal_spin_button), cal);
 	update_export_item(w);
 	notes_refresh_snapshot(w);
+	delete_update(w);
 
 	// Snapshot tabs show their own bph/la, so no saved watch is selected there
 	if(op)
@@ -1197,10 +1221,16 @@ static void handle_tab_closed(GtkNotebook *nbk, GtkWidget *panel, guint x, struc
 		session_mark_changed(w); // ignored while the session is being replaced
 }
 
+static void delete_tab_ask(struct main_window *w, GtkWidget *tab);
+
+/* The close button of a run or snapshot tab deletes it, after asking, as
+ * the delete button of the top bar does (TG-35): a tab is never just hidden */
 static void handle_close_tab(GtkButton *b, struct output_panel *p)
 {
 	UNUSED(b);
-	gtk_widget_destroy(p->panel);
+	struct main_window *w = g_object_get_data(G_OBJECT(p->panel), "main-window");
+	if(w)
+		delete_tab_ask(w, p->panel);
 }
 
 /* ---- Watch position of snapshots ---- */
@@ -1479,6 +1509,10 @@ static GtkWidget *make_tab_label(char *name, struct output_panel *panel_to_close
 		GtkWidget *button = gtk_button_new();
 		gtk_button_set_image(GTK_BUTTON(button), image);
 		gtk_button_set_relief(GTK_BUTTON(button), GTK_RELIEF_NONE);
+		// Closing a run or snapshot tab deletes it, after asking (TG-35)
+		gtk_widget_set_tooltip_text(button,
+			_("Delete this run or snapshot from the session.\n"
+			"A run is deleted with its snapshots."));
 		g_signal_connect(button, "clicked", G_CALLBACK(handle_close_tab), panel_to_close);
 		gtk_box_pack_start(GTK_BOX(hbox), button, FALSE, FALSE, 0);
 		g_object_set_data(G_OBJECT(panel_to_close->panel), "tab-close", button);
@@ -1516,6 +1550,7 @@ static struct output_panel *add_new_tab(struct snapshot *s, char *name, struct m
 	struct output_panel *op = init_output_panel(NULL, s, 5);
 	op_set_paperstrip_settings(op, w->active_panel->paperstrip_tick_seconds,
 		w->active_panel->paperstrip_window_seconds);
+	g_object_set_data(G_OBJECT(op->panel), "main-window", w);	// for its close button
 	GtkWidget *label = make_tab_label(name, op);
 	gtk_widget_show_all(op->panel);
 
@@ -1574,7 +1609,7 @@ static void tabs_reorder(struct main_window *w)
 }
 
 /* The number of the next snapshot of a run: one after the highest taken in
- * it. Closing a snapshot does not renumber the others. */
+ * it. Closing or deleting a snapshot does not renumber the others. */
 static int next_snap_number(struct main_window *w, int run)
 {
 	int max = 0, pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
@@ -1948,26 +1983,167 @@ struct snapshot *session_current_run(struct main_window *w)
 }
 
 /* The tab of a run or snapshot whose measurement is kept as it is: its
- * position cannot change and it cannot be closed */
+ * position cannot change. Like any run or snapshot it keeps its close
+ * button, which deletes it after a question (delete_tab_ask). */
 static void tab_keep(struct output_panel *op)
 {
 	g_object_set_data(G_OBJECT(op->panel), "from-file", GINT_TO_POINTER(1));
-	GtkWidget *close = g_object_get_data(G_OBJECT(op->panel), "tab-close");
-	if(close)
-		gtk_widget_hide(close);
 }
 
-/* The number of the next run: one after the highest in the session */
-static int next_run_number(struct main_window *w)
+/* The run and snapshot tabs (not the real-time tab), in their order, and
+ * their measurements. Free both with g_free(). */
+static int session_tabs(struct main_window *w, GtkWidget ***tabs, const struct snapshot ***snaps)
 {
-	int max = 0, pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
+	int pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
+	*tabs = g_new0(GtkWidget *, pages + 1);
+	*snaps = g_new0(const struct snapshot *, pages + 1);
+	int n = 0;
 	for(int i = 0; i < pages; i++) {
 		GtkWidget *tab = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
 		struct output_panel *op = g_object_get_data(G_OBJECT(tab), "op-pointer");
-		if(op && op->snst->saved_state && op->snst->run > max)
-			max = op->snst->run;
+		if(!op) continue;
+		(*tabs)[n] = tab;
+		(*snaps)[n++] = op->snst;
 	}
-	return max + 1;
+	return n;
+}
+
+/* The number of the next run: one after the highest in the session, or
+ * given in it before (a deleted run's number is not given again) */
+static int next_run_number(struct main_window *w)
+{
+	GtkWidget **tabs;
+	const struct snapshot **snaps;
+	int n = session_tabs(w, &tabs, &snaps);
+	int next = session_next_run_number(snaps, n, w->run_number_used);
+	g_free(tabs);
+	g_free(snaps);
+	return next;
+}
+
+/* ---- Deleting runs and snapshots (TG-35) ---- */
+
+/* The tab shown, if it is a run or a snapshot (not the real-time tab) */
+static GtkWidget *current_measurement_tab(struct main_window *w)
+{
+	if(!w->notebook) return NULL;
+	int p = gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook));
+	GtkWidget *tab = p >= 0 ? gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), p) : NULL;
+	return tab && g_object_get_data(G_OBJECT(tab), "op-pointer") ? tab : NULL;
+}
+
+/* Delete is offered on run and snapshot tabs. The run being recorded is the
+ * real-time tab: it cannot be deleted, it becomes a run tab on Pause. */
+static void delete_update(struct main_window *w)
+{
+	int enabled = current_measurement_tab(w) != NULL;
+	if(w->delete_item)
+		set_menu_item_enabled(w, w->delete_item, enabled);
+	if(w->delete_button)
+		gtk_widget_set_sensitive(w->delete_button,
+			enabled && !w->calibrate && !w->calibration_stop_pending);
+}
+
+/* Which tabs go when `tab` is deleted: itself and, for a run, its
+ * snapshots. Returns how many (0 if tab is not a run or snapshot tab); the
+ * list is to be freed with g_free(). */
+static int delete_targets(struct main_window *w, GtkWidget *tab, GtkWidget ***targets)
+{
+	GtkWidget **tabs;
+	const struct snapshot **snaps;
+	int n = session_tabs(w, &tabs, &snaps);
+	int index = -1;
+	for(int i = 0; i < n; i++)
+		if(tabs[i] == tab)
+			index = i;
+	unsigned char *deleted = g_new0(unsigned char, n + 1);
+	int count = index >= 0 ? session_delete_marks(snaps, n, index, deleted) : 0;
+	*targets = g_new0(GtkWidget *, count + 1);
+	int k = 0;
+	for(int i = 0; i < n; i++)
+		if(deleted[i] && i != index)
+			(*targets)[k++] = tabs[i];
+	if(count)
+		(*targets)[k++] = tab;	// the run itself last, after its snapshots
+	g_free(deleted);
+	g_free(tabs);
+	g_free(snaps);
+	return count;
+}
+
+/* Delete the run or snapshot of `tab`, after asking. A run goes with the
+ * snapshots taken in it. Nothing is renumbered, and the file on disk is
+ * only changed by the next Save. The close button of a tab, the delete
+ * button of the top bar and File > Delete… all come here. */
+static void delete_tab_ask(struct main_window *w, GtkWidget *tab)
+{
+	if(w->calibrate || w->calibration_stop_pending) return;
+	struct output_panel *op = tab ? g_object_get_data(G_OBJECT(tab), "op-pointer") : NULL;
+	if(!op) return;	// the real-time tab (the run being recorded)
+	int is_run = op->snst->saved_state;
+	gchar *title = measurement_title(op->snst, g_object_get_data(G_OBJECT(tab), "tab-name"));
+	GtkWidget **targets;
+	int count = delete_targets(w, tab, &targets);
+	g_free(targets);
+	int snapshots = count - 1;
+
+	gchar *question = is_run ?
+		/* TRANSLATORS: question before deleting a run; %s is its title, "Run 2 name" */
+		g_strdup_printf(_("Delete the run \"%s\"?"), title) :
+		/* TRANSLATORS: question before deleting a snapshot; %s is its title, "2.3 name (DU)" */
+		g_strdup_printf(_("Delete the snapshot \"%s\"?"), title);
+	gchar *detail;
+	const char *file_note = _("The session file is not changed until it is saved.");
+	if(!is_run)
+		detail = g_strdup(file_note);
+	else if(snapshots == 0)
+		detail = g_strdup_printf("%s %s", _("It has no snapshots."), file_note);
+	else if(snapshots == 1)
+		detail = g_strdup_printf("%s %s", _("Its snapshot is deleted with it."), file_note);
+	else {
+		/* TRANSLATORS: before deleting a run; %d is the number of its snapshots, 2 or more */
+		gchar *n = g_strdup_printf(_("Its %d snapshots are deleted with it."), snapshots);
+		detail = g_strdup_printf("%s %s", n, file_note);
+		g_free(n);
+	}
+	g_free(title);
+
+	GtkWidget *d = gtk_message_dialog_new(GTK_WINDOW(w->window),
+		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+		GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE, "%s", question);
+	gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d), "%s", detail);
+	gtk_dialog_add_button(GTK_DIALOG(d), _("_Cancel"), GTK_RESPONSE_CANCEL);
+	/* TRANSLATORS: button of the question before deleting a run or snapshot */
+	GtkWidget *yes = gtk_dialog_add_button(GTK_DIALOG(d), _("_Delete"), GTK_RESPONSE_ACCEPT);
+	gtk_style_context_add_class(gtk_widget_get_style_context(yes), "destructive-action");
+	gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_CANCEL);
+	int response = gtk_dialog_run(GTK_DIALOG(d));
+	gtk_widget_destroy(d);
+	g_free(question);
+	g_free(detail);
+	if(response != GTK_RESPONSE_ACCEPT) return;
+
+	/* The dialog ran the main loop: look the tabs up again (the end of a
+	 * recording may have closed a run into a new tab meanwhile). A snapshot
+	 * of the run being recorded may be deleted; the run itself is not a tab. */
+	if(gtk_notebook_page_num(GTK_NOTEBOOK(w->notebook), tab) < 0) return;
+	count = delete_targets(w, tab, &targets);
+	// Each tab, once removed, forgets its notes and marks the session
+	// changed (handle_tab_closed)
+	for(int i = 0; i < count; i++)
+		gtk_widget_destroy(targets[i]);
+	g_free(targets);
+	tabs_reorder(w);
+	update_export_item(w);
+	notes_refresh_snapshot(w);
+	delete_update(w);
+}
+
+/* The delete button of the top bar and File > Delete…: the tab shown */
+static void handle_delete(GtkWidget *widget, struct main_window *w)
+{
+	UNUSED(widget);
+	delete_tab_ask(w, current_measurement_tab(w));
 }
 
 /* When the last closed run ended, 0 if unknown */
@@ -2021,15 +2197,42 @@ static void record_update(struct main_window *w)
 	correlations_queue_draw(w->active_panel);
 }
 
+/* A run recorded from a WAV or FLAC file is named after the file and its
+ * notes say so, as their first line (session_recording_run_name/_note).
+ * Without a recording as the input, the run has no name. */
+static void run_name_from_recording(struct main_window *w)
+{
+	free(w->run_name);
+	w->run_name = NULL;
+	const struct audio_file_info *info = audio_file_get_info();
+	if(!info || !info->path)
+		return;
+	w->run_name = session_recording_run_name(info->path);
+
+	gchar *origin = session_recording_note(info->path);
+	// Notes kept from before (see run_start_new) may already say it
+	if(!w->run_notes || !g_str_has_prefix(w->run_notes, origin)) {
+		gchar *notes = w->run_notes && *w->run_notes ?
+			g_strdup_printf("%s\n%s", origin, w->run_notes) : g_strdup(origin);
+		free(w->run_notes);
+		w->run_notes = strdup(notes);
+		g_free(notes);
+	}
+	g_free(origin);
+}
+
 /* Start recording a new run: its Trend starts from zero */
 static void run_start_new(struct main_window *w, int number)
 {
 	w->recording = 1;
 	w->run_number = number;
+	if(number > w->run_number_used)
+		w->run_number_used = number;
 	w->run_start = g_get_real_time() / G_USEC_PER_SEC;
 	w->run_last_snap = 0;
 	// w->run_notes is kept: empty after a Pause that closed a run, or the
 	// notes written in a run that had nothing to keep, which are not lost
+	run_name_from_recording(w);
 	if(w->last_live) {
 		snapshot_destroy(w->last_live);
 		w->last_live = NULL;
@@ -2049,7 +2252,7 @@ static void run_close(struct main_window *w)
 {
 	struct snapshot *s = session_current_run(w);
 	if(s) {
-		struct output_panel *op = add_new_tab(s, NULL, w);
+		struct output_panel *op = add_new_tab(s, w->run_name, w);
 		op->trend = trend_clone(w->active_panel->trend);
 		op_update_trend_pages(op);
 		tab_keep(op);
@@ -2060,6 +2263,9 @@ static void run_close(struct main_window *w)
 		free(w->run_notes);
 		w->run_notes = NULL;
 	}
+	// The name belongs to this run only
+	free(w->run_name);
+	w->run_name = NULL;
 	w->recording = 0;
 	if(w->last_live) {
 		snapshot_destroy(w->last_live);
@@ -2137,8 +2343,9 @@ static int session_write(struct main_window *w, const char *path)
 	if(live) {
 		s[n] = live;
 		trends[n] = w->active_panel->trend;
-		// It has no name yet: the file gets its title ("Run 3") for older programs
-		names[n++] = NULL;
+		// Named after its recording, if it is one; otherwise it has no name
+		// yet: the file gets its title ("Run 3") for older programs
+		names[n++] = w->run_name;
 	}
 	struct session_contents c = {s, names, trends, n, &w->project};
 	int failed = session_write_file_safely(path, session_writer, &c);
@@ -2164,6 +2371,7 @@ static int session_save_to(struct main_window *w, const char *path)
 	}
 	add_recent_file(path);
 	session_mark_saved(w);
+	session_remember(w, path);	// Save and Save as
 	return 1;
 }
 
@@ -2315,6 +2523,7 @@ static void session_clear(struct main_window *w)
 	free(w->run_notes);
 	w->run_notes = NULL;
 	w->run_last_snap = 0;
+	w->run_number_used = 0;	// the numbers start again in the next session
 	if(w->last_live) {
 		snapshot_destroy(w->last_live);
 		w->last_live = NULL;
@@ -2336,6 +2545,65 @@ static int session_new(struct main_window *w)
 	run_start_new(w, 1);
 	session_mark_saved(w);
 	return 1;
+}
+
+/* ---- File > Open recent (TG-36) ---- */
+
+static int session_open(struct main_window *w, const char *path);
+
+static void handle_open_recent(GtkMenuItem *item, struct main_window *w)
+{
+	// Copied: opening the session rebuilds this menu
+	gchar *path = g_strdup(g_object_get_data(G_OBJECT(item), "path"));
+	if(!path) return;
+	if(!g_file_test(path, G_FILE_TEST_IS_REGULAR)) {
+		// The session in use stays as it is
+		session_message(w, GTK_MESSAGE_ERROR,
+			_("The session file cannot be found. It may have been moved, renamed or deleted, or be on a drive that is not connected."),
+			path);
+	} else
+		session_open(w, path);	// asks first about unsaved changes
+	g_free(path);
+}
+
+/* The entries of File > Open recent, from the settings: the file name,
+ * with the whole path as tooltip */
+static void recent_menu_update(struct main_window *w)
+{
+	if(!w->recent_menu) return;
+	gtk_container_foreach(GTK_CONTAINER(w->recent_menu), (GtkCallback)gtk_widget_destroy, NULL);
+	gchar **list = session_recent_read(w->config_file, RECENT_SESSIONS_MAX);
+	int n = 0;
+	for(; list[n]; n++) {
+		gchar *base = g_path_get_basename(list[n]);
+		// Numbered, without mnemonics: a file name may contain "_"
+		gchar *label = g_strdup_printf("%d. %s", n + 1, base);
+		GtkWidget *item = gtk_menu_item_new_with_label(label);
+		gtk_widget_set_tooltip_text(item, list[n]);
+		g_object_set_data_full(G_OBJECT(item), "path", g_strdup(list[n]), g_free);
+		g_signal_connect(item, "activate", G_CALLBACK(handle_open_recent), w);
+		gtk_menu_shell_append(GTK_MENU_SHELL(w->recent_menu), item);
+		gtk_widget_show(item);
+		g_free(label);
+		g_free(base);
+	}
+	g_strfreev(list);
+	g_object_set_data(G_OBJECT(w->recent_item), "has-entries", GINT_TO_POINTER(n > 0));
+	gtk_widget_set_sensitive(w->recent_item,
+		n > 0 && !w->calibrate && !w->calibration_stop_pending);
+}
+
+/* A session file opened or saved: first in File > Open recent, kept in the settings */
+static void session_remember(struct main_window *w, const char *path)
+{
+	if(!w->config_file || !path) return;
+	gchar **old = session_recent_read(w->config_file, RECENT_SESSIONS_MAX);
+	gchar **list = session_recent_add((const gchar *const *)old, path, RECENT_SESSIONS_MAX);
+	session_recent_write(w->config_file, (const gchar *const *)list);
+	g_strfreev(old);
+	g_strfreev(list);
+	save_config(w);
+	recent_menu_update(w);
 }
 
 static int session_open(struct main_window *w, const char *path)
@@ -2410,9 +2678,12 @@ static int session_open(struct main_window *w, const char *path)
 	// An opened session is paused: Record starts its next run
 	w->recording = 0;
 	w->run_number = next_run_number(w);
+	// Its runs keep their numbers even if they are deleted before Record
+	w->run_number_used = w->run_number - 1;
 	record_update(w);
 	notes_refresh_snapshot(w);
 	add_recent_file(path);
+	session_remember(w, path);
 	update_export_item(w);
 	session_mark_saved(w);
 	session_show_watch_notice(w, have_ref, ref_bph, ref_la);
@@ -2715,9 +2986,12 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 		return;
 	}
 
-	GtkWidget *dialog = gtk_dialog_new_with_buttons(_("Open recording"), GTK_WINDOW(w->window),
+	/* TRANSLATORS: a WAV or FLAC file used as the audio input: it is imported,
+	 * it is not a session file that is opened */
+	GtkWidget *dialog = gtk_dialog_new_with_buttons(_("Import recording"), GTK_WINDOW(w->window),
 		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
-		_("_Cancel"), GTK_RESPONSE_CANCEL, _("_Open"), GTK_RESPONSE_ACCEPT, NULL);
+		/* TRANSLATORS: button of the Import recording dialog */
+		_("_Cancel"), GTK_RESPONSE_CANCEL, _("_Import"), GTK_RESPONSE_ACCEPT, NULL);
 	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
 	gtk_window_set_resizable(GTK_WINDOW(dialog), FALSE);
 
@@ -2838,18 +3112,18 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 	audio_file_info_clear(&info);
 }
 
-/* File > Open recording…, and "Audio file…" in the audio settings */
+/* File > Import recording…, and "Audio file…" in the audio settings */
 void open_recording_dialog(struct main_window *w)
 {
 	static gchar *folder = NULL;	// where the last recording was chosen
 	if(w->calibrate || w->calibration_stop_pending || w->restart_audio || w->restart_algorithm)
 		return;
-	GtkWidget *dialog = gtk_file_chooser_dialog_new(_("Open recording"),
+	GtkWidget *dialog = gtk_file_chooser_dialog_new(_("Import recording"),
 			GTK_WINDOW(w->window),
 			GTK_FILE_CHOOSER_ACTION_OPEN,
 			_("Cancel"),
 			GTK_RESPONSE_CANCEL,
-			_("Open"),
+			_("_Import"),
 			GTK_RESPONSE_ACCEPT,
 			NULL);
 	GtkFileChooser *chooser = GTK_FILE_CHOOSER(dialog);
@@ -3413,6 +3687,13 @@ static void init_main_window(struct main_window *w)
 	w->snapshot_name = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
 	gtk_box_pack_start(GTK_BOX(w->snapshot_name), name_label, FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(w->snapshot_name), w->snapshot_name_entry, FALSE, FALSE, 0);
+	// Delete the run or snapshot shown (TG-35), next to its name
+	w->delete_button = gtk_button_new_from_icon_name("edit-delete-symbolic", GTK_ICON_SIZE_BUTTON);
+	gtk_widget_set_tooltip_text(w->delete_button,
+		_("Delete this run or snapshot from the session.\n"
+		"A run is deleted with its snapshots."));
+	gtk_box_pack_start(GTK_BOX(w->snapshot_name), w->delete_button, FALSE, FALSE, 0);
+	g_signal_connect(w->delete_button, "clicked", G_CALLBACK(handle_delete), w);
 	gtk_box_pack_start(GTK_BOX(hbox), w->snapshot_name, FALSE, FALSE, 0);
 	g_signal_connect(w->snapshot_name_entry, "changed", G_CALLBACK(handle_name_change), w);
 	g_object_set_data(G_OBJECT(w->snapshot_name_entry), "name-label", name_label); // "Current run:" on runs
@@ -3438,8 +3719,15 @@ static void init_main_window(struct main_window *w)
 	gtk_widget_add_accelerator(w->open_item, "activate", accel,
 		GDK_KEY_o, GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
 
+	// The last sessions opened or saved (TG-36), the newest first
+	w->recent_item = gtk_menu_item_new_with_label(_("Open recent"));
+	w->recent_menu = gtk_menu_new();
+	gtk_menu_item_set_submenu(GTK_MENU_ITEM(w->recent_item), w->recent_menu);
+	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->recent_item);
+	recent_menu_update(w);
+
 	// A WAV or FLAC recording as the audio input (TG-07)
-	w->open_recording_item = gtk_menu_item_new_with_label(_("Open recording…"));
+	w->open_recording_item = gtk_menu_item_new_with_label(_("Import recording…"));
 	gtk_widget_set_tooltip_text(w->open_recording_item,
 		_("Analyze a WAV or FLAC recording instead of the live input."));
 	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->open_recording_item);
@@ -3455,6 +3743,17 @@ static void init_main_window(struct main_window *w)
 	g_signal_connect(w->save_as_item, "activate", G_CALLBACK(handle_save_as), w);
 	gtk_widget_add_accelerator(w->save_as_item, "activate", accel,
 		GDK_KEY_s, GDK_CONTROL_MASK | GDK_SHIFT_MASK, GTK_ACCEL_VISIBLE);
+
+	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), gtk_separator_menu_item_new());
+
+	// The run or snapshot of the selected tab (TG-35). No shortcut: Delete
+	// keys belong to the text entries.
+	w->delete_item = gtk_menu_item_new_with_label(_("Delete run or snapshot…"));
+	gtk_widget_set_tooltip_text(w->delete_item,
+		_("Delete the run or snapshot of the selected tab. A run is deleted with its snapshots."));
+	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->delete_item);
+	g_signal_connect(w->delete_item, "activate", G_CALLBACK(handle_delete), w);
+	set_menu_item_enabled(w, w->delete_item, FALSE);
 
 	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), gtk_separator_menu_item_new());
 
@@ -3659,6 +3958,13 @@ guint refresh(struct main_window *w)
 		}
 		update_sensitivity(w);
 	}
+	/* kick_computer() updates these at a low priority: at maximum speed the
+	 * refreshes come one after the other and it hardly runs */
+	if(audio_file_is_open()) {
+		file_player_update(w);
+		if(audio_file_max_speed_running())
+			op_update_settling_status(w->active_panel);
+	}
 	// A recording at maximum speed gives its next second once this is shown
 	audio_file_cycle_done(cycle);
 	return FALSE;
@@ -3666,6 +3972,11 @@ guint refresh(struct main_window *w)
 
 static void computer_callback(void *w)
 {
+	/* A recording at maximum speed asks for its own refreshes, about once
+	 * per second of the recording (file_cycle_trigger), so that the screen
+	 * does not slow the analysis down */
+	if(audio_file_max_speed_running())
+		return;
 	gdk_threads_add_idle((GSourceFunc)refresh,w);
 }
 
@@ -3755,7 +4066,13 @@ static void start_interface(GApplication* app, void *p)
 	w->last_live = NULL;
 	w->last_live_us = 0;
 	w->run_notes = NULL;
+	w->run_name = NULL;
 	w->run_last_snap = 0;
+	w->run_number_used = 0;
+	w->delete_item = NULL;
+	w->delete_button = NULL;
+	w->recent_item = NULL;
+	w->recent_menu = NULL;
 
 	load_config(w);
 	set_audio_output_device_name(w->audio_output_device_name);

@@ -443,6 +443,12 @@ msgstr ""
 msgid "Opening audio input…"
 msgstr ""
 
+#. TRANSLATORS: first line of the notes of a run made from
+#. a WAV or FLAC file; %s is the file name
+#, c-format
+msgid "Created from recording: %s"
+msgstr ""
+
 #, c-format
 msgid "Recording: %s · %s"
 msgstr ""
@@ -925,10 +931,13 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
-msgid "Open recording"
+#. TRANSLATORS: a WAV or FLAC file used as the audio input: it is imported,
+#. * it is not a session file that is opened
+msgid "Import recording"
 msgstr ""
 
-msgid "_Open"
+#. TRANSLATORS: button of the Import recording dialog
+msgid "_Import"
 msgstr ""
 
 msgid "File"
@@ -1106,7 +1115,7 @@ msgstr ""
 msgid "Open session…"
 msgstr ""
 
-msgid "Open recording…"
+msgid "Import recording…"
 msgstr ""
 
 msgid "Analyze a WAV or FLAC recording instead of the live input."
@@ -1896,7 +1905,7 @@ msgid "Amplitude (°), dashed: average %.1f"
 msgstr ""
 
 #, c-format
-msgid "Beat error (ms), dashed: average %.1f"
+msgid "Beat error (ms), dashed: average %.2f"
 msgstr ""
 
 #. TRANSLATORS: legend of the waveform graphs: the sound of a whole period (tic and toc). Short
@@ -1909,4 +1918,49 @@ msgstr ""
 
 #. TRANSLATORS: legend of the waveform graphs: the amplitude scale in degrees at the top. Short
 msgid "amplitude scale (deg)"
+msgstr ""
+
+#. TRANSLATORS: question before deleting a run; %s is its title, "Run 2 name"
+#, c-format
+msgid "Delete the run \"%s\"?"
+msgstr ""
+
+#. TRANSLATORS: question before deleting a snapshot; %s is its title, "2.3 name (DU)"
+#, c-format
+msgid "Delete the snapshot \"%s\"?"
+msgstr ""
+
+msgid "The session file is not changed until it is saved."
+msgstr ""
+
+msgid "It has no snapshots."
+msgstr ""
+
+msgid "Its snapshot is deleted with it."
+msgstr ""
+
+#. TRANSLATORS: before deleting a run; %d is the number of its snapshots, 2 or more
+#, c-format
+msgid "Its %d snapshots are deleted with it."
+msgstr ""
+
+#. TRANSLATORS: button of the question before deleting a run or snapshot
+msgid "_Delete"
+msgstr ""
+
+msgid ""
+"Delete this run or snapshot from the session.\n"
+"A run is deleted with its snapshots."
+msgstr ""
+
+msgid "Delete run or snapshot…"
+msgstr ""
+
+msgid "Delete the run or snapshot of the selected tab. A run is deleted with its snapshots."
+msgstr ""
+
+msgid "Open recent"
+msgstr ""
+
+msgid "The session file cannot be found. It may have been moved, renamed or deleted, or be on a drive that is not connected."
 msgstr ""

@@ -37,6 +37,8 @@
 #define FEED_CHUNKS_PER_SECOND 100	// frames are given in blocks of 10 ms
 #define MAX_SPEED_CHUNKS 100	// at maximum speed, 1 s per analysis cycle: no shorter
 	// than an analysis window nor than a Trend interval, so no beat or reading is lost
+#define SHOW_INTERVAL_S 1	// at maximum speed the screen follows once per second of
+	// the recording, half a Trend interval, so that no Trend reading is lost
 #define CYCLE_WAIT_US (2 * G_USEC_PER_SEC)	// then the cycle is asked for again
 
 struct decoder {
@@ -57,10 +59,11 @@ static struct {
 	enum audio_file_state state;
 	int quit;
 	uint64_t position;	// frames given to the analysis
+	uint64_t shown_position;	// position when the results were last shown, at maximum speed
 	int max_speed;	// as fast as the analysis goes, instead of real time
 	uint64_t cycles_done;	// last analysis cycle shown (audio_file_cycle_done)
 	GMutex trigger_mutex;	// held while the trigger runs, so that it can be removed
-	uint64_t (*trigger)(void *);
+	uint64_t (*trigger)(void *, int);
 	void *trigger_data;
 } af;
 
@@ -215,17 +218,27 @@ static uint64_t feed_chunk(uint64_t chunk, float *raw, float *mono, int channels
 }
 
 /* At maximum speed: ask for an analysis cycle of the frames given and wait
- * until it is done and shown, so that every cycle sees the next second of
- * the recording and the Trend gets all its readings. Called with
- * af.mutex held; returns with it held. */
-static void wait_for_cycle(void)
+ * until it is done, so that every cycle sees the next MAX_SPEED_CHUNKS of
+ * the recording. The results are shown only when SHOW_INTERVAL_S of the
+ * recording has gone by since they were last shown, or at the end (show),
+ * and only then does this also wait for the screen: the analysis does not
+ * wait for every redraw, and the Trend still gets all its readings. Called
+ * with af.mutex held; returns with it held. */
+static void wait_for_cycle(int end)
 {
+	int show = end || af.position - af.shown_position >=
+		(uint64_t)(SHOW_INTERVAL_S * af.info.sample_rate);
 	while(!af.quit && af.state == AUDIO_FILE_PLAYING && af.max_speed) {
 		g_mutex_unlock(&af.mutex);
+		// The trigger returns once the analysis has finished the cycle
 		g_mutex_lock(&af.trigger_mutex);
-		uint64_t cycle = af.trigger ? af.trigger(af.trigger_data) : 0;
+		uint64_t cycle = af.trigger ? af.trigger(af.trigger_data, show) : 0;
 		g_mutex_unlock(&af.trigger_mutex);
 		g_mutex_lock(&af.mutex);
+		if(cycle && !show)
+			return;
+		if(cycle)
+			af.shown_position = af.position;
 		// Without an analysis (it is restarting), try again shortly
 		gint64 end = g_get_monotonic_time() + (cycle ? CYCLE_WAIT_US : G_USEC_PER_SEC / 20);
 		while(!af.quit && af.state == AUDIO_FILE_PLAYING && af.max_speed &&
@@ -270,7 +283,7 @@ static gpointer feeder_thread(gpointer data)
 			af.position += total;
 			// The last frames are analysed before the end is reported
 			if(total)
-				wait_for_cycle();
+				wait_for_cycle(n < chunk);
 			if(n < chunk) {
 				af.state = AUDIO_FILE_FINISHED;
 				debug("Audio file: end of the recording after %llu frames\n",
@@ -339,6 +352,7 @@ int audio_file_open(const char *path, int channel, char **error_message)
 	g_mutex_lock(&af.mutex);
 	af.info = info;
 	af.position = 0;
+	af.shown_position = 0;
 	af.quit = 0;
 	af.state = AUDIO_FILE_PAUSED;
 	af.open = 1;
@@ -356,7 +370,8 @@ int audio_file_open(const char *path, int channel, char **error_message)
 		audio_file_close();
 		return 1;
 	}
-	fprintf(stderr, "Audio file: %s, %d Hz, %d channel%s, %.1f s\n", info.path,
+	if(!audio_console_mode())
+		fprintf(stderr, "Audio file: %s, %d Hz, %d channel%s, %.1f s\n", info.path,
 		info.sample_rate, info.channels, info.channels > 1 ? "s" : "", info.duration);
 	return 0;
 }
@@ -462,12 +477,13 @@ int audio_file_max_speed_running(void)
 	return running;
 }
 
-/* trigger(data), called from the feeder thread, asks the analysis for a
- * cycle and returns its number (0 if it cannot run now). The cycle is then
+/* trigger(data, show), called from the feeder thread, asks the analysis for
+ * a cycle and returns its number (0 if it cannot run now) once the cycle has
+ * been computed. With show, its results are to be shown, which is then
  * reported with audio_file_cycle_done(). A new trigger is for a new
  * analysis, whose cycles are counted from 0; NULL removes it, and when this
  * returns the old trigger is no longer running. */
-void audio_file_set_cycle_trigger(uint64_t (*trigger)(void *), void *data)
+void audio_file_set_cycle_trigger(uint64_t (*trigger)(void *, int), void *data)
 {
 	g_mutex_lock(&af.trigger_mutex);
 	af.trigger = trigger;

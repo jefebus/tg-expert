@@ -129,6 +129,11 @@ void algorithm_trace_enable(int enabled)
 	g_atomic_int_set(&trace_enabled, enabled != 0);
 }
 
+int algorithm_trace_enabled(void)
+{
+	return g_atomic_int_get(&trace_enabled);
+}
+
 static size_t trace_size(const struct algorithm_trace *trace)
 {
 	return sizeof(*trace) +

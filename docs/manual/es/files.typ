@@ -11,23 +11,39 @@ Una sesión es un archivo `.tgj` con todo lo medido en un reloj: los datos del p
 - #ui[Guardar] escribe la sesión completa en su archivo, sea cual sea la pestaña visible. La primera vez funciona como #ui[Guardar como…].
 - #ui[Guardar como…] escribe la sesión en otro archivo, que pasa a ser el de la sesión.
 
-Antes de sustituir la sesión, o de cerrar el programa, con cambios sin guardar, el programa pregunta si desea guardarlos. Son cambios los tramos y capturas nuevos, las capturas renombradas, cerradas o con otra posición y los datos del proyecto; mientras se graba en una sesión que ya tiene tramos, capturas o archivo, también las nuevas lecturas en tiempo real. Observar la pestaña de tiempo real en pausa no lo es.
+Antes de sustituir la sesión, o de cerrar el programa, con cambios sin guardar, el programa pregunta si desea guardarlos. Son cambios los tramos y capturas nuevos, las capturas renombradas o con otra posición, los tramos y capturas eliminados y los datos del proyecto; mientras se graba en una sesión que ya tiene tramos, capturas o archivo, también las nuevas lecturas en tiempo real. Observar la pestaña de tiempo real en pausa no lo es.
 
 == Tramos y capturas <runs>
 El programa graba por *tramos*. Un tramo es un periodo de grabación continua: empieza con #ui[Grabar] y termina con #ui[Pausar], los dos en el botón situado junto a #ui[Capturar medición]. El título de la pestaña de tiempo real indica el estado: #ui[Tiempo real ● Tramo 2] mientras se graba, #ui[Tiempo real ❚❚ en pausa] cuando no.
 
 - Al iniciar el programa y con #ui[Nueva sesión] empieza a grabarse el tramo 1. Al abrir una sesión, queda en pausa.
-- #ui[Pausar] termina el tramo. Pasa a su propia pestaña, #ui[Tramo 1], #ui[Tramo 2]…, con sus páginas Tendencia y Correlaciones y la pestaña de tiempo real tal como estaba al final. Su medición se conserva tal cual: no puede cerrarse ni cambiarse de posición. Puede ponérsele un nombre en el campo #ui[Tramo actual], que se muestra tras su número: #ui[Tramo 2 tras el ajuste].
+- #ui[Pausar] termina el tramo. Pasa a su propia pestaña, #ui[Tramo 1], #ui[Tramo 2]…, con sus páginas Tendencia y Correlaciones y la pestaña de tiempo real tal como estaba al final. Su medición se conserva tal cual: no puede cambiarse de posición. Puede eliminarse, con sus capturas (véase @delete). Puede ponérsele un nombre en el campo #ui[Tramo actual], que se muestra tras su número: #ui[Tramo 2 tras el ajuste].
 - #ui[Grabar] empieza un tramo nuevo. Su tendencia empieza desde cero: los tramos son mediciones aparte y nunca se unen, aunque sean seguidos. Tras una pausa de más de 10 minutos, un aviso indica cuánto duró.
 - En pausa, la pestaña de tiempo real sigue analizando el sonido, para colocar el reloj y el micrófono, pero no se graba nada ni pueden hacerse capturas.
 
 Una *captura* conserva el momento: lecturas, diagrama de marcha y formas de onda. No detiene la grabación, así que no tiene tendencia propia; la tendencia es de su tramo, que se indica al pasar el ratón por su pestaña. Las capturas guardadas por versiones anteriores con tendencia la conservan.
 
-Las capturas se numeran dentro de su tramo: #ui[2.1], #ui[2.2]… son la primera y la segunda captura del tramo 2, seguidas de la posición si está indicada, como en #ui[2.3 (DU)]. Un nombre escrito en el campo #ui[Captura actual] se muestra tras el número: #ui[2.3 tras el ajuste (DU)]. El número se conserva: cerrar una captura no renumera las demás. Las capturas de archivos de versiones anteriores, que no tienen tramo, conservan su nombre.
+Las capturas se numeran dentro de su tramo: #ui[2.1], #ui[2.2]… son la primera y la segunda captura del tramo 2, seguidas de la posición si está indicada, como en #ui[2.3 (DU)]. Un nombre escrito en el campo #ui[Captura actual] se muestra tras el número: #ui[2.3 tras el ajuste (DU)]. El número se conserva: eliminar una captura no renumera las demás. Las capturas de archivos de versiones anteriores, que no tienen tramo, conservan su nombre.
 
 Las pestañas van en orden después de #ui[Tiempo real]: primero las capturas del tramo que se está grabando, después el tramo más reciente seguido de sus capturas, luego el tramo anterior, y así sucesivamente. En cada grupo, la captura más reciente va primero. Las pestañas de captura muestran una cámara. Las capturas de archivos de versiones anteriores, que no tienen tramo, van al final.
 
 Cada tramo y cada captura tiene sus propias notas, que se escriben en la página #ui[Medición] del panel de notas (véase @notes-panel). En la pestaña de tiempo real, esa página contiene las notas del tramo que se está grabando: pasan con el tramo a su pestaña al pulsar #ui[Pausar], y al archivo al #ui[Guardar].
+
+== Eliminar tramos y capturas <delete>
+Un tramo o una captura que no interese puede eliminarse de la sesión de tres maneras, que hacen lo mismo:
+
+- la #ui[✕] de su pestaña;
+- el botón de eliminar junto al campo #ui[Tramo actual] o #ui[Captura actual], para la pestaña visible;
+- #ui[Eliminar tramo o captura…] en el menú #ui[Archivo], para la pestaña visible.
+
+Una pestaña nunca se cierra sin más: cerrarla elimina su tramo o su captura. Sirve para todos los tramos y capturas, también los abiertos desde un archivo.
+
+- El programa pregunta antes, con el título del tramo o de la captura. #ui[Cancelar] lo deja todo como estaba.
+- Una captura se elimina sola: las demás capturas de su tramo y el tramo se quedan.
+- Un tramo se elimina con las capturas tomadas en él; la pregunta indica cuántas son.
+- El tramo que se está grabando no puede eliminarse: es la pestaña de tiempo real. Pulse antes #ui[Pausar]; entonces tiene su propia pestaña. Sus capturas sí pueden eliminarse mientras se graba.
+- No se renumera nada: los demás tramos y capturas conservan sus números, y el número de un tramo eliminado no vuelve a darse en la sesión.
+- Eliminar es un cambio de la sesión (`*` en el título). El archivo en disco solo cambia con el siguiente #ui[Guardar]; hasta entonces, volver a abrir el archivo, o cerrar sin guardar, recupera los tramos y capturas eliminados.
 
 == Guardar
 #ui[Guardar] escribe los tramos, las capturas y el tramo que se está grabando, hasta ese momento, con la pestaña de tiempo real tal como está entonces. Si se vuelve a guardar, el tramo en curso se escribe de nuevo: no se duplica. Durante la calibración no se guarda la pestaña de tiempo real.
@@ -40,10 +56,13 @@ El archivo se escribe primero en un archivo temporal de la misma carpeta y solo 
 
 == Abrir
 - #ui[Abrir sesión…] en el menú #ui[Archivo];
+- #ui[Abrir reciente] en el menú #ui[Archivo]: las 4 últimas sesiones abiertas o guardadas, la más reciente primero (véase más abajo);
 - haga doble clic en un archivo `.tgj` en los sistemas donde el tipo de archivo esté registrado (el instalador de Windows y `make install` lo hacen);
 - indique un archivo en la línea de órdenes: `tg-expert file.tgj`. Una sesión es un único archivo: si se indican varios, solo se abre el primero.
 
-Cada tramo y cada captura se abre en su propia pestaña, y la sesión queda en pausa. Las mediciones del archivo se conservan tal como están: no pueden cambiarse de posición ni cerrarse. Los tramos y las capturas sí pueden renombrarse; el nombre no forma parte de la medición. Un tramo no puede reanudarse, porque los búferes internos no se guardan.
+Cada tramo y cada captura se abre en su propia pestaña, y la sesión queda en pausa. Las mediciones del archivo se conservan tal como están: no pueden cambiarse de posición, pero sí eliminarse (véase @delete). Los tramos y las capturas sí pueden renombrarse; el nombre no forma parte de la medición. Un tramo no puede reanudarse, porque los búferes internos no se guardan.
+
+#ui[Abrir reciente] muestra las sesiones por su nombre de archivo; la ruta completa aparece al pasar el ratón. Una sesión abierta o guardada, también con #ui[Guardar como…], pasa a ser la primera; si ya estaba en la lista, sube al principio en lugar de aparecer dos veces. La lista se guarda en el archivo de ajustes, así que se conserva al reiniciar el programa. Al elegir una entrada se abre la sesión igual que con #ui[Abrir sesión…], preguntando antes por los cambios sin guardar. Si el archivo ya no está, o no puede leerse, un mensaje lo indica y la sesión actual queda como estaba; la entrada sigue en la lista, porque el archivo puede estar en una unidad que no está conectada.
 
 Para seguir midiendo, por ejemplo tras un cierre inesperado del programa, pulse #ui[Grabar]: empieza un tramo nuevo, con el número siguiente, y las capturas nuevas pertenecen a él. El siguiente #ui[Guardar] conserva todo lo del archivo y añade el tramo y las capturas nuevos.
 

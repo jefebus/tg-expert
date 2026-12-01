@@ -775,7 +775,7 @@ static void results_table(struct report *r, const struct snapshot *s)
 	else
 		snprintf(v[1], sizeof(v[1]), "\xE2\x80\x94");
 	if(!s->rate_only)
-		snprintf(v[2], sizeof(v[2]), "%.1f ms", s->be);
+		snprintf(v[2], sizeof(v[2]), "%.2f ms", s->be);
 	else
 		snprintf(v[2], sizeof(v[2]), "\xE2\x80\x94");
 	if(s->bph)
@@ -1123,7 +1123,7 @@ static void runs_summary(struct report *r)
 		}
 		c[4] = t && t->rate.n ? g_strdup_printf("%+.1f s/d", trend_stats_mean(&t->rate)) : g_strdup("\xE2\x80\x94");
 		c[5] = t && t->amp.n ? g_strdup_printf("%.0f\xC2\xB0", trend_stats_mean(&t->amp)) : g_strdup("\xE2\x80\x94");
-		c[6] = t && t->be.n ? g_strdup_printf("%.1f ms", trend_stats_mean(&t->be)) : g_strdup("\xE2\x80\x94");
+		c[6] = t && t->be.n ? g_strdup_printf("%.2f ms", trend_stats_mean(&t->be)) : g_strdup("\xE2\x80\x94");
 		c[7] = g_strdup_printf("%d", run->snapshots_taken);
 
 		for(int k = 0; k < run->snapshot_count; k++) {
@@ -1139,7 +1139,7 @@ static void runs_summary(struct report *r)
 			c[3] = g_strdup(watch_position_code(s->position) ? watch_position_code(s->position) : none);
 			c[4] = g_strdup_printf("%+.1f s/d", s->rate);
 			c[5] = !s->rate_only && s->amp > 0 ? g_strdup_printf("%.0f\xC2\xB0", s->amp) : g_strdup(none);
-			c[6] = !s->rate_only ? g_strdup_printf("%.1f ms", s->be) : g_strdup(none);
+			c[6] = !s->rate_only ? g_strdup_printf("%.2f ms", s->be) : g_strdup(none);
 			c[7] = g_strdup("");
 		}
 	}

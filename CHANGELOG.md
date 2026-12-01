@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.13.0
+
+### Added
+
+- Import a WAV or FLAC recording with File > Import recording… and analyse it
+  as live sound. Choose the channel, the watch (or its bph and lift angle)
+  and the calibration of the sound card it was recorded with. A floating
+  Recording player plays, pauses and restarts it, shows its progress and
+  closes it. Max speed analyses it as fast as the computer allows, with the
+  same results, and `--max-speed` does the same from the command line.
+- A run made from a recording is named after the file, and its notes say
+  which file it came from. Times in the run and the Trend are times in the
+  recording.
+- Delete runs and snapshots from the session, including those opened from a
+  file, with File > Delete run or snapshot…, the delete button next to the
+  name field, or the ✕ on the tab. tg-expert asks first and says how many
+  snapshots go with a run.
+- File > Open recent lists the last four sessions opened or saved.
+- `tg-expert-cli` analyses a WAV or FLAC recording from the command line,
+  without the window, an audio device or waiting for real time. It prints
+  the mean, standard deviation, minimum and maximum of the rate, amplitude
+  and beat error of the whole recording and how much of it had a good
+  signal, using the same analysis and Trend rules as tg-expert and the
+  settings of `tg-expert.ini`. `--tgj` also saves the recording as a session
+  with one run. It is installed on Windows, Linux and macOS, with a man page.
+
+### Changed
+
+- The ✕ on a run or snapshot tab now deletes it after asking, the same as the
+  delete button. Runs and measurements opened from a file have it too.
+  Nothing is renumbered, and the file on disk changes only when you save.
+- The analysis of each cycle uses several processor cores, which shortens it
+  for live input as well as for recordings.
+- Beat error is shown with two decimals (0.05 ms) in the results bar, the
+  Trend page and the PDF report.
+
+### Compatibility
+
+- The `.tgj` format is unchanged. Sessions with deleted runs or snapshots
+  open in older versions as usual.
+- The list of recent sessions is kept in a new `[recent]` group of
+  `tg-expert.ini`. Older versions ignore it.
+
 ## 0.12.0
 
 ### Added

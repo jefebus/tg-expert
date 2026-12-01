@@ -1,3 +1,16 @@
+tg-expert (0.13.0-1) unstable; urgency=medium
+
+  * Import WAV and FLAC recordings as the audio input, with a floating
+    player and analysis at maximum speed.
+  * Delete runs and snapshots from a session, after a confirmation.
+  * Add File > Open recent with the last four sessions.
+  * Add tg-expert-cli to analyse WAV and FLAC recordings from the command
+    line, without the window.
+  * Show beat error with two decimals.
+    See CHANGELOG.md for details.
+
+ -- jefebus <jefebus@users.noreply.github.com>  <date from date -R>
+
 tg-expert (0.12.0-1) unstable; urgency=medium
 
   * Record separate measurement runs and save them with their snapshots

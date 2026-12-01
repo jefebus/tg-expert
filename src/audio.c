@@ -251,6 +251,7 @@ static struct callback_info {
 } info;
 
 static int file_input;	// the samples come from a recording (audio_file.c), not a device
+static int portaudio_disabled;	// tg-expert-cli: recordings only, nothing is heard
 
 /* Add frames of 1 or 2 interleaved channels to the analysis buffer, the
  * listening buffer and the input level. Called by the input device callback
@@ -395,7 +396,7 @@ int start_audio_file_input(int sample_rate)
 		input_stream = NULL;
 	}
 	stream_open = 0;
-	if(pa_init_count <= 0) {
+	if(pa_init_count <= 0 && !portaudio_disabled) {
 		PaError err = Pa_Initialize();
 		if(err == paNoError)
 			pa_init_count++;
@@ -414,8 +415,22 @@ int start_audio_file_input(int sample_rate)
 	pthread_mutex_unlock(&audio_mutex);
 	monitor_source_rate = sample_rate;
 	file_input = 1;
-	fprintf(stderr, "Audio input: recording, %d Hz\n", sample_rate);
+	if(!portaudio_disabled)
+		fprintf(stderr, "Audio input: recording, %d Hz\n", sample_rate);
 	return 0;
+}
+
+/* tg-expert-cli (TG-38): recordings are only analysed, never heard, so
+ * PortAudio is not initialized for them, and the progress messages on
+ * stderr are left out */
+void audio_set_console_mode(void)
+{
+	portaudio_disabled = 1;
+}
+
+int audio_console_mode(void)
+{
+	return portaudio_disabled;
 }
 
 int audio_file_input_active(void)
@@ -1178,6 +1193,48 @@ static void fill_buffers(struct processing_buffers *ps, int light)
 	}
 }
 
+/* One analysis step, in a thread of its own */
+struct step_job {
+	struct processing_buffers *p;
+	int bph;
+	double la;
+	int light;
+};
+
+static void *step_thread(void *data)
+{
+	struct step_job *job = data;
+	process(job->p, job->bph, job->la, job->light);
+	return NULL;
+}
+
+/* Process all the steps at once, the longest (the slowest) in this thread
+ * and the others in threads of their own. The steps of a cycle do not depend
+ * on each other: they share only their inputs, set before. Returns 1 if the
+ * threads could not be started (nothing has been processed then). */
+static int process_steps_parallel(struct processing_buffers *p, int bph, double la, int light)
+{
+	pthread_t threads[NSTEPS - 1];
+	struct step_job jobs[NSTEPS - 1];
+	int started = 0;
+	for(int i = 0; i < NSTEPS - 1; i++) {
+		jobs[i] = (struct step_job){ .p = &p[i], .bph = bph, .la = la, .light = light };
+		if(pthread_create(&threads[i], NULL, step_thread, &jobs[i]))
+			break;
+		started++;
+	}
+	if(started < NSTEPS - 1) {
+		for(int i = 0; i < started; i++)
+			pthread_join(threads[i], NULL);
+		// The steps already done are processed again, in order, by the caller
+		return 1;
+	}
+	process(&p[NSTEPS - 1], bph, la, light);
+	for(int i = 0; i < NSTEPS - 1; i++)
+		pthread_join(threads[i], NULL);
+	return 0;
+}
+
 int analyze_pa_data(struct processing_data *pd, int bph, double la, uint64_t events_from)
 {
 	struct processing_buffers *p = pd->buffers;
@@ -1188,16 +1245,28 @@ int analyze_pa_data(struct processing_data *pd, int bph, double la, uint64_t eve
 		p[i].candidate_period = 0;
 		p[i].ready = 0;
 		p[i].period_ready = 0;
-	}
-	debug("\nSTART OF COMPUTATION CYCLE\n\n");
-	int last_ready = -1;
-	for(i=0; i<NSTEPS; i++) {
 		p[i].last_tic = pd->last_tic;
 		p[i].events_from = events_from;
-		process(&p[i], bph, la, pd->is_light);
+	}
+	debug("\nSTART OF COMPUTATION CYCLE\n\n");
+	/* The steps run in parallel. In order, a step is processed only if the
+	 * one before found a period, so the later steps are then put back as if
+	 * not processed: nothing reads them but these flags. The algorithm trace
+	 * (debug view) keeps the processing in order. */
+	int parallel = !algorithm_trace_enabled() &&
+		!process_steps_parallel(p, bph, la, pd->is_light);
+	int last_ready = -1;
+	for(i=0; i<NSTEPS; i++) {
+		if(!parallel)
+			process(&p[i], bph, la, pd->is_light);
 		if(!p[i].period_ready) break;
 		if(p[i].ready) last_ready = i;
 		debug("step %d : %f +- %f\n",i,p[i].period/p[i].sample_rate,p[i].sigma/p[i].sample_rate);
+	}
+	for(int j = i + 1; j < NSTEPS; j++) {
+		p[j].candidate_period = 0;
+		p[j].ready = 0;
+		p[j].period_ready = 0;
 	}
 	if(last_ready >= 0) {
 		pd->last_tic = p[last_ready].last_tic;

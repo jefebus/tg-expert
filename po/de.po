@@ -542,6 +542,12 @@ msgstr "Die Audiodatei konnte nicht gestartet werden: %s"
 msgid "Opening audio input…"
 msgstr "Audioeingang wird geöffnet…"
 
+#. TRANSLATORS: first line of the notes of a run made from
+#. a WAV or FLAC file; %s is the file name
+#, c-format
+msgid "Created from recording: %s"
+msgstr "Erstellt aus der Audiodatei: %s"
+
 #, c-format
 msgid "Recording: %s · %s"
 msgstr "Audiodatei: %s · %s"
@@ -1098,11 +1104,14 @@ msgstr "Sitzung öffnen"
 msgid "Open"
 msgstr "Öffnen"
 
-msgid "Open recording"
-msgstr "Audiodatei öffnen"
+#. TRANSLATORS: a WAV or FLAC file used as the audio input: it is imported,
+#. * it is not a session file that is opened
+msgid "Import recording"
+msgstr "Audiodatei importieren"
 
-msgid "_Open"
-msgstr "_Öffnen"
+#. TRANSLATORS: button of the Import recording dialog
+msgid "_Import"
+msgstr "_Importieren"
 
 msgid "File"
 msgstr "Datei"
@@ -1136,12 +1145,10 @@ msgid "Watch"
 msgstr "Uhr"
 
 msgid ""
-"The beat rate of the watch in the recording,
-"
+"The beat rate of the watch in the recording,\n"
 "or \"guess\" to detect it."
 msgstr ""
-"Die Schlagzahl der Uhr in der Audiodatei,
-"
+"Die Schlagzahl der Uhr in der Audiodatei,\n"
 "oder \"raten\", um sie zu erkennen."
 
 msgid "Beats per hour (bph)"
@@ -1169,13 +1176,11 @@ msgid "Recordings (WAV, FLAC)"
 msgstr "Audiodateien (WAV, FLAC)"
 
 msgid ""
-"Pause the playback of the recording.
-"
+"Pause the playback of the recording.\n"
 "The run goes on when it plays again."
 msgstr ""
-"H?lt die Wiedergabe der Audiodatei an.
-"
-"Die Messung l?uft weiter, wenn sie wieder abspielt."
+"Hält die Wiedergabe der Audiodatei an.\n"
+"Die Messung läuft weiter, wenn sie wieder abspielt."
 
 #. TRANSLATORS: button of the recording player
 msgid "Play"
@@ -1225,7 +1230,7 @@ msgstr ""
 #. TRANSLATORS: button of the recording player: stop using the recording
 #. * and go back to the input device
 msgid "Close"
-msgstr "Schlie?en"
+msgstr "Schließen"
 
 msgid ""
 "Close the recording and go\n"
@@ -1324,8 +1329,8 @@ msgstr "Neue Sitzung"
 msgid "Open session…"
 msgstr "Sitzung öffnen…"
 
-msgid "Open recording…"
-msgstr "Audiodatei öffnen…"
+msgid "Import recording…"
+msgstr "Audiodatei importieren…"
 
 msgid "Analyze a WAV or FLAC recording instead of the live input."
 msgstr "Eine WAV- oder FLAC-Audiodatei statt des Live-Eingangs analysieren."
@@ -2208,8 +2213,8 @@ msgid "Amplitude (°), dashed: average %.1f"
 msgstr "Amplitude (°), gestrichelt: Mittelw. %.1f"
 
 #, c-format
-msgid "Beat error (ms), dashed: average %.1f"
-msgstr "Abfallfehler (ms), gestrichelt: Mittelw. %.1f"
+msgid "Beat error (ms), dashed: average %.2f"
+msgstr "Abfallfehler (ms), gestrichelt: Mittelw. %.2f"
 
 #. TRANSLATORS: legend of the waveform graphs: the sound of a whole period (tic and toc). Short
 msgid "full period"
@@ -2222,3 +2227,50 @@ msgstr "Hebungsimpuls"
 #. TRANSLATORS: legend of the waveform graphs: the amplitude scale in degrees at the top. Short
 msgid "amplitude scale (deg)"
 msgstr "Amplitudenskala (Grad)"
+
+#. TRANSLATORS: question before deleting a run; %s is its title, "Run 2 name"
+#, c-format
+msgid "Delete the run \"%s\"?"
+msgstr "Den Abschnitt „%s“ löschen?"
+
+#. TRANSLATORS: question before deleting a snapshot; %s is its title, "2.3 name (DU)"
+#, c-format
+msgid "Delete the snapshot \"%s\"?"
+msgstr "Die Aufnahme „%s“ löschen?"
+
+msgid "The session file is not changed until it is saved."
+msgstr "Die Sitzungsdatei wird erst beim Speichern geändert."
+
+msgid "It has no snapshots."
+msgstr "Er hat keine Aufnahmen."
+
+msgid "Its snapshot is deleted with it."
+msgstr "Seine Aufnahme wird mit ihm gelöscht."
+
+#. TRANSLATORS: before deleting a run; %d is the number of its snapshots, 2 or more
+#, c-format
+msgid "Its %d snapshots are deleted with it."
+msgstr "Seine %d Aufnahmen werden mit ihm gelöscht."
+
+#. TRANSLATORS: button of the question before deleting a run or snapshot
+msgid "_Delete"
+msgstr "_Löschen"
+
+msgid ""
+"Delete this run or snapshot from the session.\n"
+"A run is deleted with its snapshots."
+msgstr ""
+"Diesen Abschnitt oder diese Aufnahme aus der Sitzung löschen.\n"
+"Ein Abschnitt wird mit seinen Aufnahmen gelöscht."
+
+msgid "Delete run or snapshot…"
+msgstr "Abschnitt oder Aufnahme löschen…"
+
+msgid "Delete the run or snapshot of the selected tab. A run is deleted with its snapshots."
+msgstr "Löscht den Abschnitt oder die Aufnahme des gewählten Reiters. Ein Abschnitt wird mit seinen Aufnahmen gelöscht."
+
+msgid "Open recent"
+msgstr "Zuletzt verwendet"
+
+msgid "The session file cannot be found. It may have been moved, renamed or deleted, or be on a drive that is not connected."
+msgstr "Die Sitzungsdatei wurde nicht gefunden. Sie wurde vielleicht verschoben, umbenannt oder gelöscht, oder sie liegt auf einem nicht angeschlossenen Laufwerk."

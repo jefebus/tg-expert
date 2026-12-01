@@ -1,0 +1,112 @@
+.TH TG-EXPERT-CLI 1
+.SH NAME
+tg-expert-cli \- analyse a recording of a mechanical watch from the command line
+.SH SYNOPSIS
+.nf
+.B tg-expert-cli
+.RB ( \-\-watch
+.I NAME
+|
+.B \-\-bph
+.I BPH
+.B \-\-lift-angle
+.IR DEG )
+.RB [ \-\-cal
+.IR S_PER_DAY ]
+.RB [ \-\-channel
+.IR N | mix ]
+.RB [ \-\-tgj
+.IR FILE " [" \-\-force ]]
+.I RECORDING
+.fi
+.SH DESCRIPTION
+.B tg-expert-cli
+analyses a WAV or FLAC recording of a watch with the engine of
+.BR tg-expert (1),
+without its window, without an audio device and without waiting for real
+time, and prints a summary of the whole recording on standard output: the
+mean, standard deviation, minimum and maximum of the rate (s/d), amplitude
+(degrees) and beat error (ms), and how much of the recording had a good
+signal. A metric without valid readings shows
+.BR "no data" .
+.PP
+The recording is analysed as tg-expert analyses a recording played at
+maximum speed: the same readings, every 2 s of the recording while the
+signal is good, and the same rules for what is left out (no steady signal,
+rate only, settling time). The settings of
+.I tg-expert.ini
+are used as by tg-expert: algorithm parameters, light algorithm, settling
+time and saved watches. The file is never changed.
+.SH OPTIONS
+.TP
+.BI \-w " NAME" "\fR, \fP\-\-watch " NAME
+A watch saved in tg-expert: its beat rate and lift angle.
+.TP
+.BI \-b " BPH" "\fR, \fP\-\-bph " BPH
+Beats per hour, from 8100 to 72000, or
+.B guess
+to detect it. With
+.BR \-\-lift-angle ,
+instead of
+.BR \-\-watch .
+.TP
+.BI \-l " DEG" "\fR, \fP\-\-lift-angle " DEG
+Lift angle in degrees, from 10 to 90.
+.TP
+.BI \-c " S_PER_DAY" "\fR, \fP\-\-cal " S_PER_DAY
+Calibration of the sound card the recording was made with, in s/d, from
+\-100.0 to +100.0 in steps of 0.1. Default 0.
+.TP
+.BR \-\-channel " \fIN\fP|" mix
+The channel analysed, from 1, or all channels mixed (the default).
+.TP
+.BI \-s " SECONDS" "\fR, \fP\-\-settling " SECONDS
+Leave out the readings of the first SECONDS of the recording (0 to 3600),
+instead of the settling time of
+.IR tg-expert.ini .
+.TP
+.BI \-\-tgj " FILE"
+Also save the recording as a tg-expert session with one run, named after
+the recording, with its Trend and its final state.
+.TP
+.B \-\-force
+Replace the session file if it exists.
+.TP
+.B \-\-progress
+Show the progress on the error output, a line written over itself: the
+share and the seconds of the recording analysed, the speed, and how much of
+it so far had a good signal. By default it is shown only when the error output is a terminal.
+.TP
+.BR \-q ", " \-\-no-progress
+Do not show the progress.
+.TP
+.BR \-h ", " \-\-help
+Show a summary of the options.
+.TP
+.B \-\-version
+Show the version.
+.SH EXIT STATUS
+.TP
+.B 0
+The recording was analysed, also when there is no data.
+.TP
+.B 1
+Internal error.
+.TP
+.B 2
+Invalid options, or a saved watch that does not exist.
+.TP
+.B 3
+The recording cannot be read or is not supported (sample rates 22050,
+32000, 44100 and 48000 Hz).
+.TP
+.B 4
+The session file could not be written, already exists, or there is nothing
+to save in it.
+.SH EXAMPLES
+.nf
+tg-expert-cli \-\-bph 21600 \-\-lift-angle 52 \-\-cal 0 take.flac
+tg-expert-cli \-\-watch "Reverso" \-\-cal +1.5 \-\-tgj take.tgj take.wav
+.fi
+.SH SEE ALSO
+.BR tg-expert (1)

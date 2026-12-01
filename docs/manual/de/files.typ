@@ -11,23 +11,39 @@ Eine Sitzung ist eine `.tgj`-Datei mit allem, was an einer Uhr gemessen wurde: d
 - #ui[Speichern] schreibt die ganze Sitzung in ihre Datei, gleich welcher Reiter angezeigt wird. Beim ersten Mal wirkt es wie #ui[Speichern unter…].
 - #ui[Speichern unter…] schreibt die Sitzung in eine andere Datei, die dann zur Sitzungsdatei wird.
 
-Bevor eine Sitzung mit ungespeicherten Änderungen ersetzt oder das Programm beendet wird, fragt das Programm, ob sie gespeichert werden sollen. Änderungen sind neue Abschnitte und Aufnahmen, umbenannte, geschlossene oder mit einer anderen Lage versehene Aufnahmen und die Projektangaben; wird in einer Sitzung mit Abschnitten, Aufnahmen oder Datei aufgezeichnet, auch neue Echtzeit-Messwerte. Das Beobachten des pausierten Echtzeit-Reiters ist keine Änderung.
+Bevor eine Sitzung mit ungespeicherten Änderungen ersetzt oder das Programm beendet wird, fragt das Programm, ob sie gespeichert werden sollen. Änderungen sind neue Abschnitte und Aufnahmen, umbenannte oder mit einer anderen Lage versehene Aufnahmen, gelöschte Abschnitte und Aufnahmen und die Projektangaben; wird in einer Sitzung mit Abschnitten, Aufnahmen oder Datei aufgezeichnet, auch neue Echtzeit-Messwerte. Das Beobachten des pausierten Echtzeit-Reiters ist keine Änderung.
 
 == Abschnitte und Aufnahmen <runs>
 Das Programm zeichnet in *Abschnitten* auf. Ein Abschnitt ist eine Zeit ununterbrochener Aufzeichnung: Er beginnt mit #ui[Aufzeichnen] und endet mit #ui[Pause], beides über die Schaltfläche neben #ui[Messung festhalten]. Der Titel des Echtzeit-Reiters zeigt den Zustand: #ui[Echtzeit ● Abschnitt 2] während der Aufzeichnung, #ui[Echtzeit ❚❚ pausiert] sonst.
 
 - Beim Programmstart und mit #ui[Neue Sitzung] beginnt die Aufzeichnung von Abschnitt 1. Eine geöffnete Sitzung ist pausiert.
-- #ui[Pause] beendet den Abschnitt. Er kommt in einen eigenen Reiter, #ui[Abschnitt 1], #ui[Abschnitt 2]…, mit seinen Seiten Verlauf und Korrelationen und dem Echtzeit-Reiter, wie er am Ende war. Seine Messung bleibt, wie sie ist: Er lässt sich weder schließen noch einer anderen Lage zuordnen. Im Feld #ui[Aktueller Abschnitt] kann er einen Namen erhalten, der nach seiner Nummer steht: #ui[Abschnitt 2 nach dem Regulieren].
+- #ui[Pause] beendet den Abschnitt. Er kommt in einen eigenen Reiter, #ui[Abschnitt 1], #ui[Abschnitt 2]…, mit seinen Seiten Verlauf und Korrelationen und dem Echtzeit-Reiter, wie er am Ende war. Seine Messung bleibt, wie sie ist: Er lässt sich keiner anderen Lage zuordnen. Er kann mit seinen Aufnahmen gelöscht werden (siehe @delete). Im Feld #ui[Aktueller Abschnitt] kann er einen Namen erhalten, der nach seiner Nummer steht: #ui[Abschnitt 2 nach dem Regulieren].
 - #ui[Aufzeichnen] beginnt einen neuen Abschnitt. Sein Verlauf beginnt bei null: Abschnitte sind getrennte Messungen und werden nie zusammengeführt, auch wenn sie aufeinander folgen. Nach einer Pause von mehr als 10 Minuten zeigt ein Hinweis ihre Dauer.
 - In der Pause analysiert der Echtzeit-Reiter weiter den Klang, um Uhr und Mikrofon auszurichten, aber es wird nichts aufgezeichnet und keine Aufnahme gemacht.
 
 Eine *Aufnahme* hält den Moment fest: Messwerte, Gangdiagramm und Signalformen. Sie unterbricht die Aufzeichnung nicht und hat daher keinen eigenen Verlauf; der Verlauf gehört zu ihrem Abschnitt, den der Tooltip ihres Reiters nennt. Von älteren Versionen mit Verlauf gespeicherte Aufnahmen behalten ihn.
 
-Aufnahmen werden innerhalb ihres Abschnitts nummeriert: #ui[2.1], #ui[2.2]… sind die erste und zweite Aufnahme von Abschnitt 2, gefolgt von der Lage, falls gesetzt, wie in #ui[2.3 (DU)]. Ein im Feld #ui[Aktuelle Aufnahme] eingegebener Name steht nach der Nummer: #ui[2.3 nach dem Regulieren (DU)]. Die Nummer bleibt: Das Schließen einer Aufnahme nummeriert die anderen nicht neu. Aufnahmen aus Dateien älterer Versionen, die keinen Abschnitt haben, behalten ihren Namen.
+Aufnahmen werden innerhalb ihres Abschnitts nummeriert: #ui[2.1], #ui[2.2]… sind die erste und zweite Aufnahme von Abschnitt 2, gefolgt von der Lage, falls gesetzt, wie in #ui[2.3 (DU)]. Ein im Feld #ui[Aktuelle Aufnahme] eingegebener Name steht nach der Nummer: #ui[2.3 nach dem Regulieren (DU)]. Die Nummer bleibt: Das Löschen einer Aufnahme nummeriert die anderen nicht neu. Aufnahmen aus Dateien älterer Versionen, die keinen Abschnitt haben, behalten ihren Namen.
 
 Die Reiter folgen nach #ui[Echtzeit] in fester Reihenfolge: zuerst die Aufnahmen des laufenden Abschnitts, dann der neueste Abschnitt mit seinen Aufnahmen, dann der vorherige Abschnitt und so weiter. In jeder Gruppe kommt die neueste Aufnahme zuerst. Aufnahme-Reiter zeigen eine Kamera. Aufnahmen aus Dateien älterer Versionen, die keinen Abschnitt haben, stehen am Ende.
 
 Jeder Abschnitt und jede Aufnahme hat eigene Notizen, die auf der Seite #ui[Messung] des Notizbereichs geschrieben werden (siehe @notes-panel). Im Echtzeit-Reiter enthält diese Seite die Notizen des laufenden Abschnitts: Sie gehen bei #ui[Pause] mit dem Abschnitt in seinen Reiter und beim #ui[Speichern] in die Datei.
+
+== Abschnitte und Aufnahmen löschen <delete>
+Ein Abschnitt oder eine Aufnahme, die nicht gebraucht wird, lässt sich auf drei Arten aus der Sitzung löschen, die alle dasselbe tun:
+
+- das #ui[✕] auf ihrem Reiter;
+- die Löschen-Schaltfläche neben dem Feld #ui[Aktueller Abschnitt] oder #ui[Aktuelle Aufnahme], für den angezeigten Reiter;
+- #ui[Abschnitt oder Aufnahme löschen…] im Menü #ui[Datei], für den angezeigten Reiter.
+
+Ein Reiter wird nie nur geschlossen: Das Schließen löscht seinen Abschnitt oder seine Aufnahme. Das gilt für alle Abschnitte und Aufnahmen, auch für die aus einer Datei geöffneten.
+
+- Das Programm fragt vorher, mit dem Titel des Abschnitts oder der Aufnahme. #ui[Abbrechen] lässt alles, wie es war.
+- Eine Aufnahme wird allein gelöscht: Die anderen Aufnahmen ihres Abschnitts und der Abschnitt bleiben.
+- Ein Abschnitt wird mit den in ihm gemachten Aufnahmen gelöscht; die Frage nennt ihre Anzahl.
+- Der laufende Abschnitt lässt sich nicht löschen: Er ist der Echtzeit-Reiter. Klicken Sie zuerst auf #ui[Pause]; dann hat er einen eigenen Reiter. Seine Aufnahmen lassen sich während der Aufzeichnung löschen.
+- Nichts wird neu nummeriert: Die anderen Abschnitte und Aufnahmen behalten ihre Nummern, und die Nummer eines gelöschten Abschnitts wird in der Sitzung nicht erneut vergeben.
+- Löschen ist eine Änderung der Sitzung (`*` im Titel). Die Datei auf dem Datenträger ändert sich erst beim nächsten #ui[Speichern]; bis dahin bringt erneutes Öffnen der Datei oder Schließen ohne Speichern die gelöschten Abschnitte und Aufnahmen zurück.
 
 == Speichern
 #ui[Speichern] schreibt die Abschnitte, die Aufnahmen und den laufenden Abschnitt bis zu diesem Moment, mit dem Echtzeit-Reiter, wie er gerade ist. Erneutes Speichern schreibt den laufenden Abschnitt erneut: Er wird nicht verdoppelt. Während der Kalibrierung wird der Echtzeit-Reiter nicht gespeichert.
@@ -40,10 +56,13 @@ Die Datei wird zuerst in eine temporäre Datei im selben Ordner geschrieben und 
 
 == Öffnen
 - #ui[Sitzung öffnen…] im Menü #ui[Datei];
+- #ui[Zuletzt verwendet] im Menü #ui[Datei]: die letzten 4 geöffneten oder gespeicherten Sitzungen, die neueste zuerst (siehe unten);
 - Doppelklick auf eine `.tgj`-Datei auf Systemen, in denen der Dateityp registriert ist (das Windows-Installationsprogramm und `make install` tun dies);
 - eine Datei auf der Kommandozeile angeben: `tg-expert file.tgj`. Eine Sitzung ist eine einzige Datei: Werden mehrere angegeben, wird nur die erste geöffnet.
 
-Jeder Abschnitt und jede Aufnahme öffnet sich in einem eigenen Reiter, und die Sitzung ist pausiert. Die Messungen der Datei bleiben, wie sie sind: Sie lassen sich weder einer anderen Lage zuordnen noch schließen. Abschnitte und Aufnahmen lassen sich aber umbenennen; der Name gehört nicht zur Messung. Ein Abschnitt lässt sich nicht fortsetzen, da die internen Puffer nicht gespeichert werden.
+Jeder Abschnitt und jede Aufnahme öffnet sich in einem eigenen Reiter, und die Sitzung ist pausiert. Die Messungen der Datei bleiben, wie sie sind: Sie lassen sich keiner anderen Lage zuordnen, aber löschen (siehe @delete). Abschnitte und Aufnahmen lassen sich aber umbenennen; der Name gehört nicht zur Messung. Ein Abschnitt lässt sich nicht fortsetzen, da die internen Puffer nicht gespeichert werden.
+
+#ui[Zuletzt verwendet] zeigt die Sitzungen mit ihrem Dateinamen; der Tooltip zeigt den ganzen Pfad. Eine geöffnete oder gespeicherte Sitzung, auch mit #ui[Speichern unter…], steht zuerst; war sie schon in der Liste, rückt sie nach vorn, statt doppelt zu erscheinen. Die Liste steht in der Einstellungsdatei und bleibt daher nach einem Neustart des Programms erhalten. Ein Eintrag öffnet die Sitzung wie #ui[Sitzung öffnen…] und fragt vorher nach ungespeicherten Änderungen. Ist die Datei nicht mehr vorhanden oder nicht lesbar, sagt eine Meldung das, und die aktuelle Sitzung bleibt, wie sie ist; der Eintrag bleibt in der Liste, da die Datei auf einem nicht angeschlossenen Laufwerk liegen kann.
 
 Um weiterzumessen, etwa nach einem unerwarteten Programmende, klicken Sie auf #ui[Aufzeichnen]: Ein neuer Abschnitt mit der nächsten Nummer beginnt, und neue Aufnahmen gehören zu ihm. Das nächste #ui[Speichern] behält alles aus der Datei und fügt den neuen Abschnitt und die neuen Aufnahmen hinzu.
 

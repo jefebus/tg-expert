@@ -362,7 +362,7 @@ static void draw_results_table(cairo_t *c, double x0, double width, double heigh
 			strcpy(num[2], "---");
 			unit[2] = "";
 		} else {
-			snprintf(num[2], sizeof(num[2]), "%.1f", snst->be);
+			snprintf(num[2], sizeof(num[2]), "%.2f", snst->be);
 			unit[2] = "ms";
 		}
 	} else {
