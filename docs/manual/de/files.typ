@@ -56,10 +56,13 @@ Die Datei wird zuerst in eine temporäre Datei im selben Ordner geschrieben und 
 
 == Öffnen
 - #ui[Sitzung öffnen…] im Menü #ui[Datei];
+- #ui[Zuletzt verwendet] im Menü #ui[Datei]: die letzten 4 geöffneten oder gespeicherten Sitzungen, die neueste zuerst (siehe unten);
 - Doppelklick auf eine `.tgj`-Datei auf Systemen, in denen der Dateityp registriert ist (das Windows-Installationsprogramm und `make install` tun dies);
 - eine Datei auf der Kommandozeile angeben: `tg-expert file.tgj`. Eine Sitzung ist eine einzige Datei: Werden mehrere angegeben, wird nur die erste geöffnet.
 
 Jeder Abschnitt und jede Aufnahme öffnet sich in einem eigenen Reiter, und die Sitzung ist pausiert. Die Messungen der Datei bleiben, wie sie sind: Sie lassen sich keiner anderen Lage zuordnen, aber löschen (siehe @delete). Abschnitte und Aufnahmen lassen sich aber umbenennen; der Name gehört nicht zur Messung. Ein Abschnitt lässt sich nicht fortsetzen, da die internen Puffer nicht gespeichert werden.
+
+#ui[Zuletzt verwendet] zeigt die Sitzungen mit ihrem Dateinamen; der Tooltip zeigt den ganzen Pfad. Eine geöffnete oder gespeicherte Sitzung, auch mit #ui[Speichern unter…], steht zuerst; war sie schon in der Liste, rückt sie nach vorn, statt doppelt zu erscheinen. Die Liste steht in der Einstellungsdatei und bleibt daher nach einem Neustart des Programms erhalten. Ein Eintrag öffnet die Sitzung wie #ui[Sitzung öffnen…] und fragt vorher nach ungespeicherten Änderungen. Ist die Datei nicht mehr vorhanden oder nicht lesbar, sagt eine Meldung das, und die aktuelle Sitzung bleibt, wie sie ist; der Eintrag bleibt in der Liste, da die Datei auf einem nicht angeschlossenen Laufwerk liegen kann.
 
 Um weiterzumessen, etwa nach einem unerwarteten Programmende, klicken Sie auf #ui[Aufzeichnen]: Ein neuer Abschnitt mit der nächsten Nummer beginnt, und neue Aufnahmen gehören zu ihm. Das nächste #ui[Speichern] behält alles aus der Datei und fügt den neuen Abschnitt und die neuen Aufnahmen hinzu.
 

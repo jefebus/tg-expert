@@ -11,15 +11,20 @@ if [[ $(uname -m) != "$arch" ]]; then
     exit 1
 fi
 lipo tg-expert -verify_arch "$arch"
+lipo tg-expert-cli -verify_arch "$arch"
 app="$PWD/dist/tg-expert.app"
 c="$app/Contents"
 exe="$c/MacOS/tg-expert-bin"
+# tg-expert-cli (TG-38), run from a terminal:
+#   /Applications/tg-expert.app/Contents/MacOS/tg-expert-cli
+cli="$c/MacOS/tg-expert-cli"
 libs="$c/Frameworks"
 res="$c/Resources"
 share="$res/share"
 rm -rf -- "$app"
 mkdir -p "$c/MacOS" "$libs/pixbuf-loaders" "$share"
 install -m 755 tg-expert "$exe"
+install -m 755 tg-expert-cli "$cli"
 install -m 644 LICENSE "$res/LICENSE"
 
 NOTICES="packaging/third-party"
@@ -80,7 +85,7 @@ cp -L "$svg" "$module"
 grep -Fq 'image/svg+xml' "$res/pixbuf-loaders.template"
 
 dylibbundler -of -b -s "$rsvg_libdir" -s "$prefix/lib" \
-    -x "$exe" -x "$module" -d "$libs/" \
+    -x "$exe" -x "$cli" -x "$module" -d "$libs/" \
     -p '@executable_path/../Frameworks/' <<< 'quit'
 
 install_name_tool -id \
@@ -89,7 +94,7 @@ install_name_tool -id \
 
 test -f "$libs/$rsvg_name"
 otool -L "$module" | grep -F "@executable_path/../Frameworks/$rsvg_name"
-for binary in "$exe" "$module" "$libs"/*.dylib; do
+for binary in "$exe" "$cli" "$module" "$libs"/*.dylib; do
     lipo "$binary" -verify_arch "$arch"
     refs=$(otool -L "$binary")
     printf '%s\n' "$refs"
@@ -134,7 +139,7 @@ with open(sys.argv[1], 'wb') as f:
     ), f)
 PY
 plutil -lint "$c/Info.plist"
-for binary in "$libs"/*.dylib "$module" "$exe"; do
+for binary in "$libs"/*.dylib "$module" "$exe" "$cli"; do
     codesign --force --sign - "$binary"
 done
 codesign --force --sign - "$app"

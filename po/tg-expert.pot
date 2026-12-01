@@ -931,10 +931,13 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
-msgid "Open recording"
+#. TRANSLATORS: a WAV or FLAC file used as the audio input: it is imported,
+#. * it is not a session file that is opened
+msgid "Import recording"
 msgstr ""
 
-msgid "_Open"
+#. TRANSLATORS: button of the Import recording dialog
+msgid "_Import"
 msgstr ""
 
 msgid "File"
@@ -1112,7 +1115,7 @@ msgstr ""
 msgid "Open session…"
 msgstr ""
 
-msgid "Open recording…"
+msgid "Import recording…"
 msgstr ""
 
 msgid "Analyze a WAV or FLAC recording instead of the live input."
@@ -1902,7 +1905,7 @@ msgid "Amplitude (°), dashed: average %.1f"
 msgstr ""
 
 #, c-format
-msgid "Beat error (ms), dashed: average %.1f"
+msgid "Beat error (ms), dashed: average %.2f"
 msgstr ""
 
 #. TRANSLATORS: legend of the waveform graphs: the sound of a whole period (tic and toc). Short
@@ -1954,4 +1957,10 @@ msgid "Delete run or snapshot…"
 msgstr ""
 
 msgid "Delete the run or snapshot of the selected tab. A run is deleted with its snapshots."
+msgstr ""
+
+msgid "Open recent"
+msgstr ""
+
+msgid "The session file cannot be found. It may have been moved, renamed or deleted, or be on a drive that is not connected."
 msgstr ""

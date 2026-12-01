@@ -89,6 +89,7 @@ static int session_confirm_discard(struct main_window *w);
 static void notes_refresh_snapshot(struct main_window *w);
 static gchar *run_title(int run);
 static void delete_update(struct main_window *w);
+static void session_remember(struct main_window *w, const char *path);
 
 /* The bph in a combo box made by bph_combo_new(): 0 for "guess" or any text
  * that is not a valid bph */
@@ -926,6 +927,9 @@ static void update_sensitivity(struct main_window *w)
 	// Other menu entries are locked while calibrating (Quit stays available)
 	gtk_widget_set_sensitive(w->new_session_item, !calibration_locked);
 	gtk_widget_set_sensitive(w->open_item, !calibration_locked);
+	if(w->recent_item)
+		gtk_widget_set_sensitive(w->recent_item, !calibration_locked &&
+			GPOINTER_TO_INT(g_object_get_data(G_OBJECT(w->recent_item), "has-entries")));
 	if(w->open_recording_item)
 		gtk_widget_set_sensitive(w->open_recording_item,
 			!calibration_locked && !w->restart_audio && !w->restart_algorithm);
@@ -2193,11 +2197,9 @@ static void record_update(struct main_window *w)
 	correlations_queue_draw(w->active_panel);
 }
 
-#define RUN_NAME_MAX_CHARS 40	// a run named after a long file name is cut to this
-
-/* A run recorded from a WAV or FLAC file is named after the file (without
- * its extension, cut to RUN_NAME_MAX_CHARS) and its notes say so, as their
- * first line. Without a recording as the input, the run has no name. */
+/* A run recorded from a WAV or FLAC file is named after the file and its
+ * notes say so, as their first line (session_recording_run_name/_note).
+ * Without a recording as the input, the run has no name. */
 static void run_name_from_recording(struct main_window *w)
 {
 	free(w->run_name);
@@ -2205,26 +2207,9 @@ static void run_name_from_recording(struct main_window *w)
 	const struct audio_file_info *info = audio_file_get_info();
 	if(!info || !info->path)
 		return;
-	gchar *base = g_path_get_basename(info->path);
+	w->run_name = session_recording_run_name(info->path);
 
-	gchar *name = g_strdup(base);
-	char *dot = strrchr(name, '.');
-	if(dot && dot != name)
-		*dot = 0;
-	g_strstrip(name);
-	if(g_utf8_strlen(name, -1) > RUN_NAME_MAX_CHARS) {
-		gchar *cut = g_utf8_substring(name, 0, RUN_NAME_MAX_CHARS - 1);
-		g_free(name);
-		name = g_strconcat(cut, "\xE2\x80\xA6", NULL);	// …
-		g_free(cut);
-	}
-	if(*name)
-		w->run_name = strdup(name);
-	g_free(name);
-
-	/* TRANSLATORS: first line of the notes of a run made from
-	 * a WAV or FLAC file; %s is the file name */
-	gchar *origin = g_strdup_printf(_("Created from recording: %s"), base);
+	gchar *origin = session_recording_note(info->path);
 	// Notes kept from before (see run_start_new) may already say it
 	if(!w->run_notes || !g_str_has_prefix(w->run_notes, origin)) {
 		gchar *notes = w->run_notes && *w->run_notes ?
@@ -2234,7 +2219,6 @@ static void run_name_from_recording(struct main_window *w)
 		g_free(notes);
 	}
 	g_free(origin);
-	g_free(base);
 }
 
 /* Start recording a new run: its Trend starts from zero */
@@ -2387,6 +2371,7 @@ static int session_save_to(struct main_window *w, const char *path)
 	}
 	add_recent_file(path);
 	session_mark_saved(w);
+	session_remember(w, path);	// Save and Save as
 	return 1;
 }
 
@@ -2562,6 +2547,65 @@ static int session_new(struct main_window *w)
 	return 1;
 }
 
+/* ---- File > Open recent (TG-36) ---- */
+
+static int session_open(struct main_window *w, const char *path);
+
+static void handle_open_recent(GtkMenuItem *item, struct main_window *w)
+{
+	// Copied: opening the session rebuilds this menu
+	gchar *path = g_strdup(g_object_get_data(G_OBJECT(item), "path"));
+	if(!path) return;
+	if(!g_file_test(path, G_FILE_TEST_IS_REGULAR)) {
+		// The session in use stays as it is
+		session_message(w, GTK_MESSAGE_ERROR,
+			_("The session file cannot be found. It may have been moved, renamed or deleted, or be on a drive that is not connected."),
+			path);
+	} else
+		session_open(w, path);	// asks first about unsaved changes
+	g_free(path);
+}
+
+/* The entries of File > Open recent, from the settings: the file name,
+ * with the whole path as tooltip */
+static void recent_menu_update(struct main_window *w)
+{
+	if(!w->recent_menu) return;
+	gtk_container_foreach(GTK_CONTAINER(w->recent_menu), (GtkCallback)gtk_widget_destroy, NULL);
+	gchar **list = session_recent_read(w->config_file, RECENT_SESSIONS_MAX);
+	int n = 0;
+	for(; list[n]; n++) {
+		gchar *base = g_path_get_basename(list[n]);
+		// Numbered, without mnemonics: a file name may contain "_"
+		gchar *label = g_strdup_printf("%d. %s", n + 1, base);
+		GtkWidget *item = gtk_menu_item_new_with_label(label);
+		gtk_widget_set_tooltip_text(item, list[n]);
+		g_object_set_data_full(G_OBJECT(item), "path", g_strdup(list[n]), g_free);
+		g_signal_connect(item, "activate", G_CALLBACK(handle_open_recent), w);
+		gtk_menu_shell_append(GTK_MENU_SHELL(w->recent_menu), item);
+		gtk_widget_show(item);
+		g_free(label);
+		g_free(base);
+	}
+	g_strfreev(list);
+	g_object_set_data(G_OBJECT(w->recent_item), "has-entries", GINT_TO_POINTER(n > 0));
+	gtk_widget_set_sensitive(w->recent_item,
+		n > 0 && !w->calibrate && !w->calibration_stop_pending);
+}
+
+/* A session file opened or saved: first in File > Open recent, kept in the settings */
+static void session_remember(struct main_window *w, const char *path)
+{
+	if(!w->config_file || !path) return;
+	gchar **old = session_recent_read(w->config_file, RECENT_SESSIONS_MAX);
+	gchar **list = session_recent_add((const gchar *const *)old, path, RECENT_SESSIONS_MAX);
+	session_recent_write(w->config_file, (const gchar *const *)list);
+	g_strfreev(old);
+	g_strfreev(list);
+	save_config(w);
+	recent_menu_update(w);
+}
+
 static int session_open(struct main_window *w, const char *path)
 {
 	if(!session_confirm_discard(w)) return 0;
@@ -2639,6 +2683,7 @@ static int session_open(struct main_window *w, const char *path)
 	record_update(w);
 	notes_refresh_snapshot(w);
 	add_recent_file(path);
+	session_remember(w, path);
 	update_export_item(w);
 	session_mark_saved(w);
 	session_show_watch_notice(w, have_ref, ref_bph, ref_la);
@@ -2941,9 +2986,12 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 		return;
 	}
 
-	GtkWidget *dialog = gtk_dialog_new_with_buttons(_("Open recording"), GTK_WINDOW(w->window),
+	/* TRANSLATORS: a WAV or FLAC file used as the audio input: it is imported,
+	 * it is not a session file that is opened */
+	GtkWidget *dialog = gtk_dialog_new_with_buttons(_("Import recording"), GTK_WINDOW(w->window),
 		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
-		_("_Cancel"), GTK_RESPONSE_CANCEL, _("_Open"), GTK_RESPONSE_ACCEPT, NULL);
+		/* TRANSLATORS: button of the Import recording dialog */
+		_("_Cancel"), GTK_RESPONSE_CANCEL, _("_Import"), GTK_RESPONSE_ACCEPT, NULL);
 	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
 	gtk_window_set_resizable(GTK_WINDOW(dialog), FALSE);
 
@@ -3064,18 +3112,18 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 	audio_file_info_clear(&info);
 }
 
-/* File > Open recording…, and "Audio file…" in the audio settings */
+/* File > Import recording…, and "Audio file…" in the audio settings */
 void open_recording_dialog(struct main_window *w)
 {
 	static gchar *folder = NULL;	// where the last recording was chosen
 	if(w->calibrate || w->calibration_stop_pending || w->restart_audio || w->restart_algorithm)
 		return;
-	GtkWidget *dialog = gtk_file_chooser_dialog_new(_("Open recording"),
+	GtkWidget *dialog = gtk_file_chooser_dialog_new(_("Import recording"),
 			GTK_WINDOW(w->window),
 			GTK_FILE_CHOOSER_ACTION_OPEN,
 			_("Cancel"),
 			GTK_RESPONSE_CANCEL,
-			_("Open"),
+			_("_Import"),
 			GTK_RESPONSE_ACCEPT,
 			NULL);
 	GtkFileChooser *chooser = GTK_FILE_CHOOSER(dialog);
@@ -3671,8 +3719,15 @@ static void init_main_window(struct main_window *w)
 	gtk_widget_add_accelerator(w->open_item, "activate", accel,
 		GDK_KEY_o, GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
 
+	// The last sessions opened or saved (TG-36), the newest first
+	w->recent_item = gtk_menu_item_new_with_label(_("Open recent"));
+	w->recent_menu = gtk_menu_new();
+	gtk_menu_item_set_submenu(GTK_MENU_ITEM(w->recent_item), w->recent_menu);
+	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->recent_item);
+	recent_menu_update(w);
+
 	// A WAV or FLAC recording as the audio input (TG-07)
-	w->open_recording_item = gtk_menu_item_new_with_label(_("Open recording…"));
+	w->open_recording_item = gtk_menu_item_new_with_label(_("Import recording…"));
 	gtk_widget_set_tooltip_text(w->open_recording_item,
 		_("Analyze a WAV or FLAC recording instead of the live input."));
 	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->open_recording_item);
@@ -4016,6 +4071,8 @@ static void start_interface(GApplication* app, void *p)
 	w->run_number_used = 0;
 	w->delete_item = NULL;
 	w->delete_button = NULL;
+	w->recent_item = NULL;
+	w->recent_menu = NULL;
 
 	load_config(w);
 	set_audio_output_device_name(w->audio_output_device_name);

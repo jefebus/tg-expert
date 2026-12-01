@@ -370,7 +370,8 @@ int audio_file_open(const char *path, int channel, char **error_message)
 		audio_file_close();
 		return 1;
 	}
-	fprintf(stderr, "Audio file: %s, %d Hz, %d channel%s, %.1f s\n", info.path,
+	if(!audio_console_mode())
+		fprintf(stderr, "Audio file: %s, %d Hz, %d channel%s, %.1f s\n", info.path,
 		info.sample_rate, info.channels, info.channels > 1 ? "s" : "", info.duration);
 	return 0;
 }

@@ -56,10 +56,13 @@ The file is written to a temporary file in the same folder and only replaces the
 
 == Opening
 - #ui[Open session…] in the #ui[File] menu;
+- #ui[Open recent] in the #ui[File] menu: the last 4 sessions opened or saved, the newest first (see below);
 - double-click a `.tgj` file on systems where the file type is registered (the Windows installer and `make install` do this);
 - give a file on the command line: `tg-expert file.tgj`. A session is one file: when several are given, only the first one is opened.
 
 Each run and each snapshot opens in its own tab, and the session is paused. The measurements of the file are kept as they are: they cannot be moved to another position, but they can be deleted (see @delete). Runs and snapshots can still be renamed; the name is not part of the measurement. A run cannot be resumed, since the internal buffers are not saved.
+
+#ui[Open recent] lists the sessions by file name; the tooltip shows the whole path. A session opened or saved, also with #ui[Save as…], goes first; one that was already listed moves first instead of appearing twice. The list is kept in the settings file, so it stays after restarting the program. Choosing an entry opens the session as #ui[Open session…] does, asking first about unsaved changes. If the file is no longer there, or cannot be read, a message says so and the current session stays as it is; the entry stays in the list, since the file may be on a drive that is not connected.
 
 To go on measuring, for example after the program closed unexpectedly, press #ui[Record]: a new run starts, with the next number, and new snapshots belong to it. The next #ui[Save] keeps everything from the file and adds the new run and snapshots.
 

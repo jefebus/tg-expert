@@ -304,7 +304,7 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 		/* TRANSLATORS: Trend page row: amplitude in degrees. Keep the degree sign. Short, shown in a narrow column */
 		{N_("Ampl. \xC2\xB0"), th->amp, &t->amp, last->amp, 0, 0},
 		/* TRANSLATORS: Trend page row: beat error in milliseconds (ms). Short, shown in a narrow column */
-		{N_("Beat err. ms"), th->be, &t->be, last->be, 1, 0},
+		{N_("Beat err. ms"), th->be, &t->be, last->be, 2, 0},
 	};
 	cairo_set_font_size(c, font);
 	for(int r = 0; r < 3; r++) {
@@ -386,7 +386,7 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 				snprintf(s, sizeof(s), "\xE2\x80\x94");
 			render_set_rgb(c, th->amp, 1);
 			trend_text(c, x0 + label_w + 3 * col_w, y, 1, s);
-			snprintf(s, sizeof(s), "%.1f", trend_stats_mean(&t->pos_be[p]));
+			snprintf(s, sizeof(s), "%.2f", trend_stats_mean(&t->pos_be[p]));
 			render_set_rgb(c, th->be, 1);
 			trend_text(c, x0 + label_w + 4 * col_w, y, 1, s);
 			y += line;
@@ -533,7 +533,7 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 	trend_draw_average(c, th, gx, gw, be_top, be_bottom, 0, be_range, &t->be, th->be);
 	off = trend_draw_series(c, cols, n, gx, gw, be_top, be_bottom, 0, be_range, th->be, th);
 	if(t->be.n)
-		snprintf(s, sizeof(s), _("Beat error (ms), dashed: average %.1f"), be_mean);
+		snprintf(s, sizeof(s), _("Beat error (ms), dashed: average %.2f"), be_mean);
 	else
 		snprintf(s, sizeof(s), "%s", _("Beat error (ms)"));
 	trend_graph_title(c, th, gx, gw, be_top - font * 0.4, font, th->be, s, off);

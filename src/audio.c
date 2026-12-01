@@ -251,6 +251,7 @@ static struct callback_info {
 } info;
 
 static int file_input;	// the samples come from a recording (audio_file.c), not a device
+static int portaudio_disabled;	// tg-expert-cli: recordings only, nothing is heard
 
 /* Add frames of 1 or 2 interleaved channels to the analysis buffer, the
  * listening buffer and the input level. Called by the input device callback
@@ -395,7 +396,7 @@ int start_audio_file_input(int sample_rate)
 		input_stream = NULL;
 	}
 	stream_open = 0;
-	if(pa_init_count <= 0) {
+	if(pa_init_count <= 0 && !portaudio_disabled) {
 		PaError err = Pa_Initialize();
 		if(err == paNoError)
 			pa_init_count++;
@@ -414,8 +415,22 @@ int start_audio_file_input(int sample_rate)
 	pthread_mutex_unlock(&audio_mutex);
 	monitor_source_rate = sample_rate;
 	file_input = 1;
-	fprintf(stderr, "Audio input: recording, %d Hz\n", sample_rate);
+	if(!portaudio_disabled)
+		fprintf(stderr, "Audio input: recording, %d Hz\n", sample_rate);
 	return 0;
+}
+
+/* tg-expert-cli (TG-38): recordings are only analysed, never heard, so
+ * PortAudio is not initialized for them, and the progress messages on
+ * stderr are left out */
+void audio_set_console_mode(void)
+{
+	portaudio_disabled = 1;
+}
+
+int audio_console_mode(void)
+{
+	return portaudio_disabled;
 }
 
 int audio_file_input_active(void)

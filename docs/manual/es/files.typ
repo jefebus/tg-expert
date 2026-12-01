@@ -56,10 +56,13 @@ El archivo se escribe primero en un archivo temporal de la misma carpeta y solo 
 
 == Abrir
 - #ui[Abrir sesión…] en el menú #ui[Archivo];
+- #ui[Abrir reciente] en el menú #ui[Archivo]: las 4 últimas sesiones abiertas o guardadas, la más reciente primero (véase más abajo);
 - haga doble clic en un archivo `.tgj` en los sistemas donde el tipo de archivo esté registrado (el instalador de Windows y `make install` lo hacen);
 - indique un archivo en la línea de órdenes: `tg-expert file.tgj`. Una sesión es un único archivo: si se indican varios, solo se abre el primero.
 
 Cada tramo y cada captura se abre en su propia pestaña, y la sesión queda en pausa. Las mediciones del archivo se conservan tal como están: no pueden cambiarse de posición, pero sí eliminarse (véase @delete). Los tramos y las capturas sí pueden renombrarse; el nombre no forma parte de la medición. Un tramo no puede reanudarse, porque los búferes internos no se guardan.
+
+#ui[Abrir reciente] muestra las sesiones por su nombre de archivo; la ruta completa aparece al pasar el ratón. Una sesión abierta o guardada, también con #ui[Guardar como…], pasa a ser la primera; si ya estaba en la lista, sube al principio en lugar de aparecer dos veces. La lista se guarda en el archivo de ajustes, así que se conserva al reiniciar el programa. Al elegir una entrada se abre la sesión igual que con #ui[Abrir sesión…], preguntando antes por los cambios sin guardar. Si el archivo ya no está, o no puede leerse, un mensaje lo indica y la sesión actual queda como estaba; la entrada sigue en la lista, porque el archivo puede estar en una unidad que no está conectada.
 
 Para seguir midiendo, por ejemplo tras un cierre inesperado del programa, pulse #ui[Grabar]: empieza un tramo nuevo, con el número siguiente, y las capturas nuevas pertenecen a él. El siguiente #ui[Guardar] conserva todo lo del archivo y añade el tramo y las capturas nuevos.
 

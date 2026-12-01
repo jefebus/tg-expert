@@ -255,6 +255,8 @@ int analyze_pa_data_cal(struct processing_data *pd, struct calibration_data *cd)
 void set_audio_light(bool light);
 int start_audio_file_input(int sample_rate);
 int audio_file_input_active(void);
+void audio_set_console_mode(void);	// tg-expert-cli: no PortAudio, no progress messages
+int audio_console_mode(void);
 void audio_push_frames(const float *samples, unsigned long frames, int listen);
 
 /* audio_clock.c: the time of the signal, live or in a recording (TG-07) */
@@ -790,6 +792,8 @@ struct main_window {
 	int run_number_used;	// the highest run number given in the session, also of deleted runs
 	GtkWidget *delete_item;	// File > Delete run or snapshot… (TG-35)
 	GtkWidget *delete_button;	// the same, next to the name field of a run or snapshot tab
+	GtkWidget *recent_item;	// File > Open recent (TG-36)
+	GtkWidget *recent_menu;	// its submenu, one entry per recent session
 
 	struct computer *computer;
 	struct snapshot *active_snapshot;
@@ -826,7 +830,7 @@ struct main_window {
 	int device_cal;	// the input device's cal, kept while a recording is the input
 
 	/* Recording controls (TG-07), shown only while a recording is the input */
-	GtkWidget *open_recording_item;	// File > Open recording…
+	GtkWidget *open_recording_item;	// File > Import recording…
 	GtkWidget *file_player;	// the recording player window, shown while a recording is the input
 	GtkWidget *file_name_label;
 	GtkWidget *file_play_button;
@@ -962,6 +966,15 @@ int session_run_snapshot_count(const struct snapshot *const *s, int n, int run);
 int session_delete_marks(const struct snapshot *const *s, int n, int index,
 	unsigned char *deleted);
 int session_next_run_number(const struct snapshot *const *s, int n, int used);
+/* session.c: recent sessions (TG-36), the newest first, in the settings */
+/* session.c: runs made from a recording (TG-07, TG-38) */
+char *session_recording_run_name(const char *path);
+gchar *session_recording_note(const char *path);
+#define RECENT_SESSIONS_MAX 4
+char *session_recent_key(const char *path);
+gchar **session_recent_add(const gchar *const *list, const char *path, int max);
+gchar **session_recent_read(GKeyFile *kf, int max);
+void session_recent_write(GKeyFile *kf, const gchar *const *list);
 
 /* interface.c: the run being recorded as a run entry (a copy with its notes),
  * NULL if not recording or there is nothing to keep */

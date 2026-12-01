@@ -1,5 +1,5 @@
 SUBDIRS = icons po
-bin_PROGRAMS = tg-expert
+bin_PROGRAMS = tg-expert tg-expert-cli
 EXTRA_PROGRAMS = tg-expert-dbg \
 		 tg-expert-prf \
 		 tg-expert-vlg
@@ -56,6 +56,21 @@ $(srcdir)/src/dr_flac.h:
 	  { echo "$@: SHA-256 does not match" >&2; rm -f $@.tmp; exit 1; }
 	mv -f $@.tmp $@
 
+# tg-expert-cli (TG-38): a recording analysed from the command line, with the
+# engine of the program and without its window (no interface, no audio device)
+tg_expert_cli_SOURCES = src/cli.c \
+		       src/algo.c \
+		       src/algorithm_settings.c \
+		       src/audio.c \
+		       src/audio_clock.c \
+		       src/audio_file.c \
+		       src/computer.c \
+		       src/config.c \
+		       src/serializer.c \
+		       src/session.c \
+		       src/trend.c \
+		       src/tg.h
+
 tg_expert_dbg_SOURCES = $(tg_expert_SOURCES)
 tg_expert_prf_SOURCES = $(tg_expert_SOURCES)
 tg_expert_vlg_SOURCES = $(tg_expert_SOURCES)
@@ -82,6 +97,7 @@ tg_expert_prf_CFLAGS = $(AM_CFLAGS) -pg
 tg_expert_vlg_CFLAGS = $(AM_CFLAGS) -g
 
 tg_expert_LDFLAGS = $(AM_LDFLAGS)
+tg_expert_cli_LDFLAGS = $(AM_LDFLAGS)
 tg_expert_dbg_LDFLAGS = $(AM_LDFLAGS)
 tg_expert_prf_LDFLAGS = $(AM_LDFLAGS)
 tg_expert_vlg_LDFLAGS = $(AM_LDFLAGS)
@@ -97,6 +113,7 @@ if HAVE_WINDRES
 tg_expert_SOURCES += icons/tg-timer.rc
 endif
 tg_expert_LDFLAGS += -mwindows
+tg_expert_cli_LDFLAGS += -mconsole
 tg_expert_dbg_LDFLAGS += -mconsole
 tg_expert_prf_LDFLAGS += -mconsole
 tg_expert_vlg_LDFLAGS += -mconsole
@@ -108,7 +125,7 @@ dist_desktop_DATA = icons/tg-timer.desktop
 mimedir = $(datadir)/mime/packages
 dist_mime_DATA = icons/tg-timer.xml
 
-dist_man_MANS = docs/tg-expert.1
+dist_man_MANS = docs/tg-expert.1 docs/tg-expert-cli.1
 
 # The user manual in English, Spanish and German, built with Typst when
 # configure finds it. The program looks for tg-expert-manual-<lang>.pdf in
@@ -227,6 +244,7 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/render_preview \
 		  tests/serializer_metadata \
 		  tests/session_delete \
+		  tests/cli \
 		  tests/session_file \
 		  tests/trend_be_ranges
 
@@ -259,6 +277,12 @@ tests_session_delete_SOURCES = tests/session_delete.c tests/stubs.c \
 		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
 		  src/serializer.c src/session.c src/trend.c
 tests_session_file_SOURCES = tests/session_file.c
+# Includes src/cli.c; links what tg-expert-cli links, without stubs.c (cli.c
+# has its own error() and preset_bph)
+tests_cli_SOURCES = tests/cli.c \
+		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
+		  src/audio_file.c src/computer.c src/config.c src/serializer.c src/session.c \
+		  src/trend.c
 tests_trend_be_ranges_SOURCES = tests/trend_be_ranges.c tests/stubs.c \
 		  src/algorithm_settings.c src/audio_clock.c src/trend.c
 
@@ -274,6 +298,7 @@ TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/rate_only$(EXEEXT) \
 	   tests/serializer_metadata$(EXEEXT) \
 	   tests/session_delete$(EXEEXT) \
+	   tests/cli$(EXEEXT) \
 	   tests/session_file$(EXEEXT) \
 	   tests/trend_be_ranges$(EXEEXT)
 # Not "..._PROGRAMS": automake would take it for programs to install

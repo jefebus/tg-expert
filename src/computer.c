@@ -449,6 +449,12 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	c->recompute = 0;
 	c->calibrate = 0;
 	c->clear_trace = 0;
+	/* Set by the caller before the first cycle; without a callback (as in
+	 * tg-expert-cli) the results are only taken from curr */
+	c->bph = bph;
+	c->la = la;
+	c->callback = NULL;
+	c->callback_data = NULL;
 	c->cycles_requested = 0;
 	c->cycles_done = 0;
 	c->thread_joined = 0;

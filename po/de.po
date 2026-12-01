@@ -1104,11 +1104,14 @@ msgstr "Sitzung öffnen"
 msgid "Open"
 msgstr "Öffnen"
 
-msgid "Open recording"
-msgstr "Audiodatei öffnen"
+#. TRANSLATORS: a WAV or FLAC file used as the audio input: it is imported,
+#. * it is not a session file that is opened
+msgid "Import recording"
+msgstr "Audiodatei importieren"
 
-msgid "_Open"
-msgstr "_Öffnen"
+#. TRANSLATORS: button of the Import recording dialog
+msgid "_Import"
+msgstr "_Importieren"
 
 msgid "File"
 msgstr "Datei"
@@ -1326,8 +1329,8 @@ msgstr "Neue Sitzung"
 msgid "Open session…"
 msgstr "Sitzung öffnen…"
 
-msgid "Open recording…"
-msgstr "Audiodatei öffnen…"
+msgid "Import recording…"
+msgstr "Audiodatei importieren…"
 
 msgid "Analyze a WAV or FLAC recording instead of the live input."
 msgstr "Eine WAV- oder FLAC-Audiodatei statt des Live-Eingangs analysieren."
@@ -2210,8 +2213,8 @@ msgid "Amplitude (°), dashed: average %.1f"
 msgstr "Amplitude (°), gestrichelt: Mittelw. %.1f"
 
 #, c-format
-msgid "Beat error (ms), dashed: average %.1f"
-msgstr "Abfallfehler (ms), gestrichelt: Mittelw. %.1f"
+msgid "Beat error (ms), dashed: average %.2f"
+msgstr "Abfallfehler (ms), gestrichelt: Mittelw. %.2f"
 
 #. TRANSLATORS: legend of the waveform graphs: the sound of a whole period (tic and toc). Short
 msgid "full period"
@@ -2265,3 +2268,9 @@ msgstr "Abschnitt oder Aufnahme löschen…"
 
 msgid "Delete the run or snapshot of the selected tab. A run is deleted with its snapshots."
 msgstr "Löscht den Abschnitt oder die Aufnahme des gewählten Reiters. Ein Abschnitt wird mit seinen Aufnahmen gelöscht."
+
+msgid "Open recent"
+msgstr "Zuletzt verwendet"
+
+msgid "The session file cannot be found. It may have been moved, renamed or deleted, or be on a drive that is not connected."
+msgstr "Die Sitzungsdatei wurde nicht gefunden. Sie wurde vielleicht verschoben, umbenannt oder gelöscht, oder sie liegt auf einem nicht angeschlossenen Laufwerk."
