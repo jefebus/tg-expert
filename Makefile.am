@@ -230,7 +230,12 @@ EXTRA_DIST = autogen.sh \
 	     LICENSE \
 	     README.md \
 	     BUILDING.md \
-	     CHANGELOG.md
+	     CHANGELOG.md \
+	     src/dr_wav.h \
+	     src/dr_flac.h
+# dr_wav.h and dr_flac.h go in the source tarball (they are downloaded before
+# make dist, as BUILT_SOURCES), so that it builds without the network, as
+# debuild does
 
 .rc.o:
 	$(WINDRES) $< -O coff -o $@

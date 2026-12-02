@@ -7,14 +7,16 @@ tg-expert (0.13.0-1) unstable; urgency=medium
   * Add tg-expert-cli to analyse WAV and FLAC recordings from the command
     line, without the window.
   * Show beat error with two decimals.
-  * Measure the amplitude up to the final pulse of the beat, also when it
-    is quieter than the impulse sound before it.
+  * Measure the amplitude more robustly: from the unlocking, skipping
+    isolated noise before the beat, up to the final pulse of the beat, also
+    when it is quieter than the impulse sound before it.
   * Show the tic and toc amplitudes separately.
   * Show the amplitude measurement on the waveforms and the analysis stages
     in Algorithm configuration.
+  * Give the same Trend readings live, in real time and at maximum speed.
     See CHANGELOG.md for details.
 
- -- jefebus <jefebus@users.noreply.github.com>  <date from date -R>
+ -- jefebus <jefebus@users.noreply.github.com>  Wed, 02 Dec 2026 21:40:34 +0100
 
 tg-expert (0.12.0-1) unstable; urgency=medium
 

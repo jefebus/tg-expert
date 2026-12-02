@@ -41,27 +41,30 @@
   waveform, amplitude smoothing, threshold, lift interval and
   autocorrelation, with a time window and a position slider. It replaces the
   Debug page of the waveforms.
-- Two new amplitude settings: the smoothing strength and the final pulse
-  group threshold.
+- Four new amplitude settings: the smoothing strength (85 % by default) and,
+  among the expert settings, the final pulse group threshold (75 %), and the
+  silence after an isolated onset sound and the shortest onset sound, which
+  decide when a sound before the beat is skipped.
 - The manual, in English, Spanish and German, and the downloads are on the
   web at https://jefebus.github.io/tg-expert/.
 
 ### Changed
 
-- The amplitude is measured from the detected peak near unlocking to the
-  first maximum of the final pulse of the beat, not to the beat reference.
-  tg-expert compares the strongest pulse groups of the tic and the toc that
-  can end a lift time between the minimum amplitude and 360°, and uses the
-  pair whose amplitudes agree best. The amplitude smoothing strength is 85 %
-  by default, so that a short unlocking sound is not merged with the impulse
-  after it, which made the lift start late. A short sound alone before the beat,
-  followed by a silence, is no longer taken for the start of the lift (two
-  new expert settings). This finds the amplitude when the final
-  pulse is quieter than the impulse sound before it, as on some Patek
-  Philippe 324 recordings, and when it has a double maximum. Noise before a
-  beat is not taken for its final pulse, and lift pulses that would give an
-  impossible beat error are refused. The final pulse group threshold is 75 %
-  by default. Amplitudes can differ slightly from those of 0.12.0.
+- The amplitude is measured more robustly. Amplitudes and beat errors can
+  differ slightly from those of 0.12.0.
+  - The lift time ends at the first maximum of the final pulse of the beat,
+    not at the beat reference. tg-expert compares the strongest pulse groups
+    of the tic and the toc that can end a lift time between the minimum
+    amplitude and 360°, and uses the pair whose amplitudes agree best. This
+    finds the amplitude when the final pulse is quieter than the impulse
+    sound before it, as on some Patek Philippe 324 recordings, and when it
+    has a double maximum.
+  - The lift starts at the unlocking: a short unlocking sound is no longer
+    merged with the impulse after it (less smoothing), and a short sound
+    alone before the beat, followed by a silence, is no longer taken for the
+    start of the lift. This also gives a more accurate beat error.
+  - Noise before a beat is not taken for its final pulse, and lift pulses
+    that would give an impossible beat error are refused.
 - The ✕ on a run or snapshot tab now deletes it after asking, the same as the
   delete button. Runs and measurements opened from a file have it too.
   Nothing is renumbered, and the file on disk changes only when you save.
