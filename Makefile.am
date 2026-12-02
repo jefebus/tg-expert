@@ -44,16 +44,21 @@ DR_LIBS = $(srcdir)/src/dr_wav.h $(srcdir)/src/dr_flac.h
 CURL = curl
 BUILT_SOURCES = $(DR_LIBS)
 MAINTAINERCLEANFILES = $(DR_LIBS)
+# The SHA-256 of file $(1), lowercase hex: sha256sum (GNU coreutils on Linux and
+# MSYS2) or shasum (macOS, whose BSD sha256sum has no --status); only the hash is
+# taken from their output, whose format differs
+SHA256_OF = { sha256sum "$(1)" 2>/dev/null || shasum -a 256 "$(1)"; } | \
+	    grep -Eo '[0-9a-fA-F]{64}' | head -n 1 | tr 'A-F' 'a-f'
 
 $(srcdir)/src/dr_wav.h:
 	$(CURL) -fsSL -o $@.tmp $(DR_LIBS_URL)/dr_wav.h || { rm -f $@.tmp; exit 1; }
-	echo "$(DR_WAV_SHA256)  $@.tmp" | sha256sum -c --status || \
+	test "`$(call SHA256_OF,$@.tmp)`" = "$(DR_WAV_SHA256)" || \
 	  { echo "$@: SHA-256 does not match" >&2; rm -f $@.tmp; exit 1; }
 	mv -f $@.tmp $@
 
 $(srcdir)/src/dr_flac.h:
 	$(CURL) -fsSL -o $@.tmp $(DR_LIBS_URL)/dr_flac.h || { rm -f $@.tmp; exit 1; }
-	echo "$(DR_FLAC_SHA256)  $@.tmp" | sha256sum -c --status || \
+	test "`$(call SHA256_OF,$@.tmp)`" = "$(DR_FLAC_SHA256)" || \
 	  { echo "$@: SHA-256 does not match" >&2; rm -f $@.tmp; exit 1; }
 	mv -f $@.tmp $@
 
