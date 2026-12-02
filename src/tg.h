@@ -108,7 +108,8 @@ enum algorithm_parameter {
 	ALG_TAPER, ALG_LOBES, ALG_GUESS_SEARCH, ALG_HARMONIC, ALG_DOUBLE_TRIGGER,
 	ALG_PERIOD_REFINE, ALG_BE_SEARCH, ALG_TIC_SMOOTH, ALG_EVENT_SEARCH,
 	ALG_TRIM, ALG_AMP_SMOOTH, ALG_AMP_SMOOTH_STRENGTH, ALG_AMP_FALL_THRESHOLD, ALG_AMP_INITIAL, ALG_AMP_NOISE, ALG_AMP_LIMIT,
-	ALG_AMP_STEP, ALG_AMP_MIN, ALG_AMP_DIFFERENCE, ALG_PERIOD_LIMIT,
+	ALG_AMP_STEP, ALG_AMP_MIN, ALG_AMP_DIFFERENCE, ALG_AMP_ONSET_GAP, ALG_AMP_ONSET_BURST,
+	ALG_PERIOD_LIMIT,
 	ALG_PERIOD_SIGMA, ALG_CAL_COUNT, ALG_CAL_EDGE, ALG_CAL_INTERVAL,
 	ALG_CAL_PRECISION, ALG_CAL_LOCK_LOW, ALG_CAL_LOCK_HIGH, ALG_COUNT
 };
@@ -214,7 +215,8 @@ int process_cal(struct processing_buffers *p, struct calibration_data *cd);
 /* audio.c */
 struct processing_data {
 	struct processing_buffers *buffers;
-	uint64_t last_tic;
+	uint64_t last_tic;	// last tic of the latest cycle that found one
+	uint64_t reading_last_tic;	// the same, of the Trend readings only (computer.c)
 	int is_light;
 };
 
@@ -250,7 +252,10 @@ void set_audio_sample_rate(int sample_rate);
 int get_audio_sample_rate(void);
 float get_audio_level(void);
 uint64_t get_timestamp(int light);
-int analyze_pa_data(struct processing_data *pd, int bph, double la, uint64_t events_from);
+uint64_t get_timestamp_clock(int light, gint64 *clock_us);
+/* end: analysis timestamp at which the analysed audio ends, 0 for the latest */
+int analyze_pa_data(struct processing_data *pd, int bph, double la, uint64_t events_from,
+	uint64_t end);
 int analyze_pa_data_cal(struct processing_data *pd, struct calibration_data *cd);
 void set_audio_light(bool light);
 int start_audio_file_input(int sample_rate);
@@ -264,6 +269,7 @@ gint64 audio_clock_us(void);
 void audio_clock_use_file(int sample_rate);
 void audio_clock_advance(uint64_t frames);
 void audio_clock_use_live(void);
+gint64 audio_clock_us_at_frame(uint64_t frame, gint64 live);
 
 /* audio_file.c: a WAV or FLAC recording as the audio input (TG-07) */
 #define AUDIO_FILE_MIX -1	// channel choice: all channels mixed to mono
@@ -357,6 +363,10 @@ struct snapshot {
 	double tic_amp; /* 0 = not available separately */
 	double toc_amp; /* 0 = not available separately */
 
+	/** A Trend reading (computer_take_reading): audio_clock_us() time at which its
+	 *  analysed audio ends, a multiple of TREND_INTERVAL_S of the input. 0 otherwise. */
+	gint64 reading_us;
+
 	double trace_centering;
 	double trace_zoom;
 
@@ -428,6 +438,14 @@ struct computer {
 
 	struct snapshot *actv;
 	struct snapshot *curr;
+
+	/* Trend readings (computer.c): cycles whose analysed audio ends exactly at a
+	 * multiple of TREND_INTERVAL_S of the input, whatever the pace of the cycles,
+	 * so that live, real-time and maximum-speed analyses give the same readings */
+	GQueue readings;	// struct snapshot *, oldest first
+	uint64_t next_reading;	// analysis timestamp of the next one
+	int next_reading_set;
+	uint64_t events_end;	// timestamp of the latest cycle that gave paper strip events
 };
 
 struct snapshot *snapshot_clone(struct snapshot *s);
@@ -438,6 +456,9 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 void lock_computer(struct computer *c);
 void unlock_computer(struct computer *c);
 int computer_wait_cycle(struct computer *c, uint64_t cycle, int timeout_ms);
+/* The oldest Trend reading not taken yet, NULL if none; with the computer locked.
+ * The caller owns it (snapshot_destroy). */
+struct snapshot *computer_take_reading(struct computer *c);
 void compute_results(struct snapshot *s);
 
 /* trend.c: long-term statistics of the live measurement */

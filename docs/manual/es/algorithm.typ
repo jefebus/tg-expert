@@ -92,8 +92,8 @@ plausibles.]
 
 #ui[Configuración del algoritmo…], en el menú #ui[Ajustes], reúne estos ajustes. En
 #ui[Básico] puede elegir el modo ligero; en #ui[Avanzado] encontrará los
-cinco controles de uso más habitual. Si necesita afinar una etapa concreta,
-#ui[Mostrar ajustes de experto] añade otros trece bajo los mismos encabezados.
+seis controles de uso más habitual. Si necesita afinar una etapa concreta,
+#ui[Mostrar ajustes de experto] añade otros dieciséis bajo los mismos encabezados.
 Cambiar lo que se muestra no modifica ni aplica los valores.
 
 Puede plegar cada grupo; pase el cursor por un parámetro o enfoque su control
@@ -147,7 +147,7 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   [Umbral de rechazo de ruido (× referencia)], [`noise_threshold`], [2], [1–3],
   [Semiancho de búsqueda del período (± ms)], [`guess_search`], [20], [10–30],
   [Semiancho de búsqueda del batido opuesto (± ms)], [`be_search`], [20], [10–30],
-  [Intensidad del suavizado de amplitud (%)], [`amp_smooth_strength`], [100], [0–100],
+  [Intensidad del suavizado de amplitud (%)], [`amp_smooth_strength`], [85], [0–100],
   [Amplitud mínima aceptada del volante (°)], [`amp_min`], [135], [90–135],
 )
 
@@ -176,8 +176,10 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   que adelanta o atrasa de forma constante no es motivo para ampliarlo.
 / Intensidad del suavizado de amplitud:
   Controla el suavizado antes de buscar los impulsos. Con 0% se usa la
-  onda sin suavizar; 100% corresponde al suavizado predeterminado. Valores
-  mayores pueden reducir ondulaciones, pero también unir rasgos próximos.
+  onda sin suavizar; 100% es el suavizado completo. Valores mayores pueden
+  reducir ondulaciones, pero también unir rasgos próximos, como un sonido de
+  desbloqueo corto con el impulso que le sigue: el alzamiento empieza
+  entonces tarde en ese batido, lo que sube su amplitud y el error de batido.
 / Amplitud mínima aceptada del volante:
   Puede bajarlo para medir un movimiento de amplitud realmente baja.
   Tanto la estimación del tic como la del toc deben superar este valor;
@@ -205,6 +207,8 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   [Multiplicador del fondo del impulso de elevación (×)], [`amp_noise`], [1.4], [1.2–2],
   [Límite del umbral del impulso de elevación (% del pico)], [`amp_limit`], [20], [10–30],
   [Diferencia máxima de amplitud tic/toc (°)], [`amp_difference`], [60], [60–100],
+  [Silencio tras un sonido de arranque aislado (ms)], [`amp_onset_gap`], [1], [0.2–5],
+  [Sonido de arranque más corto (% del alzamiento más corto)], [`amp_onset_burst`], [40], [0–80],
 )
 
 / Ventana de energía del ruido:
@@ -290,6 +294,18 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   menor que este límite. Subirlo permite que discrepen más; no las hace
   más precisas. Aunque superen esta comprobación, aún pueden proceder
   de impulsos mal identificados.
+/ Silencio tras un sonido de arranque aislado y sonido de arranque más corto:
+  El desbloqueo y el impulso son un sonido continuo. Un sonido corto antes
+  del batido que vuelve al nivel de fondo, como un chasquido de ruido, no es
+  el inicio del alzamiento. Cuando el sonido encontrado como arranque dura
+  menos que el porcentaje indicado del alzamiento más corto posible (el de
+  una amplitud de 360°) y le sigue el silencio indicado, se salta y el
+  arranque se busca después. Solo cuenta la duración del sonido de
+  arranque, no la fuerza de los sonidos posteriores: el silencio antes de la
+  caída fuerte de un reloj de bolsillo o de sobremesa no influye. Si al
+  saltarlo no queda ninguna amplitud aceptable, se usa el arranque tal como
+  se encontró. Con 0% se desactiva; un porcentaje mayor puede saltar un
+  desbloqueo débil pero real que va seguido de un silencio.
 
 == Pruebe un cambio cada vez
 

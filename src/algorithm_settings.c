@@ -34,7 +34,7 @@ static const struct parameter_info parameters[ALG_COUNT] = {
 	{"event_search", N_("Trace event search half-width (± ms)"), 1, GROUP_TRACE, 0, 20, 10, 30, 1},
 	{"trim", N_("High samples discarded per phase bin (%)"), 1, GROUP_FOLD, 0, 20, 10, 30, 1},
 	{"amp_smoothing", N_("Amplitude smoothing window (ms)"), 1, GROUP_AMPLITUDE, 1, 1, 0.5, 2, 0.1},
-	{"amp_smooth_strength", N_("Amplitude smoothing strength (%)"), 0, GROUP_AMPLITUDE, 0, 100, 0, 100, 10},
+	{"amp_smooth_strength", N_("Amplitude smoothing strength (%)"), 0, GROUP_AMPLITUDE, 0, 85, 0, 100, 5},
 	/* xgettext:no-c-format */
 	{"amp_fall_threshold", N_("Final pulse group threshold (% of peak)"), 1, GROUP_AMPLITUDE, 0, 75, 5, 90, 1},
 	/* xgettext:no-c-format */
@@ -45,6 +45,9 @@ static const struct parameter_info parameters[ALG_COUNT] = {
 	{"amp_step", N_("Amplitude threshold multiplier"), 1, GROUP_AMPLITUDE, 1, 1.4, 1.2, 2, 0.1},
 	{"amp_min", N_("Minimum accepted balance amplitude (°)"), 0, GROUP_AMPLITUDE, 0, 135, 90, 135, 1},
 	{"amp_difference", N_("Maximum tic/toc amplitude difference (°)"), 1, GROUP_AMPLITUDE, 0, 60, 60, 100, 1},
+	{"amp_onset_gap", N_("Silence after an isolated onset sound (ms)"), 1, GROUP_AMPLITUDE, 1, 1, 0.2, 5, 0.1},
+	/* xgettext:no-c-format */
+	{"amp_onset_burst", N_("Shortest lift-pulse onset sound (% of shortest lift)"), 1, GROUP_AMPLITUDE, 0, 40, 0, 80, 5},
 	{"period_limit", N_("Maximum period multiplier"), 0, GROUP_PERIOD, 2, 1.2, 1.1, 1.3, 0.01},
 	{"period_sigma", N_("Period instability fraction"), 0, GROUP_PERIOD, 5, 0.0001, 0.00005, 0.00015, 0.00001},
 	{"cal_count", N_("Observation count"), 0, GROUP_CALIBRATION, 0, 900, 300, 3600, 10},
@@ -80,8 +83,11 @@ static const char *parameter_help(int i)
 	case ALG_EVENT_SEARCH: return _("Searches this far around each predicted tick for a trace dot. A wider window may recover missing dots or pick another peak from the same tick. It does not widen the initial rate search.");
 	case ALG_AMP_SMOOTH: return _("Sets the smoothing window used before looking for lift pulses. A wider window can reduce ripples but can also merge nearby acoustic features.");
 	/* xgettext:no-c-format */
-	case ALG_AMP_SMOOTH_STRENGTH: return _("Controls smoothing before looking for lift pulses. 0% uses the unsmoothed waveform; 100% uses the default smoothing. Higher values can reduce ripples but may also merge nearby acoustic features.");
+	case ALG_AMP_SMOOTH_STRENGTH: return _("Controls smoothing before looking for lift pulses. 0% uses the unsmoothed waveform; 100% uses the full smoothing. Higher values can reduce ripples but may also merge nearby acoustic features, such as a short unlocking sound with the impulse after it.");
 	case ALG_AMP_FALL_THRESHOLD: return _("Bounds each pulse group near a beat at this percentage of its peak; groups weaker than this percentage of the strongest one are ignored. The tic and toc groups giving the most consistent amplitude are used, and the first local maximum of each is the amplitude endpoint. If no group can be separated, amplitude is unavailable.");
+	case ALG_AMP_ONSET_GAP: return _("A sound that falls back to the background level for this long before the beat is a separate sound, not the start of the lift. Unlocking and impulse are one continuous sound; a longer value accepts more of an early sound as part of it.");
+	/* xgettext:no-c-format */
+	case ALG_AMP_ONSET_BURST: return _("A sound shorter than this percentage of the shortest possible lift time (the one of a 360° amplitude), followed by a silence, is skipped as noise before the beat, and the lift onset is searched after it. 0% turns this off. Higher values skip longer sounds, which can skip a weak but real unlocking.");
 	case ALG_AMP_INITIAL: return _("Sets the starting signal threshold relative to the strongest point in the smoothed waveform. The background-based threshold takes precedence if it is higher.");
 	case ALG_AMP_NOISE: return _("Sets a threshold from the estimated background level. Raising it makes weak features less likely to be accepted as lift pulses.");
 	case ALG_AMP_LIMIT: return _("Stops the search when the trial signal threshold reaches this percentage of the waveform peak. Raising it allows the detector to try higher thresholds; it does not raise the maximum balance amplitude.");

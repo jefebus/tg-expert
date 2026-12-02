@@ -43,7 +43,7 @@ Die obere Leiste zeigt #ui[Audiodatei: Name · Rate] statt des Eingabegeräts. D
 == Abhören und maximales Tempo
 In Echtzeit gibt #ui[LIVE abhören] die Datei über das Ausgabegerät wieder, wie beim Mikrofon.
 
-Mit #ui[Max. Tempo] wird die Datei so schnell analysiert, wie der Computer kann, meist um ein Vielfaches schneller als in Echtzeit. Jeder Teil des Tons wird genau wie in Echtzeit analysiert, daher sind die Ergebnisse dieselben. Der Bildschirm wird einmal pro Sekunde der Aufzeichnung aktualisiert, daher springen Gangdiagramm und Messwerte von einer Sekunde zur nächsten; der Verlauf erhält trotzdem alle seine Messwerte. Bei maximalem Tempo gibt es kein Abhören. Um eine Datei von der Kommandozeile aus mit maximalem Tempo zu öffnen, fügen Sie `--max-speed` hinzu: `tg-expert --max-speed uhr.flac`. Die Option wirkt nicht, wenn das Programm bereits läuft: Die Datei wird dort importiert, mit dem dort gewählten Tempo.
+Mit #ui[Max. Tempo] wird die Datei so schnell analysiert, wie der Computer kann, meist um ein Vielfaches schneller als in Echtzeit. Die Messwerte des Verlaufs sind dieselben wie in Echtzeit: Jeder analysiert den Ton, der am selben Zeitpunkt der Aufzeichnung endet, alle 2 s, wie schnell die Analyse auch läuft, und sie sind dieselben, die `tg-expert-cli` liefert. Der Bildschirm wird alle 2 s der Aufzeichnung aktualisiert, daher springen Gangdiagramm und Messwerte; der Verlauf erhält trotzdem alle seine Messwerte. Bei maximalem Tempo gibt es kein Abhören. Um eine Datei von der Kommandozeile aus mit maximalem Tempo zu öffnen, fügen Sie `--max-speed` hinzu: `tg-expert --max-speed uhr.flac`. Die Option wirkt nicht, wenn das Programm bereits läuft: Die Datei wird dort importiert, mit dem dort gewählten Tempo.
 
 #note[Die Audiodatei wird nicht in der Sitzung gespeichert: Die `.tgj`-Datei enthält nur die Messungen, wie beim Mikrofon.]
 
@@ -61,7 +61,7 @@ tg-expert-cli --watch "Reverso" --cal +1.5 --tgj aufnahme.tgj aufnahme.wav
 - `--settling SEKUNDEN` lässt die Messwerte der ersten Sekunden der Aufzeichnung weg (siehe @trend), statt der im Programm gespeicherten Einschwingzeit. `--settling 0` behält alle.
 - `--tgj DATEI` speichert die Aufzeichnung zusätzlich als Sitzung mit einem Abschnitt, nach der Aufzeichnung benannt, wie es das Programm am Ende einer Audiodatei tut. Eine vorhandene Datei wird nur mit `--force` ersetzt.
 - Während der Analyse zeigt eine Zeile auf der Fehlerausgabe den Fortschritt: Anteil und Sekunden der analysierten Aufzeichnung, Tempo und welcher Anteil bisher ein gutes Signal hatte. Sie erscheint, wenn die Fehlerausgabe ein Terminal ist; `--progress` zeigt sie immer, `-q` nie.
-- `--diagnose` gibt zusätzlich auf der Fehlerausgabe aus, wie die Analysezyklen (einer pro Sekunde der Aufzeichnung) endeten, mit dem Erkennungsstatus des Programms, und warum Zyklen mit Gang keine Amplitude hatten.
+- `--diagnose` gibt zusätzlich auf der Fehlerausgabe aus, wie die Analysezyklen (einer pro Messwert des Verlaufs, alle 2 s der Aufzeichnung) endeten, mit dem Erkennungsstatus des Programms, und warum Zyklen mit Gang keine Amplitude hatten.
 
 Die Zusammenfassung sieht so aus:
 

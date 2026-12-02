@@ -236,7 +236,9 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 			!isfinite(s->rate) || !isfinite(s->be))
 		return;	// no good signal: a gap
 
-	gint64 now = audio_clock_us();
+	/* A reading of the computer (computer_take_reading) has the time at which its
+	 * audio ends; any other snapshot is taken as of now */
+	gint64 now = s->reading_us ? s->reading_us : audio_clock_us();
 
 	/* Readings taken with other settings are not comparable: the recording
 	 * starts over when the user changes lift angle, cal, sample rate or the
@@ -266,7 +268,9 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 		t->guess_mismatch_us = 0;
 	}
 
-	if(t->count && now - t->last_us < (gint64)TREND_INTERVAL_S * 1000000)
+	// The computer gives one reading per interval; other snapshots are thinned to it
+	if(t->count && (s->reading_us ? now <= t->last_us :
+			now - t->last_us < (gint64)TREND_INTERVAL_S * 1000000))
 		return;
 	if(t->count >= TREND_MAX_SAMPLES) {
 		t->full = 1;

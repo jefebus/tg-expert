@@ -89,6 +89,13 @@ msgstr ""
 msgid "Maximum tic/toc amplitude difference (°)"
 msgstr ""
 
+msgid "Silence after an isolated onset sound (ms)"
+msgstr ""
+
+#, no-c-format
+msgid "Shortest lift-pulse onset sound (% of shortest lift)"
+msgstr ""
+
 msgid "Maximum period multiplier"
 msgstr ""
 
@@ -193,8 +200,9 @@ msgstr ""
 #, no-c-format
 msgid ""
 "Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
-"waveform; 100% uses the default smoothing. Higher values can reduce ripples "
-"but may also merge nearby acoustic features."
+"waveform; 100% uses the full smoothing. Higher values can reduce ripples but "
+"may also merge nearby acoustic features, such as a short unlocking sound with "
+"the impulse after it."
 msgstr ""
 
 msgid ""
@@ -232,6 +240,21 @@ msgid ""
 "Accepts a pulse pair only if the two inferred amplitudes differ by less than "
 "this value. Raising it permits more disagreement; it does not make the "
 "estimates more accurate."
+msgstr ""
+
+msgid ""
+"A sound that falls back to the background level for this long before the "
+"beat is a separate sound, not the start of the lift. Unlocking and impulse "
+"are one continuous sound; a longer value accepts more of an early sound as "
+"part of it."
+msgstr ""
+
+#, no-c-format
+msgid ""
+"A sound shorter than this percentage of the shortest possible lift time (the "
+"one of a 360° amplitude), followed by a silence, is skipped as noise before "
+"the beat, and the lift onset is searched after it. 0% turns this off. Higher "
+"values skip longer sounds, which can skip a weak but real unlocking."
 msgstr ""
 
 msgid ""

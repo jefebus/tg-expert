@@ -353,7 +353,21 @@ static void cycle_results(struct analysis *a)
 		if(s->pb && !s->is_old && !s->rate_only && s->amp <= 0)
 			a->amp_missing[st]++;
 	}
-	trend_update(a->trend, s, POS_NONE);
+	/* The Trend readings of the cycle, the same as the program records with the
+	 * recording played in real time or at maximum speed */
+	struct snapshot *reading;
+	for(;;) {
+		lock_computer(c);
+		reading = computer_take_reading(c);
+		unlock_computer(c);
+		if(!reading) break;
+		reading->bph = a->bph;
+		reading->la = a->la;
+		reading->cal = a->cal;
+		compute_results(reading);
+		trend_update(a->trend, reading, POS_NONE);
+		snapshot_destroy(reading);
+	}
 	gint64 now = audio_clock_us();
 	if(s->pb && !s->calibrate && !s->is_old &&
 			now - a->last_live_us >= TREND_INTERVAL_S * G_USEC_PER_SEC) {
@@ -364,8 +378,8 @@ static void cycle_results(struct analysis *a)
 	}
 }
 
-/* Called by the feeder of the recording (audio_file.c) after each second of
- * it: one analysis cycle, done before the next frames are given */
+/* Called by the feeder of the recording (audio_file.c) after each Trend interval
+ * of it: one analysis cycle, a Trend reading, done before the next frames are given */
 static uint64_t cycle_trigger(void *data, int show)
 {
 	UNUSED(show);

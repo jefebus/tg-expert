@@ -219,6 +219,98 @@ static void test_noise_before_beat(void)
 	free(p.waveform);
 }
 
+/* Isolated sounds before the onset (amplitude_onset): a sound before the beat that falls
+ * back to the background for a while is skipped, the unlocking that goes on into the
+ * impulse is kept, whatever comes later and however loud the drop is. */
+static void set_onset_parameters(double gap_ms, double burst_pct)
+{
+	algorithm_parameters[ALG_AMP_SMOOTH] = 1;
+	algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH] = 0;
+	algorithm_parameters[ALG_AMP_FALL_THRESHOLD] = 40;
+	algorithm_parameters[ALG_AMP_INITIAL] = 1;
+	algorithm_parameters[ALG_AMP_NOISE] = 1.4;
+	algorithm_parameters[ALG_AMP_LIMIT] = 20;
+	algorithm_parameters[ALG_AMP_STEP] = 1.4;
+	algorithm_parameters[ALG_AMP_MIN] = 135;
+	algorithm_parameters[ALG_AMP_DIFFERENCE] = 60;
+	algorithm_parameters[ALG_BE_SEARCH] = 20;
+	algorithm_parameters[ALG_AMP_ONSET_GAP] = gap_ms;
+	algorithm_parameters[ALG_AMP_ONSET_BURST] = burst_pct;
+}
+
+static void test_isolated_onset(void)
+{
+	struct processing_buffers p = {0};
+	p.sample_rate = 48000;
+	p.period = 12000;
+	p.tic = 3000;
+	p.toc = 9000;
+	/* Both lift times are 401 samples: 26 / sin(pi * 401 / 12000) = 248.0 degrees */
+	double expected = 26 / sin(M_PI * 401 / 12000);
+	const float drop[] = {9, 11, 13, 14, 15, 14, 13, 12, 16, 18, 20};
+
+	/* As ym42_DD_30min: the unlocking (peak 409 samples before the reference) goes on as
+	 * the impulse up to the drop. The tic's impulse has a dip shorter than the gap; the toc
+	 * has a loud click 700 samples before its reference, alone in the silence. */
+	p.waveform = calloc(24000, sizeof(float));
+	assert(p.waveform);
+	float *w = p.waveform;
+	for(int k = 0; k < 2; k++) {
+		int ref = k ? p.toc : p.tic;
+		w[ref - 411] = 4; w[ref - 410] = 6; w[ref - 409] = 8;
+		for(int i = -408; i <= -11; i++)
+			w[ref + i] = 3;
+		for(int i = 0; i < 11; i++)
+			w[ref - 10 + i] = drop[i];
+	}
+	for(int i = -400; i < -400 + 24; i++)	// 0.5 ms
+		w[p.tic + i] = 0;
+	w[p.toc - 701] = 2; w[p.toc - 700] = 5; w[p.toc - 699] = 2;
+
+	/* Without the check, the click is the toc onset at every threshold (it is above
+	 * the ceiling): no consistent amplitude */
+	set_onset_parameters(1, 0);
+	compute_amplitude(&p, 52);
+	assert(p.amp < 0 && p.detection_status != DETECTION_STATUS_OK);
+	/* With it, the click (3 samples, then 1 ms of background) is skipped */
+	set_onset_parameters(1, 40);
+	compute_amplitude(&p, 52);
+	assert(p.detection_status == DETECTION_STATUS_OK);
+	assert(p.tic_pulse == 407 && p.toc_pulse == 407);
+	assert(p.tic_fall_offset == 6 && p.toc_fall_offset == 6);
+	assert(fabs(52 * p.amp - expected) < 1e-9);
+	assert(fabs(p.be) < 1e-9);
+	/* A gap longer than the silence after the click: the click is no longer isolated */
+	set_onset_parameters(14, 40);
+	compute_amplitude(&p, 52);
+	assert(p.amp < 0);
+	g_free(p.smooth_waveform);
+	p.smooth_waveform = NULL;
+	free(p.waveform);
+
+	/* A pocket watch: a weak unlocking and impulse, 2% of a drop fifty times louder, with a
+	 * silence before the drop. The onset sound is long, so it is kept. */
+	p.waveform = calloc(24000, sizeof(float));
+	assert(p.waveform);
+	w = p.waveform;
+	for(int k = 0; k < 2; k++) {
+		int ref = k ? p.toc : p.tic;
+		w[ref - 411] = 12; w[ref - 410] = 16; w[ref - 409] = 20;
+		for(int i = -408; i <= -150; i++)
+			w[ref + i] = 12;
+		for(int i = 0; i < 11; i++)
+			w[ref - 10 + i] = 50 * drop[i];
+	}
+	set_onset_parameters(1, 40);
+	compute_amplitude(&p, 52);
+	assert(p.detection_status == DETECTION_STATUS_OK);
+	assert(p.tic_pulse == 407 && p.toc_pulse == 407);
+	assert(p.tic_fall_offset == 6 && p.toc_fall_offset == 6);
+	assert(fabs(52 * p.amp - expected) < 1e-9);
+	g_free(p.smooth_waveform);
+	free(p.waveform);
+}
+
 int main(void)
 {
 	algorithm_parameters[ALG_FILTER] = 100;
@@ -472,5 +564,11 @@ int main(void)
 	test_fall_interval();
 	test_louder_middle_block();
 	test_noise_before_beat();
+	test_isolated_onset();
+	/* A short sound alone before a later block, whose skipping would leave no plausible
+	 * amplitude: the onset as found is used, as without the check */
+	algorithm_parameters[ALG_AMP_ONSET_GAP] = 1;
+	algorithm_parameters[ALG_AMP_ONSET_BURST] = 40;
+	test_fall_interval();
 	return 0;
 }

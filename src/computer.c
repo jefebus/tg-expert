@@ -137,9 +137,9 @@ static void compute_update_cal(struct computer *c)
 		c->actv->cal_result = round(10 * c->cdata->calibration);
 }
 
-static void compute_update(struct computer *c)
+static void compute_update(struct computer *c, uint64_t end)
 {
-	int signal = analyze_pa_data(c->pdata, c->actv->bph, c->actv->la, c->actv->events_from);
+	int signal = analyze_pa_data(c->pdata, c->actv->bph, c->actv->la, c->actv->events_from, end);
 	struct processing_buffers *p = c->pdata->buffers;
 	c->actv->candidate_bph = 0;
 	int i;
@@ -233,6 +233,84 @@ static void compute_events(struct computer *c)
 	}
 }
 
+#define READINGS_MAX 64	// readings kept until taken; older ones are dropped
+
+/* One cycle of the analysis ending at the analysis timestamp end (0 for the latest
+ * audio). Its paper strip events and amplitudes are added only if it is not older
+ * than the cycles before: a Trend reading of a live input ends a little in the past. */
+static void compute_cycle(struct computer *c, uint64_t end, uint64_t ts)
+{
+	compute_update(c, end);
+	uint64_t cycle_end = end ? end : ts;
+	if(cycle_end >= c->events_end) {
+		compute_events(c);
+		c->events_end = cycle_end;
+	}
+}
+
+/* The cycles asked for by one request. Every instant of the input that is a multiple
+ * of TREND_INTERVAL_S gets exactly one cycle, a Trend reading, analysing the audio
+ * that ends there, whenever it is computed: the readings do not depend on the pace of
+ * the cycles (100 ms live, one per reading at maximum speed) nor on the load of the
+ * computer. Without a reading due, the cycle analyses the latest audio, for the screen. */
+static void compute_cycles(struct computer *c)
+{
+	gint64 clock_us;
+	uint64_t ts = get_timestamp_clock(c->actv->is_light, &clock_us);
+	struct processing_buffers *p = c->pdata->buffers;
+	double rate = p[0].sample_rate;
+	uint64_t grid = (uint64_t)llround(TREND_INTERVAL_S * rate);
+	/* How far back a reading can start: the buffer holds the longest step, a second
+	 * of margin for the frames arriving meanwhile, and the rest */
+	uint64_t needed = (uint64_t)p[NSTEPS - 1].sample_count + (uint64_t)rate;
+	uint64_t keep = PA_BUFF_SIZE > needed ? PA_BUFF_SIZE - needed : 0;
+
+	/* First readings of this analysis, or the input started over (a recording
+	 * imported, the light algorithm): the next multiple of the interval */
+	if(!c->next_reading_set || c->next_reading > ts + grid) {
+		c->next_reading = (ts + grid - 1) / grid * grid;
+		if(!c->next_reading) c->next_reading = grid;
+		c->next_reading_set = 1;
+		c->pdata->reading_last_tic = 0;
+		c->events_end = 0;
+	}
+
+	int readings = 0;
+	while(c->next_reading <= ts) {
+		uint64_t end = c->next_reading;
+		if(ts - end > keep) {
+			/* So far behind that the audio is gone (a computer much slower than the
+			 * input): this reading takes the latest audio, the next ones are on time */
+			debug("trend reading %.1f s late: taken from the latest audio\n",
+				(ts - end) / rate);
+			end = ts;
+			c->next_reading = ts / grid * grid;
+		}
+		compute_cycle(c, end, ts);
+		/* The time of the end of its audio: exact for a recording (its frames count from
+		 * 0 with the clock, except in light mode, which halves them); for a live input,
+		 * from now */
+		gint64 live_us = clock_us - (gint64)llround((double)(ts - end) * 1e6 / rate);
+		c->actv->reading_us = c->actv->is_light ? live_us : audio_clock_us_at_frame(end, live_us);
+		struct snapshot *reading = snapshot_clone(c->actv);
+		c->actv->reading_us = 0;
+		pthread_mutex_lock(&c->mutex);
+		g_queue_push_tail(&c->readings, reading);
+		while(g_queue_get_length(&c->readings) > READINGS_MAX)
+			snapshot_destroy(g_queue_pop_head(&c->readings));
+		pthread_mutex_unlock(&c->mutex);
+		c->next_reading += grid;
+		readings++;
+	}
+	if(!readings)
+		compute_cycle(c, 0, ts);
+}
+
+struct snapshot *computer_take_reading(struct computer *c)
+{
+	return g_queue_pop_head(&c->readings);
+}
+
 void compute_results(struct snapshot *s)
 {
 	s->sample_rate = s->nominal_sr * (1 + (double) s->cal / (10 * 3600 * 24));
@@ -307,8 +385,7 @@ static void *computing_thread(void *void_computer)
 			compute_update_cal(c);
 			compute_events_cal(c);
 		} else {
-			compute_update(c);
-			compute_events(c);
+			compute_cycles(c);
 		}
 
 		pthread_mutex_lock(&c->mutex);
@@ -357,6 +434,9 @@ void computer_destroy(struct computer *c)
 	snapshot_destroy(c->actv);
 	if(c->curr)
 		snapshot_destroy(c->curr);
+	struct snapshot *reading;
+	while((reading = g_queue_pop_head(&c->readings)))
+		snapshot_destroy(reading);
 	pthread_mutex_destroy(&c->mutex);
 	pthread_cond_destroy(&c->cond);
 	pthread_cond_destroy(&c->done_cond);
@@ -394,6 +474,7 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	if(!pd) goto error;
 	pd->buffers = p;
 	pd->last_tic = 0;
+	pd->reading_last_tic = 0;
 	pd->is_light = light;
 
 	cd = malloc(sizeof(struct calibration_data));
@@ -454,6 +535,9 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	s->rate = 0;
 	s->be = 0;
 	s->amp = 0;
+	s->tic_amp = 0;
+	s->toc_amp = 0;
+	s->reading_us = 0;
 
 	c = malloc(sizeof(struct computer));
 	if(!c) goto error;
@@ -474,6 +558,10 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	c->cycles_requested = 0;
 	c->cycles_done = 0;
 	c->thread_joined = 0;
+	g_queue_init(&c->readings);
+	c->next_reading = 0;
+	c->next_reading_set = 0;
+	c->events_end = 0;
 
 	if(pthread_mutex_init(&c->mutex, NULL)) goto thread_init_error;
 	mutex_initialized = 1;

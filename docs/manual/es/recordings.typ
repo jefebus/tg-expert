@@ -43,7 +43,7 @@ La barra superior muestra #ui[Archivo de audio: nombre · frecuencia] en lugar d
 == Escucha y velocidad máxima
 En tiempo real, #ui[Escuchar LIVE] reproduce el archivo por el dispositivo de salida, igual que con el micrófono.
 
-Con #ui[Velocidad máx.] el archivo se analiza tan rápido como pueda el ordenador, normalmente muchas veces más rápido que en tiempo real. Cada parte del sonido se analiza exactamente igual que en tiempo real, así que los resultados son los mismos. La pantalla se actualiza una vez por cada segundo de la grabación, así que el diagrama de marcha y las lecturas saltan de un segundo al siguiente; la Tendencia recibe igualmente todas sus lecturas. A velocidad máxima no hay escucha. Para abrir un archivo a velocidad máxima desde la línea de órdenes, añada `--max-speed`: `tg-expert --max-speed reloj.flac`. La opción no tiene efecto si el programa ya está abierto: el archivo se importa en él, a la velocidad elegida allí.
+Con #ui[Velocidad máx.] el archivo se analiza tan rápido como pueda el ordenador, normalmente muchas veces más rápido que en tiempo real. Las lecturas de la Tendencia son las mismas que en tiempo real: cada una analiza el sonido que termina en el mismo instante de la grabación, cada 2 s, vaya tan rápido como vaya el análisis, y son las mismas que da `tg-expert-cli`. La pantalla se actualiza cada 2 s de la grabación, así que el diagrama de marcha y las lecturas saltan; la Tendencia recibe igualmente todas sus lecturas. A velocidad máxima no hay escucha. Para abrir un archivo a velocidad máxima desde la línea de órdenes, añada `--max-speed`: `tg-expert --max-speed reloj.flac`. La opción no tiene efecto si el programa ya está abierto: el archivo se importa en él, a la velocidad elegida allí.
 
 #note[El archivo de audio no se guarda en la sesión: el archivo `.tgj` solo contiene las mediciones, igual que con el micrófono.]
 
@@ -61,7 +61,7 @@ tg-expert-cli --watch "Reverso" --cal +1.5 --tgj toma.tgj toma.wav
 - `--settling SEGUNDOS` deja fuera las lecturas de los primeros segundos de la grabación (véase @trend), en lugar del tiempo de estabilización guardado en el programa. `--settling 0` las conserva todas.
 - `--tgj ARCHIVO` guarda además la grabación como una sesión con un tramo, con el nombre de la grabación, como hace el programa al final de un archivo de audio. Un archivo existente solo se sustituye con `--force`.
 - Mientras analiza, una línea en la salida de errores muestra el progreso: la parte y los segundos de la grabación analizados, la velocidad y qué parte ha tenido hasta ese momento una señal buena. Se muestra cuando la salida de errores es un terminal; `--progress` la muestra siempre, `-q` nunca.
-- `--diagnose` imprime además en la salida de errores cómo terminaron los ciclos de análisis (uno por segundo de grabación), con el estado de detección del programa, y por qué los ciclos con marcha no tuvieron amplitud.
+- `--diagnose` imprime además en la salida de errores cómo terminaron los ciclos de análisis (uno por lectura de la Tendencia, cada 2 s de grabación), con el estado de detección del programa, y por qué los ciclos con marcha no tuvieron amplitud.
 
 El resumen tiene este aspecto:
 

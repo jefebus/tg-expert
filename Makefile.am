@@ -255,7 +255,8 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/session_delete \
 		  tests/cli \
 		  tests/session_file \
-		  tests/trend_be_ranges
+		  tests/trend_be_ranges \
+		  tests/trend_readings
 
 tests_algorithm_settings_SOURCES = tests/algorithm_settings.c
 tests_algorithm_trace_SOURCES = tests/algorithm_trace.c src/render.c src/waveform_render.c
@@ -263,7 +264,7 @@ tests_algorithm_trace_CPPFLAGS = $(AM_CPPFLAGS) -DDEBUG
 tests_algorithm_trace_release_SOURCES = $(tests_algorithm_trace_SOURCES)
 tests_algorithm_trim_SOURCES = tests/algorithm_trim.c
 tests_calibration_fallback_SOURCES = tests/calibration_fallback.c tests/stubs.c \
-		  src/algo.c src/algorithm_settings.c src/audio.c
+		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c
 tests_correlations_SOURCES = tests/correlations.c tests/stubs.c tests/stubs_output.c \
 		  src/algorithm_settings.c src/audio_clock.c src/render.c src/trend.c
 tests_detection_status_SOURCES = tests/detection_status.c tests/stubs.c \
@@ -294,6 +295,9 @@ tests_cli_SOURCES = tests/cli.c \
 		  src/trend.c
 tests_trend_be_ranges_SOURCES = tests/trend_be_ranges.c tests/stubs.c \
 		  src/algorithm_settings.c src/audio_clock.c src/trend.c
+tests_trend_readings_SOURCES = tests/trend_readings.c tests/stubs.c \
+		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
+		  src/computer.c src/trend.c
 
 # Run without arguments; render_preview is run apart, it writes two PDFs
 TEST_RUN = tests/algorithm_settings$(EXEEXT) \
@@ -309,7 +313,8 @@ TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/session_delete$(EXEEXT) \
 	   tests/cli$(EXEEXT) \
 	   tests/session_file$(EXEEXT) \
-	   tests/trend_be_ranges$(EXEEXT)
+	   tests/trend_be_ranges$(EXEEXT) \
+	   tests/trend_readings$(EXEEXT)
 # Not "..._PROGRAMS": automake would take it for programs to install
 TEST_BUILD = $(TEST_RUN) tests/render_preview$(EXEEXT)
 MOSTLYCLEANFILES += render-preview.pdf report-preview.pdf

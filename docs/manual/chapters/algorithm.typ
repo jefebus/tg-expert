@@ -84,9 +84,9 @@ incorrect readings that still look plausible.]
 === Dialog, levels and applying changes
 
 Open #ui[Algorithm configuration…] from the #ui[Settings] menu to find these settings.
-#ui[Basic] lets you choose Light mode; #ui[Advanced] shows the five more
+#ui[Basic] lets you choose Light mode; #ui[Advanced] shows the six more
 commonly useful movement controls. To investigate a particular stage,
-#ui[Show Expert settings] adds thirteen more under the same headings.
+#ui[Show Expert settings] adds sixteen more under the same headings.
 Changing which controls are shown does not change or apply their values.
 
 You can fold each group; hover over a parameter or focus its control for its
@@ -136,7 +136,7 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   [Noise rejection threshold (× reference)], [`noise_threshold`], [2], [1–3],
   [Period search half-width (± ms)], [`guess_search`], [20], [10–30],
   [Opposite-beat search half-width (± ms)], [`be_search`], [20], [10–30],
-  [Amplitude smoothing strength (%)], [`amp_smooth_strength`], [100], [0–100],
+  [Amplitude smoothing strength (%)], [`amp_smooth_strength`], [85], [0–100],
   [Minimum accepted balance amplitude (°)], [`amp_min`], [135], [90–135],
 )
 
@@ -162,8 +162,10 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   to widen this search.
 / Amplitude smoothing strength:
   Controls smoothing before the lift-pulse search. At 0% the unsmoothed
-  waveform is used; 100% is the default smoothing. Higher values can
-  reduce ripples but may also merge nearby features.
+  waveform is used; 100% is the full smoothing. Higher values can
+  reduce ripples but may also merge nearby features, such as a short
+  unlocking sound with the impulse after it: the lift then starts too late
+  on that beat, which raises its amplitude and the beat error.
 / Minimum accepted balance amplitude:
   You can lower this for a genuinely low-amplitude movement. Both tic and
   toc estimates must exceed it; lowering it does not help identify the
@@ -190,6 +192,8 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   [Lift-pulse background multiplier (×)], [`amp_noise`], [1.4], [1.2–2],
   [Lift-pulse threshold ceiling (% of peak)], [`amp_limit`], [20], [10–30],
   [Maximum tic/toc amplitude difference (°)], [`amp_difference`], [60], [60–100],
+  [Silence after an isolated onset sound (ms)], [`amp_onset_gap`], [1], [0.2–5],
+  [Shortest lift-pulse onset sound (% of shortest lift)], [`amp_onset_burst`], [40], [0–80],
 )
 
 / Noise energy window:
@@ -275,6 +279,18 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   be less than this limit. Raising it lets them disagree more; it does
   not make them more accurate. Even a pair that passes can come from
   incorrectly identified pulses.
+/ Silence after an isolated onset sound and shortest lift-pulse onset sound:
+  Unlocking and impulse are one continuous sound. A short sound before the
+  beat that falls back to the background level, such as a click of noise,
+  is not the start of the lift. When the sound found as the onset lasts
+  less than the given percentage of the shortest possible lift time (the
+  one of a 360° amplitude) and is followed by the given silence, it is
+  skipped and the onset is searched after it. Only the length of the onset
+  sound counts, not how loud the later sounds are: the silence before the
+  loud drop of a pocket or table clock does not matter. If skipping leaves
+  no acceptable amplitude, the onset as found is used. 0% turns this off;
+  a higher percentage can skip a weak but real unlocking that is followed
+  by a silence.
 
 == Try one change at a time
 

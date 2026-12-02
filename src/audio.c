@@ -342,6 +342,10 @@ static void push_frames(const float *input_samples, unsigned long frame_count, i
 		g_atomic_int_set(&monitor_head, (gint)monitor_new_head);
 	write_pointer = wp;
 	timestamp += frame_count;
+	/* The clock of a recording moves with its frames, under the same lock, so that
+	 * get_timestamp_clock() always gets a matching pair */
+	if(file_input)
+		audio_clock_advance(frame_count);
 	input_level = 0.8f * input_level + 0.2f * current_level;
 	pthread_mutex_unlock(&audio_mutex);
 }
@@ -1170,7 +1174,20 @@ uint64_t get_timestamp(int light)
 	return ts;
 }
 
-static void fill_buffers(struct processing_buffers *ps, int light)
+/* The analysis timestamp, and the audio_clock_us() time it corresponds to */
+uint64_t get_timestamp_clock(int light, gint64 *clock_us)
+{
+	pthread_mutex_lock(&audio_mutex);
+	uint64_t ts = light ? timestamp / 2 : timestamp;
+	*clock_us = audio_clock_us();
+	pthread_mutex_unlock(&audio_mutex);
+	return ts;
+}
+
+/* Copy into each step the audio that ends at the analysis timestamp end, or the
+ * latest audio if end is 0 or not reached yet. The caller makes sure that the audio
+ * from end back to the longest step is still in the buffer. */
+static void fill_buffers(struct processing_buffers *ps, int light, uint64_t end)
 {
 	pthread_mutex_lock(&audio_mutex);
 	uint64_t ts = timestamp;
@@ -1179,14 +1196,16 @@ static void fill_buffers(struct processing_buffers *ps, int light)
 
 	if(light)
 		ts /= 2;
+	uint64_t back = end && end < ts ? ts - end : 0;	// samples newer than end
+	ts -= back;
 
 	int i;
 	for(i = 0; i < NSTEPS; i++) {
 		ps[i].timestamp = ts;
 
-		int start = wp - ps[i].sample_count;
-		if (start < 0) start += PA_BUFF_SIZE;
-		int len = MIN((unsigned)ps[i].sample_count, PA_BUFF_SIZE - start);
+		long start = (long)wp - (long)back - ps[i].sample_count;
+		while(start < 0) start += PA_BUFF_SIZE;
+		int len = (int)MIN((long)ps[i].sample_count, (long)PA_BUFF_SIZE - start);
 		memcpy(ps[i].samples, pa_buffers + start, len * sizeof(*pa_buffers));
 		if (len < ps[i].sample_count)
 			memcpy(ps[i].samples + len, pa_buffers, (ps[i].sample_count - len) * sizeof(*pa_buffers));
@@ -1235,17 +1254,22 @@ static int process_steps_parallel(struct processing_buffers *p, int bph, double 
 	return 0;
 }
 
-int analyze_pa_data(struct processing_data *pd, int bph, double la, uint64_t events_from)
+int analyze_pa_data(struct processing_data *pd, int bph, double la, uint64_t events_from,
+	uint64_t end)
 {
 	struct processing_buffers *p = pd->buffers;
-	fill_buffers(p, pd->is_light);
+	fill_buffers(p, pd->is_light, end);
+	/* Which beat is the tic follows from the cycle before. The Trend readings
+	 * (with an end) keep their own, so that they do not depend on the cycles
+	 * shown in between, whose number depends on the pace of the analysis. */
+	uint64_t *last_tic = end ? &pd->reading_last_tic : &pd->last_tic;
 
 	int i;
 	for(i = 0; i < NSTEPS; i++) {
 		p[i].candidate_period = 0;
 		p[i].ready = 0;
 		p[i].period_ready = 0;
-		p[i].last_tic = pd->last_tic;
+		p[i].last_tic = *last_tic;
 		p[i].events_from = events_from;
 	}
 	debug("\nSTART OF COMPUTATION CYCLE\n\n");
@@ -1275,7 +1299,7 @@ int analyze_pa_data(struct processing_data *pd, int bph, double la, uint64_t eve
 		p[j].period_ready = 0;
 	}
 	if(last_ready >= 0) {
-		pd->last_tic = p[last_ready].last_tic;
+		*last_tic = p[last_ready].last_tic;
 		debug("%f +- %f\n",p[last_ready].period/p[last_ready].sample_rate,p[last_ready].sigma/p[last_ready].sample_rate);
 	} else
 		debug("---\n");
@@ -1285,7 +1309,7 @@ int analyze_pa_data(struct processing_data *pd, int bph, double la, uint64_t eve
 int analyze_pa_data_cal(struct processing_data *pd, struct calibration_data *cd)
 {
 	struct processing_buffers *p = pd->buffers;
-	fill_buffers(p, pd->is_light);
+	fill_buffers(p, pd->is_light, 0);
 
 	int i,j;
 	int failed_signal = NSTEPS-1;

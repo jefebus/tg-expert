@@ -35,10 +35,11 @@
 #include "dr_flac.h"
 
 #define FEED_CHUNKS_PER_SECOND 100	// frames are given in blocks of 10 ms
-#define MAX_SPEED_CHUNKS 100	// at maximum speed, 1 s per analysis cycle: no shorter
-	// than an analysis window nor than a Trend interval, so no beat or reading is lost
-#define SHOW_INTERVAL_S 1	// at maximum speed the screen follows once per second of
-	// the recording, half a Trend interval, so that no Trend reading is lost
+/* At maximum speed, one analysis cycle per Trend interval of the recording: each
+ * cycle is then a Trend reading (computer.c), and none is analysed for nothing. No
+ * shorter than an analysis window, so no beat is lost on the paper strip. */
+#define MAX_SPEED_CHUNKS (TREND_INTERVAL_S * FEED_CHUNKS_PER_SECOND)
+#define SHOW_INTERVAL_S 1	// at maximum speed the screen follows every cycle
 #define CYCLE_WAIT_US (2 * G_USEC_PER_SEC)	// then the cycle is asked for again
 
 struct decoder {
@@ -211,8 +212,7 @@ static uint64_t feed_chunk(uint64_t chunk, float *raw, float *mono, int channels
 	uint64_t n = decoder_read(&af.decoder, chunk, raw);
 	if(n) {
 		to_mono(raw, mono, n, channels, channel);
-		audio_push_frames(mono, (unsigned long)n, listen);
-		audio_clock_advance(n);
+		audio_push_frames(mono, (unsigned long)n, listen);	// also advances the clock
 	}
 	return n;
 }

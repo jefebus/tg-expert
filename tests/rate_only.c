@@ -50,7 +50,7 @@ int main(void)
 	computer.actv = s;
 
 	/* A valid period survives failed tic/toc detection, but must not add events. */
-	compute_update(&computer);
+	compute_update(&computer, 0);
 	assert(buffers[0].period_ready && !buffers[0].ready);
 	assert(buffers[NSTEPS - 1].period_ready && !buffers[NSTEPS - 1].ready);
 	assert(buffers[NSTEPS - 1].detection_status == DETECTION_STATUS_NO_BEAT);
@@ -138,20 +138,20 @@ int main(void)
 	/* An unstable period must not replace the previous good result. */
 	double period_sigma = algorithm_parameters[ALG_PERIOD_SIGMA];
 	algorithm_parameters[ALG_PERIOD_SIGMA] = -1;
-	compute_update(&computer);
+	compute_update(&computer, 0);
 	assert(s->is_old && s->detection_status == DETECTION_STATUS_UNSTABLE);
 	algorithm_parameters[ALG_PERIOD_SIGMA] = period_sigma;
 
 	/* No period makes the last rate-only result stale. */
 	memset(pa_buffers, 0, sizeof(pa_buffers));
-	compute_update(&computer);
+	compute_update(&computer, 0);
 	assert(s->is_old && s->rate_only);
 
 	/* A beat measurement restores the full path when separation succeeds. */
 	for(int i = 1000; i < write_pointer; i += 4000)
 		pa_buffers[i] = 1;
 	algorithm_parameters[ALG_BE_SEARCH] = 10;
-	compute_update(&computer);
+	compute_update(&computer, 0);
 	compute_results(s);
 	assert(!s->is_old && !s->rate_only);
 

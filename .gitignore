@@ -26,9 +26,14 @@ tg-expert
 tg-expert-dbg
 tg-expert-prf
 tg-expert-vlg
+tg-expert-cli
 # test programs built by "make test" (on Linux, without .exe)
 /tests/*
 !/tests/*.c
+# the corpus regression (tests/corpus): its script and table, not its output
+!/tests/corpus/
+/tests/corpus/downloads/
+/tests/corpus/results/
 
 # autotools
 Makefile

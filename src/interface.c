@@ -3893,6 +3893,10 @@ guint refresh(struct main_window *w)
 		return FALSE;
 	lock_computer(w->computer);
 	uint64_t cycle = w->computer->cycles_done;
+	GSList *readings = NULL;	// Trend readings, newest first
+	struct snapshot *reading;
+	while((reading = computer_take_reading(w->computer)))
+		readings = g_slist_prepend(readings, reading);
 	struct snapshot *s = w->computer->curr;
 	if(s) {
 		double trace_centering = w->active_snapshot->trace_centering;
@@ -3916,8 +3920,20 @@ guint refresh(struct main_window *w)
 	unlock_computer(w->computer);
 	refresh_results(w);
 	// Only a run in progress records; while paused the display still updates
+	readings = g_slist_reverse(readings);
+	for(GSList *l = readings; l; l = l->next) {
+		struct snapshot *r = l->data;
+		if(w->recording) {
+			r->bph = w->bph;
+			r->la = w->la;
+			r->cal = w->cal;
+			compute_results(r);
+			trend_update(w->active_panel->trend, r, w->live_position);
+		}
+		snapshot_destroy(r);
+	}
+	g_slist_free(readings);
 	if(w->recording) {
-		trend_update(w->active_panel->trend, w->active_snapshot, w->live_position);
 		// Keep, every 2 s, the last live state with a waveform: the end of
 		// the run, if the signal is lost before Pause or Save
 		struct snapshot *a = w->active_snapshot;

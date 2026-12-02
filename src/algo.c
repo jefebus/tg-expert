@@ -1304,6 +1304,63 @@ static double amplitude_lift_samples(double period, double la, double amp)
 	return period / M_PI * asin(fmin(1, fmax(0, s)));
 }
 
+/* Most sounds skipped before the onset of one beat */
+#define AMP_ONSET_SKIPS 4
+
+/**
+ * @brief Find the onset of the lift sound of one beat.
+ *
+ * The eighth of a period before the reference is searched for the first crossing of
+ * @p threshold, which is followed up to its local maximum. With @p burst > 0, a crossing
+ * whose sound falls back to @p background for @p gap samples within @p burst samples is an
+ * isolated sound before the beat, not the unlocking: unlocking and impulse are one
+ * continuous sound. It is skipped and the search goes on after its silence. Whatever
+ * comes after a sound longer than @p burst (such as the silence before the drop of a
+ * pocket watch, however loud the drop is) does not matter.
+ *
+ * @return The distance from the onset to the reference in samples, -1 if none.
+ */
+static double amplitude_onset(const float *wf, int size, double period, int reference,
+	double threshold, double background, int gap, int burst)
+{
+	double n = period / 8;
+	int j = (int)floor(fmod(reference + 7 * period / 8, period));
+	int i = 0;
+	for(int skips = 0; ; skips++) {
+		/* The first crossing marks the detectable onset of the composite lift sound, normally near unlocking. */
+		for(; i < n; i++) {
+			if(wf[j] > threshold) break;
+			if(++j >= size) j = 0;
+		}
+		if(i >= n) return -1;
+		if(burst <= 0 || gap <= 0 || skips >= AMP_ONSET_SKIPS) break;
+		/* How long the sound lasts before a silence of gap samples */
+		int quiet = 0, m;
+		for(m = 0; i + m < n; m++) {
+			if(wf[(j + m) % size] <= background) {
+				if(++quiet >= gap) break;
+			} else
+				quiet = 0;
+		}
+		int length = m - quiet + 1;
+		if(i + m >= n || length >= burst) break;
+		debug("amp onset: isolated sound of %d samples, %.0f samples before the reference, skipped\n",
+			length, n - i);
+		i += m + 1;
+		j = (j + m + 1) % size;
+	}
+	double max = 0;
+	for(; i < n; i++) {
+		double x = wf[j];
+		/* Follow the rising envelope to a stable local maximum. */
+		if(x > max) max = x;
+		else break;
+		if(++j >= size) j = 0;
+	}
+	/* Convert the detected boundary into tic or toc lift time in samples. */
+	return i < n ? n - i - 1 : -1;
+}
+
 /**
  * @brief Classify a pair of tic and toc lift times.
  *
@@ -1378,6 +1435,8 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 		}
 	}
 	double glob_max = vmax(smooth_wf, 0, ceil(p->period), NULL);
+	/* The background level: the highest point in the quiet eighth of a period after each beat */
+	double background = max;
 	/* Set the initial detection threshold from both global pulse strength and local background. */
 	double threshold = fmax(algorithm_parameters[ALG_AMP_INITIAL] / 100 * glob_max,
 		algorithm_parameters[ALG_AMP_NOISE] * max);
@@ -1413,135 +1472,134 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 	toc_floor *= AMP_CANDIDATE_FLOOR;
 	/* Largest beat error the opposite beat search can produce: onsets that give more are wrong. */
 	double be_limit = p->sample_rate * algorithm_parameters[ALG_BE_SEARCH] / 1000;
+	/* An onset sound shorter than burst samples, followed by gap samples at the background
+	 * level, is noise before the beat (amplitude_onset) */
+	int onset_gap = (int)ceil(p->sample_rate * algorithm_parameters[ALG_AMP_ONSET_GAP] / 1000);
+	int onset_burst = (int)floor(lift_min * algorithm_parameters[ALG_AMP_ONSET_BURST] / 100);
+	int accepted = 0;
 	/* Try progressively higher thresholds until both directions produce plausible amplitudes. */
-	while(threshold < algorithm_parameters[ALG_AMP_LIMIT] / 100 * glob_max) {
+	while(!accepted && threshold < algorithm_parameters[ALG_AMP_LIMIT] / 100 * glob_max) {
 		if(p->trace) {
 			p->trace->threshold = threshold;
 			p->trace->threshold_valid = 1;
 		}
 		debug("amp threshold = %f%% glob max\n", threshold * 100 / glob_max);
-		double tic_pulse = -1;
-		double toc_pulse = -1;
-		/* Evaluate tic and toc separately because the two pallet directions can have different acoustic levels. */
+		/* The onsets of tic and toc, separately because the two pallet directions can have
+		 * different acoustic levels: first without the isolated sounds before the beat, then,
+		 * if those give no acceptable amplitude, as they are found */
+		double onsets[2][2];	// [with isolated sounds][tic]
 		for(k = 0; k < 2; k++) {
-			double max = 0;
-			/* Start one eighth of a period before the central tic/toc reference. */
-			j = floor(fmod((k ? p->tic : p->toc) + 7*p->period/8, p->period));
-			for(i = 0; i < p->period/8; i++) {
-				/* The first crossing marks the detectable onset of the composite lift sound, normally near unlocking. */
-				if(smooth_wf[j] > threshold) break;
-				if(++j >= wf_size) j = 0;
-			}
-			for(; i < p->period/8; i++) {
-				double x = smooth_wf[j];
-				/* Follow the rising envelope to a stable local maximum. */
-				if(x > max) max = x;
-				else break;
-				if(++j >= wf_size) j = 0;
-			}
-			if(i < p->period/8) {
-				/* Convert the detected boundary into tic or toc lift time in samples. */
-				double pulse = p->period/8 - i - 1;
-				if(k) tic_pulse = pulse;
-				else toc_pulse = pulse;
-				debug("amp %s pulse = %f\n", k ? "tic" : "toc", 1000 * pulse / p->sample_rate);
-			} else
-				goto next_threshold;
+			int ref = k ? p->tic : p->toc;
+			onsets[1][k] = amplitude_onset(smooth_wf, wf_size, p->period, ref, threshold,
+				background, 0, 0);
+			onsets[0][k] = onset_burst > 0 ? amplitude_onset(smooth_wf, wf_size, p->period, ref,
+				threshold, background, onset_gap, onset_burst) : onsets[1][k];
 		}
-		/* The onsets also refine the beat error. If that beat error is beyond the range in which
-		 * the opposite beat was searched, an onset is in the noise before the beat: a higher
-		 * threshold has to find it. */
-		if(be_limit > 0 &&
-				fabs(p->period/2 - fabs(p->toc - p->tic + tic_pulse - toc_pulse)) > be_limit) {
-			debug("amp: onsets give a beat error of %.2f ms, beyond %.0f ms\n",
-				fabs(p->period/2 - fabs(p->toc - p->tic + tic_pulse - toc_pulse)) * 1000 /
-				p->sample_rate, algorithm_parameters[ALG_BE_SEARCH]);
-			goto next_threshold;
-		}
-		/* The strongest group of each beat in the whole search range decides the rejection
-		 * reason, so that it reports why the most visible pulses give no amplitude. */
-		int found = 0;
-		double best_diff = INFINITY;
-		double tic_amp_abs = 0, toc_amp_abs = 0, tic_fall = 0, toc_fall = 0;
-		int tic_strongest, toc_strongest;
-		if(amplitude_fall_candidates(smooth_wf, wf_size, p->tic, -radius + 1, radius - 1,
-					radius, fall_fraction, 0, &tic_strongest, 1) &&
-				amplitude_fall_candidates(smooth_wf, wf_size, p->toc, -radius + 1, radius - 1,
-					radius, fall_fraction, 0, &toc_strongest, 1)) {
-			double ta, ca;
-			double tic_lift = tic_pulse + tic_strongest;
-			double toc_lift = toc_pulse + toc_strongest;
-			rejection = amplitude_pair_status(p->period, la, tic_lift, toc_lift, &ta, &ca);
-			debug("amp strongest pair: tic %.2f ms = %.0f deg, toc %.2f ms = %.0f deg%s\n",
-				1000 * tic_lift / p->sample_rate, ta, 1000 * toc_lift / p->sample_rate, ca,
-				rejection == DETECTION_STATUS_OK ? "" : " (rejected)");
-			/* An acceptable strongest pair stays a candidate even if it is outside the window. */
-			if(rejection == DETECTION_STATUS_OK) {
-				best_diff = fabs(ta - ca);
-				found = 1;
-				tic_amp_abs = .5 / sin(M_PI * tic_lift / p->period);
-				toc_amp_abs = .5 / sin(M_PI * toc_lift / p->period);
-				tic_fall = -tic_strongest;
-				toc_fall = -toc_strongest;
+		int variants = onsets[0][0] == onsets[1][0] && onsets[0][1] == onsets[1][1] ? 1 : 2;
+		for(int variant = 0; variant < variants && !accepted; variant++) {
+			double tic_pulse = onsets[variant][1];
+			double toc_pulse = onsets[variant][0];
+			if(tic_pulse < 0 || toc_pulse < 0)
+				continue;
+			debug("amp tic pulse = %f\namp toc pulse = %f%s\n", 1000 * tic_pulse / p->sample_rate,
+				1000 * toc_pulse / p->sample_rate,
+				variants < 2 ? "" : variant ? " (with the isolated sounds)" : " (isolated sounds skipped)");
+			/* The onsets also refine the beat error. If that beat error is beyond the range in which
+			 * the opposite beat was searched, an onset is in the noise before the beat: a higher
+			 * threshold has to find it. */
+			if(be_limit > 0 &&
+					fabs(p->period/2 - fabs(p->toc - p->tic + tic_pulse - toc_pulse)) > be_limit) {
+				debug("amp: onsets give a beat error of %.2f ms, beyond %.0f ms\n",
+					fabs(p->period/2 - fabs(p->toc - p->tic + tic_pulse - toc_pulse)) * 1000 /
+					p->sample_rate, algorithm_parameters[ALG_BE_SEARCH]);
+				continue;
 			}
-		}
-		/* Candidate final pulses of each beat, only where they can end a plausible lift time:
-		 * the louder of two blocks is not always the last one. */
-		int tic_ends[AMP_FALL_CANDIDATES], toc_ends[AMP_FALL_CANDIDATES];
-		int tic_count = amplitude_fall_candidates(smooth_wf, wf_size, p->tic,
-			(int)floor(lift_min - tic_pulse) - margin, (int)ceil(lift_max - tic_pulse) + margin,
-			radius, fall_fraction, tic_floor, tic_ends, AMP_FALL_CANDIDATES);
-		int toc_count = amplitude_fall_candidates(smooth_wf, wf_size, p->toc,
-			(int)floor(lift_min - toc_pulse) - margin, (int)ceil(lift_max - toc_pulse) + margin,
-			radius, fall_fraction, toc_floor, toc_ends, AMP_FALL_CANDIDATES);
-		if(!tic_count || !toc_count)
-			debug("amp: no final pulse group in the lift-time window\n");
-		/* Both beats share one balance amplitude: take the pair of candidates that agrees best. */
-		for(int a = 0; a < tic_count && toc_count; a++) {
-			for(int b = 0; b < toc_count; b++) {
-				double tic_lift = tic_pulse + tic_ends[a];
-				double toc_lift = toc_pulse + toc_ends[b];
+			/* The strongest group of each beat in the whole search range decides the rejection
+			 * reason, so that it reports why the most visible pulses give no amplitude. */
+			int found = 0;
+			double best_diff = INFINITY;
+			double tic_amp_abs = 0, toc_amp_abs = 0, tic_fall = 0, toc_fall = 0;
+			int tic_strongest, toc_strongest;
+			if(amplitude_fall_candidates(smooth_wf, wf_size, p->tic, -radius + 1, radius - 1,
+						radius, fall_fraction, 0, &tic_strongest, 1) &&
+					amplitude_fall_candidates(smooth_wf, wf_size, p->toc, -radius + 1, radius - 1,
+						radius, fall_fraction, 0, &toc_strongest, 1)) {
 				double ta, ca;
-				enum detection_status status = amplitude_pair_status(p->period, la,
-					tic_lift, toc_lift, &ta, &ca);
-				debug("amp pair %d/%d: tic %.2f ms = %.0f deg, toc %.2f ms = %.0f deg%s\n", a, b,
+				double tic_lift = tic_pulse + tic_strongest;
+				double toc_lift = toc_pulse + toc_strongest;
+				rejection = amplitude_pair_status(p->period, la, tic_lift, toc_lift, &ta, &ca);
+				debug("amp strongest pair: tic %.2f ms = %.0f deg, toc %.2f ms = %.0f deg%s\n",
 					1000 * tic_lift / p->sample_rate, ta, 1000 * toc_lift / p->sample_rate, ca,
-					status == DETECTION_STATUS_OK ? "" : " (rejected)");
-				if(status == DETECTION_STATUS_OK && fabs(ta - ca) < best_diff) {
+					rejection == DETECTION_STATUS_OK ? "" : " (rejected)");
+				/* An acceptable strongest pair stays a candidate even if it is outside the window. */
+				if(rejection == DETECTION_STATUS_OK) {
 					best_diff = fabs(ta - ca);
 					found = 1;
 					tic_amp_abs = .5 / sin(M_PI * tic_lift / p->period);
 					toc_amp_abs = .5 / sin(M_PI * toc_lift / p->period);
-					tic_fall = -tic_ends[a];
-					toc_fall = -toc_ends[b];
+					tic_fall = -tic_strongest;
+					toc_fall = -toc_strongest;
 				}
 			}
+			/* Candidate final pulses of each beat, only where they can end a plausible lift time:
+			 * the louder of two blocks is not always the last one. */
+			int tic_ends[AMP_FALL_CANDIDATES], toc_ends[AMP_FALL_CANDIDATES];
+			int tic_count = amplitude_fall_candidates(smooth_wf, wf_size, p->tic,
+				(int)floor(lift_min - tic_pulse) - margin, (int)ceil(lift_max - tic_pulse) + margin,
+				radius, fall_fraction, tic_floor, tic_ends, AMP_FALL_CANDIDATES);
+			int toc_count = amplitude_fall_candidates(smooth_wf, wf_size, p->toc,
+				(int)floor(lift_min - toc_pulse) - margin, (int)ceil(lift_max - toc_pulse) + margin,
+				radius, fall_fraction, toc_floor, toc_ends, AMP_FALL_CANDIDATES);
+			if(!tic_count || !toc_count)
+				debug("amp: no final pulse group in the lift-time window\n");
+			/* Both beats share one balance amplitude: take the pair of candidates that agrees best. */
+			for(int a = 0; a < tic_count && toc_count; a++) {
+				for(int b = 0; b < toc_count; b++) {
+					double tic_lift = tic_pulse + tic_ends[a];
+					double toc_lift = toc_pulse + toc_ends[b];
+					double ta, ca;
+					enum detection_status status = amplitude_pair_status(p->period, la,
+						tic_lift, toc_lift, &ta, &ca);
+					debug("amp pair %d/%d: tic %.2f ms = %.0f deg, toc %.2f ms = %.0f deg%s\n", a, b,
+						1000 * tic_lift / p->sample_rate, ta, 1000 * toc_lift / p->sample_rate, ca,
+						status == DETECTION_STATUS_OK ? "" : " (rejected)");
+					if(status == DETECTION_STATUS_OK && fabs(ta - ca) < best_diff) {
+						best_diff = fabs(ta - ca);
+						found = 1;
+						tic_amp_abs = .5 / sin(M_PI * tic_lift / p->period);
+						toc_amp_abs = .5 / sin(M_PI * toc_lift / p->period);
+						tic_fall = -tic_ends[a];
+						toc_fall = -toc_ends[b];
+					}
+				}
+			}
+			/* Without an acceptable pair, keep searching; the reason is reported if no threshold succeeds. */
+			if(found) {
+				debug("amp: fall %.2f ms (tic), %.2f ms (toc) chosen\n",
+					1000 * tic_fall / p->sample_rate, 1000 * toc_fall / p->sample_rate);
+				/* Apply the sinusoidal relation between lift time, event period, and balance amplitude. */
+				p->amp = (tic_amp_abs + toc_amp_abs) / 2;
+				p->tic_pulse = tic_pulse;
+				p->toc_pulse = toc_pulse;
+				p->tic_fall_offset = tic_fall;
+				p->toc_fall_offset = toc_fall;
+				/* Refine beat error using the independently detected tic and toc lift times. */
+				p->be = p->period/2 - fabs(p->toc - p->tic + p->tic_pulse - p->toc_pulse);
+				debug("amp: be = %.1f\n",fabs(p->be)*1000/p->sample_rate);
+				debug("amp = %f\n", la * p->amp);
+				p->detection_status = DETECTION_STATUS_OK;
+				if(p->trace) p->trace->threshold_accepted = 1;
+				accepted = 1;
+				break;
+			}
+			if(rejection != DETECTION_STATUS_AMPLITUDE_NOT_FOUND)
+				debug("amp rejected\n");
 		}
-		/* Without an acceptable pair, keep searching; the reason is reported if no threshold succeeds. */
-		if(found) {
-			debug("amp: fall %.2f ms (tic), %.2f ms (toc) chosen\n",
-				1000 * tic_fall / p->sample_rate, 1000 * toc_fall / p->sample_rate);
-			/* Apply the sinusoidal relation between lift time, event period, and balance amplitude. */
-			p->amp = (tic_amp_abs + toc_amp_abs) / 2;
-			p->tic_pulse = tic_pulse;
-			p->toc_pulse = toc_pulse;
-			p->tic_fall_offset = tic_fall;
-			p->toc_fall_offset = toc_fall;
-			/* Refine beat error using the independently detected tic and toc lift times. */
-			p->be = p->period/2 - fabs(p->toc - p->tic + p->tic_pulse - p->toc_pulse);
-			debug("amp: be = %.1f\n",fabs(p->be)*1000/p->sample_rate);
-			debug("amp = %f\n", la * p->amp);
-			p->detection_status = DETECTION_STATUS_OK;
-			if(p->trace) p->trace->threshold_accepted = 1;
+		if(accepted)
 			break;
-		}
-		if(rejection != DETECTION_STATUS_AMPLITUDE_NOT_FOUND)
-			debug("amp rejected\n");
-next_threshold:	{
-			double next = threshold * algorithm_parameters[ALG_AMP_STEP];
-			if(next <= threshold) break;
-			threshold = next;
-		}
+		double next = threshold * algorithm_parameters[ALG_AMP_STEP];
+		if(next <= threshold) break;
+		threshold = next;
 	}
 	if(p->amp < 0) {
 		p->detection_status = rejection;

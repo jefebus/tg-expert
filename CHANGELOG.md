@@ -52,7 +52,11 @@
   first maximum of the final pulse of the beat, not to the beat reference.
   tg-expert compares the strongest pulse groups of the tic and the toc that
   can end a lift time between the minimum amplitude and 360°, and uses the
-  pair whose amplitudes agree best. This finds the amplitude when the final
+  pair whose amplitudes agree best. The amplitude smoothing strength is 85 %
+  by default, so that a short unlocking sound is not merged with the impulse
+  after it, which made the lift start late. A short sound alone before the beat,
+  followed by a silence, is no longer taken for the start of the lift (two
+  new expert settings). This finds the amplitude when the final
   pulse is quieter than the impulse sound before it, as on some Patek
   Philippe 324 recordings, and when it has a double maximum. Noise before a
   beat is not taken for its final pulse, and lift pulses that would give an
@@ -63,6 +67,12 @@
   Nothing is renumbered, and the file on disk changes only when you save.
 - The analysis of each cycle uses several processor cores, which shortens it
   for live input as well as for recordings.
+- Each Trend reading analyses the sound that ends at an exact multiple of 2 s of
+  the input, whatever the pace of the analysis. A recording gives the same
+  Trend, value for value, played in real time, at maximum speed or with
+  `tg-expert-cli`, and live readings no longer depend on the load of the
+  computer. Maximum speed and `tg-expert-cli` analyse once per reading, about
+  twice as fast as before.
 - Beat error is shown with two decimals (0.05 ms) in the results bar, the
   Trend page and the PDF report.
 - In Algorithm configuration, the help and the default value of a setting

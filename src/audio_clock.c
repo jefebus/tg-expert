@@ -62,6 +62,16 @@ void audio_clock_use_file(int sample_rate)
 	g_mutex_unlock(&clock_mutex);
 }
 
+/* With a recording, the clock as it was when frame frames of it had been given:
+ * the same value whether it is asked then or later. With a live input, live. */
+gint64 audio_clock_us_at_frame(uint64_t frame, gint64 live)
+{
+	g_mutex_lock(&clock_mutex);
+	gint64 t = file_mode ? file_base + (gint64)(frame * 1000000 / (uint64_t)file_rate) : live;
+	g_mutex_unlock(&clock_mutex);
+	return t;
+}
+
 void audio_clock_advance(uint64_t frames)
 {
 	g_mutex_lock(&clock_mutex);

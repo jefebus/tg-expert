@@ -43,7 +43,7 @@ The top bar shows #ui[Recording: name · rate] instead of the input device. The 
 == Listening and maximum speed
 In real time, #ui[Listen LIVE] plays the recording through the output device, as it does with the microphone.
 
-With #ui[Max speed] the recording is analysed as fast as the computer can, usually many times faster than real time. Each part of the sound is analysed exactly as in real time, so the results are the same. The screen is updated once per second of the recording, so the paper strip and the readings jump from one second to the next; the Trend still gets all its readings. There is no listening at maximum speed. To import a recording at maximum speed from the command line, add `--max-speed`: `tg-expert --max-speed watch.flac`. The option has no effect when the program is already running: the file is imported in it, at the speed chosen there.
+With #ui[Max speed] the recording is analysed as fast as the computer can, usually many times faster than real time. The Trend readings are the same as in real time: each one analyses the sound that ends at the same instant of the recording, every 2 s, however fast the analysis goes, and the same as `tg-expert-cli` gives. The screen is updated every 2 s of the recording, so the paper strip and the readings jump; the Trend still gets all its readings. There is no listening at maximum speed. To import a recording at maximum speed from the command line, add `--max-speed`: `tg-expert --max-speed watch.flac`. The option has no effect when the program is already running: the file is imported in it, at the speed chosen there.
 
 #note[The recording is not saved in the session: the `.tgj` file keeps only the measurements, as with the microphone.]
 
@@ -61,7 +61,7 @@ tg-expert-cli --watch "Reverso" --cal +1.5 --tgj take.tgj take.wav
 - `--settling SECONDS` leaves out the readings of the first seconds of the recording (see @trend), instead of the settling time saved in the program. `--settling 0` keeps them all.
 - `--tgj FILE` also saves the recording as a session with one run, named after the recording, as the program does at the end of a recording. An existing file is only replaced with `--force`.
 - While it analyses, a line on the error output shows the progress: the share and the seconds of the recording analysed, the speed, and how much of it so far had a good signal. It is shown when the error output is a terminal; `--progress` shows it always, `-q` never.
-- `--diagnose` also prints on the error output how the analysis cycles (one per second of the recording) ended, with the detection status of the program, and why the cycles with a rate had no amplitude.
+- `--diagnose` also prints on the error output how the analysis cycles (one per Trend reading, every 2 s of the recording) ended, with the detection status of the program, and why the cycles with a rate had no amplitude.
 
 The summary looks like this:
 

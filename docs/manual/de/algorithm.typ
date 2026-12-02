@@ -90,9 +90,9 @@ aussehen.]
 === Dialog, Ebenen und Übernahme von Änderungen
 
 Öffnen Sie #ui[Algorithmuskonfiguration…] im Menü #ui[Einstellungen]. Unter #ui[Grundlegend]
-wählen Sie den leichten Modus; #ui[Fortgeschritten] zeigt fünf häufiger
+wählen Sie den leichten Modus; #ui[Fortgeschritten] zeigt sechs häufiger
 benötigte Bewegungseinstellungen. Für die Untersuchung einer bestimmten
-Stufe ergänzt #ui[Experteneinstellungen anzeigen] dreizehn weitere unter
+Stufe ergänzt #ui[Experteneinstellungen anzeigen] sechzehn weitere unter
 denselben Überschriften. Das Einblenden ändert oder übernimmt keine Werte.
 
 Jede Gruppe lässt sich zusammenklappen; zeigen Sie mit der Maus auf einen
@@ -147,7 +147,7 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   [Rauschunterdrückungsschwelle (× Referenz)], [`noise_threshold`], [2], [1–3],
   [Halbbreite der Periodensuche (± ms)], [`guess_search`], [20], [10–30],
   [Suchhalbbreite für den Gegenschlag (± ms)], [`be_search`], [20], [10–30],
-  [Stärke der Amplitudenglättung (%)], [`amp_smooth_strength`], [100], [0–100],
+  [Stärke der Amplitudenglättung (%)], [`amp_smooth_strength`], [85], [0–100],
   [Minimal akzeptierte Unruhamplitude (°)], [`amp_min`], [135], [90–135],
 )
 
@@ -175,8 +175,11 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   Gleichmäßiger Vor- oder Nachgang ist kein Grund für eine Erweiterung.
 / Stärke der Amplitudenglättung:
   Steuert die Glättung vor der Suche nach Hebungsimpulsen. Bei 0% wird
-  die ungeglättete Signalform verwendet; 100% ist die Standardglättung.
-  Höhere Werte können Welligkeit verringern, aber auch nahe Merkmale verbinden.
+  die ungeglättete Signalform verwendet; 100% ist die volle Glättung.
+  Höhere Werte können Welligkeit verringern, aber auch nahe Merkmale
+  verbinden, etwa ein kurzes Auslösegeräusch mit dem folgenden Impuls: Die
+  Hebung beginnt dann bei diesem Schlag zu spät, was seine Amplitude und den
+  Abfallfehler erhöht.
 / Minimal akzeptierte Unruhamplitude:
   Für ein tatsächlich amplitudenarmes Uhrwerk können Sie den Wert senken.
   Tick- und Tack-Schätzung müssen ihn beide überschreiten; niedrigere Werte
@@ -204,6 +207,8 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   [Hintergrundfaktor für Hebungsimpulse (×)], [`amp_noise`], [1.4], [1.2–2],
   [Höchstschwelle des Hebungsimpulses (% des Maximums)], [`amp_limit`], [20], [10–30],
   [Maximaler Tick/Tack-Amplitudenunterschied (°)], [`amp_difference`], [60], [60–100],
+  [Stille nach einem einzelnen Anfangsgeräusch (ms)], [`amp_onset_gap`], [1], [0.2–5],
+  [Kürzestes Anfangsgeräusch des Hebungsimpulses (% der kürzesten Hebung)], [`amp_onset_burst`], [40], [0–80],
 )
 
 / Rauschenergiefenster:
@@ -290,6 +295,19 @@ wird dann mit dem Standard. Das Speichern von Bewegungseinstellungen
   als diese Grenze sein. Erhöhen erlaubt mehr Abweichung, macht die
   Schätzungen aber nicht genauer. Auch ein akzeptiertes Paar kann aus
   falsch erkannten Impulsen stammen.
+/ Stille nach einem einzelnen Anfangsgeräusch und kürzestes Anfangsgeräusch:
+  Auslösung und Impuls sind ein zusammenhängendes Geräusch. Ein kurzes
+  Geräusch vor dem Schlag, das auf den Hintergrundpegel zurückfällt, etwa
+  ein Störknacken, ist nicht der Beginn der Hebung. Dauert das als Beginn
+  gefundene Geräusch kürzer als der angegebene Anteil der kürzesten
+  möglichen Hebungszeit (der einer Amplitude von 360°) und folgt ihm die
+  angegebene Stille, wird es übersprungen und der Beginn danach gesucht.
+  Nur die Dauer des Anfangsgeräuschs zählt, nicht die Lautstärke späterer
+  Geräusche: Die Stille vor dem lauten Abfall einer Taschen- oder
+  Tischuhr spielt keine Rolle. Bleibt nach dem Überspringen keine
+  annehmbare Amplitude, wird der Beginn so verwendet, wie er gefunden
+  wurde. 0% schaltet dies ab; ein höherer Anteil kann eine schwache, aber
+  echte Auslösung überspringen, auf die eine Stille folgt.
 
 == Jeweils eine Änderung ausprobieren
 
