@@ -913,6 +913,21 @@ static void update_export_item(struct main_window *w)
 		set_menu_item_enabled(w, w->export_item, enabled);
 }
 
+/* The position selector: measurements loaded from a session file, and closed
+ * runs, keep their position (any run or snapshot can still be named, after its
+ * number); on the real-time tab the guided measurement sets the position */
+static void update_position_combo(struct main_window *w)
+{
+	if(!w->notebook || !w->snapshot_position_combo)
+		return;
+	int p = gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook));
+	GtkWidget *panel = p >= 0 ? gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), p) : NULL;
+	struct output_panel *op = panel ? g_object_get_data(G_OBJECT(panel), "op-pointer") : NULL;
+	int locked = op ? GPOINTER_TO_INT(g_object_get_data(G_OBJECT(panel), "from-file")) :
+		guided_window_active(w);
+	gtk_widget_set_sensitive(w->snapshot_position_combo, !locked);
+}
+
 /* Apply widget sensitivity from controls_active (real-time tab shown) and calibrate */
 static void update_sensitivity(struct main_window *w)
 {
@@ -946,8 +961,19 @@ static void update_sensitivity(struct main_window *w)
 		gtk_widget_set_sensitive(w->open_recording_item,
 			!calibration_locked && !w->restart_audio && !w->restart_algorithm);
 	file_player_update(w);
+	// The guided measurement controls the run, and calibration would stop it
+	int guided = guided_window_active(w);
 	if(w->record_button)
-		gtk_widget_set_sensitive(w->record_button, !calibration_locked);
+		gtk_widget_set_sensitive(w->record_button, !calibration_locked && !guided);
+	if(guided)
+		gtk_widget_set_sensitive(w->cal_button, FALSE);
+	if(w->open_recording_item && guided)
+		gtk_widget_set_sensitive(w->open_recording_item, FALSE);
+	// Its positions are physical: not with a recording as the input
+	if(w->guided_item)
+		gtk_widget_set_sensitive(w->guided_item, !calibration_locked &&
+			(guided || !audio_file_is_open()));
+	update_position_combo(w);
 	gtk_widget_set_sensitive(w->algorithm_item, !calibration_locked && !w->restart_audio && !w->restart_algorithm &&
 		!w->algorithm_dialog);
 	gtk_widget_set_sensitive(w->save_item, !calibration_locked);
@@ -970,9 +996,15 @@ void algorithm_dialog_state_changed(struct main_window *w)
 	update_sensitivity(w);
 }
 
+void interface_update_sensitivity(struct main_window *w)
+{
+	update_sensitivity(w);
+}
+
 static void handle_calibrate(GtkMenuItem *b, struct main_window *w)
 {
 	UNUSED(b);
+	if(guided_window_active(w)) return;
 	w->calibration_stop_pending = w->calibrate;
 	w->calibrate = !w->calibrate;
 	update_sensitivity(w);
@@ -1172,10 +1204,7 @@ static void handle_tab_changed(GtkNotebook *nbk, GtkWidget *panel, guint x, stru
 	controls_active(w, !op);
 	positional_window_update(w, 1);
 
-	// Measurements loaded from a session file, and closed runs, keep their
-	// position; any run or snapshot can be named (after its number)
-	int from_file = op && GPOINTER_TO_INT(g_object_get_data(G_OBJECT(panel), "from-file"));
-	gtk_widget_set_sensitive(w->snapshot_position_combo, !from_file);
+	update_position_combo(w);
 	GtkWidget *name_label = g_object_get_data(G_OBJECT(w->snapshot_name_entry), "name-label");
 	if(name_label && op)
 		gtk_label_set_text(GTK_LABEL(name_label), op->snst->saved_state ?
@@ -2238,6 +2267,7 @@ static void run_name_from_recording(struct main_window *w)
 static void run_start_new(struct main_window *w, int number)
 {
 	w->recording = 1;
+	w->guided_hold = 0;
 	w->run_number = number;
 	if(number > w->run_number_used)
 		w->run_number_used = number;
@@ -2280,6 +2310,7 @@ static void run_close(struct main_window *w)
 	free(w->run_name);
 	w->run_name = NULL;
 	w->recording = 0;
+	w->guided_hold = 0;
 	if(w->last_live) {
 		snapshot_destroy(w->last_live);
 		w->last_live = NULL;
@@ -2295,7 +2326,7 @@ static void run_close(struct main_window *w)
 static void handle_record(GtkButton *b, struct main_window *w)
 {
 	UNUSED(b);
-	if(w->calibrate || w->calibration_stop_pending) return;
+	if(w->calibrate || w->calibration_stop_pending || guided_window_active(w)) return;
 	if(w->recording) {
 		run_close(w);
 		return;
@@ -2316,6 +2347,61 @@ static void handle_record(GtkButton *b, struct main_window *w)
 		gtk_widget_show(w->session_bar);
 		g_free(text);
 	}
+}
+
+/* ---- What the guided measurement (TG-11, guided_dialog.c) asks ---- */
+
+int interface_guided_prepare_run(struct main_window *w, const char *note)
+{
+	int empty = w->recording && guided_run_is_empty(w->active_panel->trend->count,
+		w->run_last_snap, w->run_notes);
+	if(!empty) {
+		if(w->recording)
+			run_close(w);
+		run_start_new(w, next_run_number(w));
+	}
+	if(note && *note) {
+		gchar *notes = w->run_notes && *w->run_notes ?
+			g_strdup_printf("%s\n%s", note, w->run_notes) : g_strdup(note);
+		free(w->run_notes);
+		w->run_notes = strdup(notes);
+		g_free(notes);
+		notes_refresh_snapshot(w);
+		session_mark_changed(w);
+	}
+	return w->run_number;
+}
+
+/* The position of the real-time tab, shown in the selector if it is the
+ * selected tab; the caller starts the settling */
+void interface_set_live_position(struct main_window *w, int position)
+{
+	if(position < POS_NONE || position >= POS_COUNT) position = POS_NONE;
+	w->live_position = position;
+	int p = gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook));
+	GtkWidget *panel = p >= 0 ? gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), p) : NULL;
+	if(panel && !g_object_get_data(G_OBJECT(panel), "op-pointer"))
+		show_position(w, position);
+}
+
+/* Select the real-time tab (the only one without an output panel of its own) */
+void interface_select_live_tab(struct main_window *w)
+{
+	int pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
+	for(int i = 0; i < pages; i++) {
+		GtkWidget *panel = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
+		if(!g_object_get_data(G_OBJECT(panel), "op-pointer")) {
+			gtk_notebook_set_current_page(GTK_NOTEBOOK(w->notebook), i);
+			return;
+		}
+	}
+}
+
+void interface_close_run(struct main_window *w)
+{
+	w->guided_hold = 0;
+	if(w->recording)
+		run_close(w);
 }
 
 struct session_contents {
@@ -3833,6 +3919,14 @@ static void init_main_window(struct main_window *w)
 	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), positional_item);
 	g_signal_connect_swapped(positional_item, "activate", G_CALLBACK(positional_window_open), w);
 
+	// Tools: a preset sequence of positions measured in one run (TG-11)
+	w->guided_item = gtk_menu_item_new_with_label(_("Guided measurement…"));
+	gtk_widget_set_tooltip_text(w->guided_item,
+		_("Measure the watch in a sequence of positions, one after the other, "
+		  "with the settling and the time chosen, in one run."));
+	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), w->guided_item);
+	g_signal_connect_swapped(w->guided_item, "activate", G_CALLBACK(guided_window_open), w);
+
 	// Help: user manual and About
 	GtkWidget *manual_item = gtk_menu_item_new_with_label(_("User manual"));
 	gtk_widget_set_tooltip_text(manual_item, _("Open the user manual (PDF)."));
@@ -3944,16 +4038,20 @@ guint refresh(struct main_window *w)
 	readings = g_slist_reverse(readings);
 	for(GSList *l = readings; l; l = l->next) {
 		struct snapshot *r = l->data;
-		if(w->recording) {
+		// On hold (guided measurement, between positions), the run gets no readings
+		if(w->recording && !w->guided_hold) {
 			r->bph = w->bph;
 			r->la = w->la;
 			r->cal = w->cal;
 			compute_results(r);
 			trend_update(w->active_panel->trend, r, w->live_position);
+			// The reading that completes a position puts the run on hold at once
+			guided_window_update(w);
 		}
 		snapshot_destroy(r);
 	}
 	g_slist_free(readings);
+	guided_window_update(w);
 	positional_window_update(w, 0);
 	if(w->recording) {
 		// Keep, every 2 s, the last live state with a waveform: the end of
@@ -4034,6 +4132,11 @@ static void start_interface(GApplication* app, void *p)
 	w->positional_box = NULL;
 	w->positional_trend = NULL;
 	w->positional_count = 0;
+	w->guided_item = NULL;
+	w->guided_ui = NULL;
+	w->guided_hold = 0;
+	w->guided_preset = GUIDED_PRESET_5;
+	w->guided_minutes = GUIDED_DEFAULT_MINUTES;
 	w->cal = MIN_CAL - 1;
 	w->bph = 0;
 	w->la = DEFAULT_LA;
@@ -4084,6 +4187,8 @@ static void start_interface(GApplication* app, void *p)
 	w->position_updating = 0;
 	w->live_position = POS_NONE;
 	w->window = NULL;
+	w->notebook = NULL;
+	w->snapshot_position_combo = NULL;
 	w->new_session_item = NULL;
 	w->save_as_item = NULL;
 	w->export_item = NULL;
@@ -4124,6 +4229,10 @@ static void start_interface(GApplication* app, void *p)
 	set_audio_monitor_volume(w->listen_volume);
 	if(w->settling_seconds < 0 || w->settling_seconds > TREND_MAX_SETTLING_S)
 		w->settling_seconds = 0;
+	if(w->guided_preset < 0 || w->guided_preset >= GUIDED_PRESETS)
+		w->guided_preset = GUIDED_PRESET_5;
+	if(w->guided_minutes < GUIDED_MIN_MINUTES || w->guided_minutes > GUIDED_MAX_MINUTES)
+		w->guided_minutes = GUIDED_DEFAULT_MINUTES;
 	if(w->csv_format != CSV_FORMAT_PORTABLE && w->csv_format != CSV_FORMAT_LOCALIZED)
 		w->csv_format = CSV_FORMAT_PORTABLE;
 	if(!isfinite(w->paperstrip_tick_seconds) || w->paperstrip_tick_seconds < 0.01 ||

@@ -2116,3 +2116,141 @@ msgstr ""
 #. TRANSLATORS: PDF report: heading of the positional evaluation on the first page
 msgid "Positional evaluation"
 msgstr ""
+
+#. TRANSLATORS: guided measurement: preset of two positions (dial up, crown down)
+msgid "2 positions"
+msgstr ""
+
+#. TRANSLATORS: guided measurement: preset of three positions, as usual in a workshop
+msgid "3 positions (workshop)"
+msgstr ""
+
+#. TRANSLATORS: guided measurement: the five positions of the COSC chronometer test
+msgid "5 positions (COSC, ISO 3159)"
+msgstr ""
+
+#. TRANSLATORS: guided measurement: all six positions
+msgid "6 positions"
+msgstr ""
+
+#. TRANSLATORS: first line of the notes of a run made with the guided
+#. * measurement; the first %s is the preset ("5 positions (COSC, ISO 3159)"),
+#. * %d the minutes measured in each position, the last %s the settling time
+#, c-format
+msgid "Guided measurement: %s, %d min per position, settling %s"
+msgstr ""
+
+msgid "Guided measurement…"
+msgstr ""
+
+msgid "Measure the watch in a sequence of positions, one after the other, with the settling and the time chosen, in one run."
+msgstr ""
+
+#. TRANSLATORS: guided measurement: %s is a duration such as 0:27:30; the time
+#. * the watch is turned between positions is not counted
+#, c-format
+msgid "About %s in all, plus the time to turn the watch."
+msgstr ""
+
+msgid "Not available with an imported recording: the positions are those of a real watch."
+msgstr ""
+
+msgid "Not available while calibrating."
+msgstr ""
+
+msgid "A new run starts when the measurement starts."
+msgstr ""
+
+msgid "The run in progress is empty: the measurement is recorded in it."
+msgstr ""
+
+msgid "The run in progress has readings, snapshots or notes: it is closed into its tab and the measurement is recorded in a new run."
+msgstr ""
+
+#. TRANSLATORS: title of the window of Tools > Guided measurement
+msgid "Guided measurement"
+msgstr ""
+
+msgid "The program sets each position of the sequence in turn. Place the watch and start the position: after its settling, it is measured for the time chosen. All the positions are recorded in one run."
+msgstr ""
+
+#. TRANSLATORS: guided measurement: minutes measured in each position
+msgid "Time per position (min)"
+msgstr ""
+
+msgid "Time measured in each position, settling not included. At least 2 minutes, so that each position counts in the positional evaluation."
+msgstr ""
+
+msgid "Seconds left out after each position is started, while the rate settles. It is the settling time of the Trend page, and is changed there too."
+msgstr ""
+
+#. TRANSLATORS: guided measurement; %d is a number of seconds
+#, c-format
+msgid "Settling is off. After the watch is turned, its rate takes a while to settle: %d s are suggested."
+msgstr ""
+
+#. TRANSLATORS: guided measurement: button that starts the sequence
+msgid "_Start"
+msgstr ""
+
+msgid "Stop the guided measurement?"
+msgstr ""
+
+msgid "The positions already measured are kept in the run, which is closed into its tab."
+msgstr ""
+
+#. TRANSLATORS: guided measurement: stop it before the end
+msgid "_Stop"
+msgstr ""
+
+#. TRANSLATORS: guided measurement: step of the sequence, "Position 2 of 5"
+#, c-format
+msgid "Position %d of %d"
+msgstr ""
+
+msgid "Place the watch in this position, then start measuring."
+msgstr ""
+
+msgid "The previous position is measured. Turn the watch to this position, then start measuring."
+msgstr ""
+
+msgid "The run is on hold: nothing is recorded until you start the position."
+msgstr ""
+
+msgid "_Stop…"
+msgstr ""
+
+msgid "Start _measuring now"
+msgstr ""
+
+#. TRANSLATORS: guided measurement; %s is the time left, "0:25"
+#, c-format
+msgid "Settling: %s left"
+msgstr ""
+
+#. TRANSLATORS: guided measurement: the first %s is the time left, the second
+#. * the time measured so far
+#, c-format
+msgid "Measuring: %s left (%s measured)"
+msgstr ""
+
+msgid "No signal: the measurement waits for it."
+msgstr ""
+
+msgid "Leave the watch undisturbed."
+msgstr ""
+
+msgid "All the positions are measured"
+msgstr ""
+
+msgid "Close the window to keep the run in its tab, with the evaluation in the PDF report."
+msgstr ""
+
+msgid "The guided measurement stopped"
+msgstr ""
+
+msgid "The Trend started over, because a setting of the measurement changed or Reset was pressed: the positions measured are lost. The run goes on recording."
+msgstr ""
+
+msgid "The run ended, because it was paused or another session was started or opened."
+msgstr ""

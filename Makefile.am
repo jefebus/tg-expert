@@ -15,10 +15,14 @@ tg_expert_SOURCES = src/algo.c \
 		   src/computer.c \
 		   src/config.c \
 		   src/correlations.c \
+		   src/guided.c \
+		   src/guided_dialog.c \
 		   src/interface.c \
 		   src/notes_panel.c \
 		   src/output_panel.c \
 		   src/paperstrip_render.c \
+		   src/positional.c \
+		   src/positional_dialog.c \
 		   src/render.c \
 		   src/report.c \
 		   src/report_dialog.c \
@@ -266,7 +270,9 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/cli \
 		  tests/session_file \
 		  tests/trend_be_ranges \
-		  tests/trend_readings
+		  tests/trend_readings \
+		  tests/positional \
+		  tests/guided
 
 tests_algorithm_settings_SOURCES = tests/algorithm_settings.c
 tests_algorithm_trace_SOURCES = tests/algorithm_trace.c src/render.c src/waveform_render.c
@@ -287,7 +293,7 @@ tests_rate_only_SOURCES = tests/rate_only.c tests/stubs.c \
 		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
 		  src/serializer.c src/trend.c
 tests_render_preview_SOURCES = tests/render_preview.c \
-		  src/audio_clock.c src/correlations.c src/paperstrip_render.c src/render.c \
+		  src/audio_clock.c src/correlations.c src/paperstrip_render.c src/positional.c src/render.c \
 		  src/report.c src/serializer.c src/session.c src/trend.c src/trend_render.c \
 		  src/waveform_render.c
 tests_serializer_metadata_SOURCES = tests/serializer_metadata.c tests/stubs.c \
@@ -305,6 +311,10 @@ tests_cli_SOURCES = tests/cli.c \
 		  src/trend.c
 tests_trend_be_ranges_SOURCES = tests/trend_be_ranges.c tests/stubs.c \
 		  src/algorithm_settings.c src/audio_clock.c src/trend.c
+tests_positional_SOURCES = tests/positional.c tests/stubs.c \
+		  src/algorithm_settings.c src/audio_clock.c src/positional.c src/trend.c
+tests_guided_SOURCES = tests/guided.c tests/stubs.c tests/stubs_output.c \
+		  src/algorithm_settings.c src/audio_clock.c src/guided.c src/positional.c src/trend.c
 tests_trend_readings_SOURCES = tests/trend_readings.c tests/stubs.c \
 		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
 		  src/computer.c src/trend.c
@@ -324,7 +334,9 @@ TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/cli$(EXEEXT) \
 	   tests/session_file$(EXEEXT) \
 	   tests/trend_be_ranges$(EXEEXT) \
-	   tests/trend_readings$(EXEEXT)
+	   tests/trend_readings$(EXEEXT) \
+	   tests/positional$(EXEEXT) \
+	   tests/guided$(EXEEXT)
 # Not "..._PROGRAMS": automake would take it for programs to install
 TEST_BUILD = $(TEST_RUN) tests/render_preview$(EXEEXT)
 MOSTLYCLEANFILES += render-preview.pdf report-preview.pdf

@@ -4,6 +4,8 @@ tg-expert (0.14.0-1) unstable; urgency=medium
     Trend against the COSC criteria, for orientation, also in the PDF report.
   * Keep the tic and toc amplitudes of each position in the Trend and save
     them in session files.
+  * Add Tools > Guided measurement, which leads through a preset sequence
+    of positions in one run and shows the positional evaluation at the end.
     See CHANGELOG.md for details.
 
  -- jefebus <jefebus@users.noreply.github.com>  Thu, 03 Dec 2026 12:00:00 +0100

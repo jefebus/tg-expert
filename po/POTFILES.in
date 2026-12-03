@@ -6,6 +6,8 @@ src/audio_settings.c
 src/computer.c
 src/config.c
 src/correlations.c
+src/guided.c
+src/guided_dialog.c
 src/interface.c
 src/notes_panel.c
 src/output_panel.c

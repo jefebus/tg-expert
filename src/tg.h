@@ -571,6 +571,68 @@ const char *positional_disclaimer(void);
 /* 0 if there is nothing to evaluate (no Trend, no settled reading) */
 int positional_evaluate(const struct trend *t, struct positional_eval *e);
 
+/* guided.c: the guided positional measurement (TG-11), without GTK. A preset
+ * sequence of positions measured one after the other in one run: the user
+ * places the watch and starts each position; its settling, then its time of
+ * measurement follow; between positions the run is on hold (its Trend gets
+ * no readings) until the user starts the next one. */
+#define GUIDED_MIN_MINUTES 2	// so that each position counts (POSITIONAL_MIN_S)
+#define GUIDED_MAX_MINUTES 60
+#define GUIDED_DEFAULT_MINUTES 5
+#define GUIDED_SUGGESTED_SETTLING_S 30	// suggested when settling is off
+#define GUIDED_NO_SIGNAL_S 6	// no reading for this long: the measurement waits for the signal
+enum guided_preset {
+	GUIDED_PRESET_2,	// DU, CD
+	GUIDED_PRESET_3,	// DU, CD, CL (workshop)
+	GUIDED_PRESET_5,	// DU, DD, CU, CD, CL (COSC, ISO 3159)
+	GUIDED_PRESET_6,	// DU, DD, CU, CD, CL, CR
+	GUIDED_PRESETS
+};
+enum guided_state {
+	GUIDED_CONFIG,		// choosing the sequence and the times
+	GUIDED_PLACE,		// on hold: the user places the watch and starts the position
+	GUIDED_SETTLING,	// the position's settling time runs
+	GUIDED_MEASURING,	// readings of the position are counted
+	GUIDED_DONE,		// all the positions measured, on hold
+	GUIDED_CANCELLED	// stopped: see guided.cancel
+};
+enum guided_cancel {
+	GUIDED_CANCEL_NONE,
+	GUIDED_CANCEL_USER,	// stopped by the user
+	GUIDED_CANCEL_RESET,	// the Trend started over (a setting changed, Reset)
+	GUIDED_CANCEL_RUN	// the run ended (another session, Pause)
+};
+struct guided {
+	enum guided_state state;
+	enum guided_cancel cancel;
+	int preset, minutes, settling_s;
+	int step;		// the position being measured, index in the sequence
+	int run_number;		// the run measured
+	int seen_count;		// readings of the Trend last seen, and when it started
+	gint64 seen_start_us;
+	gint64 last_reading_us;	// audio_clock_us() when a reading of the position last came
+};
+int guided_preset_positions(int preset, const int **positions);
+const char *guided_preset_name(int preset);
+/* The run being recorded can take the measurement: no readings, snapshots or notes */
+int guided_run_is_empty(int trend_count, int snapshots, const char *notes);
+void guided_init(struct guided *g, int preset, int minutes, int settling_s);
+int guided_steps(const struct guided *g);
+int guided_position(const struct guided *g);	// of the current step, POS_NONE if none
+int guided_active(const struct guided *g);	// from the first placement to the result
+int guided_hold(const struct guided *g);	// the Trend must get no readings
+void guided_begin(struct guided *g, int run_number, const struct trend *t);
+void guided_start_position(struct guided *g, const struct trend *t, gint64 now_us);
+double guided_measured_s(const struct guided *g, const struct trend *t);
+double guided_target_s(const struct guided *g);
+int guided_waiting_signal(const struct guided *g, gint64 now_us);
+/* After readings or as time passes: 1 if the state changed */
+int guided_update(struct guided *g, const struct trend *t, gint64 now_us,
+	int recording, int run_number);
+void guided_stop(struct guided *g, enum guided_cancel reason);
+/* The first line of the notes of the run; g_free() it */
+gchar *guided_note(const struct guided *g);
+
 /* render.c: drawing themes shared by the screen and the PDF report (TG-31) */
 enum render_theme_id {
 	RENDER_SCREEN,		// colours on black, as on screen
@@ -843,10 +905,15 @@ struct main_window {
 	GtkWidget *open_item;
 	GtkWidget *algorithm_item;
 	GtkWidget *algorithm_dialog;
+	GtkWidget *guided_item;		// Tools > Guided measurement…
 	GtkWidget *positional_window;	// Tools > Positional evaluation, NULL when closed
 	GtkWidget *positional_box;	// its contents, rebuilt when the Trend changes
 	const struct trend *positional_trend;	// the Trend it shows, and its readings then
 	int positional_count;
+	struct guided_ui *guided_ui;	// Tools > Guided measurement, NULL when closed
+	int guided_hold;	// the run in progress is on hold: its Trend gets no readings
+	int guided_preset;	// the last choices of the guided measurement (ini)
+	int guided_minutes;
 	GtkWidget *save_item;
 	GtkWidget *save_as_item;
 	GtkWidget *export_item;
@@ -977,6 +1044,25 @@ struct trend *interface_selected_trend(struct main_window *w, int *kind, const c
 void positional_window_open(struct main_window *w);
 /* Show the evaluation again if the selected Trend changed, or always with force */
 void positional_window_update(struct main_window *w, int force);
+/* The tables and warnings of an evaluation, packed into a vertical box */
+void positional_build_evaluation(GtkWidget *box, const struct positional_eval *e);
+
+/* guided_dialog.c: Tools > Guided measurement (TG-11) */
+void guided_window_open(struct main_window *w);
+/* Called with each Trend reading of the run (refresh()), and as time passes */
+void guided_window_update(struct main_window *w);
+/* The measurement controls the run: Record/Pause, the live position and
+ * calibration are locked */
+int guided_window_active(const struct main_window *w);
+
+/* interface.c: what the guided measurement asks of the main window */
+/* Record into the run in progress if it is empty, otherwise into a new one;
+ * note becomes the first line of its notes. Returns the run number. */
+int interface_guided_prepare_run(struct main_window *w, const char *note);
+void interface_set_live_position(struct main_window *w, int position);
+void interface_close_run(struct main_window *w);
+void interface_select_live_tab(struct main_window *w);
+void interface_update_sensitivity(struct main_window *w);
 
 /* audio_settings.c */
 void audio_settings_open(struct main_window *w);
@@ -994,6 +1080,8 @@ int audio_settings_is_open(struct main_window *w);
 	OP(listen_volume, listen_volume, double) \
 	OP(csv_format, csv_format, int) \
 	OP(settling_seconds, settling_seconds, int) \
+	OP(guided_preset, guided_preset, int) \
+	OP(guided_minutes, guided_minutes, int) \
 	OP(audio_rate, nominal_sr, int) \
 	OP(paperstrip_tick_seconds, paperstrip_tick_seconds, double) \
 	OP(paperstrip_window_seconds, paperstrip_window_seconds, double)

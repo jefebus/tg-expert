@@ -35,8 +35,9 @@ The menu bar at the top of the window has four menus:
   #ui[Export data…], #ui[Export report…] (see @files) and #ui[Quit].
 / Settings: #ui[Audio settings…] and #ui[Algorithm configuration…].
 / Tools: #ui[Start calibration] (#ui[Stop calibration] while calibrating),
-  #ui[Project and notes panel], which shows or hides that panel, and
-  #ui[Positional evaluation…] (see @positional).
+  #ui[Project and notes panel], which shows or hides that panel,
+  #ui[Positional evaluation…] (see @positional) and #ui[Guided measurement…]
+  (see @guided).
 / Help: #ui[User manual] and #ui[About tg-expert], with the version, the
   licence and a link to the source code on GitHub.
 

@@ -131,7 +131,71 @@ elegido medido en dos o más posiciones (véase @files).
 
 Para que la evaluación sea útil, indique la posición en la barra superior
 antes de girar el reloj, use un tiempo de estabilización y mida cada posición
-durante varios minutos.
+durante varios minutos. #ui[Medición guiada…] lo hace paso a paso (véase
+@guided).
+
+== Medición guiada <guided>
+
+Elija #ui[Medición guiada…] en el menú #ui[Herramientas] para medir el reloj
+en una secuencia de posiciones, una tras otra, en un solo tramo. Una ventana
+flotante le guía. Lo mismo puede hacerse a mano con #ui[Grabar]/#ui[Pausar]
+y el selector de posición; la ventana solo lo facilita.
+
+Primero elija:
+
+/ Posiciones: una de las secuencias de la tabla.
+/ Tiempo por posición (min): cuánto se mide cada posición, sin contar la
+  estabilización; de 2 a 60 minutos, 5 por defecto. Al menos 2 minutos, para
+  que cada posición cuente en la evaluación por posiciones.
+/ Tiempo de estabilización (s): los segundos que se descartan tras iniciar
+  cada posición. Es el tiempo de estabilización de la página Tendencia y
+  también cambia allí. Si la estabilización está desactivada, se sugieren
+  30 s.
+
+#table(
+  columns: (1.6fr, 2fr),
+  [*Secuencia*], [*Posiciones, en este orden*],
+  [2 posiciones], [DU, CD],
+  [3 posiciones (taller)], [DU, CD, CL],
+  [5 posiciones (COSC, ISO 3159)], [DU, DD, CU, CD, CL],
+  [6 posiciones], [DU, DD, CU, CD, CL, CR],
+)
+
+#ui[Iniciar] selecciona la pestaña de tiempo real, donde puede seguirse la
+medición. La ventana muestra el tiempo total y qué tramo se usa. La medición se graba
+en el tramo en curso si está vacío: sin lecturas, sin capturas y sin notas.
+Si no, ese tramo se cierra en su pestaña y empieza un tramo nuevo. La
+primera línea de las notas del tramo describe la medición. El programa
+recuerda sus elecciones.
+
+Después, para cada posición:
+
+1. La ventana muestra la posición y el programa la indica en la barra
+  superior. El tramo está en espera: no se graba nada.
+2. Coloque o gire el reloj y pulse #ui[Iniciar la medición ahora]. No hay
+  continuación automática: el programa siempre le espera.
+3. Transcurre el tiempo de estabilización y después el de medición. La
+  cuenta atrás sigue las lecturas de la posición, el mismo tiempo que cuenta
+  la evaluación por posiciones: sin señal, el tiempo no avanza y la ventana
+  lo indica. No toque el reloj.
+4. Al completarse el tiempo, el tramo vuelve a quedar en espera y la ventana
+  pasa al frente con la posición siguiente; #ui[Iniciar la medición ahora]
+  tiene el foco, así que Intro la inicia.
+
+Tras la última posición, la ventana muestra la evaluación por posiciones del
+tramo (véase @positional). #ui[Cerrar] cierra el tramo en su pestaña; el
+informe PDF muestra la evaluación en su primera página.
+
+Mientras dura la medición quedan bloqueados #ui[Grabar]/#ui[Pausar], el
+selector de posición de la pestaña de tiempo real, la calibración e
+#ui[Importar archivo de audio…]. Se pueden seguir tomando capturas.
+#ui[Detener…] pregunta antes, conserva en el tramo las posiciones ya medidas
+y lo cierra en su pestaña; cerrar la ventana hace lo mismo. Si la tendencia
+vuelve a empezar, porque cambia un ajuste de la medición o se pulsa
+#ui[Reiniciar], la medición se detiene y las posiciones medidas se pierden.
+La medición guiada no está disponible con una grabación importada, porque
+sus posiciones son las de un reloj real. Una posición no puede volver a
+medirse dentro de la misma medición: empiece una nueva.
 == Gráficas
 En la parte inferior, tres gráficas comparten el eje de tiempo: marcha,
 amplitud y error de batido. Cada una muestra una línea discontinua con su

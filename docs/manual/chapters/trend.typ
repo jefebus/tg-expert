@@ -135,6 +135,70 @@ measured in two or more positions (see @files).
 
 For a useful evaluation, set the position in the top bar before turning the
 watch, use a settling time, and measure each position for several minutes.
+#ui[Guided measurement…] does this step by step (see @guided).
+
+== Guided measurement <guided>
+
+Choose #ui[Guided measurement…] in the #ui[Tools] menu to measure the watch
+in a sequence of positions, one after the other, in one run. A floating
+window leads you through it. The same can be done by hand with
+#ui[Record]/#ui[Pause] and the position selector; the window only makes it
+easier.
+
+First choose:
+
+/ Positions: one of the sequences below.
+/ Time per position (min): how long each position is measured, settling not
+  included; 2 to 60 minutes, 5 by default. At least 2 minutes, so that each
+  position counts in the positional evaluation.
+/ Settling time (s): the seconds left out after each position is started. It
+  is the settling time of the Trend page and is changed there too. When
+  settling is off, 30 s are suggested.
+
+#table(
+  columns: (1.6fr, 2fr),
+  [*Sequence*], [*Positions, in this order*],
+  [2 positions], [DU, CD],
+  [3 positions (workshop)], [DU, CD, CL],
+  [5 positions (COSC, ISO 3159)], [DU, DD, CU, CD, CL],
+  [6 positions], [DU, DD, CU, CD, CL, CR],
+)
+
+#ui[Start] selects the real-time tab, where the measurement can be followed.
+The window shows the total time and which run is used. The measurement is
+recorded in the run in progress if it is empty: no readings, no snapshots and
+no notes. Otherwise that run is closed into its tab and a new run starts.
+The first line of the notes of the run describes the measurement. The
+program remembers your choices.
+
+Then, for each position:
+
+1. The window shows the position and the program sets it in the top bar. The
+  run is on hold: nothing is recorded.
+2. Place or turn the watch, then press #ui[Start measuring now]. There is no
+  automatic continuation: the program always waits for you.
+3. The settling time runs, then the time of measurement. The countdown
+  follows the readings of the position, the same time the positional
+  evaluation counts: without a signal, the time does not advance and the
+  window says so. Leave the watch undisturbed.
+4. When the time is complete, the run is on hold again, and the window comes
+  to the front with the next position; #ui[Start measuring now] has the
+  focus, so Enter starts it.
+
+After the last position, the window shows the positional evaluation of the
+run (see @positional). #ui[Close] closes the run into its tab; a PDF report
+shows the evaluation on its first page.
+
+While the measurement runs, #ui[Record]/#ui[Pause], the position selector of
+the real-time tab, calibration and #ui[Import recording…] are locked.
+Snapshots can still be taken. #ui[Stop…] asks first, then keeps the
+positions already measured in the run and closes it into its tab; closing
+the window does the same. If the Trend starts over, because a setting of the
+measurement changes or #ui[Reset] is pressed, the measurement stops and the
+positions measured are lost. The guided measurement is not available with an
+imported recording, since its positions are those of a real watch. A
+position cannot be measured again within the same measurement: start a new
+one.
 
 == Graphs
 

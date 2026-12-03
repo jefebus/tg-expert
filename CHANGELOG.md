@@ -11,6 +11,11 @@
   only, not a certification. The PDF report shows it on its first page for
   each run measured in two or more positions.
 - The Trend keeps the tic and toc amplitudes of each position.
+- Tools > Guided measurement… leads through a sequence of positions in one
+  run: 2, 3 (workshop), 5 (COSC) or 6 positions, with the time per position
+  and the settling time chosen. The program sets each position and waits for
+  you to start it, counts down its settling and its time of measurement, holds
+  the run between positions, and shows the positional evaluation at the end.
 
 ### Compatibility
 

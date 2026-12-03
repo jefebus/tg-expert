@@ -128,7 +128,74 @@ gewählten Abschnitt, der in zwei oder mehr Lagen gemessen wurde (siehe
 
 Für eine aussagekräftige Bewertung stellen Sie die Lage in der oberen Leiste
 ein, bevor Sie die Uhr drehen, verwenden Sie eine Stabilisierungszeit und
-messen Sie jede Lage mehrere Minuten lang.
+messen Sie jede Lage mehrere Minuten lang. #ui[Geführte Messung…] macht das
+Schritt für Schritt (siehe @guided).
+
+== Geführte Messung <guided>
+
+Wählen Sie im Menü #ui[Werkzeuge] #ui[Geführte Messung…], um die Uhr in einer
+Folge von Lagen zu messen, eine nach der anderen, in einem Abschnitt. Ein
+schwebendes Fenster führt Sie hindurch. Dasselbe geht von Hand mit
+#ui[Aufzeichnen]/#ui[Pause] und der Lagenauswahl; das Fenster macht es nur
+einfacher.
+
+Wählen Sie zuerst:
+
+/ Lagen: eine der Folgen der Tabelle.
+/ Zeit pro Lage (min): wie lange jede Lage gemessen wird, ohne
+  Stabilisierung; 2 bis 60 Minuten, Standard 5. Mindestens 2 Minuten, damit
+  jede Lage in der Lagenbewertung zählt.
+/ Stabilisierungszeit (s): die Sekunden, die nach dem Start jeder Lage
+  ausgelassen werden. Es ist die Stabilisierungszeit der Verlaufsseite und
+  wird auch dort geändert. Ist die Stabilisierung aus, werden 30 s
+  empfohlen.
+
+#table(
+  columns: (1.6fr, 2fr),
+  [*Folge*], [*Lagen, in dieser Reihenfolge*],
+  [2 Lagen], [DU, CD],
+  [3 Lagen (Werkstatt)], [DU, CD, CL],
+  [5 Lagen (COSC, ISO 3159)], [DU, DD, CU, CD, CL],
+  [6 Lagen], [DU, DD, CU, CD, CL, CR],
+)
+
+#ui[Starten] wählt den Echtzeit-Reiter, in dem die Messung verfolgt werden
+kann. Das Fenster zeigt die Gesamtzeit und welcher Abschnitt verwendet wird. Die
+Messung wird im laufenden Abschnitt aufgezeichnet, wenn er leer ist: keine
+Messwerte, keine Aufnahmen und keine Notizen. Sonst wird dieser Abschnitt in
+seinen Reiter geschlossen, und ein neuer Abschnitt beginnt. Die erste Zeile
+der Notizen des Abschnitts beschreibt die Messung. Das Programm merkt sich
+Ihre Auswahl.
+
+Dann, für jede Lage:
+
+1. Das Fenster zeigt die Lage, und das Programm stellt sie in der oberen
+  Leiste ein. Der Abschnitt wartet: nichts wird aufgezeichnet.
+2. Legen oder drehen Sie die Uhr und drücken Sie #ui[Messung jetzt starten].
+  Es gibt kein automatisches Weiter: das Programm wartet immer auf Sie.
+3. Die Stabilisierungszeit läuft, dann die Messzeit. Der Countdown folgt den
+  Messwerten der Lage, derselben Zeit, die die Lagenbewertung zählt: ohne
+  Signal läuft die Zeit nicht weiter, und das Fenster zeigt es an. Lassen
+  Sie die Uhr ungestört.
+4. Ist die Zeit erreicht, wartet der Abschnitt wieder, und das Fenster kommt
+  mit der nächsten Lage nach vorn; #ui[Messung jetzt starten] hat den Fokus,
+  sodass die Eingabetaste sie startet.
+
+Nach der letzten Lage zeigt das Fenster die Lagenbewertung des Abschnitts
+(siehe @positional). #ui[Schließen] schließt den Abschnitt in seinen Reiter;
+ein PDF-Bericht zeigt die Bewertung auf seiner ersten Seite.
+
+Während die Messung läuft, sind #ui[Aufzeichnen]/#ui[Pause], die Lagenauswahl
+des Echtzeit-Reiters, die Kalibrierung und #ui[Audiodatei importieren…]
+gesperrt. Aufnahmen können weiter gemacht werden. #ui[Beenden…] fragt
+zuerst, behält dann die bereits gemessenen Lagen im Abschnitt und schließt
+ihn in seinen Reiter; das Schließen des Fensters tut dasselbe. Beginnt der
+Verlauf neu, weil sich eine Einstellung der Messung ändert oder
+#ui[Zurücksetzen] gedrückt wird, endet die Messung, und die gemessenen Lagen
+sind verloren. Mit einer importierten Aufnahme ist die geführte Messung
+nicht verfügbar, da ihre Lagen die einer echten Uhr sind. Eine Lage kann
+innerhalb derselben Messung nicht erneut gemessen werden: beginnen Sie eine
+neue.
 == Diagramme
 Unten teilen sich drei Diagramme eine Zeitachse: Gangabweichung, Amplitude
 und Abfallfehler. Jedes zeigt eine gestrichelte Linie für den Mittelwert,

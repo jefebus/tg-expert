@@ -174,6 +174,13 @@ static void build_warnings(GtkWidget *box, const struct positional_eval *e)
 			"their means are less reliable."), POSITIONAL_SD_WARN);
 }
 
+void positional_build_evaluation(GtkWidget *box, const struct positional_eval *e)
+{
+	build_positions(box, e);
+	build_criteria(box, e);
+	build_warnings(box, e);
+}
+
 static void build(struct main_window *w, GtkWidget *box)
 {
 	int kind;
@@ -211,9 +218,7 @@ static void build(struct main_window *w, GtkWidget *box)
 			"the average daily rate. Set the position during the measurement for the other "
 			"criteria."));
 
-	build_positions(box, &e);
-	build_criteria(box, &e);
-	build_warnings(box, &e);
+	positional_build_evaluation(box, &e);
 }
 
 void positional_window_update(struct main_window *w, int force)
