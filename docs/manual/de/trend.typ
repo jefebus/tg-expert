@@ -44,7 +44,6 @@ den letzten Messwert. Aufnahmen speichern die Markierungen; ältere
 Programmversionen können sie ignorieren.
 
 == Statistik seit dem Start
-== Statistik seit dem Start
 Die Tabelle oben zeigt für Gangabweichung (s/t), Amplitude (°) und
 Abfallfehler (ms):
 - *aktuell*: den letzten Messwert;
@@ -67,6 +66,69 @@ eingestellte Lage werden unter #ui[ohne] aufgeführt.
 Bei zwei oder mehr Lagen zeigt die Seite den *Lagenfehler*: die größte
 Differenz zwischen den mittleren Gangabweichungen der Lagen. Ein kleiner
 Lagenfehler bedeutet, dass die Uhr gut reguliert ist.
+
+== Lagenbewertung <positional>
+
+Wählen Sie im Menü #ui[Werkzeuge] #ui[Lagenbewertung…], um die Statistik pro
+Lage des Verlaufs mit den Chronometerkriterien der COSC zu vergleichen
+(ISO 3159, Werke über 20 mm). Das Fenster bleibt neben dem Hauptfenster
+offen. Es zeigt den Verlauf des gewählten Reiters, des Echtzeit-Reiters oder
+eines Abschnitts, und wird mit jedem neuen Messwert und beim Wechsel des
+Reiters aktualisiert. Eine Aufnahme hat keinen Verlauf und kann daher nicht
+bewertet werden.
+
+Die erste Tabelle listet die gemessenen Lagen: die Zeit in jeder Lage, die
+mittlere Gangabweichung und ihr σ, die Amplitude (mit Tick und Tack, wenn sie
+getrennt gemessen werden) und den Abfallfehler. Eine Lage zählt nur, wenn sie
+mindestens 2 Minuten gemessen wurde; kürzere werden mit #ui[zu kurz]
+markiert, und nicht gezählte Lagen erscheinen grau. Ein σ über 5 s/d wird als #ui[unruhiger Gang] markiert: der
+Mittelwert dieser Lage ist weniger zuverlässig.
+
+Die zweite Tabelle vergleicht die Ergebnisse mit den Grenzen:
+
+#table(
+  columns: (2.4fr, 1fr, 2.6fr),
+  [*Kriterium*], [*Grenze*], [*Berechnung hier*],
+  [Mittlerer täglicher Gang], [−4 / +6 s/d], [Der Mittelwert der mittleren
+    Gangabweichungen der Lagen; jede Lage zählt gleich.],
+  [Differenz horizontal − vertikal], [−6 / +8 s/d], [Der Mittelwert der
+    horizontalen Lagen (DU, DD) minus der Mittelwert der vertikalen (CU, CD,
+    CL, CR).],
+  [Größte Differenz zwischen den Lagen], [≤ 10 s/d], [Die größte mittlere
+    Gangabweichung minus die kleinste.],
+)
+
+Die Werte werden so verglichen, wie sie angezeigt werden, auf 0,1 s/d
+gerundet, und jeweils als #ui[innerhalb] oder #ui[außerhalb] markiert.
+
+Was bewertet werden kann, hängt von den gemessenen Lagen ab:
+
+- Mit nur einer Lage oder ohne eingestellte Lage wird nur der mittlere
+  tägliche Gang bewertet: der dieser Lage oder der aller Messwerte. Die
+  anderen Kriterien zeigen #ui[erfordert zwei oder mehr Lagen].
+- Mit zwei oder mehr Lagen wird auch die größte Differenz bewertet, und die
+  Differenz horizontal − vertikal, wenn mindestens eine horizontale und eine
+  vertikale Lage vorliegen. Messwerte ohne Lage werden dann
+  #ui[nicht gezählt].
+
+ISO 3159 misst beide horizontalen Lagen und drei vertikale; bei weniger zeigt
+das Fenster, wie viele gezählt wurden. Bei mehreren Lagen zeigt es außerdem
+zwei Kennwerte, die die Norm nicht begrenzt: den Amplitudenabfall von den
+horizontalen zu den vertikalen Lagen und den größten Abfallfehler der Lagen.
+
+#note[Die Bewertung dient nur zur Orientierung und ist keine Zertifizierung.
+ISO 3159 prüft ein ungehäustes Werk 15 Tage lang in fünf Lagen und bei drei
+Temperaturen mit täglichen Gangwerten. Hier sind die Gangwerte die der
+Zeitwaage, und die mittlere und die größte Gangschwankung, die thermische
+Variation und die Gangwiederaufnahme können nicht bewertet werden.]
+
+Ein PDF-Bericht enthält die Bewertung auf seiner ersten Seite für jeden
+gewählten Abschnitt, der in zwei oder mehr Lagen gemessen wurde (siehe
+@files).
+
+Für eine aussagekräftige Bewertung stellen Sie die Lage in der oberen Leiste
+ein, bevor Sie die Uhr drehen, verwenden Sie eine Stabilisierungszeit und
+messen Sie jede Lage mehrere Minuten lang.
 == Diagramme
 Unten teilen sich drei Diagramme eine Zeitachse: Gangabweichung, Amplitude
 und Abfallfehler. Jedes zeigt eine gestrichelte Linie für den Mittelwert,

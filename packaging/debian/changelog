@@ -14,6 +14,8 @@ tg-expert (0.13.0-1) unstable; urgency=medium
   * Show the amplitude measurement on the waveforms and the analysis stages
     in Algorithm configuration.
   * Give the same Trend readings live, in real time and at maximum speed.
+  * Add Tools > Positional evaluation, which checks the positions of the
+    Trend against the COSC criteria, for orientation, also in the PDF report.
     See CHANGELOG.md for details.
 
  -- jefebus <jefebus@users.noreply.github.com>  Wed, 02 Dec 2026 21:40:34 +0100

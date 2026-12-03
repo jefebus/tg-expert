@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.14.0
+
+### Added
+
+- Tools > Positional evaluation… compares the positions in the Trend of the
+  selected tab with the COSC chronometer criteria (ISO 3159): the average
+  daily rate and, with two or more positions, the largest difference between
+  positions and the difference horizontal − vertical. It is for orientation
+  only, not a certification. The PDF report shows it on its first page for
+  each run measured in two or more positions.
+- The Trend keeps the tic and toc amplitudes of each position.
+
+### Compatibility
+
+- The Trend in `.tgj` files also saves the tic and toc amplitudes of each
+  reading. Older files open without them, and older versions ignore them.
+
 ## 0.13.0
 
 ### Added

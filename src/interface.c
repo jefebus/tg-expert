@@ -891,6 +891,18 @@ static struct trend *current_trend(struct main_window *w, GtkWidget **tab)
 	return w->active_panel ? w->active_panel->trend : NULL;
 }
 
+struct trend *interface_selected_trend(struct main_window *w, int *kind, const char **name)
+{
+	GtkWidget *tab;
+	struct trend *trend = current_trend(w, &tab);
+	struct output_panel *op = tab ? g_object_get_data(G_OBJECT(tab), "op-pointer") : NULL;
+	if(kind)
+		*kind = !op ? 0 : op->snst->saved_state ? 1 : 2;
+	if(name)
+		*name = op ? g_object_get_data(G_OBJECT(tab), "tab-name") : NULL;
+	return trend;
+}
+
 static void update_export_item(struct main_window *w)
 {
 	if(!w->export_item)
@@ -1158,6 +1170,7 @@ static void handle_tab_changed(GtkNotebook *nbk, GtkWidget *panel, guint x, stru
 	char *tab_name = g_object_get_data(G_OBJECT(panel), "tab-name");
 
 	controls_active(w, !op);
+	positional_window_update(w, 1);
 
 	// Measurements loaded from a session file, and closed runs, keep their
 	// position; any run or snapshot can be named (after its number)
@@ -3812,6 +3825,14 @@ static void init_main_window(struct main_window *w)
 	GtkWidget *notes_item = gtk_check_menu_item_new_with_label(_("Project and notes panel"));
 	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), notes_item);
 
+	// Tools: the positions of the selected Trend against the COSC criteria (TG-43)
+	GtkWidget *positional_item = gtk_menu_item_new_with_label(_("Positional evaluation…"));
+	gtk_widget_set_tooltip_text(positional_item,
+		_("Check the rates of the positions in the Trend of the selected tab against the "
+		  "COSC chronometer criteria, for orientation."));
+	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), positional_item);
+	g_signal_connect_swapped(positional_item, "activate", G_CALLBACK(positional_window_open), w);
+
 	// Help: user manual and About
 	GtkWidget *manual_item = gtk_menu_item_new_with_label(_("User manual"));
 	gtk_widget_set_tooltip_text(manual_item, _("Open the user manual (PDF)."));
@@ -3933,6 +3954,7 @@ guint refresh(struct main_window *w)
 		snapshot_destroy(r);
 	}
 	g_slist_free(readings);
+	positional_window_update(w, 0);
 	if(w->recording) {
 		// Keep, every 2 s, the last live state with a waveform: the end of
 		// the run, if the signal is lost before Pause or Save
@@ -4008,6 +4030,10 @@ static void start_interface(GApplication* app, void *p)
 
 	w->zombie = 0;
 	w->controls_active = 1;
+	w->positional_window = NULL;
+	w->positional_box = NULL;
+	w->positional_trend = NULL;
+	w->positional_count = 0;
 	w->cal = MIN_CAL - 1;
 	w->bph = 0;
 	w->la = DEFAULT_LA;

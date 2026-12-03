@@ -68,6 +68,70 @@ indicada aparecen como #ui[sin definir].
 Con dos o más posiciones, la página muestra el *error posicional*: la mayor
 diferencia entre las marchas medias de las posiciones. Un error posicional
 pequeño indica que el reloj está bien ajustado.
+
+== Evaluación por posiciones <positional>
+
+Elija #ui[Evaluación por posiciones…] en el menú #ui[Herramientas] para
+comparar las estadísticas por posición de la tendencia con los criterios de
+cronómetro de la COSC (ISO 3159, movimientos de más de 20 mm). La ventana
+queda abierta junto a la principal. Muestra la tendencia de la pestaña
+seleccionada, la de tiempo real o un tramo, y se actualiza con cada nueva
+lectura y al seleccionar otra pestaña. Una captura no tiene tendencia, así que
+no se puede evaluar.
+
+La primera tabla lista las posiciones medidas: el tiempo en cada una, la
+marcha media y su σ, la amplitud (con tic y toc cuando se miden por separado)
+y el error de batido. Una posición solo cuenta si se ha medido al menos 2
+minutos; las más cortas se marcan #ui[demasiado breve], y las posiciones que
+no se cuentan aparecen en gris. Una
+σ de más de 5 s/d se marca #ui[marcha inestable]: la media de esa posición es
+menos fiable.
+
+La segunda tabla compara los resultados con los límites:
+
+#table(
+  columns: (2.4fr, 1fr, 2.6fr),
+  [*Criterio*], [*Límite*], [*Cómo se calcula aquí*],
+  [Marcha diaria media], [−4 / +6 s/d], [La media de las marchas medias de
+    las posiciones; cada posición cuenta lo mismo.],
+  [Diferencia horizontal − vertical], [−6 / +8 s/d], [La media de las
+    posiciones horizontales (DU, DD) menos la media de las verticales (CU, CD,
+    CL, CR).],
+  [Mayor diferencia entre posiciones], [≤ 10 s/d], [La mayor marcha media
+    menos la menor.],
+)
+
+Los valores se comparan tal como se muestran, redondeados a 0,1 s/d, y cada
+uno se marca #ui[dentro] o #ui[fuera].
+
+Lo que se puede evaluar depende de las posiciones medidas:
+
+- Con una sola posición, o sin posición indicada, solo se evalúa la marcha
+  diaria media: la de esa posición, o la de todas las lecturas. Los demás
+  criterios muestran #ui[requiere dos o más posiciones].
+- Con dos o más posiciones se evalúa también la mayor diferencia, y la
+  diferencia horizontal − vertical cuando hay al menos una posición
+  horizontal y una vertical. Las lecturas sin posición quedan entonces
+  marcadas #ui[no se cuenta].
+
+La ISO 3159 mide las dos posiciones horizontales y tres verticales; con menos,
+la ventana indica cuántas se han contado. Con varias posiciones muestra además
+dos indicadores que la norma no limita: la caída de amplitud de las posiciones
+horizontales a las verticales y el mayor error de batido de las posiciones.
+
+#note[La evaluación es solo una orientación, no una certificación. La ISO 3159
+ensaya un movimiento sin caja durante 15 días, en cinco posiciones y a tres
+temperaturas, con marchas diarias. Aquí las marchas son las del
+cronocomparador, y no se pueden evaluar la variación media ni la mayor
+variación de las marchas, la variación térmica ni la recuperación de la
+marcha.]
+
+El informe PDF incluye la evaluación en su primera página para cada tramo
+elegido medido en dos o más posiciones (véase @files).
+
+Para que la evaluación sea útil, indique la posición en la barra superior
+antes de girar el reloj, use un tiempo de estabilización y mida cada posición
+durante varios minutos.
 == Gráficas
 En la parte inferior, tres gráficas comparten el eje de tiempo: marcha,
 amplitud y error de batido. Cada una muestra una línea discontinua con su

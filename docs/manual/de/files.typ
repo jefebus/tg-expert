@@ -103,6 +103,7 @@ Der Bericht ist so aufgebaut:
 
 - Jede Seite hat einen Kopf mit dem Programmlogo, dem Berichtstitel (dem Projektnamen oder der Uhr), der Auftragsreferenz und dem Datum.
 - Die erste Seite hat ein Feld mit Projektname, Auftragsreferenz, Uhr, Datum der letzten Revision und Berichtsdatum, sofern vorhanden, die allgemeinen Notizen und die Tabelle der Abschnitte: für jeden Abschnitt Name, Zeitraum, Dauer, gemessene Lagen, mittlere Gangabweichung, mittlere Amplitude, mittlerer Abfallfehler und Zahl der Aufnahmen, und darunter eine Zeile für jede seiner Aufnahmen im Bericht, mit Lage, Datum und Uhrzeit und Messwerten.
+- Ebenfalls auf der ersten Seite, für jeden gewählten Abschnitt, dessen Verlauf zwei oder mehr ausreichend lange gemessene Lagen hat, seine Lagenbewertung (siehe @positional): die Tabelle der Lagen, die Tabelle der COSC-Kriterien und die weiteren Kennwerte. Abschnitte, die in nur einer Lage oder ohne eingestellte Lage gemessen wurden, entfallen.
 - Danach jeder gewählte Abschnitt in der Reihenfolge der Aufzeichnung (Abschnitt 1 zuerst), ab einer neuen Seite: Nummer und Name, Zeitraum und Dauer, seine Notizen, sein Verlauf, sein Endstand und seine Aufnahmen. Der Endstand und jede Aufnahme stehen auf einer eigenen Seite: zuerst ihre Notizen, dann Messwerte, Gangdiagramm, Signalformen und Zeitpunkt.
 - Am Ende der aktuelle Stand und die weiteren Aufnahmen.
 

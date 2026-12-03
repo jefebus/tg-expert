@@ -565,6 +565,9 @@ static int serialize_trend(FILE *f, const struct trend *s)
 	TREND_ARRAY("be", be, float);
 	TREND_ARRAY("position", position, int);
 	TREND_ARRAY("settling", settling, int);
+	// Since 0.13.0; older versions skip unknown labels
+	TREND_ARRAY("tic_amp", tic_amp, float);
+	TREND_ARRAY("toc_amp", toc_amp, float);
 #undef TREND_ARRAY
 	return serialize_struct_end(f);
 }
@@ -578,9 +581,10 @@ static int scan_trend(FILE *f, struct trend **trend)
 	if(0 != fscanf(f, " T;%n", &n) || !n) return 1;
 	struct trend *t = trend_new();
 	if(!t) return 1;
-	float *tm = NULL, *rate = NULL, *amp = NULL, *be = NULL;
+	float *tm = NULL, *rate = NULL, *amp = NULL, *be = NULL, *tic = NULL, *toc = NULL;
 	int *position = NULL, *settling = NULL;
 	uint64_t n_t = 0, n_rate = 0, n_amp = 0, n_be = 0, n_position = 0, n_settling = 0;
+	uint64_t n_tic = 0, n_toc = 0;
 	double elapsed = 0;
 	int ok = 1;
 	for(;;) {
@@ -598,6 +602,8 @@ static int scan_trend(FILE *f, struct trend **trend)
 		TREND_SCAN("be", be, n_be, float);
 		TREND_SCAN("position", position, n_position, int);
 		TREND_SCAN("settling", settling, n_settling, int);
+		TREND_SCAN("tic_amp", tic, n_tic, float);
+		TREND_SCAN("toc_amp", toc, n_toc, float);
 #undef TREND_SCAN
 #define TREND_FIELD(A, TYPE)							\
 		if(!strcmp(#A, l)) {						\
@@ -626,16 +632,23 @@ static int scan_trend(FILE *f, struct trend **trend)
 		ok = 0;
 	if(ok && trend_set_samples(t, tm, rate, amp, be, position, settling, (int)n_t, elapsed))
 		ok = 0;
+	/* The tic and toc amplitudes are optional (files of older versions have none);
+	 * if they do not fit the readings they are left out, not the Trend */
+	if(ok && tic && toc && n_tic == n_t && n_toc == n_t &&
+			trend_set_tic_toc(t, tic, toc, (int)n_t))
+		debug("serializer: unusable tic/toc amplitudes, ignored\n");
 	if(!ok) {
 		debug("serializer: unusable trend, ignored\n");
 		trend_free(t);
 		t = NULL;
 	}
 	free(tm); free(rate); free(amp); free(be); free(position); free(settling);
+	free(tic); free(toc);
 	*trend = t;
 	return 0;
 error:
 	free(tm); free(rate); free(amp); free(be); free(position); free(settling);
+	free(tic); free(toc);
 	trend_free(t);
 	return 1;
 }

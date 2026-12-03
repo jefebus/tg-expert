@@ -1989,3 +1989,130 @@ msgstr ""
 
 msgid "The session file cannot be found. It may have been moved, renamed or deleted, or be on a drive that is not connected."
 msgstr ""
+
+msgid "Positional evaluation…"
+msgstr ""
+
+msgid "Check the rates of the positions in the Trend of the selected tab against the COSC chronometer criteria, for orientation."
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), the mean of the positions
+msgid "Average daily rate"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159)
+msgid "Difference horizontal − vertical"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), "largest variation in rates"
+msgid "Largest difference between positions"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: the value is within the COSC limit
+msgid "within"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: the value is outside the COSC limit
+msgid "outside"
+msgstr ""
+
+msgid "needs two or more positions"
+msgstr ""
+
+msgid "needs a horizontal and a vertical position"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: readings taken with no watch position set
+msgid "Not set"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: the position was measured too briefly to count
+msgid "too short"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: readings without a position are not counted
+msgid "not counted"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: the rate varies much in this position
+msgid "unsteady rate"
+msgstr ""
+
+msgid "For orientation only, not a certification. ISO 3159 tests a bare movement for 15 days, in five positions and at three temperatures, with daily rates; here the rates are those of the timegrapher, and the mean and greatest variation of rates, the thermal variation and the rate resumption cannot be evaluated."
+msgstr ""
+
+msgid "Time"
+msgstr ""
+
+msgid "Ampl. (°)"
+msgstr ""
+
+msgid "B.E. (ms)"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: heading of the table of COSC criteria
+msgid "COSC criteria (ISO 3159, movements over 20 mm)"
+msgstr ""
+
+msgid "Criterion"
+msgstr ""
+
+msgid "Value"
+msgstr ""
+
+msgid "Limit"
+msgstr ""
+
+msgid "Result"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: indicators that the standard does not limit
+msgid "Other indicators (not in the standard)"
+msgstr ""
+
+msgid "Amplitude drop, horizontal to vertical"
+msgstr ""
+
+msgid "Largest beat error of the positions"
+msgstr ""
+
+#, c-format
+msgid "Measured only %s: the result is not reliable."
+msgstr ""
+
+#, c-format
+msgid "ISO 3159 measures both horizontal positions and three vertical ones; %d horizontal and %d vertical are counted here."
+msgstr ""
+
+#, c-format
+msgid "Positions measured less than %s are not counted."
+msgstr ""
+
+#, c-format
+msgid "The rate varies by more than %.0f s/d (σ) in some positions: their means are less reliable."
+msgstr ""
+
+msgid "Real-time tab"
+msgstr ""
+
+msgid "A snapshot has no Trend: select the real-time tab or a run."
+msgstr ""
+
+msgid "No readings yet: the Trend records one every 2 s while the signal is good, outside the settling time."
+msgstr ""
+
+#, c-format
+msgid "%d positions counted (%d horizontal, %d vertical), each measured at least %d min."
+msgstr ""
+
+#, c-format
+msgid "One position counted, %s: only the average daily rate can be evaluated. Measure more positions for the other criteria."
+msgstr ""
+
+msgid "No watch position set: all the readings are evaluated, and only the average daily rate. Set the position during the measurement for the other criteria."
+msgstr ""
+
+#. TRANSLATORS: title of the window of Tools > Positional evaluation
+#. TRANSLATORS: PDF report: heading of the positional evaluation on the first page
+msgid "Positional evaluation"
+msgstr ""

@@ -74,6 +74,68 @@ With two or more positions, the page shows the *positional error*: the
 largest difference between the average rates of the positions. A small
 positional error means the watch is well adjusted.
 
+== Positional evaluation <positional>
+
+Choose #ui[Positional evaluation…] in the #ui[Tools] menu to compare the
+statistics per position of the Trend with the chronometer criteria of COSC
+(ISO 3159, movements over 20 mm). The window stays open beside the main one.
+It shows the Trend of the selected tab, the real-time tab or a run, and is
+updated with every new reading and when another tab is selected. A snapshot
+has no Trend, so it cannot be evaluated.
+
+The first table lists the positions measured: the time in each, the average
+rate and its σ, the amplitude (with tic and toc when they are measured
+separately) and the beat error. A position counts only when it was measured
+for at least 2 minutes; shorter ones are marked #ui[too short], and the
+positions not counted are shown in grey.
+A σ over 5 s/d is marked #ui[unsteady rate]: the mean of that position is
+less reliable.
+
+The second table compares the results with the limits:
+
+#table(
+  columns: (2.4fr, 1fr, 2.6fr),
+  [*Criterion*], [*Limit*], [*How it is calculated here*],
+  [Average daily rate], [−4 / +6 s/d], [The mean of the average rates of the
+    positions, each position counting the same.],
+  [Difference horizontal − vertical], [−6 / +8 s/d], [The mean of the
+    horizontal positions (DU, DD) minus the mean of the vertical ones (CU, CD,
+    CL, CR).],
+  [Largest difference between positions], [≤ 10 s/d], [The largest average
+    rate minus the smallest.],
+)
+
+The values are compared as shown, rounded to 0.1 s/d, and each is marked
+#ui[within] or #ui[outside].
+
+How much can be evaluated depends on the positions measured:
+
+- With one position, or with no position set, only the average daily rate is
+  evaluated: that of the position, or that of all the readings. The other
+  criteria show #ui[needs two or more positions].
+- With two or more positions, the largest difference is evaluated too, and
+  the difference horizontal − vertical when there is at least one horizontal
+  and one vertical position. Readings without a position are then
+  #ui[not counted].
+
+ISO 3159 measures both horizontal positions and three vertical ones; with
+fewer, the window says how many were counted. With several positions it also
+shows two indicators that the standard does not limit: the amplitude drop
+from the horizontal to the vertical positions, and the largest beat error of
+the positions.
+
+#note[The evaluation is for orientation only, not a certification. ISO 3159
+tests a bare movement for 15 days, in five positions and at three
+temperatures, with daily rates. Here the rates are those of the timegrapher,
+and the mean and greatest variation of rates, the thermal variation and the
+rate resumption cannot be evaluated.]
+
+A PDF report includes the evaluation on its first page for each chosen run
+measured in two or more positions (see @files).
+
+For a useful evaluation, set the position in the top bar before turning the
+watch, use a settling time, and measure each position for several minutes.
+
 == Graphs
 
 At the bottom, three graphs share a time axis: rate, amplitude and beat error.

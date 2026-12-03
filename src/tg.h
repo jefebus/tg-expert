@@ -473,6 +473,7 @@ struct trend_sample {
 	float rate;	// s/d
 	float amp;	// deg, 0 = not available
 	float be;	// ms
+	float tic_amp, toc_amp;	// deg, 0 = not available (or a file without them)
 	signed char position;	// enum watch_position
 	unsigned char settling;
 };
@@ -502,6 +503,8 @@ struct trend {
 	struct trend_stats rate, amp, be;
 	struct trend_stats tic_amp, toc_amp;	/* 0-count when not separately available */
 	struct trend_stats pos_rate[POS_COUNT], pos_amp[POS_COUNT], pos_be[POS_COUNT];
+	/* Tic and toc amplitudes per position (files of older versions have none) */
+	struct trend_stats pos_tic_amp[POS_COUNT], pos_toc_amp[POS_COUNT];
 };
 
 struct trend *trend_new(void);
@@ -512,11 +515,61 @@ void trend_start_settling(struct trend *t, int seconds);
 void trend_update(struct trend *t, const struct snapshot *s, int position);
 int trend_set_samples(struct trend *t, const float *tm, const float *rate, const float *amp,
 	const float *be, const int *position, const int *settling, int count, double elapsed);
+/* The tic and toc amplitudes of the readings set by trend_set_samples() (from a file),
+ * with their statistics. Returns 1, leaving them unavailable, if they do not fit. */
+int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int count);
 double trend_elapsed(const struct trend *t);
 double trend_stats_mean(const struct trend_stats *s);
 double trend_stats_sd(const struct trend_stats *s);
 void trend_get_plot_ranges(const struct trend *t, double t0, double t1,
 	double fixed_rate, double fixed_be, struct trend_plot_ranges *ranges);
+
+/* positional.c: positional evaluation of a Trend against the COSC criteria (ISO 3159)
+ * that a timegrapher can estimate, for orientation only (TG-43) */
+#define POSITIONAL_MIN_S 120	// time measured in a position for it to count (settling excluded)
+#define POSITIONAL_SD_WARN 5.0	// rate σ (s/d) beyond which a position is flagged as unsteady
+enum positional_criterion {
+	POSITIONAL_MEAN_RATE,	// average daily rate: −4/+6 s/d
+	POSITIONAL_H_V,		// difference between horizontal and vertical: −6/+8 s/d
+	POSITIONAL_LARGEST,	// largest difference between positions: 10 s/d
+	POSITIONAL_CRITERIA
+};
+struct positional_position {
+	int readings;	// 0 if not measured
+	double seconds, rate, rate_sd, amp, be;	// amp 0 = not available
+	double tic_amp, toc_amp;	// 0 = not available
+	int short_time;	// measured less than POSITIONAL_MIN_S
+	int unsteady;	// rate σ beyond POSITIONAL_SD_WARN
+	int used;	// a named position counted in the criteria
+};
+struct positional_criterion_value {
+	int available;	// 0: not measurable with these positions
+	double value, low, high;	// limits; low = -INFINITY if there is none
+	int pass;
+};
+struct positional_eval {
+	struct positional_position pos[POS_COUNT];	// by enum watch_position, POS_NONE = not set
+	int multi;		// two or more named positions are used
+	int used, horizontal, vertical;	// named positions used, of them horizontal and vertical
+	int source;		// single mode: the position evaluated, -1 = all the readings
+	double seconds;		// single mode: time measured in the source
+	struct positional_criterion_value criteria[POSITIONAL_CRITERIA];
+	int amp_drop_available;
+	double amp_drop;	// mean amplitude of horizontal minus vertical positions
+	int be_max_available;
+	double be_max;		// largest beat error of the positions used
+};
+int positional_horizontal(int position);
+/* Texts shared by the window and the PDF report */
+const char *positional_criterion_name(int criterion);
+void positional_limit_text(const struct positional_criterion_value *c, char *s, size_t n);
+const char *positional_result_text(const struct positional_eval *e, int criterion);
+const char *positional_position_name(int position);
+void positional_position_note(const struct positional_eval *e, int position, char *s, size_t n);
+void positional_amp_text(const struct positional_position *x, char *s, size_t n);
+const char *positional_disclaimer(void);
+/* 0 if there is nothing to evaluate (no Trend, no settled reading) */
+int positional_evaluate(const struct trend *t, struct positional_eval *e);
 
 /* render.c: drawing themes shared by the screen and the PDF report (TG-31) */
 enum render_theme_id {
@@ -790,6 +843,10 @@ struct main_window {
 	GtkWidget *open_item;
 	GtkWidget *algorithm_item;
 	GtkWidget *algorithm_dialog;
+	GtkWidget *positional_window;	// Tools > Positional evaluation, NULL when closed
+	GtkWidget *positional_box;	// its contents, rebuilt when the Trend changes
+	const struct trend *positional_trend;	// the Trend it shows, and its readings then
+	int positional_count;
 	GtkWidget *save_item;
 	GtkWidget *save_as_item;
 	GtkWidget *export_item;
@@ -912,6 +969,14 @@ void correlations_queue_draw(struct output_panel *op);
 GtkWidget *op_create_trend_span_combo(struct output_panel *op);
 GtkWidget *op_create_trend_be_combo(struct output_panel *op);
 void format_duration(char *s, size_t n, double seconds);
+/* The Trend of the selected tab (NULL for a snapshot), its kind (0 real time, 1 run,
+ * 2 snapshot) and name (NULL if none) */
+struct trend *interface_selected_trend(struct main_window *w, int *kind, const char **name);
+
+/* positional_dialog.c: Tools > Positional evaluation (TG-43) */
+void positional_window_open(struct main_window *w);
+/* Show the evaluation again if the selected Trend changed, or always with force */
+void positional_window_update(struct main_window *w, int force);
 
 /* audio_settings.c */
 void audio_settings_open(struct main_window *w);

@@ -197,6 +197,8 @@ int trend_set_samples(struct trend *t, const float *tm, const float *rate, const
 	memset(t->pos_rate, 0, sizeof(t->pos_rate));
 	memset(t->pos_amp, 0, sizeof(t->pos_amp));
 	memset(t->pos_be, 0, sizeof(t->pos_be));
+	memset(t->pos_tic_amp, 0, sizeof(t->pos_tic_amp));
+	memset(t->pos_toc_amp, 0, sizeof(t->pos_toc_amp));
 	for(int i = 0; i < count; i++) {
 		struct trend_sample *x = &samples[i];
 		x->t = tm[i];
@@ -205,6 +207,7 @@ int trend_set_samples(struct trend *t, const float *tm, const float *rate, const
 		x->be = be[i];
 		x->position = position ? position[i] : POS_NONE;
 		x->settling = settling ? settling[i] : 0;
+		x->tic_amp = x->toc_amp = 0;	// trend_set_tic_toc()
 		if(x->settling) continue;
 		stats_add(&t->rate, x->rate);
 		stats_add(&t->be, x->be);
@@ -222,6 +225,37 @@ int trend_set_samples(struct trend *t, const float *tm, const float *rate, const
 	t->start_us = 0;
 	t->end_us = (gint64)(elapsed * 1e6);
 	t->last_us = count ? (gint64)(samples[count-1].t * 1e6) : 0;
+	return 0;
+}
+
+int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int count)
+{
+	if(!t || !tic || !toc || count != t->count)
+		return 1;
+	for(int i = 0; i < count; i++)
+		if(!isfinite(tic[i]) || tic[i] < 0 || tic[i] > 360 ||
+				!isfinite(toc[i]) || toc[i] < 0 || toc[i] > 360)
+			return 1;
+	memset(&t->tic_amp, 0, sizeof(t->tic_amp));
+	memset(&t->toc_amp, 0, sizeof(t->toc_amp));
+	memset(t->pos_tic_amp, 0, sizeof(t->pos_tic_amp));
+	memset(t->pos_toc_amp, 0, sizeof(t->pos_toc_amp));
+	// The same statistics as trend_update(): settled readings with an amplitude
+	for(int i = 0; i < count; i++) {
+		struct trend_sample *x = &t->samples[i];
+		x->tic_amp = tic[i];
+		x->toc_amp = toc[i];
+		if(x->settling || x->amp <= 0)
+			continue;
+		if(x->tic_amp > 0) {
+			stats_add(&t->tic_amp, x->tic_amp);
+			stats_add(&t->pos_tic_amp[x->position], x->tic_amp);
+		}
+		if(x->toc_amp > 0) {
+			stats_add(&t->toc_amp, x->toc_amp);
+			stats_add(&t->pos_toc_amp[x->position], x->toc_amp);
+		}
+	}
 	return 0;
 }
 
@@ -299,6 +333,8 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 	x->t = (now - t->start_us) / 1e6;
 	x->rate = s->rate;
 	x->amp = s->amp;	// 0 = not available
+	x->tic_amp = s->amp > 0 ? s->tic_amp : 0;
+	x->toc_amp = s->amp > 0 ? s->toc_amp : 0;
 	x->be = s->be;
 	x->position = position;
 	x->settling = now < t->settling_until_us;
@@ -312,7 +348,13 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 	if(s->amp > 0) {
 		stats_add(&t->amp, s->amp);
 		stats_add(&t->pos_amp[position], s->amp);
-		if(s->tic_amp > 0) stats_add(&t->tic_amp, s->tic_amp);
-		if(s->toc_amp > 0) stats_add(&t->toc_amp, s->toc_amp);
+		if(s->tic_amp > 0) {
+			stats_add(&t->tic_amp, s->tic_amp);
+			stats_add(&t->pos_tic_amp[position], s->tic_amp);
+		}
+		if(s->toc_amp > 0) {
+			stats_add(&t->toc_amp, s->toc_amp);
+			stats_add(&t->pos_toc_amp[position], s->toc_amp);
+		}
 	}
 }

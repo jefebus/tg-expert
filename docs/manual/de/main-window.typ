@@ -35,8 +35,8 @@ Die Menüleiste am oberen Fensterrand hat vier Menüs:
   (siehe @files) und #ui[Beenden].
 / Einstellungen: #ui[Audioeinstellungen…] und #ui[Algorithmuskonfiguration…].
 / Werkzeuge: #ui[Kalibrierung starten] (#ui[Kalibrierung beenden] während der
-  Kalibrierung) und #ui[Projekt- und Notizbereich], der diesen Bereich ein- oder
-  ausblendet.
+  Kalibrierung), #ui[Projekt- und Notizbereich], der diesen Bereich ein- oder
+  ausblendet, und #ui[Lagenbewertung…] (siehe @positional).
 / Hilfe: #ui[Benutzerhandbuch] und #ui[Über tg-expert], mit der Version, der
   Lizenz und einem Link zum Quellcode auf GitHub.
 

@@ -103,6 +103,7 @@ El informe se organiza así:
 
 - Cada página lleva una cabecera con el logotipo del programa, el título del informe (el nombre del proyecto, o el reloj), la referencia del trabajo y la fecha.
 - La primera página tiene un recuadro con el nombre del proyecto, la referencia del trabajo, el reloj, la fecha del último servicio y la fecha del informe, si existen, las notas generales y la tabla de los tramos: para cada tramo, su nombre, periodo, duración, posiciones medidas, marcha media, amplitud media, error de batido medio y número de capturas, y debajo una línea por cada una de sus capturas incluidas en el informe, con su posición, fecha y hora y lecturas.
+- También en la primera página, para cada tramo elegido cuya tendencia tenga dos o más posiciones medidas el tiempo suficiente, su evaluación por posiciones (véase @positional): la tabla de las posiciones, la tabla de los criterios COSC y los otros indicadores. Los tramos medidos en una sola posición, o sin posición indicada, no aparecen.
 - Después, cada tramo elegido, en el orden en que se grabó (primero el tramo 1), desde una página nueva: su número y nombre, periodo y duración, sus notas, sus tendencias, su estado final y sus capturas. El estado final y cada captura van en su propia página: primero sus notas, después las lecturas, el diagrama de marcha y las formas de onda, y cuándo se tomó.
 - Al final, el estado actual y las otras capturas.
 

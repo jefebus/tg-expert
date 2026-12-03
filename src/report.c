@@ -1158,6 +1158,94 @@ static void runs_summary(struct report *r)
 	g_strfreev(cells);
 }
 
+/* First page (TG-43): the positional evaluation of each run whose Trend has two or
+ * more positions measured long enough, as in Tools > Positional evaluation */
+static void positional_summary(struct report *r)
+{
+	const struct report_data *d = r->d;
+	int any = 0;
+	for(int i = 0; i < d->run_count; i++) {
+		struct positional_eval e;
+		if(!d->runs[i].trend || !positional_evaluate(d->runs[i].trend, &e) || !e.multi)
+			continue;
+		if(!any)
+			/* TRANSLATORS: PDF report: heading of the positional evaluation on the first page */
+			heading(r, _("Positional evaluation"), SIZE_H2, 10, 80);
+		any = 1;
+		char *name = run_name(&d->runs[i]);
+		heading(r, name, SIZE_H3, 6, 60);
+		g_free(name);
+
+		// The positions
+		enum { PCOLS = 7 };
+		static const double pshare[PCOLS] = {.22, .10, .11, .08, .17, .10, .22};
+		double pw[PCOLS];
+		for(int c = 0; c < PCOLS; c++)
+			pw[c] = pshare[c] * CONTENT_W;
+		const char *pheads[PCOLS] = {_("Position"), _("Time"), _("Rate (s/d)"), "\xCF\x83",
+			_("Ampl. (\xC2\xB0)"), _("B.E. (ms)"), ""};
+		char **pcells = g_new0(char *, (size_t)POS_COUNT * PCOLS + 1);
+		int rows = 0;
+		for(int p = POS_NONE + 1; p <= POS_COUNT; p++) {
+			int pos = p == POS_COUNT ? POS_NONE : p;	// "not set" last
+			const struct positional_position *x = &e.pos[pos];
+			if(!x->readings)
+				continue;
+			char **c = pcells + (size_t)rows++ * PCOLS;
+			char text[64];
+			c[0] = g_strdup(positional_position_name(pos));
+			format_duration(text, sizeof(text), x->seconds);
+			c[1] = g_strdup(text);
+			c[2] = g_strdup_printf("%+.1f", x->rate);
+			c[3] = g_strdup_printf("%.1f", x->rate_sd);
+			positional_amp_text(x, text, sizeof(text));
+			c[4] = g_strdup(text);
+			c[5] = g_strdup_printf("%.2f", x->be);
+			positional_position_note(&e, pos, text, sizeof(text));
+			c[6] = g_strdup(text);
+		}
+		table(r, PCOLS, pw, pheads, (const char *const *)pcells, NULL, rows);
+		g_strfreev(pcells);
+
+		// The criteria
+		enum { CCOLS = 4 };
+		static const double cshare[CCOLS] = {.40, .17, .17, .26};
+		double cw[CCOLS];
+		for(int c = 0; c < CCOLS; c++)
+			cw[c] = cshare[c] * CONTENT_W;
+		const char *cheads[CCOLS] = {_("Criterion"), _("Value"), _("Limit"), _("Result")};
+		char **ccells = g_new0(char *, (size_t)POSITIONAL_CRITERIA * CCOLS + 1);
+		for(int k = 0; k < POSITIONAL_CRITERIA; k++) {
+			const struct positional_criterion_value *v = &e.criteria[k];
+			char **c = ccells + (size_t)k * CCOLS;
+			char limit[48];
+			positional_limit_text(v, limit, sizeof(limit));
+			c[0] = g_strdup(positional_criterion_name(k));
+			c[1] = v->available ? g_strdup_printf("%+.1f s/d", v->value) : g_strdup("\xE2\x80\x94");
+			c[2] = g_strdup(limit);
+			c[3] = g_strdup(positional_result_text(&e, k));
+		}
+		/* TRANSLATORS: positional evaluation: heading of the table of COSC criteria */
+		muted(r, _("COSC criteria (ISO 3159, movements over 20 mm)"), 0, 3);
+		table(r, CCOLS, cw, cheads, (const char *const *)ccells, NULL, POSITIONAL_CRITERIA);
+		g_strfreev(ccells);
+
+		// The indicators the standard does not limit, in a line
+		GString *other = g_string_new(NULL);
+		if(e.amp_drop_available)
+			g_string_append_printf(other, "%s: %.0f\xC2\xB0", _("Amplitude drop, horizontal to vertical"),
+				e.amp_drop);
+		if(e.be_max_available)
+			g_string_append_printf(other, "%s%s: %.2f ms", other->len ? " \xC2\xB7 " : "",
+				_("Largest beat error of the positions"), e.be_max);
+		if(other->len)
+			muted(r, other->str, 0, 6);
+		g_string_free(other, TRUE);
+	}
+	if(any)
+		muted(r, positional_disclaimer(), 1, 6);
+}
+
 /* A run: from a new page, its heading, notes and Trends, then its final
  * state and its snapshots, each on its own page */
 static void report_run(struct report *r, const struct report_run *run)
@@ -1226,6 +1314,7 @@ int report_render(cairo_t *cr, const struct report_data *d, int total_pages)
 	report_header(&r);
 	if(d->summary && d->run_count)
 		runs_summary(&r);
+	positional_summary(&r);
 	for(int i = 0; i < d->run_count; i++)
 		report_run(&r, &d->runs[i]);
 	if(d->current.snapshot)

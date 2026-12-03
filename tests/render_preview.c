@@ -61,8 +61,9 @@ static struct trend *synthetic_trend(void)
 	// Repeatable scatter around a trend for each position, like real readings
 #define NOISE() ((seed = seed * 1103515245u + 12345u), ((seed >> 8) & 0xffff) / 65535.0 - .5)
 	for(int pos = POS_NONE; pos < POS_COUNT; pos++) {
-		for(int i = 0; i < 40 && n < 600; i++, n++) {
-			double phase = i / 40.0;
+		// 160 s per position, over the 2 min the positional evaluation needs
+		for(int i = 0; i < 80 && n < 600; i++, n++) {
+			double phase = i / 80.0;
 			struct trend_sample *s = &samples[n];
 			s->t = n * TREND_INTERVAL_S;
 			s->amp = 230 + 60 * phase + 5 * pos + 8 * NOISE();
@@ -81,7 +82,7 @@ static struct trend *synthetic_trend(void)
 		amp[i] = samples[i].amp;
 		be[i] = samples[i].be;
 		position[i] = samples[i].position;
-		settling[i] = i % 40 < 3;	// a few settling readings after each change
+		settling[i] = i % 80 < 3;	// a few settling readings after each change
 	}
 	t->samples = NULL;	// trend_set_samples() allocates its own copy
 	t->count = 0;

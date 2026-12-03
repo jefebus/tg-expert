@@ -10,6 +10,8 @@ src/interface.c
 src/notes_panel.c
 src/output_panel.c
 src/paperstrip_render.c
+src/positional.c
+src/positional_dialog.c
 src/render.c
 src/report.c
 src/report_dialog.c

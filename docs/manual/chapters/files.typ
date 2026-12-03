@@ -103,6 +103,7 @@ The report is laid out like this:
 
 - Every page has a header with the program logo, the report title (the project name, or the watch), the job reference and the date.
 - The first page has a panel with the project name, job reference, watch, last service date and report date, when they are set, the general notes and the table of the runs: for each run its name, period, duration, positions measured, mean rate, mean amplitude, mean beat error and number of snapshots, and under it a line for each of its snapshots in the report, with its position, date and time and readings.
+- Still on the first page, for each chosen run whose Trend has two or more positions measured long enough, its positional evaluation (see @positional): the table of the positions, the table of the COSC criteria and the other indicators. Runs measured in one position, or with no position set, are left out.
 - Then each chosen run, in the order recorded (run 1 first), from a new page: its number and name, period and duration, its notes, its Trends, its final state and its snapshots. The final state and each snapshot are on a page of their own: first its notes, then the readings, paper strip and waveforms, and when it was taken.
 - At the end, the current state and the other snapshots.
 

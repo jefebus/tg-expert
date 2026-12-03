@@ -2296,3 +2296,130 @@ msgstr "Abrir reciente"
 
 msgid "The session file cannot be found. It may have been moved, renamed or deleted, or be on a drive that is not connected."
 msgstr "No se encuentra el archivo de la sesión. Puede que se haya movido, cambiado de nombre o eliminado, o que esté en una unidad que no está conectada."
+
+msgid "Positional evaluation…"
+msgstr "Evaluación por posiciones…"
+
+msgid "Check the rates of the positions in the Trend of the selected tab against the COSC chronometer criteria, for orientation."
+msgstr "Compara las marchas de las posiciones en la tendencia de la pestaña seleccionada con los criterios de cronómetro COSC, como orientación."
+
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), the mean of the positions
+msgid "Average daily rate"
+msgstr "Marcha diaria media"
+
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159)
+msgid "Difference horizontal − vertical"
+msgstr "Diferencia horizontal − vertical"
+
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), "largest variation in rates"
+msgid "Largest difference between positions"
+msgstr "Mayor diferencia entre posiciones"
+
+#. TRANSLATORS: positional evaluation: the value is within the COSC limit
+msgid "within"
+msgstr "dentro"
+
+#. TRANSLATORS: positional evaluation: the value is outside the COSC limit
+msgid "outside"
+msgstr "fuera"
+
+msgid "needs two or more positions"
+msgstr "requiere dos o más posiciones"
+
+msgid "needs a horizontal and a vertical position"
+msgstr "requiere una posición horizontal y una vertical"
+
+#. TRANSLATORS: positional evaluation: readings taken with no watch position set
+msgid "Not set"
+msgstr "Sin definir"
+
+#. TRANSLATORS: positional evaluation: the position was measured too briefly to count
+msgid "too short"
+msgstr "demasiado breve"
+
+#. TRANSLATORS: positional evaluation: readings without a position are not counted
+msgid "not counted"
+msgstr "no se cuenta"
+
+#. TRANSLATORS: positional evaluation: the rate varies much in this position
+msgid "unsteady rate"
+msgstr "marcha inestable"
+
+msgid "For orientation only, not a certification. ISO 3159 tests a bare movement for 15 days, in five positions and at three temperatures, with daily rates; here the rates are those of the timegrapher, and the mean and greatest variation of rates, the thermal variation and the rate resumption cannot be evaluated."
+msgstr "Solo como orientación, no es una certificación. La ISO 3159 ensaya un movimiento sin caja durante 15 días, en cinco posiciones y a tres temperaturas, con marchas diarias; aquí las marchas son las del cronocomparador, y no se pueden evaluar la variación media ni la mayor variación de las marchas, la variación térmica ni la recuperación de la marcha."
+
+msgid "Time"
+msgstr "Tiempo"
+
+msgid "Ampl. (°)"
+msgstr "Ampl. (°)"
+
+msgid "B.E. (ms)"
+msgstr "B.E. (ms)"
+
+#. TRANSLATORS: positional evaluation: heading of the table of COSC criteria
+msgid "COSC criteria (ISO 3159, movements over 20 mm)"
+msgstr "Criterios COSC (ISO 3159, movimientos de más de 20 mm)"
+
+msgid "Criterion"
+msgstr "Criterio"
+
+msgid "Value"
+msgstr "Valor"
+
+msgid "Limit"
+msgstr "Límite"
+
+msgid "Result"
+msgstr "Resultado"
+
+#. TRANSLATORS: positional evaluation: indicators that the standard does not limit
+msgid "Other indicators (not in the standard)"
+msgstr "Otros indicadores (no están en la norma)"
+
+msgid "Amplitude drop, horizontal to vertical"
+msgstr "Caída de amplitud de horizontal a vertical"
+
+msgid "Largest beat error of the positions"
+msgstr "Mayor error de batido de las posiciones"
+
+#, c-format
+msgid "Measured only %s: the result is not reliable."
+msgstr "Solo se ha medido %s: el resultado no es fiable."
+
+#, c-format
+msgid "ISO 3159 measures both horizontal positions and three vertical ones; %d horizontal and %d vertical are counted here."
+msgstr "La ISO 3159 mide las dos posiciones horizontales y tres verticales; aquí se cuentan %d horizontales y %d verticales."
+
+#, c-format
+msgid "Positions measured less than %s are not counted."
+msgstr "No se cuentan las posiciones medidas menos de %s."
+
+#, c-format
+msgid "The rate varies by more than %.0f s/d (σ) in some positions: their means are less reliable."
+msgstr "La marcha varía más de %.0f s/d (σ) en algunas posiciones: sus medias son menos fiables."
+
+msgid "Real-time tab"
+msgstr "Pestaña de tiempo real"
+
+msgid "A snapshot has no Trend: select the real-time tab or a run."
+msgstr "Una captura no tiene tendencia: seleccione la pestaña de tiempo real o un tramo."
+
+msgid "No readings yet: the Trend records one every 2 s while the signal is good, outside the settling time."
+msgstr "Aún no hay lecturas: la tendencia registra una cada 2 s mientras la señal es buena, fuera del tiempo de estabilización."
+
+#, c-format
+msgid "%d positions counted (%d horizontal, %d vertical), each measured at least %d min."
+msgstr "%d posiciones contadas (%d horizontales, %d verticales), cada una medida al menos %d min."
+
+#, c-format
+msgid "One position counted, %s: only the average daily rate can be evaluated. Measure more positions for the other criteria."
+msgstr "Una posición contada, %s: solo se puede evaluar la marcha diaria media. Mida más posiciones para los demás criterios."
+
+msgid "No watch position set: all the readings are evaluated, and only the average daily rate. Set the position during the measurement for the other criteria."
+msgstr "No se ha indicado la posición del reloj: se evalúan todas las lecturas, y solo la marcha diaria media. Indique la posición durante la medición para los demás criterios."
+
+#. TRANSLATORS: title of the window of Tools > Positional evaluation
+#. TRANSLATORS: PDF report: heading of the positional evaluation on the first page
+msgid "Positional evaluation"
+msgstr "Evaluación por posiciones"
