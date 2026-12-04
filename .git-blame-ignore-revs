@@ -1,3 +1,4 @@
 # Commits that only change formatting, so that "git blame" skips them.
 # Use it with: git config blame.ignoreRevsFile .git-blame-ignore-revs
 # (GitHub reads this file by itself.) One full hash per line, with a comment.
+727e7948062c848f18b7fe7cf8b8478bc90ccf04
