@@ -19,8 +19,12 @@ tmp/**
 build
 tg-expert.res
 
-# copy of the tree built with gcov instrumentation (tools/coverage.sh)
+# copies of the tree and results of the quality tools (tools/coverage.sh,
+# tools/sanitize.sh, tools/cli-valgrind.sh)
 /build-cov
+/build-asan
+__pycache__/
+/cli-valgrind-results
 
 # Executables
 *.exe

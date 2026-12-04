@@ -18,6 +18,9 @@ make format-check  # list what format would change, change nothing
 make lint          # gcc -Wall -Wextra and cppcheck
 make metrics       # docs/quality/baseline.md: size, comments, complexity
 make check-metrics # fail if a function exceeds a limit without an exception
+make coverage      # line coverage per component (needs gcovr)
+make test-valgrind # the tests under Valgrind (Linux)
+make test-asan     # the tests and the CLI with AddressSanitizer and UBSan
 ```
 
 `clang-format` and `cppcheck` come from the MSYS2 packages

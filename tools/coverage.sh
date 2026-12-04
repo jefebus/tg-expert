@@ -37,4 +37,19 @@ gcovr --root . --filter 'src/' --exclude 'src/dr_.*' \
 	--html-details coverage/index.html
 cat coverage/summary.txt
 
+# Per component against the minimums of tools/quality/thresholds.json. The
+# minimums are read from (and --update, with COVERAGE_UPDATE=1, written to) the
+# tree where you work, not the copy.
+py=${PYTHON:-$(command -v python3 || command -v python || true)}
+if [ -n "$py" ]; then
+	update=
+	[ "${COVERAGE_UPDATE:-0}" = 1 ] && update=--update
+	# $update is empty or one word
+	# shellcheck disable=SC2086
+	"$py" tools/coverage_check.py coverage/summary.json \
+		--thresholds "$root/tools/quality/thresholds.json" $update \
+		>coverage/components.md || status=$?
+	cat coverage/components.md
+fi
+
 exit "$status"

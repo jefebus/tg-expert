@@ -2,7 +2,7 @@
  * programs linked without the interface (which holds main()). */
 #include "../src/tg.h"
 
-int preset_bph[] = PRESET_BPH;	// defined in interface.c, used by computer.c
+int preset_bph[] = PRESET_BPH; // defined in interface.c, used by computer.c
 
 void error(char *format, ...)
 {

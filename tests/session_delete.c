@@ -9,7 +9,13 @@
 
 #include "../src/computer.c"
 
-#define CHECK(X) do { if(!(X)) { fprintf(stderr, "line %d: %s\n", __LINE__, #X); abort(); } } while(0)
+#define CHECK(X)                                                        \
+	do {                                                            \
+		if(!(X)) {                                              \
+			fprintf(stderr, "line %d: %s\n", __LINE__, #X); \
+			abort();                                        \
+		}                                                       \
+	} while(0)
 
 static struct snapshot *make_entry(int saved_state, int run, int snap)
 {
@@ -36,7 +42,16 @@ static struct snapshot *make_entry(int saved_state, int run, int snap)
 
 /* A session as the tabs show it: run 3 with 3.2 and 3.1, run 2 with 2.1,
  * run 1 without snapshots, and a snapshot of an older file (no run) */
-enum { R3, S3_2, S3_1, R2, S2_1, R1, OLD, N };
+enum {
+	R3,
+	S3_2,
+	S3_1,
+	R2,
+	S2_1,
+	R1,
+	OLD,
+	N
+};
 
 static void make_session(struct snapshot **s)
 {
@@ -52,8 +67,7 @@ static void make_session(struct snapshot **s)
 static void free_session(struct snapshot **s, int n)
 {
 	for(int i = 0; i < n; i++)
-		if(s[i])
-			snapshot_destroy(s[i]);
+		if(s[i]) snapshot_destroy(s[i]);
 }
 
 static const struct snapshot *const *entries(struct snapshot **s)
@@ -71,7 +85,7 @@ static void test_marks(void)
 	CHECK(session_run_snapshot_count(entries(s), N, 3) == 2);
 	CHECK(session_run_snapshot_count(entries(s), N, 2) == 1);
 	CHECK(session_run_snapshot_count(entries(s), N, 1) == 0);
-	CHECK(session_run_snapshot_count(entries(s), N, 0) == 0);	// older files: no run
+	CHECK(session_run_snapshot_count(entries(s), N, 0) == 0); // older files: no run
 
 	/* A snapshot goes alone: its siblings and its run stay */
 	CHECK(session_delete_marks(entries(s), N, S3_2, d) == 1);
@@ -122,8 +136,8 @@ static void test_next_run_number(void)
 			left[n++] = s[i];
 	}
 	CHECK(n == N - 3);
-	CHECK(session_next_run_number(entries(left), n, 0) == 3);	// without the mark it would be
-	CHECK(session_next_run_number(entries(left), n, 3) == 4);	// with it, it is not
+	CHECK(session_next_run_number(entries(left), n, 0) == 3); // without the mark it would be
+	CHECK(session_next_run_number(entries(left), n, 3) == 4); // with it, it is not
 	CHECK(session_next_run_number(entries(left), n, 7) == 8);
 	CHECK(session_next_run_number(NULL, 0, 0) == 1);
 	free_session(left, n);
@@ -147,7 +161,7 @@ static void test_save_reopen(void)
 		left[n] = s[i];
 		left_names[n++] = names[i];
 	}
-	CHECK(n == 3);	// runs 2 and 1, and the snapshot of the older file
+	CHECK(n == 3); // runs 2 and 1, and the snapshot of the older file
 
 	FILE *f = tmpfile();
 	CHECK(f && write_file(f, left, left_names, NULL, n, NULL) == 0);
@@ -170,8 +184,7 @@ static void test_save_reopen(void)
 		}
 	CHECK(!runs[3] && runs[2] && runs[1]);
 	for(uint64_t i = 0; i < count; i++)
-		if(!r[i]->saved_state && r[i]->run > 0)
-			CHECK(runs[r[i]->run]);
+		if(!r[i]->saved_state && r[i]->run > 0) CHECK(runs[r[i]->run]);
 	CHECK(session_run_snapshot_count((const struct snapshot *const *)r, (int)count, 2) == 0);
 	CHECK(session_run_snapshot_count((const struct snapshot *const *)r, (int)count, 3) == 0);
 	CHECK(r[0]->saved_state && r[0]->run == 2);

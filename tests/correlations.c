@@ -27,8 +27,10 @@ int main(void)
 	cairo_t *cr = cairo_create(surface);
 	cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
 	struct correlation_plot grid = {0};
-	grid.xmin = 120; grid.xmax = 360;
-	grid.ymin = -20; grid.ymax = 20;
+	grid.xmin = 120;
+	grid.xmax = 360;
+	grid.ymin = -20;
+	grid.ymax = 20;
 	grid.width = grid.height = 120;
 	draw_axis_grid(cr, &grid, CORRELATION_AMP_RATE, render_theme_get(RENDER_SCREEN));
 	cairo_surface_flush(surface);
@@ -42,14 +44,14 @@ int main(void)
 	cairo_destroy(cr);
 	cairo_surface_destroy(surface);
 
+	// Named fields: the test must not break when trend_sample gets a new one
 	struct trend_sample samples[] = {
-		{0, 10, 180, 0, POS_DU, 0},
-		{2, 10, 220, 0, POS_DU, 0},
-		{4, -20, 260, 1, POS_DD, 0},
-		{6, -20, 300, 1, POS_DD, 0},
-		{8, 5, 200, 2, POS_NONE, 0},
-		{10, 0, 0, 0, POS_NONE, 0}
-	};
+		{.t = 0, .rate = 10, .amp = 180, .be = 0, .position = POS_DU},
+		{.t = 2, .rate = 10, .amp = 220, .be = 0, .position = POS_DU},
+		{.t = 4, .rate = -20, .amp = 260, .be = 1, .position = POS_DD},
+		{.t = 6, .rate = -20, .amp = 300, .be = 1, .position = POS_DD},
+		{.t = 8, .rate = 5, .amp = 200, .be = 2, .position = POS_NONE},
+		{.t = 10, .rate = 0, .amp = 0, .be = 0, .position = POS_NONE}};
 	struct trend trend = {0};
 	trend.samples = samples;
 	trend.count = sizeof(samples) / sizeof(samples[0]);
@@ -98,7 +100,10 @@ int main(void)
 	o.kind = CORRELATION_AMP_RATE;
 	correlation_ranges(&plot, &trend, &o);
 	assert(plot.ymin == -10 && plot.ymax == 10);
-	plot.left = 20; plot.top = 30; plot.width = 100; plot.height = 100;
+	plot.left = 20;
+	plot.top = 30;
+	plot.width = 100;
+	plot.height = 100;
 	// A reading beyond the scales is not drawn (not put on the border)
 	x = y = -1;
 	assert(!correlation_point(&plot, 400, -20, &x, &y));
@@ -143,12 +148,10 @@ int main(void)
 	float rates[] = {0, -5};
 	float amplitudes[] = {0, 200};
 	float beat_errors[] = {0, .5};
-	assert(!trend_set_samples(legacy, times, rates, amplitudes, beat_errors,
-		NULL, NULL, 2, 2));
+	assert(!trend_set_samples(legacy, times, rates, amplitudes, beat_errors, NULL, NULL, 2, 2));
 	assert(legacy->samples[0].position == POS_NONE);
 	assert(legacy->samples[1].position == POS_NONE);
-	assert(!trend_set_samples(legacy, times, rates, NULL, beat_errors,
-		NULL, NULL, 2, 2));
+	assert(!trend_set_samples(legacy, times, rates, NULL, beat_errors, NULL, NULL, 2, 2));
 	assert(legacy->samples[0].amp == 0 && legacy->samples[1].amp == 0);
 	correlation_measure(&plot, legacy, CORRELATION_BE_RATE, POS_NONE, 0, 2);
 	assert(plot.selected == 2);

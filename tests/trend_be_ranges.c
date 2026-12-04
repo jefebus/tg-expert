@@ -4,10 +4,10 @@
 
 int main(void)
 {
+	// Named fields: the test must not break when trend_sample gets a new one
 	struct trend_sample samples[] = {
-		{0, 5, 200, 0.5, POS_DU, 0},
-		{2, -8, 220, 5, POS_DU, 0}
-	};
+		{.t = 0, .rate = 5, .amp = 200, .be = 0.5, .position = POS_DU},
+		{.t = 2, .rate = -8, .amp = 220, .be = 5, .position = POS_DU}};
 	struct trend trend = {0};
 	trend.samples = samples;
 	trend.count = 2;

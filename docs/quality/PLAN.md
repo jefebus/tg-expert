@@ -241,6 +241,32 @@ Exit criteria: `make lint` prints nothing on MSYS2 and in CI, `make test-run` is
 - Fix what shows up. Each finding is fixed with its test.
 - Coverage with an HTML report and a minimum per component, set from the baseline.
 
+**What was built** (written, not yet run: nothing here has been compiled or executed)
+
+| Deliverable | What it does |
+|---|---|
+| `make test-asan` (`tools/sanitize.sh`) | Copies the tree to `build-asan/`, builds it with `-fsanitize=address,undefined` (`-fno-sanitize-recover`, so undefined behaviour fails the test), runs `make test-run`. With `WITH_CORPUS=1` it then runs `tests/corpus/regression.py` on one recording with the sanitized `tg-expert-cli` (off by default: the corpus is not committed yet). It first checks that the compiler can build and run a sanitized program, and says so if not (MSYS2 MINGW64 cannot: use the CLANG64 shell) |
+| `make test-valgrind` | Every program of `TEST_RUN` under Valgrind, with `.valgrind.supp`, definite leaks only, exit code 99 on any error; lists the ones that failed |
+| `make cli-valgrind` (`tools/cli-valgrind.sh`), needs the corpus | `tests/corpus/regression.py` with a wrapper that starts `tg-expert-cli` under Valgrind, so the memory check also verifies the results against the references. Default recording: `eta2824_bare_DU_10min_g4/take_part01-001` (about 10 minutes of audio); `MEMCHECK_CORPUS` changes it |
+| `tools/coverage_check.py` | Coverage per component (core, render, ui, cli) from the gcovr summary, against `min_coverage` in `thresholds.json`. `COVERAGE_UPDATE=1 sh tools/coverage.sh` raises the minimums to the measured whole percentages; a minimum never goes down |
+| `quality.yml` | New jobs `sanitizers` and `memcheck-valgrind` (Ubuntu, informative: `continue-on-error`), on the test programs only for now, and a per-component coverage table in the job summary |
+
+**Choices**
+
+- Leaks are checked only with Valgrind. LeakSanitizer does not exist on Windows, and GTK and fontconfig leave allocations at exit that would bury the real findings in every test that opens GTK.
+- Only definite leaks fail (`--errors-for-leak-kinds=definite`). GTK and fontconfig allocations that stay reachable are not leaks of ours.
+- The corpus recordings are downloaded, so the CLI part needs the network. Behind a proxy, give `CORPUS_ARGS="--curl ..."` (see `regression.py`).
+- Valgrind slows the analysis a lot and the speed of the CLI under it is not known yet: the first `make cli-valgrind` will tell if one recording of ten minutes is reasonable or if a shorter one is needed.
+- The coverage minimums are not set yet: they need one real run on CI (Linux), because the numbers differ between platforms. Until then the table is only reported.
+
+**How to close the phase**
+
+1. Run `make test-valgrind` on WSL or let the CI do it (`Actions > Quality > Run workflow` on the branch). `make cli-valgrind` and `WITH_CORPUS=1` for the ASan run wait until the corpus is committed; then add `WITH_CORPUS: 1` to the `sanitizers` job and a `make cli-valgrind` step to `memcheck-valgrind`.
+2. Run `make test-asan` in the CLANG64 shell (optional locally; the CI does it on Linux).
+3. Fix each finding with its test; findings in GTK or other libraries go to `.valgrind.supp` with a comment.
+4. When the coverage job has run on CI: `COVERAGE_UPDATE=1` on that environment, or copy the percentages into `min_coverage` of `thresholds.json`.
+5. When the three memory runs are clean, remove their `continue-on-error`.
+
 ### Phase 3. Headers by responsibility
 
 - Split `tg.h` as in section 3.

@@ -8,7 +8,13 @@
 
 #include "../src/session.c"
 
-#define CHECK(X) do { if(!(X)) { fprintf(stderr, "line %d: %s\n", __LINE__, #X); abort(); } } while(0)
+#define CHECK(X)                                                        \
+	do {                                                            \
+		if(!(X)) {                                              \
+			fprintf(stderr, "line %d: %s\n", __LINE__, #X); \
+			abort();                                        \
+		}                                                       \
+	} while(0)
 
 static int same_text(char *s, const char *expected)
 {
@@ -27,8 +33,10 @@ static void test_names(void)
 		"2026-11-25 a_b_c_d_e_f_g_h_i_j.tgj"));
 	CHECK(same_text(session_suggest_filename("2026-11-25", "line\nbreak\ttab"),
 		"2026-11-25 line_break_tab.tgj"));
-	CHECK(same_text(session_suggest_filename("2026-11-25", "  name. "), "2026-11-25 name_.tgj"));
-	CHECK(same_text(session_suggest_filename("2026-11-25", "Reloj \xE2\x82\xAC \xF0\x9F\x95\x90"),
+	CHECK(same_text(
+		session_suggest_filename("2026-11-25", "  name. "), "2026-11-25 name_.tgj"));
+	CHECK(same_text(
+		session_suggest_filename("2026-11-25", "Reloj \xE2\x82\xAC \xF0\x9F\x95\x90"),
 		"2026-11-25 Reloj \xE2\x82\xAC \xF0\x9F\x95\x90.tgj"));
 	CHECK(session_sanitize_filename_part(NULL) == NULL);
 	CHECK(session_sanitize_filename_part("") == NULL);
@@ -58,7 +66,8 @@ static int count_entries(const char *dir)
 	GDir *d = g_dir_open(dir, 0, NULL);
 	CHECK(d);
 	int n = 0;
-	while(g_dir_read_name(d)) n++;
+	while(g_dir_read_name(d))
+		n++;
 	g_dir_close(d);
 	return n;
 }
@@ -113,7 +122,8 @@ static void test_safe_write(void)
 static int list_length(gchar **l)
 {
 	int n = 0;
-	while(l && l[n]) n++;
+	while(l && l[n])
+		n++;
 	return n;
 }
 
@@ -172,19 +182,20 @@ static void test_recent(void)
 	l = add(l, dotted);
 	CHECK(list_length(l) == 3 && same_file(l[0], p[2]) && same_file(l[1], p[0]));
 	char *kept_dotted = kept(dotted);
-	CHECK(!strstr(kept_dotted, G_DIR_SEPARATOR_S "." G_DIR_SEPARATOR_S));	// kept without "."
+	CHECK(!strstr(kept_dotted, G_DIR_SEPARATOR_S "." G_DIR_SEPARATOR_S)); // kept without "."
 	g_free(kept_dotted);
 	g_free(dotted);
 #ifdef _WIN32
 	/* Windows: no case, and '/' or '\' */
 	char *upper = g_utf8_strup(p[2], -1);
 	CHECK(same_file(upper, p[2]));
-	for(char *c = upper; *c; c++) if(*c == '\\') *c = '/';
+	for(char *c = upper; *c; c++)
+		if(*c == '\\') *c = '/';
 	CHECK(same_file(upper, p[2]));
 	g_free(upper);
 #else
 	char *upper = g_utf8_strup(p[2], -1);
-	CHECK(!same_file(upper, p[2]));	// other systems tell case apart
+	CHECK(!same_file(upper, p[2])); // other systems tell case apart
 	g_free(upper);
 #endif
 	CHECK(!same_file(p[1], p[2]));
@@ -200,7 +211,7 @@ static void test_recent(void)
 
 	/* Kept in the settings and read back the same, after a restart */
 	GKeyFile *kf = g_key_file_new();
-	g_key_file_set_integer(kf, "tg", "bph", 21600);	// other settings stay
+	g_key_file_set_integer(kf, "tg", "bph", 21600); // other settings stay
 	session_recent_write(kf, (const gchar *const *)l);
 	gsize size;
 	gchar *data = g_key_file_to_data(kf, &size, NULL);
@@ -228,7 +239,7 @@ static void test_recent(void)
 	g_key_file_set_string(kf, "recent", "file2", "");
 	g_key_file_set_string(kf, "recent", "file3", l[0]);
 	g_key_file_set_string(kf, "recent", "file4", l[1]);
-	g_key_file_set_string(kf, "recent", "file5", l[2]);	// beyond the limit
+	g_key_file_set_string(kf, "recent", "file5", l[2]); // beyond the limit
 	r = session_recent_read(kf, RECENT_SESSIONS_MAX);
 	CHECK(list_length(r) == 2 && !strcmp(r[0], l[0]) && !strcmp(r[1], l[1]));
 	g_strfreev(r);

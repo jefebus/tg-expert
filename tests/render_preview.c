@@ -28,7 +28,13 @@
 #include <cairo-pdf.h>
 #include "../src/tg.h"
 
-#define CHECK(X) do { if(!(X)) { fprintf(stderr, "line %d: %s\n", __LINE__, #X); abort(); } } while(0)
+#define CHECK(X)                                                        \
+	do {                                                            \
+		if(!(X)) {                                              \
+			fprintf(stderr, "line %d: %s\n", __LINE__, #X); \
+			abort();                                        \
+		}                                                       \
+	} while(0)
 
 /* Stubs: only used by the GTK page and the tooltips, not by the renderers */
 const char *watch_position_code(int pos)
@@ -45,12 +51,31 @@ const char *watch_position_label(int pos)
 /* The report frees its copies with snapshot_destroy(); here they are
  * shallow copies of the static synthetic snapshot (preview_snapshot()):
  * only the struct and its notes are their own */
-void snapshot_destroy(struct snapshot *s) { free(s->notes); free(s); }
-void format_duration(char *s, size_t n, double seconds) { snprintf(s, n, "%.0f s", seconds); }
-GtkWidget *op_create_trend_span_combo(struct output_panel *op) { UNUSED(op); return NULL; }
-GtkWidget *op_create_trend_be_combo(struct output_panel *op) { UNUSED(op); return NULL; }
-int algorithm_settings_custom(int light) { UNUSED(light); return 0; }	// used by trend.c
-double algorithm_parameters[ALG_COUNT];	// trend.c (trend_rescale_lift_angle)
+void snapshot_destroy(struct snapshot *s)
+{
+	free(s->notes);
+	free(s);
+}
+void format_duration(char *s, size_t n, double seconds)
+{
+	snprintf(s, n, "%.0f s", seconds);
+}
+GtkWidget *op_create_trend_span_combo(struct output_panel *op)
+{
+	UNUSED(op);
+	return NULL;
+}
+GtkWidget *op_create_trend_be_combo(struct output_panel *op)
+{
+	UNUSED(op);
+	return NULL;
+}
+int algorithm_settings_custom(int light)
+{
+	UNUSED(light);
+	return 0;
+} // used by trend.c
+double algorithm_parameters[ALG_COUNT]; // trend.c (trend_rescale_lift_angle)
 
 static struct trend *synthetic_trend(void)
 {
@@ -68,7 +93,8 @@ static struct trend *synthetic_trend(void)
 			struct trend_sample *s = &samples[n];
 			s->t = n * TREND_INTERVAL_S;
 			s->amp = 230 + 60 * phase + 5 * pos + 8 * NOISE();
-			s->rate = -6 + 3 * pos + 4 * sin(phase * 6.28) + (pos == POS_CR ? 12 : 0) + 3 * NOISE();
+			s->rate = -6 + 3 * pos + 4 * sin(phase * 6.28) + (pos == POS_CR ? 12 : 0) +
+				3 * NOISE();
 			s->be = 0.2 + 0.1 * pos + 0.3 * phase + 0.08 * NOISE();
 			s->position = pos;
 			s->settling = 0;
@@ -83,16 +109,16 @@ static struct trend *synthetic_trend(void)
 		amp[i] = samples[i].amp;
 		be[i] = samples[i].be;
 		position[i] = samples[i].position;
-		settling[i] = i % 80 < 3;	// a few settling readings after each change
+		settling[i] = i % 80 < 3; // a few settling readings after each change
 	}
-	t->samples = NULL;	// trend_set_samples() allocates its own copy
+	t->samples = NULL; // trend_set_samples() allocates its own copy
 	t->count = 0;
 	t->bph = 28800;
 	t->la = 52;
 	t->cal = 0;
 	t->nominal_sr = 44100;
-	CHECK(trend_set_samples(t, tm, rate, amp, be, position, settling, n,
-		n * TREND_INTERVAL_S) == 0);
+	CHECK(trend_set_samples(
+		      t, tm, rate, amp, be, position, settling, n, n * TREND_INTERVAL_S) == 0);
 	return t;
 }
 
@@ -108,9 +134,9 @@ static struct snapshot *synthetic_snapshot(void)
 	for(int i = 0; i < (int)period; i++) {
 		double v = 0.02;
 		for(int b = 0; b < 2; b++) {
-			double t = (i - (b ? toc : tic)) / sr * 1000;	// ms from the beat
-			v += 0.35 * exp(-(t + 9) * (t + 9) / 0.8);	// lift pulse, 9 ms before
-			v += (b ? 0.8 : 1.0) * exp(-t * t / 1.5);	// drop
+			double t = (i - (b ? toc : tic)) / sr * 1000; // ms from the beat
+			v += 0.35 * exp(-(t + 9) * (t + 9) / 0.8);    // lift pulse, 9 ms before
+			v += (b ? 0.8 : 1.0) * exp(-t * t / 1.5);     // drop
 			v += 0.25 * exp(-(t - 4) * (t - 4) / 3);
 		}
 		wave[i] = v;
@@ -165,8 +191,8 @@ static struct snapshot *synthetic_snapshot(void)
 
 /* A copy of the synthetic snapshot for the report, as a run's state
  * (saved_state 1) or a snapshot of a run (its number snap) */
-static struct snapshot *preview_snapshot(int position, int64_t wall_time, int saved_state,
-	int run, int snap)
+static struct snapshot *preview_snapshot(
+	int position, int64_t wall_time, int saved_state, int run, int snap)
 {
 	struct snapshot *c = malloc(sizeof(*c));
 	CHECK(c);
@@ -184,7 +210,7 @@ static struct snapshot *preview_snapshot(int position, int64_t wall_time, int sa
 int main(int argc, char **argv)
 {
 	const char *path = argc > 1 ? argv[1] : "render-preview.pdf";
-	const double page_w = 595, page_h = 842;	// A4 in points
+	const double page_w = 595, page_h = 842; // A4 in points
 	cairo_surface_t *surface = cairo_pdf_surface_create(path, page_w, page_h);
 	CHECK(cairo_surface_status(surface) == CAIRO_STATUS_SUCCESS);
 	cairo_t *cr = cairo_create(surface);
@@ -199,11 +225,13 @@ int main(int argc, char **argv)
 				o.kind = kind;
 				o.position = -1;
 				correlation_time_range(t, 0, &o.t0, &o.t1);
-				o.rate_range = row ? 10 : 0;	// second row: fixed ±10 s/d, some off scale
+				o.rate_range =
+					row ? 10 : 0; // second row: fixed ±10 s/d, some off scale
 				o.be_range = 0;
 				o.font = 7;
 				cairo_save(cr);
-				cairo_translate(cr, 20 + kind * (side + 20), 40 + row * (side + 40));
+				cairo_translate(
+					cr, 20 + kind * (side + 20), 40 + row * (side + 40));
 				render_correlation(cr, side, side, t, &o, th);
 				cairo_restore(cr);
 			}
@@ -224,8 +252,7 @@ int main(int argc, char **argv)
 			.rate_range = 10,
 			.be_range = 0,
 			.font = 8,
-			.calibrating = 0
-		};
+			.calibrating = 0};
 		double top = 40 + 2 * (side + 40) + 30;
 		cairo_save(cr);
 		cairo_translate(cr, 20, top);
@@ -244,25 +271,23 @@ int main(int argc, char **argv)
 		const double wave_h = (block_h - legend_h - 2 * 8) / 3;
 
 		// The report draws no rate guide (NAN): it is for the live display
-		struct paperstrip_options po = {
-			.tick_seconds = 10,
+		struct paperstrip_options po = {.tick_seconds = 10,
 			.window_seconds = 60,
 			.guide_rate = NAN,
 			.now = snap->timestamp,
 			.font = 8,
-			.legend = 1
-		};
+			.legend = 1};
 		cairo_save(cr);
 		cairo_translate(cr, 20, top2);
 		render_paperstrip(cr, strip_w, block_h, snap, &po, th);
 		cairo_restore(cr);
 
 		for(int k = 0; k < 3; k++) {
-			struct waveform_options wo = {
-				.kind = k == 0 ? WAVEFORM_TIC : k == 1 ? WAVEFORM_TOC : WAVEFORM_PERIOD,
+			struct waveform_options wo = {.kind = k == 0 ? WAVEFORM_TIC
+					: k == 1		     ? WAVEFORM_TOC
+								     : WAVEFORM_PERIOD,
 				.negative_span = NEGATIVE_SPAN,
-				.font = 8
-			};
+				.font = 8};
 			cairo_save(cr);
 			cairo_translate(cr, wave_x, top2 + k * (wave_h + 8));
 			render_waveform(cr, wave_w, wave_h, snap, &wo, th);
@@ -288,10 +313,13 @@ int main(int argc, char **argv)
 	struct report_data d;
 	memset(&d, 0, sizeof(d));
 	project_metadata_init(&d.project);
-	d.project.title = strdup("Revisi\xC3\xB3n Omega \xE2\x80\x9C" "Seamaster\xE2\x80\x9D");
+	d.project.title = strdup("Revisi\xC3\xB3n Omega \xE2\x80\x9C"
+				 "Seamaster\xE2\x80\x9D");
 	d.project.project_reference = strdup("OT-2026/0142");
 	d.project.watch_label = strdup("Omega 565");
-	d.project.owner = strdup("Mar\xC3\xAD" "a Garc\xC3\xAD" "a");
+	d.project.owner = strdup("Mar\xC3\xAD"
+				 "a Garc\xC3\xAD"
+				 "a");
 	d.project.last_service_date = strdup("2019-05");
 	d.project.notes = strdup(
 		"# Estado inicial\n"
@@ -306,7 +334,8 @@ int main(int argc, char **argv)
 		"1. Primera prueba en 6 posiciones\n"
 		"2. Ajuste de **error de batido**\n"
 		"\n"
-		"Literal: snake_case, 2 * 3 = 6, <etiqueta> & [enlace](https://example.com), `c\xC3\xB3" "digo`, ** sin cerrar\n"
+		"Literal: snake_case, 2 * 3 = 6, <etiqueta> & [enlace](https://example.com), `c\xC3\xB3"
+		"digo`, ** sin cerrar\n"
 		"#### Nivel 4 queda como texto\n");
 	d.include_owner = 0;
 	d.theme = argc > 2 && !strcmp(argv[2], "mono") ? RENDER_DOC_MONO : RENDER_DOC_COLOR;
@@ -316,13 +345,14 @@ int main(int argc, char **argv)
 	// The program icon, from the source tree (run from the source folder)
 	d.logo = gdk_pixbuf_new_from_file("icons/256x256/apps/tg-timer.png", NULL);
 	if(!d.logo)
-		fprintf(stderr, "icons/256x256/apps/tg-timer.png not found: the report uses the drawn logo\n");
-	else if(d.theme == RENDER_DOC_MONO)	// as the export dialog does
+		fprintf(stderr,
+			"icons/256x256/apps/tg-timer.png not found: the report uses the drawn logo\n");
+	else if(d.theme == RENDER_DOC_MONO) // as the export dialog does
 		gdk_pixbuf_saturate_and_pixelate(d.logo, d.logo, 0, FALSE);
 	d.summary = 1;
 	// Run 1, closed, with two snapshots: its final state is left out, as the
 	// dialog does by default for a run with snapshots
-	const int64_t t0 = 1795620000;	// 2026-11-25 16:20 in Madrid (15:20 UTC)
+	const int64_t t0 = 1795620000; // 2026-11-25 16:20 in Madrid (15:20 UTC)
 	d.runs = g_new0(struct report_run, 3);
 	d.run_count = 2;
 	struct report_run *r1 = &d.runs[0];
@@ -340,9 +370,10 @@ int main(int argc, char **argv)
 	r1->snapshots = g_new0(struct report_measurement, 3);
 	r1->snapshot_count = 2;
 	r1->snapshots_taken = 2;
-	r1->snapshots[0] = (struct report_measurement){preview_snapshot(POS_DU, t0 + 1800, 0, 1, 1),
-		g_strdup("1.1 (DU)"), NEGATIVE_SPAN};
-	r1->snapshots[0].snapshot->notes = strdup("Tras el ajuste.\n\n- Amplitud **estable**\n- Sin ruidos _an\xC3\xB3malos_");
+	r1->snapshots[0] = (struct report_measurement){
+		preview_snapshot(POS_DU, t0 + 1800, 0, 1, 1), g_strdup("1.1 (DU)"), NEGATIVE_SPAN};
+	r1->snapshots[0].snapshot->notes =
+		strdup("Tras el ajuste.\n\n- Amplitud **estable**\n- Sin ruidos _an\xC3\xB3malos_");
 	r1->snapshots[1] = (struct report_measurement){preview_snapshot(POS_DD, t0 + 4800, 0, 1, 2),
 		g_strdup("1.2 esfera abajo (DD)"), NEGATIVE_SPAN};
 	// Run 2, being recorded: no snapshots, so its state is shown
@@ -350,7 +381,7 @@ int main(int argc, char **argv)
 	r2->number = 2;
 	r2->in_progress = 1;
 	r2->start = t0 + 7200;
-	r2->end = 1795628400;	// the export, 2026-11-25 18:40
+	r2->end = 1795628400; // the export, 2026-11-25 18:40
 	r2->trend = trend_clone(t);
 	r2->show_trends = 1;
 	r2->state = (struct report_measurement){preview_snapshot(POS_CU, r2->end, 1, 2, 0),
@@ -360,12 +391,12 @@ int main(int argc, char **argv)
 	// A snapshot of an older file, without a run
 	d.others = g_new0(struct report_measurement, 2);
 	d.other_count = 1;
-	d.others[0] = (struct report_measurement){preview_snapshot(POS_NONE, 0, 0, 0, 0),
-		g_strdup("Omega 565"), NEGATIVE_SPAN};
+	d.others[0] = (struct report_measurement){
+		preview_snapshot(POS_NONE, 0, 0, 0, 0), g_strdup("Omega 565"), NEGATIVE_SPAN};
 	const char *report_path = "report-preview.pdf";
 	CHECK(report_write_pdf(report_path, &d) == 0);
 	printf("%s written\n", report_path);
-	report_data_free(&d);	// the copies: see snapshot_destroy() above
+	report_data_free(&d); // the copies: see snapshot_destroy() above
 	trend_free(t);
 	return 0;
 }

@@ -51,6 +51,10 @@ jobs:
       - name: Summary
         if: always()
         run: |
+          if test -f build-cov/coverage/components.md; then
+            { echo '### Coverage per component'; cat build-cov/coverage/components.md; } \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi
           if test -f build-cov/coverage/summary.txt; then
             { echo '```'; cat build-cov/coverage/summary.txt; echo '```'; } \
               >> "$GITHUB_STEP_SUMMARY"
@@ -61,6 +65,53 @@ jobs:
           name: coverage
           path: build-cov/coverage
           retention-days: 30
+
+  # Phase 2: memory verification. They report (continue-on-error) until the
+  # first runs have shown what there is to fix; then it goes (phase 7).
+  sanitizers:
+    name: AddressSanitizer and UBSan (tests)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential autoconf automake libtool pkg-config gettext \
+            libgtk-3-dev libjack-jackd2-dev portaudio19-dev libfftw3-dev \
+            xvfb xauth
+      - name: Build with the sanitizers and run the tests
+        # The corpus is not in the repository yet: add WITH_CORPUS: 1 when it is
+        env:
+          CC: gcc
+          RUN_PREFIX: xvfb-run -a
+        run: sh tools/sanitize.sh
+
+  memcheck-valgrind:
+    name: Valgrind (tests)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential autoconf automake libtool pkg-config gettext \
+            libgtk-3-dev libjack-jackd2-dev portaudio19-dev libfftw3-dev \
+            xvfb xauth valgrind
+      - name: Build
+        run: |
+          ./autogen.sh
+          ./configure CFLAGS="-O0 -g"
+          make -j2 test tg-expert-cli
+      - name: Tests under Valgrind
+        run: xvfb-run -a make test-valgrind
+      # The CLI on a corpus recording (make cli-valgrind) is left out until the
+      # corpus is in the repository
 
   # Phase 1: style and lint. The format check blocks (the code is formatted).
   # `make lint` is strict (-Werror, cppcheck exit code 1) and clean on MSYS2.

@@ -6,7 +6,7 @@
 
 #define S (G_USEC_PER_SEC)
 
-static struct processing_buffers dummy_pb;	// trend_update() only checks that there is one
+static struct processing_buffers dummy_pb; // trend_update() only checks that there is one
 
 /* A Trend reading at time us (audio clock), in position pos */
 static void reading(struct trend *t, int pos, gint64 us)
@@ -49,10 +49,11 @@ int main(void)
 	const int *p;
 
 	// The presets
-	assert(guided_preset_positions(GUIDED_PRESET_2, &p) == 2 && p[0] == POS_DU && p[1] == POS_CD);
+	assert(guided_preset_positions(GUIDED_PRESET_2, &p) == 2 && p[0] == POS_DU &&
+		p[1] == POS_CD);
 	assert(guided_preset_positions(GUIDED_PRESET_3, &p) == 3 && p[2] == POS_CL);
-	assert(guided_preset_positions(GUIDED_PRESET_5, &p) == 5 &&
-		p[0] == POS_DU && p[1] == POS_DD && p[2] == POS_CU && p[3] == POS_CD && p[4] == POS_CL);
+	assert(guided_preset_positions(GUIDED_PRESET_5, &p) == 5 && p[0] == POS_DU &&
+		p[1] == POS_DD && p[2] == POS_CU && p[3] == POS_CD && p[4] == POS_CL);
 	assert(guided_preset_positions(GUIDED_PRESET_6, &p) == 6 && p[5] == POS_CR);
 	assert(guided_preset_positions(GUIDED_PRESETS, &p) == 0 && !p);
 	for(int i = 0; i < GUIDED_PRESETS; i++)
@@ -93,10 +94,10 @@ int main(void)
 	t->settling_until_us = now + 30 * S;
 	guided_start_position(&g, t, now);
 	assert(g.state == GUIDED_SETTLING && !guided_hold(&g));
-	int given = measure(&g, t, &now, 14, 3);	// 28 s, all within the settling
+	int given = measure(&g, t, &now, 14, 3); // 28 s, all within the settling
 	assert(given == 14 && g.state == GUIDED_SETTLING);
 	assert(t->count == 14 && guided_measured_s(&g, t) == 0);
-	measure(&g, t, &now, 1, 3);	// at 30 s: the settling is over
+	measure(&g, t, &now, 1, 3); // at 30 s: the settling is over
 	assert(g.state == GUIDED_MEASURING);
 
 	// Measuring: the reading that completes 2 minutes ends the position at once
@@ -117,7 +118,7 @@ int main(void)
 	assert(g.state == GUIDED_SETTLING);
 	assert(!guided_waiting_signal(&g, now + GUIDED_NO_SIGNAL_S * S));
 	assert(guided_waiting_signal(&g, now + (GUIDED_NO_SIGNAL_S + 1) * S));
-	now += 40 * S;	// the settling time passes without a signal
+	now += 40 * S; // the settling time passes without a signal
 	assert(guided_update(&g, t, now, 1, 3) && g.state == GUIDED_MEASURING);
 	assert(guided_measured_s(&g, t) == 0);
 	now += 20 * S;
@@ -131,7 +132,8 @@ int main(void)
 	struct positional_eval e;
 	assert(positional_evaluate(t, &e));
 	assert(e.multi && e.used == 2);
-	assert(e.pos[POS_DU].seconds >= POSITIONAL_MIN_S && e.pos[POS_CD].seconds >= POSITIONAL_MIN_S);
+	assert(e.pos[POS_DU].seconds >= POSITIONAL_MIN_S &&
+		e.pos[POS_CD].seconds >= POSITIONAL_MIN_S);
 	assert(!guided_update(&g, t, now + 100 * S, 1, 3) && g.state == GUIDED_DONE);
 
 	// Stopped by the user: what was measured stays

@@ -13,19 +13,33 @@
 #include "../src/cli.c"
 #undef main
 
-#define CHECK(X) do { if(!(X)) { fprintf(stderr, "line %d: %s\n", __LINE__, #X); abort(); } } while(0)
+#define CHECK(X)                                                        \
+	do {                                                            \
+		if(!(X)) {                                              \
+			fprintf(stderr, "line %d: %s\n", __LINE__, #X); \
+			abort();                                        \
+		}                                                       \
+	} while(0)
 
 #define RATE 44100
 
-static char *dir;	// everything the test writes
+static char *dir; // everything the test writes
 
 static char *path_in(const char *name)
 {
 	return g_build_filename(dir, name, NULL);
 }
 
-static void put16(FILE *f, unsigned v) { fputc(v & 0xff, f); fputc((v >> 8) & 0xff, f); }
-static void put32(FILE *f, unsigned long v) { put16(f, v & 0xffff); put16(f, (v >> 16) & 0xffff); }
+static void put16(FILE *f, unsigned v)
+{
+	fputc(v & 0xff, f);
+	fputc((v >> 8) & 0xff, f);
+}
+static void put32(FILE *f, unsigned long v)
+{
+	put16(f, v & 0xffff);
+	put16(f, (v >> 16) & 0xffff);
+}
 
 /* A mono 16-bit WAV file */
 static void write_wav(const char *path, const float *x, long n)
@@ -36,8 +50,8 @@ static void write_wav(const char *path, const float *x, long n)
 	put32(f, 36 + 2 * n);
 	fwrite("WAVEfmt ", 1, 8, f);
 	put32(f, 16);
-	put16(f, 1);		// PCM
-	put16(f, 1);		// mono
+	put16(f, 1); // PCM
+	put16(f, 1); // mono
 	put32(f, RATE);
 	put32(f, RATE * 2);
 	put16(f, 2);
@@ -45,7 +59,8 @@ static void write_wav(const char *path, const float *x, long n)
 	fwrite("data", 1, 4, f);
 	put32(f, 2 * n);
 	for(long i = 0; i < n; i++) {
-		double v = x[i] < -1 ? -1 : x[i] > 1 ? 1 : x[i];
+		double v = x[i] < -1 ? -1 : x[i] > 1 ? 1
+						     : x[i];
 		int s = (int)lrint(v * 32767);
 		put16(f, (unsigned)(s & 0xffff));
 	}
@@ -91,7 +106,7 @@ static int run_cli(char **out, ...)
 	char *path = path_in("stdout.txt");
 	fflush(stdout);
 	CHECK(freopen(path, "w", stdout));
-	argv[argc++] = "-q";	// no progress lines in the test log
+	argv[argc++] = "-q"; // no progress lines in the test log
 	int status = run(argc, argv);
 	fflush(stdout);
 	char *text = NULL;
@@ -112,7 +127,8 @@ static int row_value(const char *text, const char *row, int col, double *value)
 	p += strlen(row);
 	for(int i = 0; i <= col; i++) {
 		char *end;
-		while(*p == ' ') p++;
+		while(*p == ' ')
+			p++;
 		if(!strncmp(p, "no data", 7)) return 0;
 		*value = strtod(p, &end);
 		if(end == p) return 0;
@@ -134,24 +150,29 @@ static void test_options(const char *wav)
 {
 	CHECK(run_cli(NULL, "--help", NULL) == EXIT_OK);
 	CHECK(run_cli(NULL, "--version", NULL) == EXIT_OK);
-	CHECK(run_cli(NULL, NULL) == EXIT_USAGE);					// no recording
-	CHECK(run_cli(NULL, "--cal", "0", wav, NULL) == EXIT_USAGE);			// no watch
-	CHECK(run_cli(NULL, "--bph", "21600", "--cal", "0", wav, NULL) == EXIT_USAGE);	// no lift angle
+	CHECK(run_cli(NULL, NULL) == EXIT_USAGE);		     // no recording
+	CHECK(run_cli(NULL, "--cal", "0", wav, NULL) == EXIT_USAGE); // no watch
+	CHECK(run_cli(NULL, "--bph", "21600", "--cal", "0", wav, NULL) ==
+		EXIT_USAGE); // no lift angle
 	/* Without --cal: 0 s/d */
 	char *out;
 	CHECK(run_cli(&out, "--bph", "21600", "--lift-angle", "52", wav, NULL) == EXIT_OK);
 	CHECK(strstr(out, "Calibration:  +0.0 s/d"));
 	g_free(out);
-	CHECK(run_cli(NULL, "--watch", "W", "--bph", "21600", "--cal", "0", wav, NULL) == EXIT_USAGE);
+	CHECK(run_cli(NULL, "--watch", "W", "--bph", "21600", "--cal", "0", wav, NULL) ==
+		EXIT_USAGE);
 	CHECK(run_cli(NULL, "--bph", "1000", "-l", "52", "-c", "0", wav, NULL) == EXIT_USAGE);
 	CHECK(run_cli(NULL, "--bph", "fast", "-l", "52", "-c", "0", wav, NULL) == EXIT_USAGE);
 	CHECK(run_cli(NULL, "--bph", "21600", "-l", "5", "-c", "0", wav, NULL) == EXIT_USAGE);
 	CHECK(run_cli(NULL, "--bph", "21600", "-l", "52", "-c", "200", wav, NULL) == EXIT_USAGE);
 	CHECK(run_cli(NULL, "--bph", "21600", "-l", "52", "-c", "1.25", wav, NULL) == EXIT_USAGE);
-	CHECK(run_cli(NULL, "--bph", "21600", "-l", "52", "-c", "0", "--channel", "2", wav, NULL) == EXIT_USAGE);
-	CHECK(run_cli(NULL, "--bph", "21600", "-l", "52", "-c", "0", "--frobnicate", wav, NULL) == EXIT_USAGE);
+	CHECK(run_cli(NULL, "--bph", "21600", "-l", "52", "-c", "0", "--channel", "2", wav, NULL) ==
+		EXIT_USAGE);
+	CHECK(run_cli(NULL, "--bph", "21600", "-l", "52", "-c", "0", "--frobnicate", wav, NULL) ==
+		EXIT_USAGE);
 	CHECK(run_cli(NULL, "--bph", "21600", "-l", "52", "-c", "0", wav, wav, NULL) == EXIT_USAGE);
-	CHECK(run_cli(NULL, "--bph", "21600", "-b", "18000", "-l", "52", "-c", "0", wav, NULL) == EXIT_USAGE);
+	CHECK(run_cli(NULL, "--bph", "21600", "-b", "18000", "-l", "52", "-c", "0", wav, NULL) ==
+		EXIT_USAGE);
 	CHECK(run_cli(NULL, "--watch", "Not saved", "-c", "0", wav, NULL) == EXIT_USAGE);
 }
 
@@ -181,7 +202,8 @@ static void test_silence(void)
 	g_free(out);
 	/* Nothing to save */
 	char *tgj = path_in("silence.tgj");
-	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-c", "0", "--tgj", tgj, wav, NULL) == EXIT_OUTPUT);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-c", "0", "--tgj", tgj, wav, NULL) ==
+		EXIT_OUTPUT);
 	CHECK(!g_file_test(tgj, G_FILE_TEST_EXISTS));
 	g_free(tgj);
 	g_free(wav);
@@ -197,8 +219,9 @@ static void test_watch(void)
 	free(x);
 
 	char *out;
-	CHECK(run_cli(&out, "--bph", "21600", "--lift-angle", "52", "--cal", "0", wav, NULL) == EXIT_OK);
-	fprintf(stderr, "%s", out);	// for the record
+	CHECK(run_cli(&out, "--bph", "21600", "--lift-angle", "52", "--cal", "0", wav, NULL) ==
+		EXIT_OK);
+	fprintf(stderr, "%s", out); // for the record
 	CHECK(strstr(out, "Recording:    watch 21600.wav"));
 	CHECK(strstr(out, "Beat rate:    21600 bph"));
 	CHECK(strstr(out, "Calibration:  +0.0 s/d"));
@@ -228,7 +251,7 @@ static void test_watch(void)
 	CHECK(run_cli(&out, "--watch", "Test watch", "-c", "0", wav, NULL) == EXIT_OK);
 	CHECK(strstr(out, "Watch:        Test watch (saved watch)"));
 	char *saved_row = row_text(out, "Rate (s/d)");
-	CHECK(!strcmp(saved_row, rate_row));	// the same analysis
+	CHECK(!strcmp(saved_row, rate_row)); // the same analysis
 	g_free(saved_row);
 	g_free(out);
 
@@ -239,7 +262,8 @@ static void test_watch(void)
 
 	/* The TGJ: one run, named after the recording, which opens again */
 	char *tgj = path_in("watch.tgj");
-	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-c", "0", "--tgj", tgj, wav, NULL) == EXIT_OK);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-c", "0", "--tgj", tgj, wav, NULL) ==
+		EXIT_OK);
 	FILE *f = g_fopen(tgj, "rb");
 	CHECK(f);
 	struct snapshot **s;
@@ -264,11 +288,14 @@ static void test_watch(void)
 	project_metadata_free(&meta);
 
 	/* It is not replaced without --force */
-	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-c", "0", "--tgj", tgj, wav, NULL) == EXIT_OUTPUT);
-	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-c", "0", "--tgj", tgj, "--force", wav, NULL) == EXIT_OK);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-c", "0", "--tgj", tgj, wav, NULL) ==
+		EXIT_OUTPUT);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-c", "0", "--tgj", tgj, "--force", wav,
+		      NULL) == EXIT_OK);
 	/* A folder that does not exist */
 	char *nowhere = g_build_filename(dir, "no-such-folder", "x.tgj", NULL);
-	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-c", "0", "--tgj", nowhere, wav, NULL) == EXIT_OUTPUT);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-c", "0", "--tgj", nowhere, wav, NULL) ==
+		EXIT_OUTPUT);
 	g_free(nowhere);
 	g_remove(tgj);
 	g_free(tgj);

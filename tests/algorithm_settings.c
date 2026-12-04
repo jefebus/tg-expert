@@ -56,7 +56,8 @@ int main(int argc, char **argv)
 	values[ALG_CAL_LOCK_HIGH] = 55;
 	assert(!sample_windows_valid(values));
 
-	for(int i = 0; i < ALG_COUNT; i++) values[i] = parameters[i].initial;
+	for(int i = 0; i < ALG_COUNT; i++)
+		values[i] = parameters[i].initial;
 	gboolean calibration_edits[ALG_COUNT] = {0};
 	values[ALG_AMP_MIN] = 120;
 	values[ALG_AMP_SMOOTH] = 1.5;
@@ -66,7 +67,8 @@ int main(int argc, char **argv)
 	values[ALG_CAL_INTERVAL] = 1.1;
 	calibration_edits[ALG_CAL_INTERVAL] = TRUE;
 	g_key_file_set_double(w.config_file, "algorithm", "filter", parameters[ALG_FILTER].initial);
-	g_key_file_set_double(w.config_file, "algorithm", "cal_edge", parameters[ALG_CAL_EDGE].initial);
+	g_key_file_set_double(
+		w.config_file, "algorithm", "cal_edge", parameters[ALG_CAL_EDGE].initial);
 	g_key_file_set_string(w.config_file, "algorithm", "future_setting", "keep");
 	set_algorithm_values(w.config_file, values, calibration_edits);
 	assert(!g_key_file_has_key(w.config_file, "algorithm", "filter", NULL));
@@ -116,7 +118,8 @@ int main(int argc, char **argv)
 	int previous_errors = errors;
 	algorithm_settings_load(&w);
 	assert(errors == previous_errors + 1);
-	assert(algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH] == parameters[ALG_AMP_SMOOTH_STRENGTH].initial);
+	assert(algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH] ==
+		parameters[ALG_AMP_SMOOTH_STRENGTH].initial);
 
 	g_key_file_set_comment(w.config_file, "algorithm", "taper", "Keep this comment", NULL);
 	gchar *before = g_key_file_to_data(w.config_file, NULL, NULL);
@@ -144,7 +147,8 @@ int main(int argc, char **argv)
 	GtkWidget *dialog = w.algorithm_dialog;
 	algorithm_settings_open(&w);
 	assert(w.algorithm_dialog == dialog && dialog_changes == 1);
-	struct algorithm_dialog *state = g_object_get_data(G_OBJECT(dialog), "algorithm-dialog-state");
+	struct algorithm_dialog *state =
+		g_object_get_data(G_OBJECT(dialog), "algorithm-dialog-state");
 	assert(gtk_widget_get_has_tooltip(state->spins[ALG_AMP_SMOOTH]));
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(state->spins[ALG_AMP_MIN]), 120);
 	gtk_dialog_response(GTK_DIALOG(dialog), RESPONSE_RESET);

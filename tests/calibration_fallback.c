@@ -14,12 +14,10 @@ static void fill_ticks(uint64_t end, double drift, int silent_tail)
 	double period = rate * (1 + drift / 86400);
 	uint64_t start = end - write_pointer;
 	memset(pa_buffers, 0, sizeof(pa_buffers));
-	for(int64_t n = (int64_t)floor(start / period); ; n++) {
+	for(int64_t n = (int64_t)floor(start / period);; n++) {
 		int64_t position = llround((n + 0.5) * period) - (int64_t)start;
-		if(position >= write_pointer - silent_tail * rate)
-			break;
-		if(position >= 0)
-			pa_buffers[position] = 1;
+		if(position >= write_pointer - silent_tail * rate) break;
+		if(position >= 0) pa_buffers[position] = 1;
 	}
 	timestamp = end;
 }

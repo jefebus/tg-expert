@@ -10,8 +10,8 @@ void print_debug(char *format, ...)
 	UNUSED(format);
 }
 
-static cairo_surface_t *render_test_waveform(struct snapshot *snapshot,
-	const struct waveform_options *options)
+static cairo_surface_t *render_test_waveform(
+	struct snapshot *snapshot, const struct waveform_options *options)
 {
 	cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 200);
 	cairo_t *cr = cairo_create(surface);
@@ -94,7 +94,10 @@ static void test_louder_middle_block(void)
 	p.toc = 9000;
 	float *w = p.waveform;
 	/* Unlocking: peak 409 samples before the tic reference, so the tic pulse is 407 samples. */
-	w[p.tic - 411] = 4; w[p.tic - 410] = 6; w[p.tic - 409] = 8; w[p.tic - 408] = 2;
+	w[p.tic - 411] = 4;
+	w[p.tic - 410] = 6;
+	w[p.tic - 409] = 8;
+	w[p.tic - 408] = 2;
 	/* Impulse block, louder than the drop block. */
 	for(int d = -5; d <= 5; d++)
 		w[p.tic - 270 + d] = 30 - 4 * abs(d);
@@ -103,7 +106,10 @@ static void test_louder_middle_block(void)
 	for(int i = 0; i < 11; i++)
 		w[p.tic - 10 + i] = tic_drop[i];
 	/* Toc: unlocking 139 samples before the reference (pulse 137), impulse block at the reference. */
-	w[p.toc - 141] = 4; w[p.toc - 140] = 6; w[p.toc - 139] = 8; w[p.toc - 138] = 2;
+	w[p.toc - 141] = 4;
+	w[p.toc - 140] = 6;
+	w[p.toc - 139] = 8;
+	w[p.toc - 138] = 2;
 	for(int d = -5; d <= 5; d++)
 		w[p.toc + d] = 18 - 2 * abs(d);
 	/* Drop block 258..270 samples later: first maximum at +264, highest maximum at +270. */
@@ -123,10 +129,12 @@ static void test_louder_middle_block(void)
 
 	/* The strongest groups alone (impulse block for the tic) give an impossible amplitude. */
 	int ends[AMP_FALL_CANDIDATES];
-	assert(amplitude_fall_candidates(w, 12000, (int)p.tic, -1499, 1499, 1500, .4, 0,
-		ends, AMP_FALL_CANDIDATES) == 2 && ends[0] == -270 && ends[1] == -6);
-	assert(amplitude_fall_candidates(w, 12000, (int)p.toc, -1499, 1499, 1500, .4, 0,
-		ends, AMP_FALL_CANDIDATES) == 2 && ends[0] == 264 && ends[1] == 0);
+	assert(amplitude_fall_candidates(w, 12000, (int)p.tic, -1499, 1499, 1500, .4, 0, ends,
+		       AMP_FALL_CANDIDATES) == 2 &&
+		ends[0] == -270 && ends[1] == -6);
+	assert(amplitude_fall_candidates(w, 12000, (int)p.toc, -1499, 1499, 1500, .4, 0, ends,
+		       AMP_FALL_CANDIDATES) == 2 &&
+		ends[0] == 264 && ends[1] == 0);
 
 	compute_amplitude(&p, 52);
 	assert(p.detection_status == DETECTION_STATUS_OK);
@@ -142,8 +150,9 @@ static void test_louder_middle_block(void)
 	 * the window of plausible lift times. */
 	for(int d = -5; d <= 5; d++)
 		w[p.tic - 270 + d] = 60 - 8 * abs(d);
-	assert(amplitude_fall_candidates(w, 12000, (int)p.tic, -1499, 1499, 1500, .4, 0,
-		ends, AMP_FALL_CANDIDATES) == 1 && ends[0] == -270);
+	assert(amplitude_fall_candidates(w, 12000, (int)p.tic, -1499, 1499, 1500, .4, 0, ends,
+		       AMP_FALL_CANDIDATES) == 1 &&
+		ends[0] == -270);
 	compute_amplitude(&p, 52);
 	assert(p.detection_status == DETECTION_STATUS_OK);
 	assert(p.tic_pulse == 407 && p.toc_pulse == 137);
@@ -177,7 +186,10 @@ static void test_noise_before_beat(void)
 	const float drop[] = {9, 11, 13, 14, 15, 14, 13, 12, 16, 18, 20};
 	for(int k = 0; k < 2; k++) {
 		int ref = k ? p.toc : p.tic;
-		w[ref - 411] = 4; w[ref - 410] = 6; w[ref - 409] = 8; w[ref - 408] = 2;
+		w[ref - 411] = 4;
+		w[ref - 410] = 6;
+		w[ref - 409] = 8;
+		w[ref - 408] = 2;
 		for(int i = 0; i < 11; i++)
 			w[ref - 10 + i] = drop[i];
 	}
@@ -194,9 +206,13 @@ static void test_noise_before_beat(void)
 
 	/* A weak spike and a weak bump: the bump is below a quarter of the toc's strongest sound,
 	 * so it is no candidate, the threshold rises above the spike and the real onset is found. */
-	w[p.toc - 1401] = .5f; w[p.toc - 1400] = .6f; w[p.toc - 1399] = .5f;
-	w[p.toc - 901] = .4f; w[p.toc - 900] = .7f; w[p.toc - 899] = .4f;
-	algorithm_parameters[ALG_BE_SEARCH] = 0;	// beat error check off: the floor alone
+	w[p.toc - 1401] = .5f;
+	w[p.toc - 1400] = .6f;
+	w[p.toc - 1399] = .5f;
+	w[p.toc - 901] = .4f;
+	w[p.toc - 900] = .7f;
+	w[p.toc - 899] = .4f;
+	algorithm_parameters[ALG_BE_SEARCH] = 0; // beat error check off: the floor alone
 	compute_amplitude(&p, 52);
 	assert(p.detection_status == DETECTION_STATUS_OK);
 	assert(p.tic_pulse == 407 && p.toc_pulse == 407);
@@ -207,8 +223,12 @@ static void test_noise_before_beat(void)
 	/* A strong spike, above every threshold tried, and a bump above the floor. Without the beat
 	 * error check, the bump pairs with the tic: 200 deg against 248 deg, and a beat error of
 	 * 991 samples (20.6 ms). With it, the onsets are refused and there is no amplitude. */
-	w[p.toc - 1401] = 5; w[p.toc - 1400] = 7; w[p.toc - 1399] = 5;
-	w[p.toc - 901] = 2; w[p.toc - 900] = 6; w[p.toc - 899] = 2;
+	w[p.toc - 1401] = 5;
+	w[p.toc - 1400] = 7;
+	w[p.toc - 1399] = 5;
+	w[p.toc - 901] = 2;
+	w[p.toc - 900] = 6;
+	w[p.toc - 899] = 2;
 	compute_amplitude(&p, 52);
 	assert(p.detection_status == DETECTION_STATUS_OK && p.toc_pulse == 1398);
 	algorithm_parameters[ALG_BE_SEARCH] = 20;
@@ -257,15 +277,19 @@ static void test_isolated_onset(void)
 	float *w = p.waveform;
 	for(int k = 0; k < 2; k++) {
 		int ref = k ? p.toc : p.tic;
-		w[ref - 411] = 4; w[ref - 410] = 6; w[ref - 409] = 8;
+		w[ref - 411] = 4;
+		w[ref - 410] = 6;
+		w[ref - 409] = 8;
 		for(int i = -408; i <= -11; i++)
 			w[ref + i] = 3;
 		for(int i = 0; i < 11; i++)
 			w[ref - 10 + i] = drop[i];
 	}
-	for(int i = -400; i < -400 + 24; i++)	// 0.5 ms
+	for(int i = -400; i < -400 + 24; i++) // 0.5 ms
 		w[p.tic + i] = 0;
-	w[p.toc - 701] = 2; w[p.toc - 700] = 5; w[p.toc - 699] = 2;
+	w[p.toc - 701] = 2;
+	w[p.toc - 700] = 5;
+	w[p.toc - 699] = 2;
 
 	/* Without the check, the click is the toc onset at every threshold (it is above
 	 * the ceiling): no consistent amplitude */
@@ -295,7 +319,9 @@ static void test_isolated_onset(void)
 	w = p.waveform;
 	for(int k = 0; k < 2; k++) {
 		int ref = k ? p.toc : p.tic;
-		w[ref - 411] = 12; w[ref - 410] = 16; w[ref - 409] = 20;
+		w[ref - 411] = 12;
+		w[ref - 410] = 16;
+		w[ref - 409] = 20;
 		for(int i = -408; i <= -150; i++)
 			w[ref + i] = 12;
 		for(int i = 0; i < 11; i++)
@@ -458,8 +484,7 @@ int main(void)
 	snapshot.sample_rate = 1000;
 	snapshot.la = 52;
 	struct waveform_options options = {
-		.kind = WAVEFORM_TIC, .font = 12, .negative_span = 150, .debug_view = 1
-	};
+		.kind = WAVEFORM_TIC, .font = 12, .negative_span = 150, .debug_view = 1};
 	cairo_surface_t *plain = render_test_waveform(&snapshot, &options);
 	assert(amplitude_pixel(plain, 740, 50));
 	options.debug_view = 0;
@@ -545,21 +570,30 @@ int main(void)
 	wrapped[0] = 5;
 	wrapped[1] = 10;
 	/* One group across the wrap point: its first maximum, two samples before the reference. */
-	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .2, 0, ends, AMP_FALL_CANDIDATES) == 1 &&
+	assert(amplitude_fall_candidates(
+		       wrapped, 20, 1, -4, 4, 5, .2, 0, ends, AMP_FALL_CANDIDATES) == 1 &&
 		ends[0] == -2);
 	/* A higher boundary splits it: the strongest group comes first. */
-	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, 0, ends, AMP_FALL_CANDIDATES) == 2 &&
+	assert(amplitude_fall_candidates(
+		       wrapped, 20, 1, -4, 4, 5, .6, 0, ends, AMP_FALL_CANDIDATES) == 2 &&
 		ends[0] == 0 && ends[1] == -2);
-	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, 0, ends, 1) == 1 && ends[0] == 0);
-	/* Groups whose peak is below the floor are not candidates. */
-	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, 9, ends, AMP_FALL_CANDIDATES) == 1 &&
+	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, 0, ends, 1) == 1 &&
 		ends[0] == 0);
-	assert(!amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, 11, ends, AMP_FALL_CANDIDATES));
-	for(int i = 0; i < 20; i++) wrapped[i] = 10;
-	assert(!amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .2, 0, ends, AMP_FALL_CANDIDATES));
-	for(int i = 625; i < 750; i++) comparison_waveform[i] = 20;
+	/* Groups whose peak is below the floor are not candidates. */
+	assert(amplitude_fall_candidates(
+		       wrapped, 20, 1, -4, 4, 5, .6, 9, ends, AMP_FALL_CANDIDATES) == 1 &&
+		ends[0] == 0);
+	assert(!amplitude_fall_candidates(
+		wrapped, 20, 1, -4, 4, 5, .6, 11, ends, AMP_FALL_CANDIDATES));
+	for(int i = 0; i < 20; i++)
+		wrapped[i] = 10;
+	assert(!amplitude_fall_candidates(
+		wrapped, 20, 1, -4, 4, 5, .2, 0, ends, AMP_FALL_CANDIDATES));
+	for(int i = 625; i < 750; i++)
+		comparison_waveform[i] = 20;
 	compute_amplitude(&comparison, 52);
-	assert(comparison.amp < 0 && comparison.detection_status == DETECTION_STATUS_AMPLITUDE_NOT_FOUND);
+	assert(comparison.amp < 0 &&
+		comparison.detection_status == DETECTION_STATUS_AMPLITUDE_NOT_FOUND);
 	g_free(comparison.smooth_waveform);
 	test_fall_interval();
 	test_louder_middle_block();

@@ -417,3 +417,27 @@ lint-cppcheck:
 		--error-exitcode=$(CPPCHECK_EXIT) -I $(srcdir)/src \
 		$(addprefix $(srcdir)/,$(LINT_CFILES))
 .PHONY: metrics check-metrics coverage quality format format-check lint lint-gcc lint-cppcheck
+
+# Memory verification (docs/quality/PLAN.md, phase 2).
+# make test-asan: a copy of the tree in build-asan/ built with AddressSanitizer
+# and UBSan, and its tests (needs the CLANG64 shell on MSYS2; see
+# tools/sanitize.sh; WITH_CORPUS=1 adds a corpus recording).
+# make test-valgrind: the test programs under Valgrind (Linux), as test-run.
+# make cli-valgrind: tg-expert-cli under Valgrind on a corpus recording (needs
+# the corpus, which is not in the repository yet).
+VALGRIND = valgrind
+VALGRINDFLAGS = -q --error-exitcode=99 --leak-check=full --errors-for-leak-kinds=definite \
+		--suppressions=$(srcdir)/.valgrind.supp
+test-asan:
+	sh $(srcdir)/tools/sanitize.sh
+test-valgrind: test
+	@failed=""; \
+	for t in $(TEST_RUN); do \
+		echo "== valgrind $$t"; \
+		$(VALGRIND) $(VALGRINDFLAGS) ./$$t || failed="$$failed $$t"; \
+	done; \
+	if test -n "$$failed"; then echo "FAILED:$$failed"; exit 1; fi; \
+	echo "All tests are clean under Valgrind"
+cli-valgrind: tg-expert-cli$(EXEEXT)
+	sh $(srcdir)/tools/cli-valgrind.sh ./tg-expert-cli$(EXEEXT)
+.PHONY: test-asan test-valgrind cli-valgrind

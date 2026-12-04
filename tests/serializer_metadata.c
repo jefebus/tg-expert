@@ -6,7 +6,13 @@
 
 #include "../src/computer.c"
 
-#define CHECK(X) do { if(!(X)) { fprintf(stderr, "line %d: %s\n", __LINE__, #X); abort(); } } while(0)
+#define CHECK(X)                                                        \
+	do {                                                            \
+		if(!(X)) {                                              \
+			fprintf(stderr, "line %d: %s\n", __LINE__, #X); \
+			abort();                                        \
+		}                                                       \
+	} while(0)
 
 static struct snapshot *make_snapshot(const char *notes)
 {
@@ -146,9 +152,12 @@ static struct project_metadata full_meta(void)
 	m.title = strdup("Revisi\xC3\xB3n \"Omega\"; l\xC3\xADnea 1\nl\xC3\xADnea 2");
 	m.project_reference = strdup("OT-2026/001;S5;x");
 	m.watch_label = strdup("Reloj \xE2\x82\xAC \xF0\x9F\x95\x90");
-	m.owner = strdup("Mar\xC3\xAD" "a Garc\xC3\xAD" "a");
+	m.owner = strdup("Mar\xC3\xAD"
+			 "a Garc\xC3\xAD"
+			 "a");
 	m.last_service_date = strdup("2024-02-29");
-	m.notes = strdup("Notas\r\ncon 'comillas', \"dobles\", ; y L__end__;\n\n\xC3\xB1" "and\xC3\xBA");
+	m.notes = strdup("Notas\r\ncon 'comillas', \"dobles\", ; y L__end__;\n\n\xC3\xB1"
+			 "and\xC3\xBA");
 	return m;
 }
 
@@ -287,16 +296,12 @@ static void test_partial(void)
 
 static void test_dates(void)
 {
-	static const char *const good[] = {
-		NULL, "", "2024", "1000", "9999", "2024-01", "2024-12", "2024-02-29",
-		"2000-02-29", "2023-02-28", "2024-04-30", "2024-12-31"
-	};
-	static const char *const bad[] = {
-		" ", "24", "999", "0999", "20245", "2024-", "2024-1", "2024-00", "2024-13",
-		"2024-1-1", "2023-02-29", "1900-02-29", "2024-04-31", "2024-01-00",
-		"2024-01-32", "2024/05/01", "2024-05-01T10:00", "2024-05-01Z", "abcd",
-		" 2024", "2024 ", "2024-0a", "-024", "+2024", "2024-05-0\xC3\xB1"
-	};
+	static const char *const good[] = {NULL, "", "2024", "1000", "9999", "2024-01", "2024-12",
+		"2024-02-29", "2000-02-29", "2023-02-28", "2024-04-30", "2024-12-31"};
+	static const char *const bad[] = {" ", "24", "999", "0999", "20245", "2024-", "2024-1",
+		"2024-00", "2024-13", "2024-1-1", "2023-02-29", "1900-02-29", "2024-04-31",
+		"2024-01-00", "2024-01-32", "2024/05/01", "2024-05-01T10:00", "2024-05-01Z", "abcd",
+		" 2024", "2024 ", "2024-0a", "-024", "+2024", "2024-05-0\xC3\xB1"};
 	for(size_t i = 0; i < sizeof(good) / sizeof(good[0]); i++)
 		CHECK(project_date_valid(good[i]));
 	for(size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++)
@@ -406,7 +411,8 @@ static void test_limits(void)
 static void test_text_rules(void)
 {
 	/* UTF-8 only, and no NUL bytes inside */
-	expect_rejected("Ltitle;\nS3;a\xFF" "b;\n");
+	expect_rejected("Ltitle;\nS3;a\xFF"
+			"b;\n");
 	expect_rejected("Ltitle;\nS2;\xC3;\n");
 	expect_rejected("Ltitle;\nS2;\xC0\xAF;\n");
 	char with_nul[] = "Lproject-metadata;\nT;\nLtitle;\nS3;a\0b;\nL__end__;\n";
@@ -418,7 +424,8 @@ static void test_text_rules(void)
 
 	struct project_metadata m;
 	project_metadata_init(&m);
-	m.title = strdup("a\xFF" "b");
+	m.title = strdup("a\xFF"
+			 "b");
 	f = tmpfile();
 	CHECK(f && write_file(f, NULL, NULL, NULL, 0, &m) != 0);
 	fclose(f);
@@ -459,8 +466,8 @@ static void test_structure(void)
 
 	/* Unknown fields, of any kind, and a newer schema are accepted and skipped */
 	b = block("Lschema-version;\nI2;\nLfuture-text;\nS3;x;y;\nLfuture-number;\nI7;\n"
-		"Lfuture-list;\nA2;\nI1;\nS1;z;\nLfuture-struct;\nT;\nLa;\nI1;\nL__end__;\n"
-		"Ltitle;\nS5;Hola!;\nLowner;\nS3;Ana;\n");
+		  "Lfuture-list;\nA2;\nI1;\nS1;z;\nLfuture-struct;\nT;\nLa;\nI1;\nL__end__;\n"
+		  "Ltitle;\nS5;Hola!;\nLowner;\nS3;Ana;\n");
 	f = file_with_extra_str(b);
 	CHECK(load(f, &l, 1) == 0 && l.count == 1);
 	CHECK(same(l.meta.title, "Hola!") && same(l.meta.owner, "Ana"));
@@ -483,7 +490,8 @@ static void test_structure(void)
 	char *end = strstr(text, "L__end__;\n");
 	CHECK(end);
 	char *last = end;
-	for(char *p = end; (p = strstr(p + 1, "L__end__;\n")); ) last = p;
+	for(char *p = end; (p = strstr(p + 1, "L__end__;\n"));)
+		last = p;
 	b = block("Ltitle;\nS5;Final;\n");
 	char *all = g_strdup_printf("%.*s%s%s", (int)(last - text), text, b, last);
 	f = file_from(all, strlen(all));
@@ -552,10 +560,10 @@ static void test_saved_state_role(void)
 	s[1]->run = 2;
 	s[1]->run_start = 1795620000;
 	s[0]->run = 2;	// the snapshot was taken in run 2
-	s[0]->snap = 3;	// its third snapshot: "2.3"
-	s[1]->snap = 5;	// not for a run: not written
+	s[0]->snap = 3; // its third snapshot: "2.3"
+	s[1]->snap = 5; // not for a run: not written
 	char *names[2] = {"Captura", "Estado al guardar"};
-	s[0]->wall_time = 1795628400;	// when it was taken
+	s[0]->wall_time = 1795628400; // when it was taken
 	size_t size;
 	char *text = write_text(s, names, 2, NULL, &size);
 	/* The wall-clock time is written only when known, and read back */
@@ -640,7 +648,8 @@ static void test_helpers(void)
 	project_metadata_free(&b);
 
 	CHECK(project_text_valid(NULL, 10) && project_text_valid("", 0));
-	CHECK(project_text_valid("\xC3\xA1\xC3\xA1", 4) && !project_text_valid("\xC3\xA1\xC3\xA1", 3));
+	CHECK(project_text_valid("\xC3\xA1\xC3\xA1", 4) &&
+		!project_text_valid("\xC3\xA1\xC3\xA1", 3));
 	CHECK(!project_text_valid("\xFF", 10));
 }
 

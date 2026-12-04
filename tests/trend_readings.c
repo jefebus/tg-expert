@@ -10,19 +10,25 @@
 
 #include "../src/tg.h"
 
-#define CHECK(X) do { if(!(X)) { fprintf(stderr, "line %d: %s\n", __LINE__, #X); \
-	fflush(stderr); exit(1); } } while(0)
+#define CHECK(X)                                                        \
+	do {                                                            \
+		if(!(X)) {                                              \
+			fprintf(stderr, "line %d: %s\n", __LINE__, #X); \
+			fflush(stderr);                                 \
+			exit(1);                                        \
+		}                                                       \
+	} while(0)
 
 #define RATE 44100
 #define BPH 21600
 #define LA 52.0
-#define SECONDS 41	// not a multiple of the interval: the end is not a reading
+#define SECONDS 41 // not a multiple of the interval: the end is not a reading
 #define MAX_READINGS 32
 
 struct reading {
 	double rate, amp, be, tic_amp, toc_amp;
 	int is_old, rate_only;
-	gint64 t;	// reading_us, from the first one
+	gint64 t; // reading_us, from the first one
 };
 
 /* A watch: every beat, three short decaying bursts, and a little noise */
@@ -91,9 +97,13 @@ static int analyse(const float *x, long n, const long *pace, int paces, struct r
 			CHECK(s->reading_us);
 			if(!count) first = s->reading_us;
 			out[count++] = (struct reading){
-				.rate = s->rate, .amp = s->amp, .be = s->be,
-				.tic_amp = s->tic_amp, .toc_amp = s->toc_amp,
-				.is_old = s->is_old, .rate_only = s->rate_only,
+				.rate = s->rate,
+				.amp = s->amp,
+				.be = s->be,
+				.tic_amp = s->tic_amp,
+				.toc_amp = s->toc_amp,
+				.is_old = s->is_old,
+				.rate_only = s->rate_only,
 				.t = s->reading_us - first,
 			};
 			snapshot_destroy(s);
@@ -117,15 +127,19 @@ static void same(const struct reading *a, int na, const struct reading *b, int n
 		 * waveform of the cycle before, which depends on the pace, and is not used */
 		int used = !a[i].is_old;
 		if(a[i].is_old != b[i].is_old || a[i].rate_only != b[i].rate_only ||
-				a[i].t != b[i].t || (used && (a[i].rate != b[i].rate ||
-				a[i].amp != b[i].amp || a[i].be != b[i].be ||
-				a[i].tic_amp != b[i].tic_amp || a[i].toc_amp != b[i].toc_amp))) {
-			fprintf(stderr, "%s: reading %d differs: old %d/%d rate_only %d/%d "
+			a[i].t != b[i].t ||
+			(used &&
+				(a[i].rate != b[i].rate || a[i].amp != b[i].amp ||
+					a[i].be != b[i].be || a[i].tic_amp != b[i].tic_amp ||
+					a[i].toc_amp != b[i].toc_amp))) {
+			fprintf(stderr,
+				"%s: reading %d differs: old %d/%d rate_only %d/%d "
 				"rate %.6f/%.6f amp %.6f/%.6f be %.6f/%.6f tic %.3f/%.3f toc %.3f/%.3f "
-				"t %lld/%lld\n", what, i, a[i].is_old, b[i].is_old,
-				a[i].rate_only, b[i].rate_only, a[i].rate, b[i].rate,
-				a[i].amp, b[i].amp, a[i].be, b[i].be, a[i].tic_amp, b[i].tic_amp,
-				a[i].toc_amp, b[i].toc_amp, (long long)a[i].t, (long long)b[i].t);
+				"t %lld/%lld\n",
+				what, i, a[i].is_old, b[i].is_old, a[i].rate_only, b[i].rate_only,
+				a[i].rate, b[i].rate, a[i].amp, b[i].amp, a[i].be, b[i].be,
+				a[i].tic_amp, b[i].tic_amp, a[i].toc_amp, b[i].toc_amp,
+				(long long)a[i].t, (long long)b[i].t);
 			exit(1);
 		}
 	}
@@ -160,8 +174,7 @@ int main(void)
 	/* The watch is measured: its beat is 5e-5 slow, -4.3 s/d */
 	int measured = 0;
 	for(int i = 0; i < count; i++)
-		if(!reference[i].is_old && fabs(reference[i].rate + 4.32) < 1)
-			measured++;
+		if(!reference[i].is_old && fabs(reference[i].rate + 4.32) < 1) measured++;
 	CHECK(measured >= count / 2);
 
 	// Every 100 ms: as live
@@ -175,7 +188,8 @@ int main(void)
 	/* Falling behind: after a first cycle at the start, as the program does, 7 s at a
 	 * time, so that several readings are due in one cycle. (The readings start at the
 	 * first cycle of an analysis: one first asked for at 7 s would start at 8 s.) */
-	const long behind[] = {RATE / 2, RATE * 7, RATE * 7, RATE * 7, RATE * 7, RATE * 7, RATE * 7};
+	const long behind[] = {
+		RATE / 2, RATE * 7, RATE * 7, RATE * 7, RATE * 7, RATE * 7, RATE * 7};
 	same(reference, count, other, analyse(x, n, behind, 7, other), "7 s");
 
 	free(x);
