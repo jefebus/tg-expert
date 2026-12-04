@@ -21,12 +21,12 @@
 /* A run in the dialog, with the check boxes of its parts */
 struct dialog_run {
 	int number;
-	const char *name;	// given by the user (the tab's), or NULL
-	int in_progress;	// the run being recorded (it has no tab yet)
-	GtkWidget *tab;		// the run's tab, NULL for the run in progress
+	const char *name; // given by the user (the tab's), or NULL
+	int in_progress;  // the run being recorded (it has no tab yet)
+	GtkWidget *tab;	  // the run's tab, NULL for the run in progress
 	GtkWidget *check, *trends, *state;
-	GtkWidget *children;	// box with the parts, sensitive while the run is checked
-	GtkWidget **snaps, **snap_tabs;	// newest first, as the tabs
+	GtkWidget *children;		// box with the parts, sensitive while the run is checked
+	GtkWidget **snaps, **snap_tabs; // newest first, as the tabs
 	int snap_count;
 };
 
@@ -44,15 +44,17 @@ static void toggle_sensitive(GtkToggleButton *b, GtkWidget *target)
 /* Checked, and not inside an unchecked run or group */
 static int chosen(GtkWidget *c)
 {
-	return c && gtk_widget_is_sensitive(c) && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(c));
+	return c && gtk_widget_is_sensitive(c) &&
+		gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(c));
 }
 
-static void message(struct main_window *w, GtkMessageType type, const char *text, const char *detail)
+static void message(
+	struct main_window *w, GtkMessageType type, const char *text, const char *detail)
 {
 	GtkWidget *d = gtk_message_dialog_new(GTK_WINDOW(w->window),
-		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, type, GTK_BUTTONS_CLOSE, "%s", text);
-	if(detail)
-		gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d), "%s", detail);
+		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, type, GTK_BUTTONS_CLOSE, "%s",
+		text);
+	if(detail) gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d), "%s", detail);
 	gtk_dialog_run(GTK_DIALOG(d));
 	gtk_widget_destroy(d);
 }
@@ -67,15 +69,14 @@ static GtkWidget *section_label(const char *text)
 	return l;
 }
 
-static GtkWidget *check(GtkWidget *box, const char *label, int active, int available,
-	const char *unavailable)
+static GtkWidget *check(
+	GtkWidget *box, const char *label, int active, int available, const char *unavailable)
 {
 	GtkWidget *c = gtk_check_button_new_with_label(label);
 	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(c), active && available);
 	if(!available) {
 		gtk_widget_set_sensitive(c, FALSE);
-		if(unavailable)
-			gtk_widget_set_tooltip_text(c, unavailable);
+		if(unavailable) gtk_widget_set_tooltip_text(c, unavailable);
 	}
 	gtk_box_pack_start(GTK_BOX(box), c, FALSE, FALSE, 0);
 	return c;
@@ -117,12 +118,13 @@ static void add_run(GtkWidget *tree, struct dialog_run *r, int have_trend, int h
 	gtk_box_pack_start(GTK_BOX(tree), r->children, FALSE, FALSE, 0);
 	g_signal_connect(r->check, "toggled", G_CALLBACK(toggle_sensitive), r->children);
 	/* TRANSLATORS: Export report dialog: the Trend page contents of a run */
-	r->trends = check(r->children, _("Trends: statistics, graphs and correlations"), 1, have_trend,
-		_("This run has no Trend readings."));
+	r->trends = check(r->children, _("Trends: statistics, graphs and correlations"), 1,
+		have_trend, _("This run has no Trend readings."));
 	/* TRANSLATORS: Export report dialog: the real-time tab at the end of a
 	 * run. Checked by default only for runs without snapshots */
 	r->state = check(r->children, r->in_progress ? _("State when exporting") : _("Final state"),
-		r->snap_count == 0, have_state, _("There is no measurement with a waveform in this run."));
+		r->snap_count == 0, have_state,
+		_("There is no measurement with a waveform in this run."));
 	for(int k = 0; k < r->snap_count; k++)
 		r->snaps[k] = check(r->children, tab_title(r->snap_tabs[k]), 1, 1, NULL);
 }
@@ -140,12 +142,12 @@ static int snapshot_order(const void *pa, const void *pb)
 static int run_order(const void *pa, const void *pb)
 {
 	const struct report_run *a = pa, *b = pb;
-	return a->number - b->number;	// chronological
+	return a->number - b->number; // chronological
 }
 
 /* The chosen parts of a run, copied */
-static void copy_run(struct main_window *w, const struct dialog_run *dr, struct report_run *run,
-	int64_t now)
+static void copy_run(
+	struct main_window *w, const struct dialog_run *dr, struct report_run *run, int64_t now)
 {
 	memset(run, 0, sizeof(*run));
 	run->number = dr->number;
@@ -155,15 +157,17 @@ static void copy_run(struct main_window *w, const struct dialog_run *dr, struct 
 	char *name = dialog_run_name(dr);
 	/* TRANSLATORS: PDF report: heading of the last state of a run; %s is
 	 * "Run 2" or "Run 3 (in progress)" */
-	char *title = g_strdup_printf(dr->in_progress ? _("%s: state when exporting") : _("%s: final state"), name);
+	char *title = g_strdup_printf(
+		dr->in_progress ? _("%s: state when exporting") : _("%s: final state"), name);
 	g_free(name);
 	// The state is copied even when it is not shown: it has the run's notes
 	struct snapshot *state = NULL;
 	const struct trend *trend = NULL;
 	if(dr->in_progress) {
-		state = session_current_run(w);	// already a copy
+		state = session_current_run(w); // already a copy
 		if(state)
-			run->state = (struct report_measurement){state, g_strdup(title), waveform_negative_span(state)};
+			run->state = (struct report_measurement){
+				state, g_strdup(title), waveform_negative_span(state)};
 		run->start = w->run_start;
 		run->end = now;
 		trend = w->active_panel->trend;
@@ -177,16 +181,17 @@ static void copy_run(struct main_window *w, const struct dialog_run *dr, struct 
 		}
 	}
 	g_free(title);
-	if(trend && trend->count)
-		run->trend = trend_clone(trend);
+	if(trend && trend->count) run->trend = trend_clone(trend);
 	run->show_trends = chosen(dr->trends) && run->trend;
 	run->show_state = chosen(dr->state) && run->state.snapshot;
 	run->snapshots = g_new0(struct report_measurement, dr->snap_count + 1);
 	for(int k = 0; k < dr->snap_count; k++) {
 		if(!chosen(dr->snaps[k])) continue;
-		struct output_panel *op = g_object_get_data(G_OBJECT(dr->snap_tabs[k]), "op-pointer");
+		struct output_panel *op =
+			g_object_get_data(G_OBJECT(dr->snap_tabs[k]), "op-pointer");
 		if(op)
-			run->snapshots[run->snapshot_count++] = measurement_copy(op->snst, tab_title(dr->snap_tabs[k]));
+			run->snapshots[run->snapshot_count++] =
+				measurement_copy(op->snst, tab_title(dr->snap_tabs[k]));
 	}
 	qsort(run->snapshots, run->snapshot_count, sizeof(*run->snapshots), snapshot_order);
 }
@@ -233,11 +238,10 @@ void report_dialog_open(struct main_window *w)
 	}
 
 	GtkWidget *dialog = gtk_dialog_new_with_buttons(_("Export report"), GTK_WINDOW(w->window),
-		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
-		_("_Cancel"), GTK_RESPONSE_CANCEL,
+		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, _("_Cancel"),
+		GTK_RESPONSE_CANCEL,
 		/* TRANSLATORS: button of the Export report dialog */
-		_("_Export"), GTK_RESPONSE_ACCEPT,
-		NULL);
+		_("_Export"), GTK_RESPONSE_ACCEPT, NULL);
 	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
 	GtkWidget *area = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
 	gtk_container_set_border_width(GTK_CONTAINER(area), 12);
@@ -247,7 +251,8 @@ void report_dialog_open(struct main_window *w)
 	gtk_box_pack_start(GTK_BOX(area), section_label(_("Contents")), FALSE, FALSE, 0);
 	GtkWidget *tree = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
 	GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
-	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+	gtk_scrolled_window_set_policy(
+		GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
 	gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(scroll), 340);
 	gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(scroll), TRUE);
 	gtk_container_add(GTK_CONTAINER(scroll), tree);
@@ -282,8 +287,9 @@ void report_dialog_open(struct main_window *w)
 	int current_ok = live && live->pb && !live->calibrate;
 	live = NULL;
 	/* TRANSLATORS: Export report dialog; unchecked by default */
-	GtkWidget *current = check(tree, _("Current state: the real-time tab, frozen when exporting"), 0,
-		current_ok, _("Not available: there is no valid measurement on the real-time tab, or it is calibrating."));
+	GtkWidget *current = check(tree,
+		_("Current state: the real-time tab, frozen when exporting"), 0, current_ok,
+		_("Not available: there is no valid measurement on the real-time tab, or it is calibrating."));
 	gtk_widget_set_margin_top(current, 6);
 
 	GtkWidget *other_group = NULL;
@@ -309,8 +315,8 @@ void report_dialog_open(struct main_window *w)
 	/* TRANSLATORS: Export report dialog: graphs in colour */
 	GtkWidget *colour = gtk_radio_button_new_with_label(NULL, _("Colour"));
 	/* TRANSLATORS: Export report dialog: graphs in black and grey, for printing */
-	GtkWidget *mono = gtk_radio_button_new_with_label_from_widget(GTK_RADIO_BUTTON(colour),
-		_("Monochrome"));
+	GtkWidget *mono = gtk_radio_button_new_with_label_from_widget(
+		GTK_RADIO_BUTTON(colour), _("Monochrome"));
 	gtk_box_pack_start(GTK_BOX(colour_box), colour, FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(colour_box), mono, FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(area), colour_box, FALSE, FALSE, 0);
@@ -328,8 +334,8 @@ void report_dialog_open(struct main_window *w)
 	if(response == GTK_RESPONSE_ACCEPT) {
 		project_metadata_copy(&d.project, &w->project);
 		d.include_owner = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(owner));
-		d.theme = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(mono)) ?
-			RENDER_DOC_MONO : RENDER_DOC_COLOR;
+		d.theme = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(mono)) ? RENDER_DOC_MONO
+										: RENDER_DOC_COLOR;
 		GDateTime *now = g_date_time_new_now_local();
 		d.date = now ? g_date_time_format(now, "%Y-%m-%d %H:%M") : g_strdup("");
 		if(now) g_date_time_unref(now);
@@ -360,8 +366,7 @@ void report_dialog_open(struct main_window *w)
 		if(current_ok && chosen(current) && live && live->pb && !live->calibrate) {
 			d.current = measurement_copy(live, _("Current state"));
 			struct snapshot *c = d.current.snapshot;
-			if(!c->timestamp)
-				c->timestamp = get_timestamp(c->is_light);
+			if(!c->timestamp) c->timestamp = get_timestamp(c->is_light);
 			c->wall_time = now_s;
 			c->audio_status = w->active_panel->audio_status;
 			c->position = w->live_position;
@@ -371,9 +376,11 @@ void report_dialog_open(struct main_window *w)
 		d.others = g_new0(struct report_measurement, other_count + 1);
 		for(int i = 0; i < other_count; i++) {
 			if(!chosen(others[i])) continue;
-			struct output_panel *op = g_object_get_data(G_OBJECT(other_tabs[i]), "op-pointer");
+			struct output_panel *op =
+				g_object_get_data(G_OBJECT(other_tabs[i]), "op-pointer");
 			if(op)
-				d.others[d.other_count++] = measurement_copy(op->snst, tab_title(other_tabs[i]));
+				d.others[d.other_count++] =
+					measurement_copy(op->snst, tab_title(other_tabs[i]));
 		}
 	}
 	gtk_widget_destroy(dialog);
@@ -384,19 +391,20 @@ void report_dialog_open(struct main_window *w)
 	g_free(runs);
 	g_free(others);
 	g_free(other_tabs);
-	if(response != GTK_RESPONSE_ACCEPT)
-		return;
+	if(response != GTK_RESPONSE_ACCEPT) return;
 
 	// "YYYY-MM-DD project.pdf", or the watch name without a project name
 	char day[16];
 	snprintf(day, sizeof(day), "%.10s", d.date);
-	const char *name = d.project.title && *d.project.title ? d.project.title : d.project.watch_label;
+	const char *name =
+		d.project.title && *d.project.title ? d.project.title : d.project.watch_label;
 	char *suggestion = session_suggest_filename_ext(day, name, ".pdf");
 	char *path = choose_path_for_save(w, _("Export report"), suggestion, ".pdf");
 	g_free(suggestion);
 	if(path) {
 		GdkWindow *gw = gtk_widget_get_window(w->window);
-		GdkCursor *busy = gdk_cursor_new_from_name(gtk_widget_get_display(w->window), "wait");
+		GdkCursor *busy =
+			gdk_cursor_new_from_name(gtk_widget_get_display(w->window), "wait");
 		if(gw && busy) {
 			gdk_window_set_cursor(gw, busy);
 			gdk_display_flush(gtk_widget_get_display(w->window));
@@ -406,14 +414,15 @@ void report_dialog_open(struct main_window *w)
 		if(busy) g_object_unref(busy);
 		if(result == REPORT_ERROR_NO_PDF)
 			message(w, GTK_MESSAGE_ERROR,
-				_("This build cannot write PDF files: the Cairo PDF backend is not available."), NULL);
+				_("This build cannot write PDF files: the Cairo PDF backend is not available."),
+				NULL);
 		else if(result)
 			message(w, GTK_MESSAGE_ERROR,
-				_("The report could not be written. The previous file, if any, was not changed."), path);
+				_("The report could not be written. The previous file, if any, was not changed."),
+				path);
 		else {
 			char *uri = g_filename_to_uri(path, NULL, NULL);
-			if(uri)
-				gtk_recent_manager_add_item(gtk_recent_manager_get_default(), uri);
+			if(uri) gtk_recent_manager_add_item(gtk_recent_manager_get_default(), uri);
 			g_free(uri);
 		}
 		g_free(path);

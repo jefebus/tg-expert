@@ -23,7 +23,9 @@
 #include "tg.h"
 
 /* The limits of ISO 3159 for movements over 20 mm, in s/d */
-static const struct { double low, high; } limits[POSITIONAL_CRITERIA] = {
+static const struct {
+	double low, high;
+} limits[POSITIONAL_CRITERIA] = {
 	[POSITIONAL_MEAN_RATE] = {-4, 6},
 	[POSITIONAL_H_V] = {-6, 8},
 	[POSITIONAL_LARGEST] = {-INFINITY, 10},
@@ -60,11 +62,13 @@ const char *positional_result_text(const struct positional_eval *e, int criterio
 	const struct positional_criterion_value *c = &e->criteria[criterion];
 	if(c->available)
 		/* TRANSLATORS: positional evaluation: the value is within the COSC limit */
-		return c->pass ? _("within") :
+		return c->pass
+			? _("within")
+			:
 			/* TRANSLATORS: positional evaluation: the value is outside the COSC limit */
 			_("outside");
-	return !e->multi ? _("needs two or more positions") :
-		_("needs a horizontal and a vertical position");
+	return !e->multi ? _("needs two or more positions")
+			 : _("needs a horizontal and a vertical position");
 }
 
 const char *positional_position_name(int position)
@@ -103,7 +107,8 @@ void positional_amp_text(const struct positional_position *x, char *s, size_t n)
 
 const char *positional_disclaimer(void)
 {
-	return _("For orientation only, not a certification. ISO 3159 tests a bare movement for "
+	return _(
+		"For orientation only, not a certification. ISO 3159 tests a bare movement for "
 		"15 days, in five positions and at three temperatures, with daily rates; here the "
 		"rates are those of the timegrapher, and the mean and greatest variation of rates, "
 		"the thermal variation and the rate resumption cannot be evaluated.");
@@ -128,16 +133,14 @@ int positional_evaluate(const struct trend *t, struct positional_eval *e)
 		e->criteria[i].low = limits[i].low;
 		e->criteria[i].high = limits[i].high;
 	}
-	if(!t || !t->rate.n)
-		return 0;
+	if(!t || !t->rate.n) return 0;
 
 	int single = -1;
 	for(int p = POS_NONE; p < POS_COUNT; p++) {
 		struct positional_position *x = &e->pos[p];
 		const struct trend_stats *r = &t->pos_rate[p];
 		x->readings = r->n;
-		if(!r->n)
-			continue;
+		if(!r->n) continue;
 		x->seconds = (double)r->n * TREND_INTERVAL_S;
 		x->rate = trend_stats_mean(r);
 		x->rate_sd = trend_stats_sd(r);
@@ -177,20 +180,24 @@ int positional_evaluate(const struct trend *t, struct positional_eval *e)
 	int h_amps = 0, v_amps = 0;
 	for(int p = POS_NONE + 1; p < POS_COUNT; p++) {
 		const struct positional_position *x = &e->pos[p];
-		if(!x->used)
-			continue;
+		if(!x->used) continue;
 		sum += x->rate;
 		if(x->rate < lo) lo = x->rate;
 		if(x->rate > hi) hi = x->rate;
-		if(!e->be_max_available || x->be > e->be_max)
-			e->be_max = x->be;
+		if(!e->be_max_available || x->be > e->be_max) e->be_max = x->be;
 		e->be_max_available = 1;
 		if(positional_horizontal(p)) {
 			h_rate += x->rate;
-			if(x->amp > 0) { h_amp += x->amp; h_amps++; }
+			if(x->amp > 0) {
+				h_amp += x->amp;
+				h_amps++;
+			}
 		} else {
 			v_rate += x->rate;
-			if(x->amp > 0) { v_amp += x->amp; v_amps++; }
+			if(x->amp > 0) {
+				v_amp += x->amp;
+				v_amps++;
+			}
 		}
 	}
 	set_criterion(e, POSITIONAL_MEAN_RATE, sum / e->used);

@@ -46,8 +46,7 @@ char *session_sanitize_filename_part(const char *text)
 	char *s = g_strdup(text);
 	g_strstrip(s);
 	for(char *p = s; *p; p++)
-		if((guchar)*p < 0x20 || (guchar)*p == 0x7f || strchr("\\/:*?\"<>|", *p))
-			*p = '_';
+		if((guchar)*p < 0x20 || (guchar)*p == 0x7f || strchr("\\/:*?\"<>|", *p)) *p = '_';
 	size_t length = strlen(s);
 	// Trailing dots and spaces become '_' (the length stays: "..." is "___")
 	for(size_t i = length; i > 0 && (s[i - 1] == ' ' || s[i - 1] == '.'); i--)
@@ -64,8 +63,8 @@ char *session_sanitize_filename_part(const char *text)
 char *session_suggest_filename_ext(const char *date, const char *name, const char *ext)
 {
 	char *safe = session_sanitize_filename_part(name);
-	char *s = safe ? g_strdup_printf("%s %s%s", date, safe, ext) :
-		g_strdup_printf("%s%s", date, ext);
+	char *s = safe ? g_strdup_printf("%s %s%s", date, safe, ext)
+		       : g_strdup_printf("%s%s", date, ext);
 	g_free(safe);
 	return s;
 }
@@ -92,8 +91,8 @@ static int replace_file(const char *from, const char *to)
 #ifdef _WIN32
 	wchar_t *wfrom = g_utf8_to_utf16(from, -1, NULL, NULL, NULL);
 	wchar_t *wto = g_utf8_to_utf16(to, -1, NULL, NULL, NULL);
-	int ok = wfrom && wto && MoveFileExW(wfrom, wto,
-		MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
+	int ok = wfrom && wto &&
+		MoveFileExW(wfrom, wto, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH);
 	g_free(wfrom);
 	g_free(wto);
 	return !ok;
@@ -123,14 +122,10 @@ int session_write_file_safely(const char *path, int (*writer)(FILE *f, void *dat
 		return 1;
 	}
 	int failed = writer(f, data);
-	if(!failed && (ferror(f) || flush_to_disk(f)))
-		failed = 1;
-	if(fclose(f))
-		failed = 1;
-	if(!failed && replace_file(tmp, path))
-		failed = 1;
-	if(failed)
-		g_remove(tmp);
+	if(!failed && (ferror(f) || flush_to_disk(f))) failed = 1;
+	if(fclose(f)) failed = 1;
+	if(!failed && replace_file(tmp, path)) failed = 1;
+	if(failed) g_remove(tmp);
 	g_free(tmp);
 	return failed;
 }
@@ -146,8 +141,7 @@ int session_run_snapshot_count(const struct snapshot *const *s, int n, int run)
 	int count = 0;
 	if(run <= 0) return 0;
 	for(int i = 0; i < n; i++)
-		if(s[i] && !s[i]->saved_state && s[i]->run == run)
-			count++;
+		if(s[i] && !s[i]->saved_state && s[i]->run == run) count++;
 	return count;
 }
 
@@ -155,8 +149,7 @@ int session_run_snapshot_count(const struct snapshot *const *s, int n, int run)
  * snapshots taken in it (not those of other runs, nor those without a run).
  * deleted[] (n entries) is set to 1 for them and 0 for the others. Returns
  * how many, 0 if index is not an entry. Nothing is renumbered. */
-int session_delete_marks(const struct snapshot *const *s, int n, int index,
-	unsigned char *deleted)
+int session_delete_marks(const struct snapshot *const *s, int n, int index, unsigned char *deleted)
 {
 	if(!s || !deleted || n <= 0) return 0;
 	memset(deleted, 0, n);
@@ -180,8 +173,7 @@ int session_next_run_number(const struct snapshot *const *s, int n, int used)
 {
 	int max = used > 0 ? used : 0;
 	for(int i = 0; i < n; i++)
-		if(s[i] && s[i]->saved_state && s[i]->run > max)
-			max = s[i]->run;
+		if(s[i] && s[i]->saved_state && s[i]->run > max) max = s[i]->run;
 	return max + 1;
 }
 
@@ -195,7 +187,7 @@ int session_next_run_number(const struct snapshot *const *s, int n, int used)
 /* The path as it is kept: absolute and without "." and ".." */
 static char *recent_canonical(const char *path)
 {
-#if GLIB_CHECK_VERSION(2,58,0)
+#if GLIB_CHECK_VERSION(2, 58, 0)
 	return g_canonicalize_filename(path, NULL);
 #else
 	if(g_path_is_absolute(path)) return g_strdup(path);
@@ -282,7 +274,7 @@ void session_recent_write(GKeyFile *kf, const gchar *const *list)
 
 /* ---- Runs made from a recording (TG-07, TG-38) ---- */
 
-#define RUN_NAME_MAX_CHARS 40	// a run named after a long file name is cut to this
+#define RUN_NAME_MAX_CHARS 40 // a run named after a long file name is cut to this
 
 /* The name of a run made from the recording at path (UTF-8): its file name
  * without the extension, cut to RUN_NAME_MAX_CHARS. NULL if nothing is
@@ -292,13 +284,12 @@ char *session_recording_run_name(const char *path)
 	if(!path) return NULL;
 	gchar *name = g_path_get_basename(path);
 	char *dot = strrchr(name, '.');
-	if(dot && dot != name)
-		*dot = 0;
+	if(dot && dot != name) *dot = 0;
 	g_strstrip(name);
 	if(g_utf8_strlen(name, -1) > RUN_NAME_MAX_CHARS) {
 		gchar *cut = g_utf8_substring(name, 0, RUN_NAME_MAX_CHARS - 1);
 		g_free(name);
-		name = g_strconcat(cut, "\xE2\x80\xA6", NULL);	// …
+		name = g_strconcat(cut, "\xE2\x80\xA6", NULL); // …
 		g_free(cut);
 	}
 	char *s = *name ? strdup(name) : NULL;

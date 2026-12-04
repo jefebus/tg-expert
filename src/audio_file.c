@@ -34,36 +34,36 @@
 #define DR_FLAC_IMPLEMENTATION
 #include "dr_flac.h"
 
-#define FEED_CHUNKS_PER_SECOND 100	// frames are given in blocks of 10 ms
+#define FEED_CHUNKS_PER_SECOND 100 // frames are given in blocks of 10 ms
 /* At maximum speed, one analysis cycle per Trend interval of the recording: each
  * cycle is then a Trend reading (computer.c), and none is analysed for nothing. No
  * shorter than an analysis window, so no beat is lost on the paper strip. */
 #define MAX_SPEED_CHUNKS (TREND_INTERVAL_S * FEED_CHUNKS_PER_SECOND)
-#define SHOW_INTERVAL_S 1	// at maximum speed the screen follows every cycle
-#define CYCLE_WAIT_US (2 * G_USEC_PER_SEC)	// then the cycle is asked for again
+#define SHOW_INTERVAL_S 1		   // at maximum speed the screen follows every cycle
+#define CYCLE_WAIT_US (2 * G_USEC_PER_SEC) // then the cycle is asked for again
 
 struct decoder {
-	drflac *flac;	// a FLAC file, or NULL for a WAV file
+	drflac *flac; // a FLAC file, or NULL for a WAV file
 	drwav wav;
 	int rate;
 	int channels;
-	uint64_t frames;	// 0 if unknown
+	uint64_t frames; // 0 if unknown
 };
 
 static struct {
 	GMutex mutex;
 	GCond cond;
 	GThread *thread;
-	struct decoder decoder;	// used by the feeder thread only while it runs
+	struct decoder decoder; // used by the feeder thread only while it runs
 	struct audio_file_info info;
 	int open;
 	enum audio_file_state state;
 	int quit;
-	uint64_t position;	// frames given to the analysis
-	uint64_t shown_position;	// position when the results were last shown, at maximum speed
-	int max_speed;	// as fast as the analysis goes, instead of real time
-	uint64_t cycles_done;	// last analysis cycle shown (audio_file_cycle_done)
-	GMutex trigger_mutex;	// held while the trigger runs, so that it can be removed
+	uint64_t position;	 // frames given to the analysis
+	uint64_t shown_position; // position when the results were last shown, at maximum speed
+	int max_speed;		 // as fast as the analysis goes, instead of real time
+	uint64_t cycles_done;	 // last analysis cycle shown (audio_file_cycle_done)
+	GMutex trigger_mutex;	 // held while the trigger runs, so that it can be removed
 	uint64_t (*trigger)(void *, int);
 	void *trigger_data;
 } af;
@@ -74,20 +74,17 @@ static int decoder_open(struct decoder *d, const char *path)
 #ifdef _WIN32
 	// GLib file names are UTF-8 on Windows; _wfopen opens any of them
 	wchar_t *native = (wchar_t *)g_utf8_to_utf16(path, -1, NULL, NULL, NULL);
-	if(!native)
-		return 1;
+	if(!native) return 1;
 	d->flac = drflac_open_file_w(native, NULL);
 	int ok = d->flac || drwav_init_file_w(&d->wav, native, NULL);
 #else
 	gchar *native = g_filename_from_utf8(path, -1, NULL, NULL, NULL);
-	if(!native)
-		return 1;
+	if(!native) return 1;
 	d->flac = drflac_open_file(native, NULL);
 	int ok = d->flac || drwav_init_file(&d->wav, native, NULL);
 #endif
 	g_free(native);
-	if(!ok)
-		return 1;
+	if(!ok) return 1;
 	if(d->flac) {
 		d->rate = (int)d->flac->sampleRate;
 		d->channels = d->flac->channels;
@@ -112,8 +109,8 @@ static void decoder_close(struct decoder *d)
 /* Interleaved frames; fewer than asked only at the end of the recording */
 static uint64_t decoder_read(struct decoder *d, uint64_t frames, float *out)
 {
-	return d->flac ? drflac_read_pcm_frames_f32(d->flac, frames, out) :
-		drwav_read_pcm_frames_f32(&d->wav, frames, out);
+	return d->flac ? drflac_read_pcm_frames_f32(d->flac, frames, out)
+		       : drwav_read_pcm_frames_f32(&d->wav, frames, out);
 }
 
 /* "22050, 32000, 44100, 48000" */
@@ -122,25 +119,23 @@ static gchar *supported_rates_text(void)
 	static const int rates[] = SAMPLE_RATES;
 	GString *s = g_string_new(NULL);
 	for(int i = 0; rates[i]; i++) {
-		if(!sample_rate_valid(rates[i]))
-			continue;
-		if(s->len)
-			g_string_append(s, ", ");
+		if(!sample_rate_valid(rates[i])) continue;
+		if(s->len) g_string_append(s, ", ");
 		g_string_append_printf(s, "%d", rates[i]);
 	}
 	return g_string_free(s, FALSE);
 }
 
 /* Open the recording at path and check that it can be analysed */
-static int open_checked(const char *path, struct decoder *d, struct audio_file_info *info,
-	char **error_message)
+static int open_checked(
+	const char *path, struct decoder *d, struct audio_file_info *info, char **error_message)
 {
 	memset(info, 0, sizeof(*info));
-	if(error_message)
-		*error_message = NULL;
+	if(error_message) *error_message = NULL;
 	if(!path || decoder_open(d, path)) {
 		if(error_message)
-			*error_message = g_strdup(_("The file could not be read as a WAV or FLAC recording."));
+			*error_message = g_strdup(
+				_("The file could not be read as a WAV or FLAC recording."));
 		return 1;
 	}
 	if(!sample_rate_valid(d->rate)) {
@@ -148,7 +143,8 @@ static int open_checked(const char *path, struct decoder *d, struct audio_file_i
 			gchar *rates = supported_rates_text();
 			*error_message = g_strdup_printf(
 				_("The sample rate of this recording (%d Hz) is not supported. "
-				  "Supported rates: %s Hz."), d->rate, rates);
+				  "Supported rates: %s Hz."),
+				d->rate, rates);
 			g_free(rates);
 		}
 		decoder_close(d);
@@ -176,16 +172,14 @@ static int open_checked(const char *path, struct decoder *d, struct audio_file_i
 int audio_file_probe(const char *path, struct audio_file_info *info, char **error_message)
 {
 	struct decoder d;
-	if(open_checked(path, &d, info, error_message))
-		return 1;
+	if(open_checked(path, &d, info, error_message)) return 1;
 	decoder_close(&d);
 	return 0;
 }
 
 void audio_file_info_clear(struct audio_file_info *info)
 {
-	if(!info)
-		return;
+	if(!info) return;
 	g_free(info->path);
 	memset(info, 0, sizeof(*info));
 }
@@ -206,13 +200,13 @@ static void to_mono(const float *in, float *out, uint64_t frames, int channels, 
 }
 
 /* Read a chunk and give it to the analysis; called without af.mutex */
-static uint64_t feed_chunk(uint64_t chunk, float *raw, float *mono, int channels, int channel,
-	int listen)
+static uint64_t feed_chunk(
+	uint64_t chunk, float *raw, float *mono, int channels, int channel, int listen)
 {
 	uint64_t n = decoder_read(&af.decoder, chunk, raw);
 	if(n) {
 		to_mono(raw, mono, n, channels, channel);
-		audio_push_frames(mono, (unsigned long)n, listen);	// also advances the clock
+		audio_push_frames(mono, (unsigned long)n, listen); // also advances the clock
 	}
 	return n;
 }
@@ -226,8 +220,9 @@ static uint64_t feed_chunk(uint64_t chunk, float *raw, float *mono, int channels
  * with af.mutex held; returns with it held. */
 static void wait_for_cycle(int end)
 {
-	int show = end || af.position - af.shown_position >=
-		(uint64_t)(SHOW_INTERVAL_S * af.info.sample_rate);
+	int show = end ||
+		af.position - af.shown_position >=
+			(uint64_t)(SHOW_INTERVAL_S * af.info.sample_rate);
 	while(!af.quit && af.state == AUDIO_FILE_PLAYING && af.max_speed) {
 		g_mutex_unlock(&af.mutex);
 		// The trigger returns once the analysis has finished the cycle
@@ -235,18 +230,14 @@ static void wait_for_cycle(int end)
 		uint64_t cycle = af.trigger ? af.trigger(af.trigger_data, show) : 0;
 		g_mutex_unlock(&af.trigger_mutex);
 		g_mutex_lock(&af.mutex);
-		if(cycle && !show)
-			return;
-		if(cycle)
-			af.shown_position = af.position;
+		if(cycle && !show) return;
+		if(cycle) af.shown_position = af.position;
 		// Without an analysis (it is restarting), try again shortly
 		gint64 end = g_get_monotonic_time() + (cycle ? CYCLE_WAIT_US : G_USEC_PER_SEC / 20);
 		while(!af.quit && af.state == AUDIO_FILE_PLAYING && af.max_speed &&
-				(!cycle || af.cycles_done < cycle))
-			if(!g_cond_wait_until(&af.cond, &af.mutex, end))
-				break;
-		if(cycle && af.cycles_done >= cycle)
-			return;
+			(!cycle || af.cycles_done < cycle))
+			if(!g_cond_wait_until(&af.cond, &af.mutex, end)) break;
+		if(cycle && af.cycles_done >= cycle) return;
 	}
 }
 
@@ -259,9 +250,9 @@ static gpointer feeder_thread(gpointer data)
 	const int channels = af.info.channels;
 	const int channel = af.info.channel;
 	const uint64_t chunk = (uint64_t)(rate / FEED_CHUNKS_PER_SECOND);
-	float *raw = g_new(float, chunk * channels);
+	float *raw = g_new(float, chunk *channels);
 	float *mono = g_new(float, chunk);
-	gint64 origin = 0;	// monotonic time of origin_frames, 0 to start pacing again
+	gint64 origin = 0; // monotonic time of origin_frames, 0 to start pacing again
 	uint64_t origin_frames = 0;
 
 	g_mutex_lock(&af.mutex);
@@ -282,8 +273,7 @@ static gpointer feeder_thread(gpointer data)
 			g_mutex_lock(&af.mutex);
 			af.position += total;
 			// The last frames are analysed before the end is reported
-			if(total)
-				wait_for_cycle(n < chunk);
+			if(total) wait_for_cycle(n < chunk);
 			if(n < chunk) {
 				af.state = AUDIO_FILE_FINISHED;
 				debug("Audio file: end of the recording after %llu frames\n",
@@ -296,9 +286,11 @@ static gpointer feeder_thread(gpointer data)
 			origin = now;
 			origin_frames = af.position;
 		}
-		uint64_t due = origin_frames + (uint64_t)((now - origin) * rate / G_USEC_PER_SEC) + chunk;
+		uint64_t due =
+			origin_frames + (uint64_t)((now - origin) * rate / G_USEC_PER_SEC) + chunk;
 		if(af.position >= due) {
-			g_cond_wait_until(&af.cond, &af.mutex, now + G_USEC_PER_SEC / FEED_CHUNKS_PER_SECOND / 2);
+			g_cond_wait_until(&af.cond, &af.mutex,
+				now + G_USEC_PER_SEC / FEED_CHUNKS_PER_SECOND / 2);
 			continue;
 		}
 		g_mutex_unlock(&af.mutex);
@@ -331,8 +323,7 @@ int audio_file_open(const char *path, int channel, char **error_message)
 	// No feeder runs now: the decoder is opened in place (a drwav is not copied)
 	struct decoder *d = &af.decoder;
 	struct audio_file_info info;
-	if(open_checked(path, d, &info, error_message))
-		return 1;
+	if(open_checked(path, d, &info, error_message)) return 1;
 	if(channel != AUDIO_FILE_MIX && (channel < 0 || channel >= info.channels)) {
 		if(error_message)
 			*error_message = g_strdup(_("The chosen channel is not in the recording."));
@@ -343,7 +334,8 @@ int audio_file_open(const char *path, int channel, char **error_message)
 	info.channel = info.channels == 1 ? 0 : channel;
 	if(start_audio_file_input(info.sample_rate)) {
 		if(error_message)
-			*error_message = g_strdup(_("The recording could not be used as the audio input."));
+			*error_message =
+				g_strdup(_("The recording could not be used as the audio input."));
 		decoder_close(d);
 		audio_file_info_clear(&info);
 		return 1;
@@ -363,16 +355,17 @@ int audio_file_open(const char *path, int channel, char **error_message)
 	af.thread = g_thread_try_new("audio-file", feeder_thread, NULL, &err);
 	if(!af.thread) {
 		if(error_message)
-			*error_message = g_strdup_printf(_("The recording could not be started: %s"),
-				err ? err->message : "?");
-		if(err)
-			g_error_free(err);
+			*error_message =
+				g_strdup_printf(_("The recording could not be started: %s"),
+					err ? err->message : "?");
+		if(err) g_error_free(err);
 		audio_file_close();
 		return 1;
 	}
 	if(!audio_console_mode())
 		fprintf(stderr, "Audio file: %s, %d Hz, %d channel%s, %.1f s\n", info.path,
-		info.sample_rate, info.channels, info.channels > 1 ? "s" : "", info.duration);
+			info.sample_rate, info.channels, info.channels > 1 ? "s" : "",
+			info.duration);
 	return 0;
 }
 
@@ -380,8 +373,7 @@ int audio_file_open(const char *path, int channel, char **error_message)
  * input is opened again. */
 void audio_file_close(void)
 {
-	if(!af.open)
-		return;
+	if(!af.open) return;
 	if(af.thread) {
 		g_mutex_lock(&af.mutex);
 		af.quit = 1;
@@ -444,8 +436,8 @@ enum audio_file_state audio_file_get_state(void)
 double audio_file_position(void)
 {
 	g_mutex_lock(&af.mutex);
-	double position = af.open && af.info.sample_rate ?
-		(double)af.position / af.info.sample_rate : 0;
+	double position =
+		af.open && af.info.sample_rate ? (double)af.position / af.info.sample_rate : 0;
 	g_mutex_unlock(&af.mutex);
 	return position;
 }

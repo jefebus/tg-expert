@@ -15,8 +15,8 @@
 
 #include "tg.h"
 
-#define ALPHA_STALE 0.4	// a stale reading keeps its colour, faded
-#define ALPHA_BAND  0.18	// tic / toc windows in the period panel
+#define ALPHA_STALE 0.4 // a stale reading keeps its colour, faded
+#define ALPHA_BAND 0.18 // tic / toc windows in the period panel
 
 static void set_dotted(cairo_t *c, int dotted)
 {
@@ -76,12 +76,10 @@ static void waveform_path(cairo_t *c, const struct render_theme *th, double a, d
 			double x = fmod(from + k, p->period);
 			if(x < 0) x += p->period;
 			int j = (int)floor(x);
-			if(j >= 0 && j < p->sample_count && p->waveform[j] > v)
-				v = p->waveform[j];
+			if(j >= 0 && j < p->sample_count && p->waveform[j] > v) v = p->waveform[j];
 		}
 		ys[i] = v * 0.4 / p->waveform_max * height;
-		if(th->id == RENDER_SCREEN)
-			ys[i] = round(ys[i]);
+		if(th->id == RENDER_SCREEN) ys[i] = round(ys[i]);
 	}
 	double mid = half(th, height);
 	for(int n = 0; n < 2 * columns; n++) {
@@ -131,7 +129,7 @@ static void draw_ms_axis(cairo_t *c, const struct render_theme *th, double width
 	cairo_set_font_size(c, font);
 	cairo_text_extents_t extents;
 	cairo_text_extents(c, "ms", &extents);
-	double unit_x = width - extents.x_advance - font/4;
+	double unit_x = width - extents.x_advance - font / 4;
 
 	render_set_rgb(c, th->axis, 1);
 	for(k = k0; k <= k1; k++) {
@@ -142,12 +140,12 @@ static void draw_ms_axis(cairo_t *c, const struct render_theme *th, double width
 		snprintf(s, sizeof(s), "%ld", lround(k * minor));
 		cairo_text_extents(c, s, &extents);
 		// keep labels clear of the "ms" unit at the right edge
-		if(round(x) + font/4 + extents.x_advance > unit_x - font/2) continue;
-		cairo_move_to(c, round(x) + font/4, height - font/2);
+		if(round(x) + font / 4 + extents.x_advance > unit_x - font / 2) continue;
+		cairo_move_to(c, round(x) + font / 4, height - font / 2);
 		cairo_show_text(c, s);
 	}
 
-	cairo_move_to(c, unit_x, height - font/2);
+	cairo_move_to(c, unit_x, height - font / 2);
 	cairo_show_text(c, "ms");
 }
 
@@ -167,8 +165,7 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 	// Labelled lines at least 40 px apart on screen; in a document, in
 	// proportion to the text size
 	double min_gap = th->id == RENDER_SCREEN ? 40 : 40 * font / 12;
-	while(step < (int)G_N_ELEMENTS(steps) - 1 &&
-			steps[step] * width / total_span < min_gap)
+	while(step < (int)G_N_ELEMENTS(steps) - 1 && steps[step] * width / total_span < min_gap)
 		step++;
 	int major = steps[step];
 	int minor = major / 5;
@@ -194,14 +191,14 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 			if(th->id == RENDER_SCREEN) x = (int)x;
 			char s[10];
 			snprintf(s, sizeof(s), "%d", i);
-			cairo_move_to(c, x + font/4, height - font/2);
+			cairo_move_to(c, x + font / 4, height - font / 2);
 			cairo_show_text(c, s);
 		}
 	}
 
 	cairo_text_extents_t extents;
 	cairo_text_extents(c, "ms", &extents);
-	cairo_move_to(c, width - extents.x_advance - font/4, height - font/2);
+	cairo_move_to(c, width - extents.x_advance - font / 4, height - font / 2);
 	cairo_show_text(c, "ms");
 
 	int old = snst->is_old;
@@ -233,15 +230,15 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 		if(x > last_x) {
 			char s[10];
 			snprintf(s, sizeof(s), "%d", abs(i));
-			cairo_move_to(c, x + font/4, font * 3 / 2);
+			cairo_move_to(c, x + font / 4, font * 3 / 2);
 			cairo_show_text(c, s);
 			cairo_text_extents(c, s, &extents);
-			last_x = x + font/4 + extents.x_advance;
+			last_x = x + font / 4 + extents.x_advance;
 		}
 	}
 
 	cairo_text_extents(c, "deg", &extents);
-	cairo_move_to(c, width - extents.x_advance - font/4, font * 3 / 2);
+	cairo_move_to(c, width - extents.x_advance - font / 4, font * 3 / 2);
 	cairo_show_text(c, "deg");
 
 	if(p) {
@@ -251,8 +248,7 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 		double a = offset - span * negative_span;
 		double b = offset + span * POSITIVE_SPAN;
 
-		if(!o->debug_view || o->show_folded)
-		{
+		if(!o->debug_view || o->show_folded) {
 			waveform_path(c, th, a, b, p, width, height);
 			cairo_set_line_width(c, th->line_scale);
 			signal_color(c, is_toc ? th->toc : th->tic, old);
@@ -263,7 +259,7 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 		/* The threshold and the exact envelope share the same vertical scale. */
 		const struct algorithm_trace *trace = p->trace;
 		if(th->id == RENDER_SCREEN && p->smooth_waveform && p->smooth_count > 0 &&
-				(!o->debug_view || o->show_amp_smooth || o->show_amp_threshold) && b > a) {
+			(!o->debug_view || o->show_amp_smooth || o->show_amp_threshold) && b > a) {
 			const int n = p->smooth_count;
 			const float *smooth = p->smooth_waveform;
 			const double mid = half(th, height);
@@ -272,9 +268,7 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 				const double v = fabs(smooth[j]);
 				if(v > smooth_peak) smooth_peak = v;
 			}
-			const double gain = smooth_peak > 0.0
-				? 0.35 * height / smooth_peak
-				: 0.0;
+			const double gain = smooth_peak > 0.0 ? 0.35 * height / smooth_peak : 0.0;
 			cairo_save(c);
 			cairo_set_line_width(c, th->line_scale);
 			cairo_set_dash(c, NULL, 0, 0);
@@ -285,12 +279,15 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 					if(j < 0) j += n;
 					double x = (s - a) * width / (b - a);
 					double y = mid - gain * smooth[j];
-					if(s == (int)ceil(a)) cairo_move_to(c, x, y);
-					else cairo_line_to(c, x, y);
+					if(s == (int)ceil(a))
+						cairo_move_to(c, x, y);
+					else
+						cairo_line_to(c, x, y);
 				}
 				cairo_stroke(c);
 			}
-			if(o->debug_view && o->show_amp_threshold && trace && trace->threshold_valid) {
+			if(o->debug_view && o->show_amp_threshold && trace &&
+				trace->threshold_valid) {
 				double dash[] = {4, 3};
 				cairo_set_dash(c, dash, 2, 0);
 				cairo_set_source_rgb(c, 1, .65, .2);
@@ -320,8 +317,8 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 			cairo_stroke(c);
 		}
 
-		if(th->id == RENDER_SCREEN && o->show_amp_interval &&
-				pulse > 0 && pulse > fall_offset && span > 0 && p->period > 0) {
+		if(th->id == RENDER_SCREEN && o->show_amp_interval && pulse > 0 &&
+			pulse > fall_offset && span > 0 && p->period > 0) {
 			double x0 = (negative_span - pulse / span) * width / total_span;
 			double x1 = (negative_span - fall_offset / span) * width / total_span;
 			double y = height * .78;
@@ -344,7 +341,9 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 			cairo_stroke(c);
 			cairo_set_font_size(c, font);
 			cairo_text_extents(c, text, &extents);
-			cairo_move_to(c, MAX(0, MIN(width - extents.width, (x0 + x1 - extents.width) / 2)), y - 6);
+			cairo_move_to(c,
+				MAX(0, MIN(width - extents.width, (x0 + x1 - extents.width) / 2)),
+				y - 6);
 			cairo_show_text(c, text);
 			cairo_restore(c);
 		}
@@ -367,8 +366,8 @@ static void render_period(cairo_t *c, double width, double height, const struct 
 
 	if(p) {
 		toc = p->tic < p->toc ? p->toc : p->toc + p->period;
-		a = ((double)p->tic + toc)/2 - p->period/2;
-		b = ((double)p->tic + toc)/2 + p->period/2;
+		a = ((double)p->tic + toc) / 2 - p->period / 2;
+		b = ((double)p->tic + toc) / 2 + p->period / 2;
 		double before = negative_span * .001 * snst->sample_rate;
 		double after = POSITIVE_SPAN * .001 * snst->sample_rate;
 
@@ -429,8 +428,8 @@ static double legend_item(cairo_t *c, double x, double y, double font, int line,
 
 /* Legend of the waveform panels on one line from (x, y) (baseline), in the
  * colours of the theme. Returns the x after the last item. */
-double render_waveform_legend(cairo_t *c, const struct render_theme *th, double x, double y,
-	double font)
+double render_waveform_legend(
+	cairo_t *c, const struct render_theme *th, double x, double y, double font)
 {
 	cairo_save(c);
 	cairo_set_font_size(c, font);
@@ -443,7 +442,8 @@ double render_waveform_legend(cairo_t *c, const struct render_theme *th, double 
 	/* TRANSLATORS: legend of the waveform graphs: the line at the detected lift pulse. Short */
 	x = legend_item(c, x, y, font, 1, th->rate, 1, _("lift pulse"), th);
 	/* TRANSLATORS: legend of the waveform graphs: the amplitude scale in degrees at the top. Short */
-	x = legend_item(c, x, y, font, 1, th->amp, th->axis_major_alpha, _("amplitude scale (deg)"), th);
+	x = legend_item(
+		c, x, y, font, 1, th->amp, th->axis_major_alpha, _("amplitude scale (deg)"), th);
 	cairo_restore(c);
 	return x;
 }

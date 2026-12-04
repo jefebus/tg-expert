@@ -45,16 +45,16 @@
 
 /* Exit status */
 enum {
-	EXIT_OK = 0,		// analysed, also without readings
+	EXIT_OK = 0, // analysed, also without readings
 	EXIT_INTERNAL = 1,
-	EXIT_USAGE = 2,		// invalid options
-	EXIT_INPUT = 3,		// the recording cannot be read or is not supported
-	EXIT_OUTPUT = 4		// an output file could not be written
+	EXIT_USAGE = 2, // invalid options
+	EXIT_INPUT = 3, // the recording cannot be read or is not supported
+	EXIT_OUTPUT = 4 // an output file could not be written
 };
 
 /* ---- What interface.c gives the rest of the program ---- */
 
-int preset_bph[] = PRESET_BPH;	// used by computer.c
+int preset_bph[] = PRESET_BPH; // used by computer.c
 
 void error(char *format, ...)
 {
@@ -93,61 +93,61 @@ void algorithm_dialog_state_changed(struct main_window *w)
 /* ---- Options ---- */
 
 struct options {
-	const char *input;	// as given (for messages)
-	gchar *input_utf8;	// the recording, UTF-8
-	const char *watch;	// a saved watch, or NULL
-	int bph;		// 0 = guess, -1 = not given
-	double la;		// < 0 = not given
-	int cal;		// 0.1 s/d
-	int channel;		// AUDIO_FILE_MIX or from 0
-	const char *tgj;	// session file to write, or NULL
+	const char *input; // as given (for messages)
+	gchar *input_utf8; // the recording, UTF-8
+	const char *watch; // a saved watch, or NULL
+	int bph;	   // 0 = guess, -1 = not given
+	double la;	   // < 0 = not given
+	int cal;	   // 0.1 s/d
+	int channel;	   // AUDIO_FILE_MIX or from 0
+	const char *tgj;   // session file to write, or NULL
 	int force;
-	int progress;		// 1 shown, 0 not, -1 when stderr is a terminal
-	int settling;		// s, or -1 for the one of tg-expert.ini
-	int diagnose;		// --diagnose
+	int progress; // 1 shown, 0 not, -1 when stderr is a terminal
+	int settling; // s, or -1 for the one of tg-expert.ini
+	int diagnose; // --diagnose
 };
 
 static void usage(FILE *f)
 {
 	fprintf(f,
-"Usage: " CLI_NAME " [OPTIONS] RECORDING\n"
-"\n"
-"Analyse a WAV or FLAC recording of a watch with the engine of tg-expert and\n"
-"print a summary of the whole recording: the mean, standard deviation, minimum\n"
-"and maximum of the rate, amplitude and beat error.\n"
-"\n"
-"The watch: either a saved watch, or its beat rate and lift angle\n"
-"  -w, --watch NAME          a watch saved in tg-expert (its bph and lift angle)\n"
-"  -b, --bph BPH             beats per hour (%d to %d), or \"guess\"\n"
-"  -l, --lift-angle DEG      lift angle in degrees (%d to %d)\n"
-"\n"
-"Calibration\n"
-"  -c, --cal S_PER_DAY       calibration of the sound card the recording was\n"
-"                            made with, in s/d (%.1f to %+.1f, step 0.1;\n"
-"                            default 0)\n"
-"\n"
-"Other options\n"
-"      --channel N|mix       the channel analysed, from 1, or all mixed (default)\n"
-"  -s, --settling SECONDS    seconds left out from the start, 0 to %d s,\n"
-"                            instead of the settling time of tg-expert.ini\n"
-"      --tgj FILE            also save the run as a tg-expert session\n"
-"      --force               replace FILE if it exists\n"
-"      --progress            show the progress on the error output, also\n"
-"                            when it is not a terminal\n"
-"  -q, --no-progress         do not show the progress\n"
-"      --diagnose            also print, on the error output, the detection\n"
-"                            status of the analysis cycles: why some had no\n"
-"                            rate or no amplitude\n"
-"  -h, --help                show this help and exit\n"
-"      --version             show the version and exit\n"
-"\n"
-"The algorithm settings, the light algorithm, the settling time (unless\n"
-"--settling is given) and the saved watches are those of tg-expert.ini, as in\n"
-"tg-expert.\n"
-"\n"
-"Exit status: 0 analysed (also when there is no data), 2 invalid\n"
-"options, 3 the recording cannot be read, 4 an output file could not be\n"
-"written, 1 internal error.\n",
+		"Usage: " CLI_NAME " [OPTIONS] RECORDING\n"
+		"\n"
+		"Analyse a WAV or FLAC recording of a watch with the engine of tg-expert and\n"
+		"print a summary of the whole recording: the mean, standard deviation, minimum\n"
+		"and maximum of the rate, amplitude and beat error.\n"
+		"\n"
+		"The watch: either a saved watch, or its beat rate and lift angle\n"
+		"  -w, --watch NAME          a watch saved in tg-expert (its bph and lift angle)\n"
+		"  -b, --bph BPH             beats per hour (%d to %d), or \"guess\"\n"
+		"  -l, --lift-angle DEG      lift angle in degrees (%d to %d)\n"
+		"\n"
+		"Calibration\n"
+		"  -c, --cal S_PER_DAY       calibration of the sound card the recording was\n"
+		"                            made with, in s/d (%.1f to %+.1f, step 0.1;\n"
+		"                            default 0)\n"
+		"\n"
+		"Other options\n"
+		"      --channel N|mix       the channel analysed, from 1, or all mixed (default)\n"
+		"  -s, --settling SECONDS    seconds left out from the start, 0 to %d s,\n"
+		"                            instead of the settling time of tg-expert.ini\n"
+		"      --tgj FILE            also save the run as a tg-expert session\n"
+		"      --force               replace FILE if it exists\n"
+		"      --progress            show the progress on the error output, also\n"
+		"                            when it is not a terminal\n"
+		"  -q, --no-progress         do not show the progress\n"
+		"      --diagnose            also print, on the error output, the detection\n"
+		"                            status of the analysis cycles: why some had no\n"
+		"                            rate or no amplitude\n"
+		"  -h, --help                show this help and exit\n"
+		"      --version             show the version and exit\n"
+		"\n"
+		"The algorithm settings, the light algorithm, the settling time (unless\n"
+		"--settling is given) and the saved watches are those of tg-expert.ini, as in\n"
+		"tg-expert.\n"
+		"\n"
+		"Exit status: 0 analysed (also when there is no data), 2 invalid\n"
+		"options, 3 the recording cannot be read, 4 an output file could not be\n"
+		"written, 1 internal error.\n",
 		MIN_BPH, MAX_BPH, MIN_LA, MAX_LA, MIN_CAL / 10.0, MAX_CAL / 10.0,
 		TREND_MAX_SETTLING_S);
 }
@@ -186,8 +186,8 @@ static int parse_double(const char *s, double *value)
 
 /* "--name value" or "--name=value": the value of option `name` at argv[*i],
  * or NULL (with *missing set) if argv[*i] is that option without a value */
-static const char *option_value(int argc, char **argv, int *i, const char *shrt,
-	const char *lng, int *matched, int *missing)
+static const char *option_value(int argc, char **argv, int *i, const char *shrt, const char *lng,
+	int *matched, int *missing)
 {
 	const char *a = argv[*i];
 	size_t n = strlen(lng);
@@ -256,29 +256,27 @@ static int parse_options(int argc, char **argv, struct options *o)
 			o->force = 1;
 			continue;
 		}
-		static const struct { const char *shrt, *lng; } named[] = {
-			{"-w", "--watch"}, {"-b", "--bph"}, {"-l", "--lift-angle"},
-			{"-c", "--cal"}, {NULL, "--channel"}, {NULL, "--tgj"}, {"-s", "--settling"}
-		};
+		static const struct {
+			const char *shrt, *lng;
+		} named[] = {{"-w", "--watch"}, {"-b", "--bph"}, {"-l", "--lift-angle"},
+			{"-c", "--cal"}, {NULL, "--channel"}, {NULL, "--tgj"},
+			{"-s", "--settling"}};
 		const char **slot[] = {&o->watch, &bph, &la, &cal, &channel, &o->tgj, &settling};
 		int k, matched = 0, missing = 0;
 		const char *value = NULL;
 		for(k = 0; k < (int)G_N_ELEMENTS(named); k++) {
-			value = option_value(argc, argv, &i, named[k].shrt, named[k].lng,
-				&matched, &missing);
+			value = option_value(
+				argc, argv, &i, named[k].shrt, named[k].lng, &matched, &missing);
 			if(matched) break;
 		}
-		if(!matched)
-			return usage_error("unknown option '%s'", a);
-		if(missing)
-			return usage_error("option '%s' needs a value", named[k].lng);
+		if(!matched) return usage_error("unknown option '%s'", a);
+		if(missing) return usage_error("option '%s' needs a value", named[k].lng);
 		if(*slot[k])
 			return usage_error("option '%s' is given more than once", named[k].lng);
 		*slot[k] = value;
 	}
 
-	if(!o->input)
-		return usage_error("no recording given");
+	if(!o->input) return usage_error("no recording given");
 	if(o->watch && (bph || la))
 		return usage_error("give either --watch or --bph and --lift-angle, not both");
 	if(!o->watch && (!bph || !la))
@@ -287,29 +285,30 @@ static int parse_options(int argc, char **argv, struct options *o)
 		if(!g_ascii_strcasecmp(bph, "guess"))
 			o->bph = 0;
 		else if(parse_int(bph, MIN_BPH, MAX_BPH, &o->bph))
-			return usage_error("invalid --bph '%s': a whole number from %d to %d, or \"guess\"",
+			return usage_error(
+				"invalid --bph '%s': a whole number from %d to %d, or \"guess\"",
 				bph, MIN_BPH, MAX_BPH);
 	}
 	if(la && (parse_double(la, &o->la) || o->la < MIN_LA || o->la > MAX_LA))
-		return usage_error("invalid --lift-angle '%s': degrees from %d to %d",
-			la, MIN_LA, MAX_LA);
-	double c = 0;	// without --cal: 0 s/d
+		return usage_error(
+			"invalid --lift-angle '%s': degrees from %d to %d", la, MIN_LA, MAX_LA);
+	double c = 0; // without --cal: 0 s/d
 	if(cal && (parse_double(cal, &c) || fabs(c * 10 - round(c * 10)) > 1e-6) ||
-			round(c * 10) < MIN_CAL || round(c * 10) > MAX_CAL)
+		round(c * 10) < MIN_CAL || round(c * 10) > MAX_CAL)
 		return usage_error("invalid --cal '%s': s/d from %.1f to %+.1f, in steps of 0.1",
 			cal, MIN_CAL / 10.0, MAX_CAL / 10.0);
 	o->cal = (int)round(c * 10);
 	if(channel && g_ascii_strcasecmp(channel, "mix")) {
 		int n;
 		if(parse_int(channel, 1, 64, &n))
-			return usage_error("invalid --channel '%s': a channel from 1, or \"mix\"", channel);
+			return usage_error(
+				"invalid --channel '%s': a channel from 1, or \"mix\"", channel);
 		o->channel = n - 1;
 	}
-	if(o->tgj && !*o->tgj)
-		return usage_error("--tgj needs a file name");
+	if(o->tgj && !*o->tgj) return usage_error("--tgj needs a file name");
 	if(settling && parse_int(settling, 0, TREND_MAX_SETTLING_S, &o->settling))
-		return usage_error("invalid --settling '%s': whole seconds from 0 to %d",
-			settling, TREND_MAX_SETTLING_S);
+		return usage_error("invalid --settling '%s': whole seconds from 0 to %d", settling,
+			TREND_MAX_SETTLING_S);
 	return -1;
 }
 
@@ -320,8 +319,8 @@ struct analysis {
 	int bph, cal;
 	double la;
 	struct trend *trend;
-	struct snapshot *active;	// the latest state of the analysis
-	struct snapshot *last_live;	// the last one with a waveform, every 2 s
+	struct snapshot *active;    // the latest state of the analysis
+	struct snapshot *last_live; // the last one with a waveform, every 2 s
 	gint64 last_live_us;
 	uint64_t cycles;
 	/* --diagnose: the detection status of each analysis cycle, and of the
@@ -339,8 +338,7 @@ static void cycle_results(struct analysis *a)
 	c->curr = NULL;
 	unlock_computer(c);
 	if(!s) return;
-	if(a->active)
-		snapshot_destroy(a->active);
+	if(a->active) snapshot_destroy(a->active);
 	a->active = s;
 	s->bph = a->bph;
 	s->la = a->la;
@@ -350,8 +348,7 @@ static void cycle_results(struct analysis *a)
 	if(st < G_N_ELEMENTS(a->status_count)) {
 		a->status_count[st]++;
 		// A rate, but no amplitude: why the amplitude was not accepted
-		if(s->pb && !s->is_old && !s->rate_only && s->amp <= 0)
-			a->amp_missing[st]++;
+		if(s->pb && !s->is_old && !s->rate_only && s->amp <= 0) a->amp_missing[st]++;
 	}
 	/* The Trend readings of the cycle, the same as the program records with the
 	 * recording played in real time or at maximum speed */
@@ -370,9 +367,8 @@ static void cycle_results(struct analysis *a)
 	}
 	gint64 now = audio_clock_us();
 	if(s->pb && !s->calibrate && !s->is_old &&
-			now - a->last_live_us >= TREND_INTERVAL_S * G_USEC_PER_SEC) {
-		if(a->last_live)
-			snapshot_destroy(a->last_live);
+		now - a->last_live_us >= TREND_INTERVAL_S * G_USEC_PER_SEC) {
+		if(a->last_live) snapshot_destroy(a->last_live);
 		a->last_live = snapshot_clone(s);
 		a->last_live_us = now;
 	}
@@ -445,8 +441,7 @@ static void print_stat_row(const char *name, const struct trend_stats *st, int d
 }
 
 static void print_summary(const struct options *o, const struct audio_file_info *info,
-	const struct analysis *a, int is_light, int settling_s, gint64 clock0,
-	double wall_s)
+	const struct analysis *a, int is_light, int settling_s, gint64 clock0, double wall_s)
 {
 	const struct trend *t = a->trend;
 	gchar *base = g_path_get_basename(info->path);
@@ -461,8 +456,7 @@ static void print_summary(const struct options *o, const struct audio_file_info 
 			printf(", channel %d", info->channel + 1);
 	}
 	printf(", %.1f s\n", info->duration);
-	if(o->watch)
-		printf("Watch:        %s (saved watch)\n", o->watch);
+	if(o->watch) printf("Watch:        %s (saved watch)\n", o->watch);
 	if(a->bph)
 		printf("Beat rate:    %d bph\n", a->bph);
 	else if(t->count)
@@ -498,8 +492,7 @@ static void print_summary(const struct options *o, const struct audio_file_info 
 	print_stat_row("Beat error (ms)", &t->be, 2, 0);
 
 	printf("\nAnalysed in %.1f s", wall_s);
-	if(wall_s > 0 && info->duration > 0)
-		printf(" (%.1fx real time)", info->duration / wall_s);
+	if(wall_s > 0 && info->duration > 0) printf(" (%.1fx real time)", info->duration / wall_s);
 	printf("\n");
 }
 
@@ -533,7 +526,8 @@ static void print_diagnosis(const struct analysis *a)
 	fprintf(stderr, "Cycles with a rate but no amplitude: %llu\n", (unsigned long long)missing);
 	for(size_t i = 0; i < G_N_ELEMENTS(a->amp_missing); i++)
 		if(a->amp_missing[i])
-			fprintf(stderr, "  %-36s %8llu\n", names[i], (unsigned long long)a->amp_missing[i]);
+			fprintf(stderr, "  %-36s %8llu\n", names[i],
+				(unsigned long long)a->amp_missing[i]);
 }
 
 static int tgj_writer(FILE *f, void *data)
@@ -552,17 +546,15 @@ static int write_tgj(const struct options *o, const struct analysis *a,
 	const struct audio_file_info *info, int64_t run_start)
 {
 	const struct snapshot *act = a->active;
-	const struct snapshot *base = act && act->pb && !act->calibrate && !act->is_old ?
-		act : a->last_live;
-	if(!base && act && act->pb && !act->calibrate)
-		base = act;
+	const struct snapshot *base =
+		act && act->pb && !act->calibrate && !act->is_old ? act : a->last_live;
+	if(!base && act && act->pb && !act->calibrate) base = act;
 	if(!base) {
 		error("nothing to save in %s: no waveform was found in the recording", o->tgj);
 		return EXIT_OUTPUT;
 	}
 	struct snapshot *s = snapshot_clone((struct snapshot *)base);
-	if(!s->timestamp)
-		s->timestamp = get_timestamp(s->is_light);
+	if(!s->timestamp) s->timestamp = get_timestamp(s->is_light);
 	s->wall_time = g_get_real_time() / G_USEC_PER_SEC;
 	s->position = POS_NONE;
 	s->saved_state = 1;
@@ -576,16 +568,14 @@ static int write_tgj(const struct options *o, const struct analysis *a,
 	struct trend *trend = trend_clone(a->trend);
 	struct project_metadata meta;
 	project_metadata_init(&meta);
-	if(o->watch)
-		meta.watch_label = strdup(o->watch);
+	if(o->watch) meta.watch_label = strdup(o->watch);
 
 	struct snapshot *snaps[1] = {s};
 	char *names[1] = {name};
 	struct trend *trends[1] = {trend};
 	void *data[4] = {snaps, names, trends, &meta};
 	int failed = session_write_file_safely(o->tgj, tgj_writer, data);
-	if(failed)
-		error("%s could not be written", o->tgj);
+	if(failed) error("%s could not be written", o->tgj);
 	project_metadata_free(&meta);
 	trend_free(trend);
 	free(name);
@@ -596,18 +586,16 @@ static int write_tgj(const struct options *o, const struct analysis *a,
 /* ---- Progress, on the error output ---- */
 
 #define PROGRESS_INTERVAL_US (G_USEC_PER_SEC / 4)
-#define PROGRESS_WIDTH 72	// characters cleared at the end
+#define PROGRESS_WIDTH 72 // characters cleared at the end
 
 /* By default only on a terminal, so that logs and pipes get no progress
  * lines. The terminals of MSYS2 and Cygwin (mintty) are pipes for Windows
  * programs, but they set TERM. */
 static int progress_wanted(int option)
 {
-	if(option >= 0)
-		return option;
+	if(option >= 0) return option;
 #ifdef _WIN32
-	if(_isatty(_fileno(stderr)))
-		return 1;
+	if(_isatty(_fileno(stderr))) return 1;
 	const char *term = g_getenv("TERM");
 	return term && *term && strcmp(term, "dumb");
 #else
@@ -616,8 +604,8 @@ static int progress_wanted(int option)
 }
 
 /* One line, written over itself: " 45%  540 / 1200 s  52.3x  98% with signal" */
-static void show_progress(const struct audio_file_info *info, const struct analysis *a,
-	double wall_s)
+static void show_progress(
+	const struct audio_file_info *info, const struct analysis *a, double wall_s)
 {
 	double position = audio_file_position();
 	double duration = info->duration;
@@ -625,9 +613,8 @@ static void show_progress(const struct audio_file_info *info, const struct analy
 	if(percent > 100) percent = 100;
 	// The Trend is read while the analysis goes on: only for display
 	char line[PROGRESS_WIDTH + 1];
-	snprintf(line, sizeof(line), "%3d%%  %.0f / %.0f s  %.1fx  %.0f%% with signal",
-		percent, position, duration, wall_s > 0 ? position / wall_s : 0,
-		signal_share(a->trend));
+	snprintf(line, sizeof(line), "%3d%%  %.0f / %.0f s  %.1fx  %.0f%% with signal", percent,
+		position, duration, wall_s > 0 ? position / wall_s : 0, signal_share(a->trend));
 	fprintf(stderr, "\r%-*s", PROGRESS_WIDTH - 1, line);
 	fflush(stderr);
 }
@@ -638,11 +625,10 @@ static int run(int argc, char **argv)
 {
 	struct options o;
 	int status = parse_options(argc, argv, &o);
-	if(status >= 0)
-		return status;
+	if(status >= 0) return status;
 
 #ifdef _WIN32
-	o.input_utf8 = g_strdup(o.input);	// argv is UTF-8 here
+	o.input_utf8 = g_strdup(o.input); // argv is UTF-8 here
 #else
 	o.input_utf8 = g_filename_to_utf8(o.input, -1, NULL, NULL, NULL);
 	if(!o.input_utf8) {
@@ -664,8 +650,7 @@ static int run(int argc, char **argv)
 	algorithm_settings_load(w);
 	if(w->settling_seconds < 0 || w->settling_seconds > TREND_MAX_SETTLING_S)
 		w->settling_seconds = 0;
-	if(o.settling >= 0)
-		w->settling_seconds = o.settling;	// --settling: instead of the ini
+	if(o.settling >= 0) w->settling_seconds = o.settling; // --settling: instead of the ini
 	int is_light = w->is_light != 0;
 
 	struct analysis a = {0};
@@ -708,7 +693,7 @@ static int run(int argc, char **argv)
 		goto end_config;
 	}
 	const struct audio_file_info *info = audio_file_get_info();
-	gint64 clock0 = audio_clock_us();	// the start of the recording
+	gint64 clock0 = audio_clock_us(); // the start of the recording
 	int64_t run_start = g_get_real_time() / G_USEC_PER_SEC;
 	gint64 wall0 = g_get_monotonic_time();
 
@@ -733,29 +718,23 @@ static int run(int argc, char **argv)
 			shown_us = now;
 		}
 	}
-	if(show)
-		fprintf(stderr, "\r%*s\r", PROGRESS_WIDTH, "");	// the summary follows on stdout
+	if(show) fprintf(stderr, "\r%*s\r", PROGRESS_WIDTH, ""); // the summary follows on stdout
 	audio_file_set_cycle_trigger(NULL, NULL);
 	double wall_s = (g_get_monotonic_time() - wall0) / 1e6;
 
 	print_summary(&o, info, &a, is_light, w->settling_seconds, clock0, wall_s);
-	if(o.diagnose)
-		print_diagnosis(&a);
+	if(o.diagnose) print_diagnosis(&a);
 	fflush(stdout);
 	status = ferror(stdout) ? EXIT_OUTPUT : EXIT_OK;
-	if(status == EXIT_OK && o.tgj)
-		status = write_tgj(&o, &a, info, run_start);
+	if(status == EXIT_OK && o.tgj) status = write_tgj(&o, &a, info, run_start);
 
 end_file:
 	audio_file_set_cycle_trigger(NULL, NULL);
-	if(a.computer)
-		stop_computer(a.computer);
+	if(a.computer) stop_computer(a.computer);
 	audio_file_close();
 	trend_free(a.trend);
-	if(a.active)
-		snapshot_destroy(a.active);
-	if(a.last_live)
-		snapshot_destroy(a.last_live);
+	if(a.active) snapshot_destroy(a.active);
+	if(a.last_live) snapshot_destroy(a.last_live);
 end_config:
 	close_config(w);
 	g_free(w->audio_device_name);
@@ -772,8 +751,7 @@ int main(int argc, char **argv)
 	 * and UTF-8 on the console */
 	gchar **args = g_win32_get_command_line();
 	int n = g_strv_length(args);
-	if(_isatty(_fileno(stdout)))
-		SetConsoleOutputCP(CP_UTF8);
+	if(_isatty(_fileno(stdout))) SetConsoleOutputCP(CP_UTF8);
 	int status = run(n, args);
 	g_strfreev(args);
 	return status;

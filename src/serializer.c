@@ -33,8 +33,10 @@
 
 static char hex_digit(uint64_t n)
 {
-	if(n < 10) return (char)n+'0';
-	else return (char)n-10+'a';
+	if(n < 10)
+		return (char)n + '0';
+	else
+		return (char)n - 10 + 'a';
 }
 
 static int write_hex_double(FILE *f, double d)
@@ -61,13 +63,13 @@ static int write_hex_double(FILE *f, double d)
 		if(fprintf(f, "0x1") < 0) return 1;
 	}
 
-	if(mantissa && fprintf(f, ".")  < 0) return 1;
+	if(mantissa && fprintf(f, ".") < 0) return 1;
 	for(; mantissa; mantissa <<= 4)
-		if(fprintf(f, "%c", hex_digit( mantissa >> 60 )) < 0) return 1;
+		if(fprintf(f, "%c", hex_digit(mantissa >> 60)) < 0) return 1;
 
 	int exp = (int)exponent - 1023;
 	if(fprintf(f, "p%c", exp < 0 ? '-' : '+') < 0) return 1;
-	return 0 > fprintf(f,"%d",abs(exp));
+	return 0 > fprintf(f, "%d", abs(exp));
 }
 
 static int parse_hex_digit(char c)
@@ -83,7 +85,8 @@ static int parse_hex_double(FILE *f, double *d)
 	char s[64], *t = s;
 	if(1 != fscanf(f, "%63[0-9a-fA-F.xXpP+-]", s)) return 1;
 	double place = 1;
-	if(*t == '+') t++;
+	if(*t == '+')
+		t++;
 	else if(*t == '-') {
 		place = -1;
 		t++;
@@ -103,7 +106,7 @@ static int parse_hex_double(FILE *f, double *d)
 	}
 exponent:
 	if(*t) {
-		long int radix = strtol(t+1, &t, 10);
+		long int radix = strtol(t + 1, &t, 10);
 		if(*t) return 1;
 		*d *= pow(2, radix);
 	}
@@ -113,24 +116,24 @@ exponent:
 
 static int serialize_uint64_t(FILE *f, uint64_t x)
 {
-	return 0 > fprintf(f, "I%"PRIu64";\n", x);
+	return 0 > fprintf(f, "I%" PRIu64 ";\n", x);
 }
 
 static int scan_uint64_t(FILE *f, uint64_t *x)
 {
 	int n = 0;
-	return 1 != fscanf(f, " I%"SCNu64";%n", x, &n) || !n;
+	return 1 != fscanf(f, " I%" SCNu64 ";%n", x, &n) || !n;
 }
 
 static int serialize_int64_t(FILE *f, int64_t x)
 {
-	return 0 > fprintf(f, "I%"PRId64";\n", x);
+	return 0 > fprintf(f, "I%" PRId64 ";\n", x);
 }
 
 static int scan_int64_t(FILE *f, int64_t *x)
 {
 	int n = 0;
-	return 1 != fscanf(f, " I%"SCNd64";%n", x, &n) || !n;
+	return 1 != fscanf(f, " I%" SCNd64 ";%n", x, &n) || !n;
 }
 
 static int serialize_int(FILE *f, int x)
@@ -161,10 +164,10 @@ static int scan_double(FILE *f, double *x)
 {
 	int n = 0;
 #ifdef _WIN32
-	if( 0 != fscanf(f, " I%n", &n) || !n ) return 1;
-	if( parse_hex_double(f,x) ) return 1;
+	if(0 != fscanf(f, " I%n", &n) || !n) return 1;
+	if(parse_hex_double(f, x)) return 1;
 	n = 0;
-	if( 0 != fscanf(f, ";%n", &n) || !n ) return 1;
+	if(0 != fscanf(f, ";%n", &n) || !n) return 1;
 	return 0;
 #else
 	return 1 != fscanf(f, " I%la;%n", x, &n) || !n;
@@ -186,7 +189,7 @@ static int scan_float(FILE *f, float *x)
 
 static int serialize_string(FILE *f, const char *s)
 {
-	if(0 > fprintf(f, "S%"PRIu64";", (uint64_t)strlen(s))) return 1;
+	if(0 > fprintf(f, "S%" PRIu64 ";", (uint64_t)strlen(s))) return 1;
 	return 0 > fprintf(f, "%s;\n", s);
 }
 
@@ -194,10 +197,10 @@ static int scan_string(FILE *f, char **s, uint64_t max_l, uint64_t *len)
 {
 	uint64_t l;
 	int n = 0;
-	if(1 != fscanf(f, " S%"SCNu64";%n", &l, &n) || !n) return 1;
+	if(1 != fscanf(f, " S%" SCNu64 ";%n", &l, &n) || !n) return 1;
 	if(max_l && l >= max_l) return 1;
-	if(!*s) *s = malloc(l+1);
-	if(l+1 != fread(*s, 1, l+1, f)) return 1;
+	if(!*s) *s = malloc(l + 1);
+	if(l + 1 != fread(*s, 1, l + 1, f)) return 1;
 	if((*s)[l] != ';') return 1;
 	(*s)[l] = 0;
 	if(len) *len = l;
@@ -213,11 +216,11 @@ static int scan_text(FILE *f, char **s, size_t max_bytes)
 	uint64_t l;
 	int n = 0;
 	*s = NULL;
-	if(1 != fscanf(f, " S%"SCNu64";%n", &l, &n) || !n) return 1;
+	if(1 != fscanf(f, " S%" SCNu64 ";%n", &l, &n) || !n) return 1;
 	if(l > max_bytes) return 1;
-	char *t = malloc(l+1);
+	char *t = malloc(l + 1);
 	if(!t) return 1;
-	if(l+1 != fread(t, 1, l+1, f) || t[l] != ';') goto error;
+	if(l + 1 != fread(t, 1, l + 1, f) || t[l] != ';') goto error;
 	t[l] = 0;
 	if(strlen(t) != l || !g_utf8_validate(t, -1, NULL)) goto error;
 	if(!l) {
@@ -240,8 +243,7 @@ int project_text_valid(const char *text, size_t max_bytes)
 static int days_in_month(int year, int month)
 {
 	static const int days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-	if(month == 2 && ((year % 4 == 0 && year % 100) || year % 400 == 0))
-		return 29;
+	if(month == 2 && ((year % 4 == 0 && year % 100) || year % 400 == 0)) return 29;
 	return days[month - 1];
 }
 
@@ -278,14 +280,14 @@ static const struct {
 	const char *label;
 	size_t offset;
 	size_t max_bytes;
-} project_fields[] = {
-	{"title", offsetof(struct project_metadata, title), PROJECT_FIELD_MAX},
-	{"project-reference", offsetof(struct project_metadata, project_reference), PROJECT_FIELD_MAX},
+} project_fields[] = {{"title", offsetof(struct project_metadata, title), PROJECT_FIELD_MAX},
+	{"project-reference", offsetof(struct project_metadata, project_reference),
+		PROJECT_FIELD_MAX},
 	{"watch-label", offsetof(struct project_metadata, watch_label), PROJECT_FIELD_MAX},
 	{"owner", offsetof(struct project_metadata, owner), PROJECT_FIELD_MAX},
-	{"last-service-date", offsetof(struct project_metadata, last_service_date), PROJECT_FIELD_MAX},
-	{"notes", offsetof(struct project_metadata, notes), PROJECT_NOTES_MAX}
-};
+	{"last-service-date", offsetof(struct project_metadata, last_service_date),
+		PROJECT_FIELD_MAX},
+	{"notes", offsetof(struct project_metadata, notes), PROJECT_NOTES_MAX}};
 #define PROJECT_FIELD_COUNT ((int)(sizeof(project_fields) / sizeof(project_fields[0])))
 
 static char **project_field(struct project_metadata *m, int i)
@@ -335,7 +337,7 @@ int project_metadata_is_empty(const struct project_metadata *m)
 static int serialize_uint64_t_array(FILE *f, uint64_t *a, uint64_t len)
 {
 	uint64_t i;
-	if(0 > fprintf(f, "A%"PRIu64";\n", len)) return 1;
+	if(0 > fprintf(f, "A%" PRIu64 ";\n", len)) return 1;
 	for(i = 0; i < len; i++)
 		if(serialize_uint64_t(f, a[i])) return 1;
 	return 0;
@@ -343,13 +345,13 @@ static int serialize_uint64_t_array(FILE *f, uint64_t *a, uint64_t len)
 
 static int scan_uint64_t_array(FILE *f, uint64_t **a, uint64_t max_l, uint64_t *len)
 {
-	uint64_t l,i;
+	uint64_t l, i;
 	int n = 0;
-	if(1 != fscanf(f, " A%"SCNu64";%n", &l, &n) || !n) return 1;
+	if(1 != fscanf(f, " A%" SCNu64 ";%n", &l, &n) || !n) return 1;
 	if(max_l && l > max_l) return 1;
-	if(!*a) *a = malloc(l*sizeof(uint64_t));
+	if(!*a) *a = malloc(l * sizeof(uint64_t));
 	for(i = 0; i < l; i++)
-		if(scan_uint64_t(f, *a+i)) return 1;
+		if(scan_uint64_t(f, *a + i)) return 1;
 	if(len) *len = l;
 	return 0;
 }
@@ -357,7 +359,7 @@ static int scan_uint64_t_array(FILE *f, uint64_t **a, uint64_t max_l, uint64_t *
 static int serialize_bool_array(FILE *f, const unsigned char *a, uint64_t len)
 {
 	uint64_t i;
-	if(0 > fprintf(f, "A%"PRIu64";\n", len)) return 1;
+	if(0 > fprintf(f, "A%" PRIu64 ";\n", len)) return 1;
 	for(i = 0; i < len; i++)
 		if(serialize_int(f, a[i])) return 1;
 	return 0;
@@ -365,11 +367,11 @@ static int serialize_bool_array(FILE *f, const unsigned char *a, uint64_t len)
 
 static int scan_bool_array(FILE *f, unsigned char **a, uint64_t max_l, uint64_t *len)
 {
-	uint64_t l,i;
+	uint64_t l, i;
 	int n = 0;
-	if(1 != fscanf(f, " A%"SCNu64";%n", &l, &n) || !n) return 1;
+	if(1 != fscanf(f, " A%" SCNu64 ";%n", &l, &n) || !n) return 1;
 	if(max_l && l > max_l) return 1;
-	if(!*a) *a = malloc(l*sizeof(**a));
+	if(!*a) *a = malloc(l * sizeof(**a));
 	for(i = 0; i < l; i++) {
 		int j;
 		if(scan_int(f, &j)) return 1;
@@ -382,7 +384,7 @@ static int scan_bool_array(FILE *f, unsigned char **a, uint64_t max_l, uint64_t 
 static int serialize_float_array(FILE *f, float *a, uint64_t len)
 {
 	uint64_t i;
-	if(0 > fprintf(f, "A%"PRIu64";\n", len)) return 1;
+	if(0 > fprintf(f, "A%" PRIu64 ";\n", len)) return 1;
 	for(i = 0; i < len; i++)
 		if(serialize_float(f, a[i])) return 1;
 	return 0;
@@ -390,27 +392,27 @@ static int serialize_float_array(FILE *f, float *a, uint64_t len)
 
 static int scan_float_array(FILE *f, float **a, uint64_t max_l, uint64_t *len)
 {
-	uint64_t l,i;
+	uint64_t l, i;
 	int n = 0;
-	if(1 != fscanf(f, " A%"SCNu64";%n", &l, &n) || !n) return 1;
+	if(1 != fscanf(f, " A%" SCNu64 ";%n", &l, &n) || !n) return 1;
 	if(max_l && l > max_l) return 1;
-	if(!*a) *a = malloc(l*sizeof(float));
+	if(!*a) *a = malloc(l * sizeof(float));
 	for(i = 0; i < l; i++)
-		if(scan_float(f, *a+i)) return 1;
+		if(scan_float(f, *a + i)) return 1;
 	if(len) *len = l;
 	return 0;
 }
 
 static int scan_int_array(FILE *f, int **a, uint64_t max_l, uint64_t *len)
 {
-	uint64_t l,i;
+	uint64_t l, i;
 	int n = 0;
-	if(1 != fscanf(f, " A%"SCNu64";%n", &l, &n) || !n) return 1;
+	if(1 != fscanf(f, " A%" SCNu64 ";%n", &l, &n) || !n) return 1;
 	if(max_l && l > max_l) return 1;
-	if(!*a) *a = malloc((l ? l : 1)*sizeof(**a));
+	if(!*a) *a = malloc((l ? l : 1) * sizeof(**a));
 	if(!*a) return 1;
 	for(i = 0; i < l; i++)
-		if(scan_int(f, *a+i)) return 1;
+		if(scan_int(f, *a + i)) return 1;
 	if(len) *len = l;
 	return 0;
 }
@@ -433,34 +435,33 @@ static int eat_object(FILE *f)
 	uint64_t l;
 	int n = 0;
 	switch(c) {
-		case 'I':
-			return 0 != fscanf(f, "%*[^;];%n", &n) || !n;
-		case 'S':
-			if(1 != fscanf(f, "%"SCNu64";%n", &l, &n) || !n) return 1;
-			if(fseek(f, l, SEEK_CUR)) return 1;
-			return 1 != fscanf(f, "%c", &c) || c != ';';
-		case 'A':
-			if(1 != fscanf(f, "%"SCNu64";%n", &l, &n) || !n) return 1;
-			for(;l;l--) if(eat_object(f)) return 1;
-			return 0;
-		case 'T':
-			if(1 != fscanf(f, "%c", &c)) return 1;
-			if(c != ';') return 1;
-			for(;;) {
-				char b[LABEL_SIZE+1];
-				if(scan_label(f, b)) return 1;
-				if(!strcmp("__end__", b)) return 0;
-				if(eat_object(f)) return 1;
-			}
-		case 'U':
-			if(1 != fscanf(f, "%c", &c)) return 1;
-			if(c != ';') return 1;
-			char b[LABEL_SIZE+1];
-			if(scan_label(f, b)) return 1;
+	case 'I': return 0 != fscanf(f, "%*[^;];%n", &n) || !n;
+	case 'S':
+		if(1 != fscanf(f, "%" SCNu64 ";%n", &l, &n) || !n) return 1;
+		if(fseek(f, l, SEEK_CUR)) return 1;
+		return 1 != fscanf(f, "%c", &c) || c != ';';
+	case 'A':
+		if(1 != fscanf(f, "%" SCNu64 ";%n", &l, &n) || !n) return 1;
+		for(; l; l--)
 			if(eat_object(f)) return 1;
-			return 0;
-		default:
-			return 1;
+		return 0;
+	case 'T':
+		if(1 != fscanf(f, "%c", &c)) return 1;
+		if(c != ';') return 1;
+		for(;;) {
+			char b[LABEL_SIZE + 1];
+			if(scan_label(f, b)) return 1;
+			if(!strcmp("__end__", b)) return 0;
+			if(eat_object(f)) return 1;
+		}
+	case 'U':
+		if(1 != fscanf(f, "%c", &c)) return 1;
+		if(c != ';') return 1;
+		char b[LABEL_SIZE + 1];
+		if(scan_label(f, b)) return 1;
+		if(eat_object(f)) return 1;
+		return 0;
+	default: return 1;
 	}
 }
 
@@ -480,17 +481,18 @@ static int serialize_union_begin(FILE *f, char *s)
 	return make_label(f, s);
 }
 
-#define SERIALIZE(T,A) {				\
-	if(make_label(f, #A)) return 1;			\
-	if(serialize_ ## T (f, s -> A)) return 1;	\
+#define SERIALIZE(T, A)                              \
+	{                                            \
+		if(make_label(f, #A)) return 1;      \
+		if(serialize_##T(f, s->A)) return 1; \
 	}
 
 static int serialize_project_metadata(FILE *f, const struct project_metadata *m)
 {
-	if(project_metadata_is_empty(m)) return 0;	// absent equals empty
+	if(project_metadata_is_empty(m)) return 0; // absent equals empty
 	for(int i = 0; i < PROJECT_FIELD_COUNT; i++)
 		if(!project_text_valid(*project_field((struct project_metadata *)m, i),
-				project_fields[i].max_bytes))
+			   project_fields[i].max_bytes))
 			return 1;
 	if(!project_date_valid(m->last_service_date)) return 1;
 
@@ -511,7 +513,7 @@ static int serialize_project_metadata(FILE *f, const struct project_metadata *m)
  * newer version) are skipped. On failure *m may hold partial data: the caller frees it. */
 static int scan_project_metadata(FILE *f, struct project_metadata *m)
 {
-	char l[LABEL_SIZE+1];
+	char l[LABEL_SIZE + 1];
 	int n = 0;
 	int seen[PROJECT_FIELD_COUNT] = {0};
 	int have_version = 0;
@@ -545,20 +547,20 @@ static int serialize_trend(FILE *f, const struct trend *s)
 {
 	int i;
 	if(serialize_struct_begin(f)) return 1;
-	SERIALIZE(int,bph);
-	SERIALIZE(double,la);
-	SERIALIZE(int,cal);
-	SERIALIZE(int,nominal_sr);
-	SERIALIZE(int,is_light);
-	SERIALIZE(int,algorithm_custom);
-	SERIALIZE(int,full);
+	SERIALIZE(int, bph);
+	SERIALIZE(double, la);
+	SERIALIZE(int, cal);
+	SERIALIZE(int, nominal_sr);
+	SERIALIZE(int, is_light);
+	SERIALIZE(int, algorithm_custom);
+	SERIALIZE(int, full);
 	if(make_label(f, "elapsed")) return 1;
 	if(serialize_double(f, trend_elapsed(s))) return 1;
-#define TREND_ARRAY(LABEL, FIELD, TYPE)					\
-	if(make_label(f, LABEL)) return 1;				\
-	if(0 > fprintf(f, "A%d;\n", s->count)) return 1;		\
-	for(i = 0; i < s->count; i++)					\
-		if(serialize_ ## TYPE (f, s->samples[i].FIELD)) return 1;
+#define TREND_ARRAY(LABEL, FIELD, TYPE)                  \
+	if(make_label(f, LABEL)) return 1;               \
+	if(0 > fprintf(f, "A%d;\n", s->count)) return 1; \
+	for(i = 0; i < s->count; i++)                    \
+		if(serialize_##TYPE(f, s->samples[i].FIELD)) return 1;
 	TREND_ARRAY("t", t, float);
 	TREND_ARRAY("rate", rate, float);
 	TREND_ARRAY("amp", amp, float);
@@ -575,7 +577,7 @@ static int serialize_trend(FILE *f, const struct trend *s)
 /* Returns 1 on a format error. *trend is NULL if the data is not usable. */
 static int scan_trend(FILE *f, struct trend **trend)
 {
-	char l[LABEL_SIZE+1];
+	char l[LABEL_SIZE + 1];
 	int n = 0;
 	*trend = NULL;
 	if(0 != fscanf(f, " T;%n", &n) || !n) return 1;
@@ -588,14 +590,13 @@ static int scan_trend(FILE *f, struct trend **trend)
 	double elapsed = 0;
 	int ok = 1;
 	for(;;) {
-		if(scan_label(f,l)) goto error;
+		if(scan_label(f, l)) goto error;
 		if(!strcmp("__end__", l)) break;
-#define TREND_SCAN(LABEL, ARRAY, COUNT, TYPE)					\
-		if(!strcmp(LABEL, l)) {						\
-			if(ARRAY || scan_ ## TYPE ## _array(f, &ARRAY,		\
-					TREND_MAX_SAMPLES, &COUNT)) goto error;	\
-			continue;						\
-		}
+#define TREND_SCAN(LABEL, ARRAY, COUNT, TYPE)                                                      \
+	if(!strcmp(LABEL, l)) {                                                                    \
+		if(ARRAY || scan_##TYPE##_array(f, &ARRAY, TREND_MAX_SAMPLES, &COUNT)) goto error; \
+		continue;                                                                          \
+	}
 		TREND_SCAN("t", tm, n_t, float);
 		TREND_SCAN("rate", rate, n_rate, float);
 		TREND_SCAN("amp", amp, n_amp, float);
@@ -605,11 +606,11 @@ static int scan_trend(FILE *f, struct trend **trend)
 		TREND_SCAN("tic_amp", tic, n_tic, float);
 		TREND_SCAN("toc_amp", toc, n_toc, float);
 #undef TREND_SCAN
-#define TREND_FIELD(A, TYPE)							\
-		if(!strcmp(#A, l)) {						\
-			if(scan_ ## TYPE (f, &t->A)) goto error;		\
-			continue;						\
-		}
+#define TREND_FIELD(A, TYPE)                          \
+	if(!strcmp(#A, l)) {                          \
+		if(scan_##TYPE(f, &t->A)) goto error; \
+		continue;                             \
+	}
 		TREND_FIELD(bph, int);
 		TREND_FIELD(la, double);
 		TREND_FIELD(cal, int);
@@ -625,30 +626,40 @@ static int scan_trend(FILE *f, struct trend **trend)
 		if(eat_object(f)) goto error;
 	}
 	// Older histories may omit amplitudes, positions and settling markers.
-	if(!tm || !rate || !be ||
-			n_rate != n_t || n_be != n_t || (amp && n_amp != n_t) ||
-			(position && n_position != n_t) ||
-			(settling && n_settling != n_t))
+	if(!tm || !rate || !be || n_rate != n_t || n_be != n_t || (amp && n_amp != n_t) ||
+		(position && n_position != n_t) || (settling && n_settling != n_t))
 		ok = 0;
 	if(ok && trend_set_samples(t, tm, rate, amp, be, position, settling, (int)n_t, elapsed))
 		ok = 0;
 	/* The tic and toc amplitudes are optional (files of older versions have none);
 	 * if they do not fit the readings they are left out, not the Trend */
 	if(ok && tic && toc && n_tic == n_t && n_toc == n_t &&
-			trend_set_tic_toc(t, tic, toc, (int)n_t))
+		trend_set_tic_toc(t, tic, toc, (int)n_t))
 		debug("serializer: unusable tic/toc amplitudes, ignored\n");
 	if(!ok) {
 		debug("serializer: unusable trend, ignored\n");
 		trend_free(t);
 		t = NULL;
 	}
-	free(tm); free(rate); free(amp); free(be); free(position); free(settling);
-	free(tic); free(toc);
+	free(tm);
+	free(rate);
+	free(amp);
+	free(be);
+	free(position);
+	free(settling);
+	free(tic);
+	free(toc);
 	*trend = t;
 	return 0;
 error:
-	free(tm); free(rate); free(amp); free(be); free(position); free(settling);
-	free(tic); free(toc);
+	free(tm);
+	free(rate);
+	free(amp);
+	free(be);
+	free(position);
+	free(settling);
+	free(tic);
+	free(toc);
 	trend_free(t);
 	return 1;
 }
@@ -661,7 +672,8 @@ static int serialize_snapshot(FILE *f, struct snapshot *s, char *name, const str
 		/* A run is titled by its number, and the name given by the user (if
 		 * any) goes in the optional "run_name". "name" holds the whole title
 		 * ("Run 2 name"), shown by older programs and ignored when reading. */
-		char *title = s->run > 0 ? g_strdup_printf(_("Run %d"), s->run) : g_strdup(_("Run"));
+		char *title =
+			s->run > 0 ? g_strdup_printf(_("Run %d"), s->run) : g_strdup(_("Run"));
 		if(name) {
 			char *t = g_strdup_printf("%s %s", title, name);
 			g_free(title);
@@ -683,11 +695,10 @@ static int serialize_snapshot(FILE *f, struct snapshot *s, char *name, const str
 		if(serialize_string(f, "run")) return 1;
 	}
 	if(s->run > 0) // optional: the run, or the run a snapshot was taken in
-		SERIALIZE(int,run);
-	if(s->saved_state && s->run_start > 0)
-		SERIALIZE(int64_t,run_start);
+		SERIALIZE(int, run);
+	if(s->saved_state && s->run_start > 0) SERIALIZE(int64_t, run_start);
 	if(!s->saved_state && s->snap > 0) // optional: the M of snapshot "N.M"
-		SERIALIZE(int,snap);
+		SERIALIZE(int, snap);
 	if(s->notes && *s->notes) { // optional, older versions skip it
 		if(!project_text_valid(s->notes, PROJECT_NOTES_MAX)) return 1;
 		if(make_label(f, "notes")) return 1;
@@ -703,40 +714,38 @@ static int serialize_snapshot(FILE *f, struct snapshot *s, char *name, const str
 	if(serialize_uint64_t_array(f, s->events, s->events_count)) return 1;
 	if(make_label(f, "events_tictoc")) return 1;
 	if(serialize_bool_array(f, s->events_tictoc, s->events_count)) return 1;
-	SERIALIZE(int,pb->sample_rate);
-	SERIALIZE(double,pb->period);
-	SERIALIZE(double,pb->waveform_max);
-	SERIALIZE(int,pb->tic);
-	SERIALIZE(int,pb->toc);
-	SERIALIZE(double,pb->tic_pulse);
-	SERIALIZE(double,pb->toc_pulse);
-	if(s->pb->tic_fall_offset != 0)
-		SERIALIZE(double,pb->tic_fall_offset);
-	if(s->pb->toc_fall_offset != 0)
-		SERIALIZE(double,pb->toc_fall_offset);
-	SERIALIZE(int,is_old);
-	SERIALIZE(int,rate_only);
-	SERIALIZE(uint64_t,timestamp);
+	SERIALIZE(int, pb->sample_rate);
+	SERIALIZE(double, pb->period);
+	SERIALIZE(double, pb->waveform_max);
+	SERIALIZE(int, pb->tic);
+	SERIALIZE(int, pb->toc);
+	SERIALIZE(double, pb->tic_pulse);
+	SERIALIZE(double, pb->toc_pulse);
+	if(s->pb->tic_fall_offset != 0) SERIALIZE(double, pb->tic_fall_offset);
+	if(s->pb->toc_fall_offset != 0) SERIALIZE(double, pb->toc_fall_offset);
+	SERIALIZE(int, is_old);
+	SERIALIZE(int, rate_only);
+	SERIALIZE(uint64_t, timestamp);
 	if(s->wall_time > 0) // optional, older versions skip it
-		SERIALIZE(int64_t,wall_time);
-	SERIALIZE(int,nominal_sr);
-	SERIALIZE(int,bph);
-	SERIALIZE(double,la);
-	SERIALIZE(int,cal);
-	SERIALIZE(int,events_wp);
-	SERIALIZE(int,amps_wp);
-	SERIALIZE(int,signal);
-	SERIALIZE(int,audio_status);
-	SERIALIZE(double,sample_rate);
-	SERIALIZE(int,guessed_bph);
-	SERIALIZE(int,candidate_bph);
-	SERIALIZE(double,rate);
-	SERIALIZE(double,be);
-	SERIALIZE(double,amp);
-	SERIALIZE(double,trace_centering);
-	SERIALIZE(double,trace_zoom);
-	SERIALIZE(int,is_light);
-	SERIALIZE(int,position); // older versions skip unknown labels
+		SERIALIZE(int64_t, wall_time);
+	SERIALIZE(int, nominal_sr);
+	SERIALIZE(int, bph);
+	SERIALIZE(double, la);
+	SERIALIZE(int, cal);
+	SERIALIZE(int, events_wp);
+	SERIALIZE(int, amps_wp);
+	SERIALIZE(int, signal);
+	SERIALIZE(int, audio_status);
+	SERIALIZE(double, sample_rate);
+	SERIALIZE(int, guessed_bph);
+	SERIALIZE(int, candidate_bph);
+	SERIALIZE(double, rate);
+	SERIALIZE(double, be);
+	SERIALIZE(double, amp);
+	SERIALIZE(double, trace_centering);
+	SERIALIZE(double, trace_zoom);
+	SERIALIZE(int, is_light);
+	SERIALIZE(int, position); // older versions skip unknown labels
 	if(make_label(f, "amps")) return 1;
 	if(serialize_float_array(f, s->amps, s->amps_count)) return 1;
 	if(make_label(f, "amps_time")) return 1;
@@ -748,24 +757,25 @@ static int serialize_snapshot(FILE *f, struct snapshot *s, char *name, const str
 	return serialize_struct_end(f);
 }
 
-#define SCAN(T,A) {						\
-	if(!strcmp( #A , l )) {					\
-		debug("serializer: scanning " #A "\n");		\
-		if(scan_ ## T (f, &((*s) -> A))) goto error;	\
-		continue;					\
-	}}
+#define SCAN(T, A)                                              \
+	{                                                       \
+		if(!strcmp(#A, l)) {                            \
+			debug("serializer: scanning " #A "\n"); \
+			if(scan_##T(f, &((*s)->A))) goto error; \
+			continue;                               \
+		}                                               \
+	}
 
 static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend **trend)
 {
-	char l[LABEL_SIZE+1];
+	char l[LABEL_SIZE + 1];
 	int n = 0;
 	*s = NULL;
 	*name = NULL;
 	*trend = NULL;
 	if(0 != fscanf(f, " U;%n", &n) || !n) return 1;
-	if(scan_label(f,l)) return 1;
-	if(strcmp("realtime-snapshot", l))
-		return eat_object(f);
+	if(scan_label(f, l)) return 1;
+	if(strcmp("realtime-snapshot", l)) return eat_object(f);
 
 	*s = malloc(sizeof(struct snapshot));
 	memset(*s, 0, sizeof(struct snapshot));
@@ -773,14 +783,14 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 	(*s)->pb = malloc(sizeof(struct processing_buffers));
 	memset((*s)->pb, 0, sizeof(struct processing_buffers));
 	*name = NULL;
-	char *run_name = NULL;	// the name a user gave a run
+	char *run_name = NULL; // the name a user gave a run
 	int have_notes = 0;
 	int have_role = 0;
 
 	n = 0;
 	if(0 != fscanf(f, " T;%n", &n) || !n) goto error;
 	for(;;) {
-		if(scan_label(f,l)) goto error;
+		if(scan_label(f, l)) goto error;
 		if(!strcmp("__end__", l)) break;
 
 		if(!strcmp("name", l)) {
@@ -806,53 +816,58 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 			have_role = 1;
 			if(scan_text(f, &role, LABEL_SIZE)) goto error;
 			// "saved-state": written before runs existed, it is a run too
-			(*s)->saved_state = role && (!strcmp(role, "run") || !strcmp(role, "saved-state"));
+			(*s)->saved_state =
+				role && (!strcmp(role, "run") || !strcmp(role, "saved-state"));
 			free(role);
 			continue;
 		}
 		if(!strcmp("pb->waveform", l)) {
 			debug("serializer: scanning pb->waveform\n");
 			uint64_t x;
-			if(	(*s)->pb->waveform ||
-				scan_float_array(f, &((*s)->pb->waveform), INT_MAX, &x)) goto error;
+			if((*s)->pb->waveform ||
+				scan_float_array(f, &((*s)->pb->waveform), INT_MAX, &x))
+				goto error;
 			(*s)->pb->sample_count = x;
 			continue;
 		}
 		if(!strcmp("pb->smooth_waveform", l)) {
 			uint64_t x;
 			if((*s)->pb->smooth_waveform ||
-					scan_float_array(f, &((*s)->pb->smooth_waveform), INT_MAX, &x)) goto error;
+				scan_float_array(f, &((*s)->pb->smooth_waveform), INT_MAX, &x))
+				goto error;
 			(*s)->pb->smooth_count = x;
 			continue;
 		}
 		if(!strcmp("events", l)) {
 			debug("serializer: scanning events\n");
 			uint64_t x;
-			if(	(*s)->events ||
-				scan_uint64_t_array(f, &((*s)->events), INT_MAX, &x)) goto error;
+			if((*s)->events || scan_uint64_t_array(f, &((*s)->events), INT_MAX, &x))
+				goto error;
 			(*s)->events_count = x;
 			continue;
 		}
 		if(!strcmp("events_tictoc", l)) {
 			debug("serializer: scanning events_tictoc\n");
 			uint64_t x;
-			if(	(*s)->events_tictoc ||
-				scan_bool_array(f, &((*s)->events_tictoc), INT_MAX, &x)) goto error;
+			if((*s)->events_tictoc ||
+				scan_bool_array(f, &((*s)->events_tictoc), INT_MAX, &x))
+				goto error;
 			continue;
 		}
 		if(!strcmp("amps", l)) {
 			debug("serializer: scanning amps\n");
 			uint64_t x;
-			if(	(*s)->amps ||
-				scan_float_array(f, &((*s)->amps), INT_MAX, &x)) goto error;
+			if((*s)->amps || scan_float_array(f, &((*s)->amps), INT_MAX, &x))
+				goto error;
 			(*s)->amps_count = x;
 			continue;
 		}
 		if(!strcmp("amps_time", l)) {
 			debug("serializer: scanning amps_time\n");
 			uint64_t x;
-			if(	(*s)->amps_time ||
-				scan_uint64_t_array(f, &((*s)->amps_time), INT_MAX, &x)) goto error;
+			if((*s)->amps_time ||
+				scan_uint64_t_array(f, &((*s)->amps_time), INT_MAX, &x))
+				goto error;
 			continue;
 		}
 		if(!strcmp("trend", l)) {
@@ -860,57 +875,55 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 			if(*trend || scan_trend(f, trend)) goto error;
 			continue;
 		}
-		SCAN(int,pb->sample_rate);
-		SCAN(double,pb->period);
-		SCAN(double,pb->waveform_max);
-		SCAN(int,pb->tic);
-		SCAN(int,pb->toc);
-		SCAN(double,pb->tic_pulse);
-		SCAN(double,pb->toc_pulse);
-		SCAN(double,pb->tic_fall_offset);
-		SCAN(double,pb->toc_fall_offset);
-		SCAN(int,is_old);
-		SCAN(int,rate_only);
-		SCAN(uint64_t,timestamp);
-		SCAN(int64_t,wall_time);
-		SCAN(int,run);
-		SCAN(int64_t,run_start);
-		SCAN(int,snap);
-		SCAN(int,nominal_sr);
-		SCAN(int,bph);
-		SCAN(double,la);
-		SCAN(int,cal);
-		SCAN(int,events_wp);
-		SCAN(int,amps_wp);
-		SCAN(int,signal);
-		SCAN(int,audio_status);
-		SCAN(double,sample_rate);
-		SCAN(int,guessed_bph);
-		SCAN(int,candidate_bph);
-		SCAN(double,rate);
-		SCAN(double,be);
-		SCAN(double,amp);
-		SCAN(double,trace_centering);
-		SCAN(double,trace_zoom);
-		SCAN(int,is_light);
-		SCAN(int,position);
+		SCAN(int, pb->sample_rate);
+		SCAN(double, pb->period);
+		SCAN(double, pb->waveform_max);
+		SCAN(int, pb->tic);
+		SCAN(int, pb->toc);
+		SCAN(double, pb->tic_pulse);
+		SCAN(double, pb->toc_pulse);
+		SCAN(double, pb->tic_fall_offset);
+		SCAN(double, pb->toc_fall_offset);
+		SCAN(int, is_old);
+		SCAN(int, rate_only);
+		SCAN(uint64_t, timestamp);
+		SCAN(int64_t, wall_time);
+		SCAN(int, run);
+		SCAN(int64_t, run_start);
+		SCAN(int, snap);
+		SCAN(int, nominal_sr);
+		SCAN(int, bph);
+		SCAN(double, la);
+		SCAN(int, cal);
+		SCAN(int, events_wp);
+		SCAN(int, amps_wp);
+		SCAN(int, signal);
+		SCAN(int, audio_status);
+		SCAN(double, sample_rate);
+		SCAN(int, guessed_bph);
+		SCAN(int, candidate_bph);
+		SCAN(double, rate);
+		SCAN(double, be);
+		SCAN(double, amp);
+		SCAN(double, trace_centering);
+		SCAN(double, trace_zoom);
+		SCAN(int, is_light);
+		SCAN(int, position);
 
 		if(eat_object(f)) goto error;
 	}
 	debug("serializer: checking period\n");
 	if((*s)->pb->period <= 0 || (*s)->pb->sample_count < ceil((*s)->pb->period)) goto error;
-	if((*s)->pb->smooth_waveform && (*s)->pb->smooth_count != (int)ceil((*s)->pb->period)) goto error;
+	if((*s)->pb->smooth_waveform && (*s)->pb->smooth_count != (int)ceil((*s)->pb->period))
+		goto error;
 	debug("serializer: checking timestamp\n");
 	if(!(*s)->timestamp) goto error;
 	// A wall-clock time that cannot be real is dropped, the snapshot is kept
 	if((*s)->wall_time < 0 || (*s)->wall_time > (int64_t)253402300799) // 9999-12-31
 		(*s)->wall_time = 0;
-	if((*s)->run_start < 0 || (*s)->run_start > (int64_t)253402300799)
-		(*s)->run_start = 0;
-	if((*s)->run < 0)
-		(*s)->run = 0;
-	if((*s)->snap < 0 || (*s)->saved_state)
-		(*s)->snap = 0;
+	if((*s)->run_start < 0 || (*s)->run_start > (int64_t)253402300799) (*s)->run_start = 0;
+	if((*s)->run < 0) (*s)->run = 0;
+	if((*s)->snap < 0 || (*s)->saved_state) (*s)->snap = 0;
 	// A run's name is the one its user gave it, without the "Run 2" that
 	// "name" holds for older programs; runs without one have no name
 	if((*s)->saved_state) {
@@ -923,24 +936,22 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 	debug("serializer: checking nominal_sr\n");
 	if(!(*s)->nominal_sr) goto error;
 	debug("serializer: checking bph\n");
-	if((*s)->bph && ( (*s)->bph < MIN_BPH || (*s)->bph > MAX_BPH )) goto error;
+	if((*s)->bph && ((*s)->bph < MIN_BPH || (*s)->bph > MAX_BPH)) goto error;
 	debug("serializer: checking la\n");
-	if((*s)->la  < MIN_LA  || (*s)->la  > MAX_LA ) goto error;
+	if((*s)->la < MIN_LA || (*s)->la > MAX_LA) goto error;
 	debug("serializer: checking cal\n");
 	if((*s)->cal < MIN_CAL || (*s)->cal > MAX_CAL) goto error;
 	debug("serializer: checking events\n");
 	if((*s)->events_count && (*s)->events_wp >= (*s)->events_count) goto error;
 	if((*s)->signal > NSTEPS) (*s)->signal = NSTEPS;
 	if((*s)->rate_only != 0 && (*s)->rate_only != 1) goto error;
-	if((*s)->rate_only && !(*s)->is_old)
-		(*s)->detection_status = DETECTION_STATUS_RATE_ONLY;
-	if((*s)->audio_status < AUDIO_STATUS_UNAVAILABLE ||
-		(*s)->audio_status > AUDIO_STATUS_OK) goto error;
-	if((*s)->candidate_bph && ((*s)->candidate_bph < MIN_BPH ||
-		(*s)->candidate_bph > MAX_BPH)) goto error;
-	debug("serializer: checking events_tictoc\n");
-	if((*s)->events_tictoc && (*s)->events_count && !(*s)->events)
+	if((*s)->rate_only && !(*s)->is_old) (*s)->detection_status = DETECTION_STATUS_RATE_ONLY;
+	if((*s)->audio_status < AUDIO_STATUS_UNAVAILABLE || (*s)->audio_status > AUDIO_STATUS_OK)
 		goto error;
+	if((*s)->candidate_bph && ((*s)->candidate_bph < MIN_BPH || (*s)->candidate_bph > MAX_BPH))
+		goto error;
+	debug("serializer: checking events_tictoc\n");
+	if((*s)->events_tictoc && (*s)->events_count && !(*s)->events) goto error;
 	if(!(*s)->events_tictoc && (*s)->events_count)
 		(*s)->events_tictoc = calloc((*s)->events_count, sizeof(*(*s)->events_tictoc));
 	debug("serializer: checking sample_rate\n");
@@ -953,20 +964,16 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 	if((*s)->be < 0 || (*s)->be > 99.9) goto error;
 	debug("serializer: checking amplitude\n");
 	if((*s)->amp < 0 || (*s)->amp > 360) goto error;
-	if((*s)->trace_zoom <= 0)
-		(*s)->trace_zoom = 1.0;
+	if((*s)->trace_zoom <= 0) (*s)->trace_zoom = 1.0;
 	// Files without a position (or with an unknown one) load as "not set"
-	if((*s)->position < POS_NONE || (*s)->position >= POS_COUNT)
-		(*s)->position = POS_NONE;
+	if((*s)->position < POS_NONE || (*s)->position >= POS_COUNT) (*s)->position = POS_NONE;
 	debug("serializer: checking amplitudes\n");
-	if((*s)->amps && (*s)->amps_count && !(*s)->amps_time)
-		goto error;
+	if((*s)->amps && (*s)->amps_count && !(*s)->amps_time) goto error;
 	if(!(*s)->amps) {
 		(*s)->amps_count = 0;
 		(*s)->amps_wp = 0;
 	}
-	if((*s)->amps_count && (*s)->amps_wp >= (*s)->amps_count)
-		goto error;
+	if((*s)->amps_count && (*s)->amps_wp >= (*s)->amps_count) goto error;
 	(*s)->pb->events = NULL;
 	(*s)->pb->debug = NULL;
 	return 0;
@@ -990,8 +997,8 @@ error:
 	return 1;
 }
 
-static int scan_snapshot_list(FILE *f, struct snapshot ***s, char ***names, struct trend ***trends,
-	uint64_t *cnt)
+static int scan_snapshot_list(
+	FILE *f, struct snapshot ***s, char ***names, struct trend ***trends, uint64_t *cnt)
 {
 	debug("serializer: scanning snapshot list\n");
 	uint64_t i;
@@ -1000,19 +1007,19 @@ static int scan_snapshot_list(FILE *f, struct snapshot ***s, char ***names, stru
 	*names = NULL;
 	*trends = NULL;
 	*cnt = 0;
-	if(1 != fscanf(f, " A%"SCNu64";%n", &i, &n) || !n) goto error;
-	*s = malloc(i*sizeof(struct snapshot *));
-	*names = malloc(i*sizeof(char *));
-	*trends = malloc(i*sizeof(struct trend *));
+	if(1 != fscanf(f, " A%" SCNu64 ";%n", &i, &n) || !n) goto error;
+	*s = malloc(i * sizeof(struct snapshot *));
+	*names = malloc(i * sizeof(char *));
+	*trends = malloc(i * sizeof(struct trend *));
 	if(i && (!*s || !*names || !*trends)) goto error;
 	uint64_t j;
 	for(j = 0; j < i; j++) {
-		if(scan_snapshot(f, *s+*cnt, *names+*cnt, *trends+*cnt)) goto error;
+		if(scan_snapshot(f, *s + *cnt, *names + *cnt, *trends + *cnt)) goto error;
 		*cnt += !!(*s)[*cnt];
 	}
-	*s = realloc(*s, *cnt*sizeof(struct snapshot *));
-	*names = realloc(*names, *cnt*sizeof(char *));
-	*trends = realloc(*trends, *cnt*sizeof(struct trend *));
+	*s = realloc(*s, *cnt * sizeof(struct snapshot *));
+	*names = realloc(*names, *cnt * sizeof(char *));
+	*trends = realloc(*trends, *cnt * sizeof(struct trend *));
 	return 0;
 error:
 	debug("serializer: error in snapshot list\n");
@@ -1041,7 +1048,7 @@ int write_file(FILE *f, struct snapshot **s, char **names, struct trend **trends
 	if(serialize_struct_begin(f)) return 1;
 	if(meta && serialize_project_metadata(f, meta)) return 1;
 	if(make_label(f, "snapshot-list")) return 1;
-	if(0 > fprintf(f, "A%"PRIu64";\n", cnt)) return 1;
+	if(0 > fprintf(f, "A%" PRIu64 ";\n", cnt)) return 1;
 	for(i = 0; i < cnt; i++)
 		if(serialize_snapshot(f, s[i], names[i], trends ? trends[i] : NULL)) return 1;
 	if(serialize_struct_end(f)) return 1;
@@ -1051,8 +1058,7 @@ int write_file(FILE *f, struct snapshot **s, char **names, struct trend **trends
 static int csv_write_number(FILE *f, double value, char decimal)
 {
 	char number[64];
-	if(!g_ascii_formatd(number, sizeof(number), "%.3f", value))
-		return 1;
+	if(!g_ascii_formatd(number, sizeof(number), "%.3f", value)) return 1;
 	if(decimal != '.') {
 		for(char *p = number; *p; p++)
 			if(*p == '.') *p = decimal;
@@ -1062,59 +1068,47 @@ static int csv_write_number(FILE *f, double value, char decimal)
 
 int write_trend_csv(FILE *f, const struct trend *t, char separator, char decimal)
 {
-	const char *const headers[] = {
-		_("Elapsed time (s)"), _("Position (code)"), _("Rate (s/day)"),
-		_("Amplitude (degrees)"), _("Beat error (ms)"), _("Validity"),
+	const char *const headers[] = {_("Elapsed time (s)"), _("Position (code)"),
+		_("Rate (s/day)"), _("Amplitude (degrees)"), _("Beat error (ms)"), _("Validity"),
 		_("Beat rate (bph)"), _("Lift angle (degrees)"), _("Calibration (s/day)"),
-		_("Sample rate (Hz)"), _("Algorithm")
-	};
+		_("Sample rate (Hz)"), _("Algorithm")};
 	static const char *const position_codes[POS_COUNT] = {
-		"", "DU", "DD", "CU", "CD", "CL", "CR"
-	};
+		"", "DU", "DD", "CU", "CD", "CL", "CR"};
 
-	if(!f || !t || t->count < 0 || t->count > TREND_MAX_SAMPLES ||
-			(t->count && !t->samples) ||
-			(separator != ',' && separator != ';') ||
-			(decimal != '.' && decimal != ',') ||
-			(separator == ',' && decimal != '.') ||
-			(separator == ';' && decimal != ','))
+	if(!f || !t || t->count < 0 || t->count > TREND_MAX_SAMPLES || (t->count && !t->samples) ||
+		(separator != ',' && separator != ';') || (decimal != '.' && decimal != ',') ||
+		(separator == ',' && decimal != '.') || (separator == ';' && decimal != ','))
 		return 1;
 
-	if(fwrite("\xef\xbb\xbf", 1, 3, f) != 3)
-		return 1;
+	if(fwrite("\xef\xbb\xbf", 1, 3, f) != 3) return 1;
 	for(int i = 0; i < (int)(sizeof(headers) / sizeof(headers[0])); i++) {
-		if((i && fputc(separator, f) == EOF) || fputs(headers[i], f) == EOF)
-			return 1;
+		if((i && fputc(separator, f) == EOF) || fputs(headers[i], f) == EOF) return 1;
 	}
-	if(fputs("\r\n", f) == EOF)
-		return 1;
+	if(fputs("\r\n", f) == EOF) return 1;
 
 	for(int i = 0; i < t->count; i++) {
 		const struct trend_sample *x = &t->samples[i];
-		if(x->position < POS_NONE || x->position >= POS_COUNT ||
-				!isfinite(x->t) || !isfinite(x->rate) ||
-				!isfinite(x->amp) || !isfinite(x->be))
+		if(x->position < POS_NONE || x->position >= POS_COUNT || !isfinite(x->t) ||
+			!isfinite(x->rate) || !isfinite(x->amp) || !isfinite(x->be))
 			return 1;
 
 		if(csv_write_number(f, x->t, decimal) || fputc(separator, f) == EOF ||
-				fputs(position_codes[x->position], f) == EOF ||
-				fputc(separator, f) == EOF ||
-				csv_write_number(f, x->rate, decimal) || fputc(separator, f) == EOF)
+			fputs(position_codes[x->position], f) == EOF ||
+			fputc(separator, f) == EOF || csv_write_number(f, x->rate, decimal) ||
+			fputc(separator, f) == EOF)
 			return 1;
-		if(x->amp > 0 && csv_write_number(f, x->amp, decimal))
-			return 1;
-		const char *algorithm_name = t->algorithm_custom ?
-				(t->is_light ? _("Light (custom)") : _("Full (custom)")) :
-				(t->is_light ? _("Light") : _("Full"));
-		if(fputc(separator, f) == EOF ||
-				csv_write_number(f, x->be, decimal) ||
-				fputc(separator, f) == EOF || fputs(x->settling ? _("Settling") : _("Valid"), f) == EOF ||
-				fputc(separator, f) == EOF ||
-				fprintf(f, "%d", t->bph) < 0 || fputc(separator, f) == EOF ||
-				csv_write_number(f, t->la, decimal) || fputc(separator, f) == EOF ||
-				csv_write_number(f, t->cal / 10.0, decimal) || fputc(separator, f) == EOF ||
-				fprintf(f, "%d", t->nominal_sr) < 0 || fputc(separator, f) == EOF ||
-				fprintf(f, "%s\r\n", algorithm_name) < 0)
+		if(x->amp > 0 && csv_write_number(f, x->amp, decimal)) return 1;
+		const char *algorithm_name = t->algorithm_custom
+			? (t->is_light ? _("Light (custom)") : _("Full (custom)"))
+			: (t->is_light ? _("Light") : _("Full"));
+		if(fputc(separator, f) == EOF || csv_write_number(f, x->be, decimal) ||
+			fputc(separator, f) == EOF ||
+			fputs(x->settling ? _("Settling") : _("Valid"), f) == EOF ||
+			fputc(separator, f) == EOF || fprintf(f, "%d", t->bph) < 0 ||
+			fputc(separator, f) == EOF || csv_write_number(f, t->la, decimal) ||
+			fputc(separator, f) == EOF || csv_write_number(f, t->cal / 10.0, decimal) ||
+			fputc(separator, f) == EOF || fprintf(f, "%d", t->nominal_sr) < 0 ||
+			fputc(separator, f) == EOF || fprintf(f, "%s\r\n", algorithm_name) < 0)
 			return 1;
 	}
 	return ferror(f) ? 1 : 0;
@@ -1124,7 +1118,7 @@ int read_file(FILE *f, struct snapshot ***s, char ***names, struct trend ***tren
 	struct project_metadata *meta)
 {
 	debug("serializer: reading file\n");
-	char lbl[LABEL_SIZE+1];
+	char lbl[LABEL_SIZE + 1];
 	char *l = lbl;
 	int found_snapshot_list = 0;
 	int found_metadata = 0;
@@ -1135,17 +1129,17 @@ int read_file(FILE *f, struct snapshot ***s, char ***names, struct trend ***tren
 	*s = NULL;
 	*names = NULL;
 	*trends = NULL;
-	if(scan_label(f, l) || strcmp("tg-timer-version",l)) return 1;
+	if(scan_label(f, l) || strcmp("tg-timer-version", l)) return 1;
 	if(scan_string(f, &l, LABEL_SIZE, NULL)) return 1;
-	debug("serializer: read version %s\n",l);
-	if(scan_label(f, l) || strcmp("data",l)) return 1;
-	debug("serializer: found data structure\n",l);
+	debug("serializer: read version %s\n", l);
+	if(scan_label(f, l) || strcmp("data", l)) return 1;
+	debug("serializer: found data structure\n", l);
 	int n = 0;
 	if(0 != fscanf(f, " T;%n", &n) || !n) return 1;
 	for(;;) {
-		if(scan_label(f,l)) goto error;
-		if(!strcmp("__end__",l)) break;
-		if(!strcmp("snapshot-list",l)) {
+		if(scan_label(f, l)) goto error;
+		if(!strcmp("__end__", l)) break;
+		if(!strcmp("snapshot-list", l)) {
 			if(*s || scan_snapshot_list(f, s, names, trends, cnt)) goto error;
 			found_snapshot_list = 1;
 			continue;
@@ -1158,7 +1152,7 @@ int read_file(FILE *f, struct snapshot ***s, char ***names, struct trend ***tren
 		if(eat_object(f)) goto error;
 	}
 	if(!found_snapshot_list) goto error;
-	debug("serializer: end of data structure\n",l);
+	debug("serializer: end of data structure\n", l);
 	char c;
 	if(1 != fscanf(f, " %c", &c)) {
 		if(!meta) project_metadata_free(&local);

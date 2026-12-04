@@ -81,7 +81,6 @@ jobs:
           ./autogen.sh
           ./configure
       - name: Format
-        continue-on-error: true
         run: make format-check
       - name: Lint
         continue-on-error: true

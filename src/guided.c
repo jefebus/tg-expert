@@ -63,11 +63,9 @@ const char *guided_preset_name(int preset)
 
 int guided_run_is_empty(int trend_count, int snapshots, const char *notes)
 {
-	if(trend_count > 0 || snapshots > 0)
-		return 0;
+	if(trend_count > 0 || snapshots > 0) return 0;
 	for(const char *p = notes; p && *p; p++)
-		if(!g_ascii_isspace(*p))
-			return 0;
+		if(!g_ascii_isspace(*p)) return 0;
 	return 1;
 }
 
@@ -120,8 +118,7 @@ void guided_begin(struct guided *g, int run_number, const struct trend *t)
 
 void guided_start_position(struct guided *g, const struct trend *t, gint64 now_us)
 {
-	if(g->state != GUIDED_PLACE)
-		return;
+	if(g->state != GUIDED_PLACE) return;
 	g->state = g->settling_s > 0 ? GUIDED_SETTLING : GUIDED_MEASURING;
 	g->last_reading_us = now_us;
 	remember(g, t);
@@ -150,11 +147,10 @@ void guided_stop(struct guided *g, enum guided_cancel reason)
 	g->cancel = reason;
 }
 
-int guided_update(struct guided *g, const struct trend *t, gint64 now_us,
-	int recording, int run_number)
+int guided_update(
+	struct guided *g, const struct trend *t, gint64 now_us, int recording, int run_number)
 {
-	if(!guided_active(g))
-		return 0;
+	if(!guided_active(g)) return 0;
 	if(!recording || run_number != g->run_number || !t) {
 		guided_stop(g, GUIDED_CANCEL_RUN);
 		return 1;
@@ -165,26 +161,22 @@ int guided_update(struct guided *g, const struct trend *t, gint64 now_us,
 		guided_stop(g, GUIDED_CANCEL_RESET);
 		return 1;
 	}
-	if(t->count > g->seen_count)
-		g->last_reading_us = now_us;
+	if(t->count > g->seen_count) g->last_reading_us = now_us;
 	remember(g, t);
 
 	int changed = 0;
 	switch(g->state) {
 	case GUIDED_SETTLING:
-		if(now_us < t->settling_until_us)
-			return 0;
+		if(now_us < t->settling_until_us) return 0;
 		g->state = GUIDED_MEASURING;
 		changed = 1;
 		/* fall through - the readings may already be enough */
 	case GUIDED_MEASURING:
-		if(guided_measured_s(g, t) < guided_target_s(g))
-			return changed;
+		if(guided_measured_s(g, t) < guided_target_s(g)) return changed;
 		g->step++;
 		g->state = g->step < guided_steps(g) ? GUIDED_PLACE : GUIDED_DONE;
 		return 1;
-	default:
-		return 0;
+	default: return 0;
 	}
 }
 

@@ -32,16 +32,10 @@
 #define CONFIG_KEY_VISIBLE "notes_panel"
 #define CONFIG_KEY_WIDTH "notes_panel_width"
 #define PANEL_MIN_WIDTH 240	// px: below this the fields are not usable
-#define PANEL_DEFAULT_WIDTH 340	// px: until the user resizes it
+#define PANEL_DEFAULT_WIDTH 340 // px: until the user resizes it
 #define PANEL_UNCOVERED 120	// px of the tabs always left uncovered at the left
 
-enum project_entry {
-	ENTRY_TITLE,
-	ENTRY_REFERENCE,
-	ENTRY_OWNER,
-	ENTRY_DATE,
-	ENTRY_COUNT
-};
+enum project_entry { ENTRY_TITLE, ENTRY_REFERENCE, ENTRY_OWNER, ENTRY_DATE, ENTRY_COUNT };
 
 struct notes_panel {
 	struct main_window *w;
@@ -51,17 +45,17 @@ struct notes_panel {
 	GtkWidget *watch_label;
 	GtkWidget *project_view;
 	GtkTextBuffer *project_buffer;
-	GtkWidget *measurement_stack;	// "none" or "notes"
-	GtkWidget *none_label;		// why there are no notes to write
+	GtkWidget *measurement_stack; // "none" or "notes"
+	GtkWidget *none_label;	      // why there are no notes to write
 	GtkWidget *measurement_title;
 	GtkWidget *measurement_view;
 	GtkTextBuffer *measurement_buffer;
-	GtkWidget *toggle;	// check menu item, or NULL
-	char **target;		// the notes shown (of a run or snapshot), NULL if none
-	int updating;	// the widgets are being filled from the session
-	int width;	// px, chosen by dragging the grip at the left edge
+	GtkWidget *toggle; // check menu item, or NULL
+	char **target;	   // the notes shown (of a run or snapshot), NULL if none
+	int updating;	   // the widgets are being filled from the session
+	int width;	   // px, chosen by dragging the grip at the left edge
 	int dragging;
-	double drag_x;	// pointer x (root) and width when the drag started
+	double drag_x; // pointer x (root) and width when the drag started
 	int drag_width;
 };
 
@@ -69,10 +63,10 @@ static char **entry_field(struct notes_panel *np, int i)
 {
 	struct project_metadata *m = &np->w->project;
 	switch(i) {
-		case ENTRY_TITLE: return &m->title;
-		case ENTRY_REFERENCE: return &m->project_reference;
-		case ENTRY_OWNER: return &m->owner;
-		default: return &m->last_service_date;
+	case ENTRY_TITLE: return &m->title;
+	case ENTRY_REFERENCE: return &m->project_reference;
+	case ENTRY_OWNER: return &m->owner;
+	default: return &m->last_service_date;
 	}
 }
 
@@ -119,10 +113,8 @@ static void handle_entry_changed(GtkEntry *e, struct notes_panel *np)
 		gtk_style_context_add_class(style, "error");
 		return;
 	}
-	if(i != ENTRY_DATE)
-		gtk_style_context_remove_class(style, "error");
-	if(set_text_field(entry_field(np, i), text))
-		session_mark_changed(np->w);
+	if(i != ENTRY_DATE) gtk_style_context_remove_class(style, "error");
+	if(set_text_field(entry_field(np, i), text)) session_mark_changed(np->w);
 }
 
 static char *buffer_text(GtkTextBuffer *b)
@@ -133,8 +125,8 @@ static char *buffer_text(GtkTextBuffer *b)
 }
 
 /* Notes are limited to PROJECT_NOTES_MAX bytes: refuse what would not fit */
-static void handle_insert_text(GtkTextBuffer *b, GtkTextIter *at, gchar *text, gint len,
-	GtkWidget *view)
+static void handle_insert_text(
+	GtkTextBuffer *b, GtkTextIter *at, gchar *text, gint len, GtkWidget *view)
 {
 	UNUSED(at);
 	char *now = buffer_text(b);
@@ -150,8 +142,7 @@ static void handle_project_notes_changed(GtkTextBuffer *b, struct notes_panel *n
 {
 	if(np->updating) return;
 	char *text = buffer_text(b);
-	if(set_text_field(&np->w->project.notes, text))
-		session_mark_changed(np->w);
+	if(set_text_field(&np->w->project.notes, text)) session_mark_changed(np->w);
 	g_free(text);
 }
 
@@ -159,8 +150,7 @@ static void handle_measurement_notes_changed(GtkTextBuffer *b, struct notes_pane
 {
 	if(np->updating || !np->target) return;
 	char *text = buffer_text(b);
-	if(set_text_field(np->target, text))
-		session_mark_changed(np->w);
+	if(set_text_field(np->target, text)) session_mark_changed(np->w);
 	g_free(text);
 }
 
@@ -186,7 +176,8 @@ static GtkWidget *notes_view(GtkTextBuffer **buffer, GCallback changed, struct n
 static GtkWidget *scrolled(GtkWidget *child)
 {
 	GtkWidget *s = gtk_scrolled_window_new(NULL, NULL);
-	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(s), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+	gtk_scrolled_window_set_policy(
+		GTK_SCROLLED_WINDOW(s), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
 	gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(s), GTK_SHADOW_IN);
 	gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(s), 90);
 	gtk_container_add(GTK_CONTAINER(s), child);
@@ -315,8 +306,8 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	gtk_style_context_add_class(gtk_widget_get_style_context(grip), "notes-grip");
 	gtk_widget_set_size_request(grip, 6, -1);
 	gtk_widget_set_tooltip_text(grip, _("Drag to change the width of the panel"));
-	gtk_widget_add_events(grip, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK |
-		GDK_POINTER_MOTION_MASK);
+	gtk_widget_add_events(
+		grip, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK | GDK_POINTER_MOTION_MASK);
 	g_signal_connect(grip, "realize", G_CALLBACK(handle_grip_realize), NULL);
 	g_signal_connect(grip, "button-press-event", G_CALLBACK(handle_grip_press), np);
 	g_signal_connect(grip, "motion-notify-event", G_CALLBACK(handle_grip_motion), np);
@@ -324,8 +315,8 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	gtk_box_pack_start(GTK_BOX(np->box), grip, FALSE, FALSE, 0);
 
 	GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
-	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
-		GTK_POLICY_AUTOMATIC, GTK_POLICY_NEVER);
+	gtk_scrolled_window_set_policy(
+		GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_AUTOMATIC, GTK_POLICY_NEVER);
 	gtk_box_pack_start(GTK_BOX(np->box), scroll, TRUE, TRUE, 0);
 	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
 	gtk_container_set_border_width(GTK_CONTAINER(content), 6);
@@ -338,7 +329,8 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	GtkWidget *switcher = gtk_stack_switcher_new();
 	gtk_stack_switcher_set_stack(GTK_STACK_SWITCHER(switcher), GTK_STACK(np->stack));
 	gtk_box_pack_start(GTK_BOX(head), switcher, FALSE, FALSE, 0);
-	GtkWidget *hide = gtk_button_new_from_icon_name("window-close-symbolic", GTK_ICON_SIZE_MENU);
+	GtkWidget *hide =
+		gtk_button_new_from_icon_name("window-close-symbolic", GTK_ICON_SIZE_MENU);
 	gtk_button_set_relief(GTK_BUTTON(hide), GTK_RELIEF_NONE);
 	gtk_widget_set_tooltip_text(hide, _("Hide the panel"));
 	g_signal_connect(hide, "clicked", G_CALLBACK(handle_hide), np);
@@ -361,8 +353,7 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	gtk_container_add(GTK_CONTAINER(expander), grid);
 
 	const char *labels[ENTRY_COUNT] = {
-		_("Project name"), _("Job reference"), _("Owner"), _("Last service")
-	};
+		_("Project name"), _("Job reference"), _("Owner"), _("Last service")};
 	for(int i = 0; i < ENTRY_COUNT; i++) {
 		GtkWidget *e = gtk_entry_new();
 		// In characters, so that any stored text (at most PROJECT_FIELD_MAX bytes)
@@ -378,8 +369,8 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 		gtk_grid_attach(GTK_GRID(grid), e, 0, 2 * i + 1, 1, 1);
 		np->entries[i] = e;
 	}
-	gtk_entry_set_placeholder_text(GTK_ENTRY(np->entries[ENTRY_DATE]),
-		_("YYYY, YYYY-MM or YYYY-MM-DD"));
+	gtk_entry_set_placeholder_text(
+		GTK_ENTRY(np->entries[ENTRY_DATE]), _("YYYY, YYYY-MM or YYYY-MM-DD"));
 	gtk_widget_set_halign(np->entries[ENTRY_DATE], GTK_ALIGN_START);
 	show_date_validity(np->entries[ENTRY_DATE], 1);
 
@@ -396,8 +387,8 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	GtkWidget *general = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
 	gtk_box_pack_start(GTK_BOX(project), general, TRUE, TRUE, 0);
 	gtk_box_pack_start(GTK_BOX(general), left_label(_("General notes")), FALSE, FALSE, 0);
-	np->project_view = notes_view(&np->project_buffer,
-		G_CALLBACK(handle_project_notes_changed), np);
+	np->project_view =
+		notes_view(&np->project_buffer, G_CALLBACK(handle_project_notes_changed), np);
 	gtk_box_pack_start(GTK_BOX(general), scrolled(np->project_view), TRUE, TRUE, 0);
 
 	// Measurement page: the notes of the run or snapshot of the selected tab
@@ -405,7 +396,8 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	np->measurement_stack = gtk_stack_new();
 	/* TRANSLATORS: page of the notes panel with the notes of the selected
 	 * run or snapshot. Short */
-	gtk_stack_add_titled(GTK_STACK(np->stack), np->measurement_stack, "measurement", _("Measurement"));
+	gtk_stack_add_titled(
+		GTK_STACK(np->stack), np->measurement_stack, "measurement", _("Measurement"));
 	np->none_label = left_label("");
 	gtk_label_set_line_wrap(GTK_LABEL(np->none_label), TRUE);
 	gtk_widget_set_valign(np->none_label, GTK_ALIGN_START);
@@ -415,8 +407,8 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	np->measurement_title = left_label("");
 	gtk_label_set_ellipsize(GTK_LABEL(np->measurement_title), PANGO_ELLIPSIZE_END);
 	gtk_box_pack_start(GTK_BOX(notes), np->measurement_title, FALSE, FALSE, 0);
-	np->measurement_view = notes_view(&np->measurement_buffer,
-		G_CALLBACK(handle_measurement_notes_changed), np);
+	np->measurement_view = notes_view(
+		&np->measurement_buffer, G_CALLBACK(handle_measurement_notes_changed), np);
 	gtk_box_pack_start(GTK_BOX(notes), scrolled(np->measurement_view), TRUE, TRUE, 0);
 	gtk_stack_add_named(GTK_STACK(np->measurement_stack), notes, "notes");
 
@@ -451,7 +443,8 @@ void notes_panel_show_project(struct notes_panel *np)
 	for(int i = 0; i < ENTRY_COUNT; i++) {
 		const char *text = *entry_field(np, i);
 		gtk_entry_set_text(GTK_ENTRY(np->entries[i]), text ? text : "");
-		gtk_style_context_remove_class(gtk_widget_get_style_context(np->entries[i]), "error");
+		gtk_style_context_remove_class(
+			gtk_widget_get_style_context(np->entries[i]), "error");
 	}
 	np->updating--;
 	show_date_validity(np->entries[ENTRY_DATE], 1);
@@ -459,8 +452,8 @@ void notes_panel_show_project(struct notes_panel *np)
 	notes_panel_show_watch(np);
 }
 
-void notes_panel_show_measurement(struct notes_panel *np, char **target, const char *title,
-	const char *none)
+void notes_panel_show_measurement(
+	struct notes_panel *np, char **target, const char *title, const char *none)
 {
 	if(!np) return;
 	if(!target) {
@@ -488,8 +481,7 @@ void notes_panel_show_measurement(struct notes_panel *np, char **target, const c
 
 void notes_panel_forget(struct notes_panel *np, char **target)
 {
-	if(np && np->target == target)
-		notes_panel_show_measurement(np, NULL, NULL, NULL);
+	if(np && np->target == target) notes_panel_show_measurement(np, NULL, NULL, NULL);
 }
 
 void notes_panel_attach_toggle(struct notes_panel *np, GtkWidget *check_item)
@@ -512,8 +504,7 @@ int notes_panel_remembered_visible(struct main_window *w)
 /* Show or hide the panel; remembered in the configuration file */
 void notes_panel_set_visible(struct notes_panel *np, int visible)
 {
-	if(visible)
-		set_width(np, np->width); // the window may be smaller than last time
+	if(visible) set_width(np, np->width); // the window may be smaller than last time
 	gtk_widget_set_visible(np->box, visible);
 	g_key_file_set_boolean(np->w->config_file, "tg", CONFIG_KEY_VISIBLE, visible);
 	if(np->toggle) {

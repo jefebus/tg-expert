@@ -21,15 +21,9 @@ struct correlation_legend {
 	const char *symbol;
 };
 
-static const struct correlation_legend legend_styles[POS_COUNT] = {
-	{"#a6a6a6", "◆"},
-	{"#4da6ff", "●"},
-	{"#ff4fd1", "■"},
-	{"#fac205", "▲"},
-	{"#59d973", "▼"},
-	{"#b57dff", "+"},
-	{"#ff7a40", "×"}
-};
+static const struct correlation_legend legend_styles[POS_COUNT] = {{"#a6a6a6", "◆"},
+	{"#4da6ff", "●"}, {"#ff4fd1", "■"}, {"#fac205", "▲"}, {"#59d973", "▼"}, {"#b57dff", "+"},
+	{"#ff7a40", "×"}};
 
 struct correlation_plot {
 	int valid, selected;
@@ -39,37 +33,33 @@ struct correlation_plot {
 
 static int sample_position(const struct trend_sample *sample)
 {
-	return sample->position >= POS_NONE && sample->position < POS_COUNT ?
-		sample->position : POS_NONE;
+	return sample->position >= POS_NONE && sample->position < POS_COUNT ? sample->position
+									    : POS_NONE;
 }
 
-static int correlation_values(const struct trend_sample *sample,
-	enum correlation_kind kind, double *x, double *y)
+static int correlation_values(
+	const struct trend_sample *sample, enum correlation_kind kind, double *x, double *y)
 {
-	if(sample->settling)
-		return 0;
+	if(sample->settling) return 0;
 	switch(kind) {
 	case CORRELATION_AMP_RATE:
-		if(!isfinite(sample->amp) || sample->amp <= 0 || !isfinite(sample->rate))
-			return 0;
+		if(!isfinite(sample->amp) || sample->amp <= 0 || !isfinite(sample->rate)) return 0;
 		*x = sample->amp;
 		*y = sample->rate;
 		return 1;
 	case CORRELATION_BE_RATE:
-		if(!isfinite(sample->be) || sample->be < 0 || !isfinite(sample->rate))
-			return 0;
+		if(!isfinite(sample->be) || sample->be < 0 || !isfinite(sample->rate)) return 0;
 		*x = sample->be;
 		*y = sample->rate;
 		return 1;
 	case CORRELATION_BE_AMP:
-		if(!isfinite(sample->be) || sample->be < 0 ||
-				!isfinite(sample->amp) || sample->amp <= 0)
+		if(!isfinite(sample->be) || sample->be < 0 || !isfinite(sample->amp) ||
+			sample->amp <= 0)
 			return 0;
 		*x = sample->be;
 		*y = sample->amp;
 		return 1;
-	case CORRELATION_COUNT:
-		break;
+	case CORRELATION_COUNT: break;
 	}
 	return 0;
 }
@@ -101,14 +91,13 @@ static void correlation_measure(struct correlation_plot *plot, const struct tren
 		if(!in_time_range(sample, t0, t1) || !correlation_values(sample, kind, &x, &y))
 			continue;
 		plot->valid++;
-		if(position >= 0 && sample_position(sample) != position)
-			continue;
+		if(position >= 0 && sample_position(sample) != position) continue;
 		plot->selected++;
 	}
 }
 
-static void correlation_ranges(struct correlation_plot *plot, const struct trend *t,
-	const struct correlation_options *o)
+static void correlation_ranges(
+	struct correlation_plot *plot, const struct trend *t, const struct correlation_options *o)
 {
 	struct trend_plot_ranges ranges;
 	trend_get_plot_ranges(t, o->t0, o->t1, o->rate_range, o->be_range, &ranges);
@@ -120,8 +109,8 @@ static void correlation_ranges(struct correlation_plot *plot, const struct trend
 
 /* A square plot area; the margins hold the scales and grow with the font
  * (the screen uses 10, which gives the margins it always had) */
-static void correlation_geometry(struct correlation_plot *plot, double width, double height,
-	double font)
+static void correlation_geometry(
+	struct correlation_plot *plot, double width, double height, double font)
 {
 	double k = font / 10;
 	double left = 58 * k, right = 15 * k, top = 30 * k, bottom = 42 * k;
@@ -136,11 +125,10 @@ static void correlation_geometry(struct correlation_plot *plot, double width, do
 /* Position of a reading in the plot. 0 if it is outside the scales: it is
  * then not drawn, rather than drawn on the border as if it had been read
  * there (with a fixed rate or beat error range). */
-static int correlation_point(const struct correlation_plot *plot, double x, double y,
-	double *px, double *py)
+static int correlation_point(
+	const struct correlation_plot *plot, double x, double y, double *px, double *py)
 {
-	if(x < plot->xmin || x > plot->xmax || y < plot->ymin || y > plot->ymax)
-		return 0;
+	if(x < plot->xmin || x > plot->xmax || y < plot->ymin || y > plot->ymax) return 0;
 	*px = plot->left + (x - plot->xmin) / (plot->xmax - plot->xmin) * plot->width;
 	*py = plot->top + (plot->ymax - y) / (plot->ymax - plot->ymin) * plot->height;
 	return 1;
@@ -151,11 +139,9 @@ static int axis_subdivisions(double major_step, int decimals)
 	long units = lround(major_step * (decimals == 2 ? 100 : 10));
 	int best = 0, best_zeros = -1;
 	for(int divisions = 5; divisions <= 10; divisions++) {
-		if(units % divisions)
-			continue;
+		if(units % divisions) continue;
 		long step = units / divisions;
-		if(step <= 0)
-			continue;
+		if(step <= 0) continue;
 		int zeros = 0;
 		while(step % 10 == 0) {
 			zeros++;
@@ -173,11 +159,10 @@ static int axis_subdivisions(double major_step, int decimals)
 static void draw_axis_grid(cairo_t *cr, const struct correlation_plot *plot,
 	enum correlation_kind kind, const struct render_theme *th)
 {
-	int xdiv = axis_subdivisions((plot->xmax - plot->xmin) / 2,
-		kind == CORRELATION_AMP_RATE ? 1 : 2);
+	int xdiv = axis_subdivisions(
+		(plot->xmax - plot->xmin) / 2, kind == CORRELATION_AMP_RATE ? 1 : 2);
 	int ydiv = axis_subdivisions((plot->ymax - plot->ymin) / 4, 1);
-	if(!xdiv || !ydiv)
-		return;
+	if(!xdiv || !ydiv) return;
 	cairo_save(cr);
 	cairo_set_line_width(cr, th->line_scale);
 	render_set_rgb(cr, th->grid, th->grid_alpha);
@@ -189,15 +174,13 @@ static void draw_axis_grid(cairo_t *cr, const struct correlation_plot *plot,
 	cairo_set_dash(cr, dashes, 2, 0);
 	render_set_rgb(cr, th->grid, th->grid_minor_alpha);
 	for(int i = 1; i < 2 * xdiv; i++) {
-		if(i % xdiv == 0)
-			continue;
+		if(i % xdiv == 0) continue;
 		double x = plot->left + plot->width * i / (2 * xdiv);
 		cairo_move_to(cr, x, plot->top);
 		cairo_line_to(cr, x, plot->top + plot->height);
 	}
 	for(int i = 1; i < 4 * ydiv; i++) {
-		if(i % ydiv == 0)
-			continue;
+		if(i % ydiv == 0) continue;
 		double y = plot->top + plot->height * i / (4 * ydiv);
 		cairo_move_to(cr, plot->left, y);
 		cairo_line_to(cr, plot->left + plot->width, y);
@@ -208,8 +191,8 @@ static void draw_axis_grid(cairo_t *cr, const struct correlation_plot *plot,
 
 static enum correlation_kind widget_kind(GtkWidget *widget)
 {
-	return (enum correlation_kind)(GPOINTER_TO_INT(
-		g_object_get_data(G_OBJECT(widget), "correlation-kind")) - 1);
+	return (enum correlation_kind)(
+		GPOINTER_TO_INT(g_object_get_data(G_OBJECT(widget), "correlation-kind")) - 1);
 }
 
 void render_correlation(cairo_t *cr, double width, double height, const struct trend *t,
@@ -235,7 +218,8 @@ void render_correlation(cairo_t *cr, double width, double height, const struct t
 	struct correlation_plot plot;
 	correlation_measure(&plot, t, o->kind, o->position, o->t0, o->t1);
 	if(!plot.valid) {
-		render_message(cr, th, width, height, _("No valid points for this graph in the selected time range"));
+		render_message(cr, th, width, height,
+			_("No valid points for this graph in the selected time range"));
 		goto done;
 	}
 	if(!plot.selected) {
@@ -264,7 +248,8 @@ void render_correlation(cairo_t *cr, double width, double height, const struct t
 		double x = plot.left + plot.width * i / 2;
 		double value = plot.xmin + (plot.xmax - plot.xmin) * i / 2;
 		char text[32];
-		snprintf(text, sizeof(text), o->kind == CORRELATION_AMP_RATE ? "%.1f" : "%.2f", value);
+		snprintf(text, sizeof(text), o->kind == CORRELATION_AMP_RATE ? "%.1f" : "%.2f",
+			value);
 		render_set_rgb(cr, th->label, 1);
 		render_text(cr, x, plot.top + plot.height + 14 * k, .5, text);
 	}
@@ -287,8 +272,8 @@ void render_correlation(cairo_t *cr, double width, double height, const struct t
 		int position = sample_position(sample);
 		double x, y, px, py;
 		if(!in_time_range(sample, o->t0, o->t1) ||
-				(o->position >= 0 && o->position != position) ||
-				!correlation_values(sample, o->kind, &x, &y))
+			(o->position >= 0 && o->position != position) ||
+			!correlation_values(sample, o->kind, &x, &y))
 			continue;
 		if(!correlation_point(&plot, x, y, &px, &py)) {
 			outside++;
@@ -311,8 +296,8 @@ done:
 }
 
 /* What the screen shows, taken from the output panel */
-static void correlation_screen_options(struct correlation_options *o, GtkWidget *widget,
-	const struct output_panel *op)
+static void correlation_screen_options(
+	struct correlation_options *o, GtkWidget *widget, const struct output_panel *op)
 {
 	o->kind = widget_kind(widget);
 	o->position = op->correlation_position;
@@ -332,11 +317,10 @@ static gboolean correlation_draw(GtkWidget *widget, cairo_t *cr, struct output_p
 	return FALSE;
 }
 
-static gboolean correlation_tooltip(GtkWidget *widget, gint x, gint y,
-	gboolean keyboard_mode, GtkTooltip *tooltip, struct output_panel *op)
+static gboolean correlation_tooltip(GtkWidget *widget, gint x, gint y, gboolean keyboard_mode,
+	GtkTooltip *tooltip, struct output_panel *op)
 {
-	if(keyboard_mode || !op->trend || !op->trend->count)
-		return FALSE;
+	if(keyboard_mode || !op->trend || !op->trend->count) return FALSE;
 	struct correlation_options o;
 	correlation_screen_options(&o, widget, op);
 	struct correlation_plot plot;
@@ -344,8 +328,7 @@ static gboolean correlation_tooltip(GtkWidget *widget, gint x, gint y,
 	correlation_ranges(&plot, op->trend, &o);
 	correlation_geometry(&plot, gtk_widget_get_allocated_width(widget),
 		gtk_widget_get_allocated_height(widget), o.font);
-	if(!plot.selected || plot.width <= 0 || plot.height <= 0)
-		return FALSE;
+	if(!plot.selected || plot.width <= 0 || plot.height <= 0) return FALSE;
 
 	const struct trend_sample *nearest = NULL;
 	double best = 64;
@@ -354,9 +337,9 @@ static gboolean correlation_tooltip(GtkWidget *widget, gint x, gint y,
 		int position = sample_position(sample);
 		double vx, vy, px, py;
 		if(!in_time_range(sample, o.t0, o.t1) ||
-				(o.position >= 0 && o.position != position) ||
-				!correlation_values(sample, o.kind, &vx, &vy) ||
-				!correlation_point(&plot, vx, vy, &px, &py))
+			(o.position >= 0 && o.position != position) ||
+			!correlation_values(sample, o.kind, &vx, &vy) ||
+			!correlation_point(&plot, vx, vy, &px, &py))
 			continue;
 		double distance = (px - x) * (px - x) + (py - y) * (py - y);
 		if(distance <= best) {
@@ -380,8 +363,9 @@ static gboolean correlation_tooltip(GtkWidget *widget, gint x, gint y,
 		snprintf(be, sizeof(be), "%.2f ms", nearest->be);
 	else
 		snprintf(be, sizeof(be), "%s", _("Unavailable"));
-	char *text = g_strdup_printf(_("Elapsed: %s\nPosition: %s\nRate: %s\nAmplitude: %s\nBeat error: %s"),
-		time, watch_position_label(sample_position(nearest)), rate, amp, be);
+	char *text = g_strdup_printf(
+		_("Elapsed: %s\nPosition: %s\nRate: %s\nAmplitude: %s\nBeat error: %s"), time,
+		watch_position_label(sample_position(nearest)), rate, amp, be);
 	gtk_tooltip_set_text(tooltip, text);
 	g_free(text);
 	return TRUE;
@@ -390,8 +374,7 @@ static gboolean correlation_tooltip(GtkWidget *widget, gint x, gint y,
 void correlations_queue_draw(struct output_panel *op)
 {
 	for(int i = 0; i < CORRELATION_COUNT; i++)
-		if(op->correlation_areas[i])
-			gtk_widget_queue_draw(op->correlation_areas[i]);
+		if(op->correlation_areas[i]) gtk_widget_queue_draw(op->correlation_areas[i]);
 }
 
 static void correlation_position_changed(GtkComboBox *combo, struct output_panel *op)
@@ -403,13 +386,11 @@ static void correlation_position_changed(GtkComboBox *combo, struct output_panel
 GtkWidget *correlations_create_page(struct output_panel *op)
 {
 	static const char *titles[CORRELATION_COUNT] = {
-		N_("Amplitude → rate"), N_("B.E. → rate"), N_("B.E. → amplitude")
-	};
+		N_("Amplitude → rate"), N_("B.E. → rate"), N_("B.E. → amplitude")};
 	static const char *help[CORRELATION_COUNT] = {
 		N_("Within one position, shows how rate changes with amplitude. Isochronism curve."),
 		N_("Shows whether beat error and rate change together."),
-		N_("Shows whether beat error remains stable or changes at certain amplitudes.")
-	};
+		N_("Shows whether beat error remains stable or changes at certain amplitudes.")};
 	GtkWidget *page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
 	GtkWidget *controls = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
 	gtk_box_pack_start(GTK_BOX(page), controls, FALSE, FALSE, 0);
@@ -417,7 +398,8 @@ GtkWidget *correlations_create_page(struct output_panel *op)
 	GtkWidget *position = gtk_combo_box_text_new();
 	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(position), _("All"));
 	for(int i = POS_NONE; i < POS_COUNT; i++)
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(position), watch_position_label(i));
+		gtk_combo_box_text_append_text(
+			GTK_COMBO_BOX_TEXT(position), watch_position_label(i));
 	gtk_combo_box_set_active(GTK_COMBO_BOX(position), 0);
 	gtk_box_pack_start(GTK_BOX(controls), position, FALSE, FALSE, 0);
 	g_signal_connect(position, "changed", G_CALLBACK(correlation_position_changed), op);
@@ -429,8 +411,8 @@ GtkWidget *correlations_create_page(struct output_panel *op)
 	gtk_box_pack_start(GTK_BOX(controls), op->correlation_be_combo, FALSE, FALSE, 0);
 
 	GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
-	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scroll),
-		GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
+	gtk_scrolled_window_set_policy(
+		GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
 	gtk_box_pack_start(GTK_BOX(page), scroll, TRUE, TRUE, 0);
 	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
 	gtk_container_add(GTK_CONTAINER(scroll), content);
@@ -441,7 +423,8 @@ GtkWidget *correlations_create_page(struct output_panel *op)
 		const char *code = watch_position_code(i);
 		GtkWidget *label = gtk_label_new(NULL);
 		char *markup = g_markup_printf_escaped("<span foreground=\"%s\">%s %s</span>",
-			legend_styles[i].hex, legend_styles[i].symbol, code ? code : watch_position_label(i));
+			legend_styles[i].hex, legend_styles[i].symbol,
+			code ? code : watch_position_label(i));
 		gtk_label_set_markup(GTK_LABEL(label), markup);
 		g_free(markup);
 		gtk_widget_set_tooltip_text(label, watch_position_label(i));

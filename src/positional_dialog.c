@@ -74,10 +74,9 @@ static void build_positions(GtkWidget *box, const struct positional_eval *e)
 		cellf(grid, i, row, i == 0 || i == 6 ? 0 : 1, "<b>%s</b>", heads[i]);
 	row++;
 	for(int p = POS_NONE + 1; p <= POS_COUNT; p++) {
-		int pos = p == POS_COUNT ? POS_NONE : p;	// "not set" last
+		int pos = p == POS_COUNT ? POS_NONE : p; // "not set" last
 		const struct positional_position *x = &e->pos[pos];
-		if(!x->readings)
-			continue;
+		if(!x->readings) continue;
 		/* Counted in the evaluation, or the source of a single one */
 		int counted = e->multi ? x->used : (e->source < 0 ? 1 : pos == e->source);
 		const char *open = counted ? "" : "<span foreground=\"" COLOR_DIM "\">";
@@ -164,14 +163,17 @@ static void build_warnings(GtkWidget *box, const struct positional_eval *e)
 		if(e->seconds < POSITIONAL_MIN_S)
 			add_text(box, _("Measured only %s: the result is not reliable."), m);
 	} else if(e->horizontal < 2 || e->vertical < 3) {
-		add_text(box, _("ISO 3159 measures both horizontal positions and three vertical ones; "
-			"%d horizontal and %d vertical are counted here."), e->horizontal, e->vertical);
+		add_text(box,
+			_("ISO 3159 measures both horizontal positions and three vertical ones; "
+			  "%d horizontal and %d vertical are counted here."),
+			e->horizontal, e->vertical);
 	}
-	if(short_count)
-		add_text(box, _("Positions measured less than %s are not counted."), d);
+	if(short_count) add_text(box, _("Positions measured less than %s are not counted."), d);
 	if(unsteady)
-		add_text(box, _("The rate varies by more than %.0f s/d (\xCF\x83) in some positions: "
-			"their means are less reliable."), POSITIONAL_SD_WARN);
+		add_text(box,
+			_("The rate varies by more than %.0f s/d (\xCF\x83) in some positions: "
+			  "their means are less reliable."),
+			POSITIONAL_SD_WARN);
 }
 
 void positional_build_evaluation(GtkWidget *box, const struct positional_eval *e)
@@ -197,37 +199,41 @@ static void build(struct main_window *w, GtkWidget *box)
 
 	struct positional_eval e;
 	if(!t) {
-		add_text(box, "%s", _("A snapshot has no Trend: select the real-time tab or a run."));
+		add_text(box, "%s",
+			_("A snapshot has no Trend: select the real-time tab or a run."));
 		return;
 	}
 	if(!positional_evaluate(t, &e)) {
-		add_text(box, "%s", _("No readings yet: the Trend records one every 2 s while the signal "
-			"is good, outside the settling time."));
+		add_text(box, "%s",
+			_("No readings yet: the Trend records one every 2 s while the signal "
+			  "is good, outside the settling time."));
 		return;
 	}
 
 	if(e.multi)
-		add_text(box, _("%d positions counted (%d horizontal, %d vertical), each measured at "
-			"least %d min."), e.used, e.horizontal, e.vertical, POSITIONAL_MIN_S / 60);
+		add_text(box,
+			_("%d positions counted (%d horizontal, %d vertical), each measured at "
+			  "least %d min."),
+			e.used, e.horizontal, e.vertical, POSITIONAL_MIN_S / 60);
 	else if(e.source >= 0)
-		add_text(box, _("One position counted, %s: only the average daily rate can be "
-			"evaluated. Measure more positions for the other criteria."),
+		add_text(box,
+			_("One position counted, %s: only the average daily rate can be "
+			  "evaluated. Measure more positions for the other criteria."),
 			watch_position_label(e.source));
 	else
-		add_text(box, "%s", _("No watch position set: all the readings are evaluated, and only "
-			"the average daily rate. Set the position during the measurement for the other "
-			"criteria."));
+		add_text(box, "%s",
+			_("No watch position set: all the readings are evaluated, and only "
+			  "the average daily rate. Set the position during the measurement for the other "
+			  "criteria."));
 
 	positional_build_evaluation(box, &e);
 }
 
 void positional_window_update(struct main_window *w, int force)
 {
-	if(!w->positional_window || !w->positional_box)
-		return;
+	if(!w->positional_window || !w->positional_box) return;
 	const struct trend *t = interface_selected_trend(w, NULL, NULL);
-	if(!force && t == w->positional_trend && (t ? t->count : -1) == w->positional_count)
-		return;
+	if(!force && t == w->positional_trend && (t ? t->count : -1) == w->positional_count) return;
 	GtkWidget *box = w->positional_box;
 	gtk_container_foreach(GTK_CONTAINER(box), (GtkCallback)gtk_widget_destroy, NULL);
 	build(w, box);

@@ -29,7 +29,7 @@
 #include <fftw3.h>
 #include <stdarg.h>
 #include <gtk/gtk.h>
-#include <glib/gi18n.h>	// _() translates a string, N_() marks one for later translation
+#include <glib/gi18n.h> // _() translates a string, N_() marks one for later translation
 #include <locale.h>
 #include <pthread.h>
 
@@ -63,7 +63,7 @@
 /* The longest analysis step holds 2^(NSTEPS-1+FIRST_STEP) seconds of audio,
  * which must fit in the PA_BUFF_SIZE ring buffer: 88200 Hz at most. */
 #define MAX_SAMPLE_RATE (PA_BUFF_SIZE >> (NSTEPS - 1 + FIRST_STEP))
-#define SAMPLE_RATES { 22050, 32000, 44100, 48000, 0 }
+#define SAMPLE_RATES {22050, 32000, 44100, 48000, 0}
 #define AUDIO_SAMPLE_RATE_AUTOMATIC 0
 
 #define OUTPUT_FONT 40
@@ -74,44 +74,74 @@
 
 #define EVENTS_COUNT 10000
 #define EVENTS_MAX 100
-#define PAPERSTRIP_WINDOW_MS 30.0	// paperstrip width at 1x zoom (nearest whole division of the beat)
-#define PAPERSTRIP_WINDOW_MS_CAL 10.0	// the same in calibration (of a second)
+#define PAPERSTRIP_WINDOW_MS \
+	30.0 // paperstrip width at 1x zoom (nearest whole division of the beat)
+#define PAPERSTRIP_WINDOW_MS_CAL 10.0 // the same in calibration (of a second)
 #define PAPERSTRIP_MARGIN .2
 #define PAPERSTRIP_DOT_SIZE 2 // width and height of a beat dot in pixels
-#define PAPERSTRIP_DIVISIONS 10 // vertical grid, shared by the ms and amplitude scales (25 deg each)
+#define PAPERSTRIP_DIVISIONS \
+	10 // vertical grid, shared by the ms and amplitude scales (25 deg each)
 
 #define MIN_BPH 8100
 #define TYP_BPH 12000
 #define MAX_BPH 72000
 #define DEFAULT_BPH 21600
-#define MIN_LA 10 // deg
-#define MAX_LA 90 // deg
+#define MIN_LA 10     // deg
+#define MAX_LA 90     // deg
 #define DEFAULT_LA 52 // deg
 #define MIN_CAL -1000 // 0.1 s/d
-#define MAX_CAL 1000 // 0.1 s/d
+#define MAX_CAL 1000  // 0.1 s/d
 #define AUDIO_DEVICE_DEFAULT -1
-#define AUDIO_API_DEFAULT -1	// use PortAudio's default host API
+#define AUDIO_API_DEFAULT -1 // use PortAudio's default host API
 
-#define PRESET_BPH { 12000, 14400, 17280, 18000, 19800, 21600, 25200, 28800, 36000, 43200, 72000, 0 };
+#define PRESET_BPH {12000, 14400, 17280, 18000, 19800, 21600, 25200, 28800, 36000, 43200, 72000, 0};
 
 #ifdef DEBUG
 #define debug(...) print_debug(__VA_ARGS__)
 #else
-#define debug(...) {}
+#define debug(...) \
+	{          \
+	}
 #endif
 
 #define UNUSED(X) (void)(X)
 
 /* algo.c */
 enum algorithm_parameter {
-	ALG_FILTER, ALG_NOISE_WINDOW, ALG_NOISE_SEGMENT, ALG_NOISE_THRESHOLD,
-	ALG_TAPER, ALG_LOBES, ALG_GUESS_SEARCH, ALG_HARMONIC, ALG_DOUBLE_TRIGGER,
-	ALG_PERIOD_REFINE, ALG_BE_SEARCH, ALG_TIC_SMOOTH, ALG_EVENT_SEARCH,
-	ALG_TRIM, ALG_AMP_SMOOTH, ALG_AMP_SMOOTH_STRENGTH, ALG_AMP_FALL_THRESHOLD, ALG_AMP_INITIAL, ALG_AMP_NOISE, ALG_AMP_LIMIT,
-	ALG_AMP_STEP, ALG_AMP_MIN, ALG_AMP_DIFFERENCE, ALG_AMP_ONSET_GAP, ALG_AMP_ONSET_BURST,
+	ALG_FILTER,
+	ALG_NOISE_WINDOW,
+	ALG_NOISE_SEGMENT,
+	ALG_NOISE_THRESHOLD,
+	ALG_TAPER,
+	ALG_LOBES,
+	ALG_GUESS_SEARCH,
+	ALG_HARMONIC,
+	ALG_DOUBLE_TRIGGER,
+	ALG_PERIOD_REFINE,
+	ALG_BE_SEARCH,
+	ALG_TIC_SMOOTH,
+	ALG_EVENT_SEARCH,
+	ALG_TRIM,
+	ALG_AMP_SMOOTH,
+	ALG_AMP_SMOOTH_STRENGTH,
+	ALG_AMP_FALL_THRESHOLD,
+	ALG_AMP_INITIAL,
+	ALG_AMP_NOISE,
+	ALG_AMP_LIMIT,
+	ALG_AMP_STEP,
+	ALG_AMP_MIN,
+	ALG_AMP_DIFFERENCE,
+	ALG_AMP_ONSET_GAP,
+	ALG_AMP_ONSET_BURST,
 	ALG_PERIOD_LIMIT,
-	ALG_PERIOD_SIGMA, ALG_CAL_COUNT, ALG_CAL_EDGE, ALG_CAL_INTERVAL,
-	ALG_CAL_PRECISION, ALG_CAL_LOCK_LOW, ALG_CAL_LOCK_HIGH, ALG_COUNT
+	ALG_PERIOD_SIGMA,
+	ALG_CAL_COUNT,
+	ALG_CAL_EDGE,
+	ALG_CAL_INTERVAL,
+	ALG_CAL_PRECISION,
+	ALG_CAL_LOCK_LOW,
+	ALG_CAL_LOCK_HIGH,
+	ALG_COUNT
 };
 extern double algorithm_parameters[ALG_COUNT];
 
@@ -129,8 +159,14 @@ enum detection_status {
 };
 
 enum algorithm_trace_stage {
-	TRACE_RAW, TRACE_HIGHPASS, TRACE_NOISE, TRACE_RECTIFIED,
-	TRACE_ENVELOPE, TRACE_DC, TRACE_TAPER, TRACE_STAGE_COUNT
+	TRACE_RAW,
+	TRACE_HIGHPASS,
+	TRACE_NOISE,
+	TRACE_RECTIFIED,
+	TRACE_ENVELOPE,
+	TRACE_DC,
+	TRACE_TAPER,
+	TRACE_STAGE_COUNT
 };
 
 struct algorithm_trace {
@@ -164,12 +200,12 @@ struct processing_buffers {
 	fftwf_complex *fft, *sc_fft, *tic_fft, *slice_fft;
 	fftwf_plan plan_a, plan_b, plan_c, plan_d, plan_e, plan_f, plan_g;
 	struct filter *hpf, *lpf;
-	double period,sigma,be,waveform_max,phase,tic_pulse,toc_pulse,amp;
-	double tic_fall_offset,toc_fall_offset;
+	double period, sigma, be, waveform_max, phase, tic_pulse, toc_pulse, amp;
+	double tic_fall_offset, toc_fall_offset;
 	double candidate_period;
 	double cal_phase;
 	int waveform_max_i;
-	int tic,toc;
+	int tic, toc;
 	int ready;
 	int period_ready;
 	enum detection_status detection_status;
@@ -215,8 +251,8 @@ int process_cal(struct processing_buffers *p, struct calibration_data *cd);
 /* audio.c */
 struct processing_data {
 	struct processing_buffers *buffers;
-	uint64_t last_tic;	// last tic of the latest cycle that found one
-	uint64_t reading_last_tic;	// the same, of the Trend readings only (computer.c)
+	uint64_t last_tic;	   // last tic of the latest cycle that found one
+	uint64_t reading_last_tic; // the same, of the Trend readings only (computer.c)
 	int is_light;
 };
 
@@ -254,13 +290,13 @@ float get_audio_level(void);
 uint64_t get_timestamp(int light);
 uint64_t get_timestamp_clock(int light, gint64 *clock_us);
 /* end: analysis timestamp at which the analysed audio ends, 0 for the latest */
-int analyze_pa_data(struct processing_data *pd, int bph, double la, uint64_t events_from,
-	uint64_t end);
+int analyze_pa_data(
+	struct processing_data *pd, int bph, double la, uint64_t events_from, uint64_t end);
 int analyze_pa_data_cal(struct processing_data *pd, struct calibration_data *cd);
 void set_audio_light(bool light);
 int start_audio_file_input(int sample_rate);
 int audio_file_input_active(void);
-void audio_set_console_mode(void);	// tg-expert-cli: no PortAudio, no progress messages
+void audio_set_console_mode(void); // tg-expert-cli: no PortAudio, no progress messages
 int audio_console_mode(void);
 void audio_push_frames(const float *samples, unsigned long frames, int listen);
 
@@ -272,23 +308,23 @@ void audio_clock_use_live(void);
 gint64 audio_clock_us_at_frame(uint64_t frame, gint64 live);
 
 /* audio_file.c: a WAV or FLAC recording as the audio input (TG-07) */
-#define AUDIO_FILE_MIX -1	// channel choice: all channels mixed to mono
+#define AUDIO_FILE_MIX -1 // channel choice: all channels mixed to mono
 
 enum audio_file_state {
 	AUDIO_FILE_CLOSED,
 	AUDIO_FILE_PLAYING,
 	AUDIO_FILE_PAUSED,
-	AUDIO_FILE_FINISHED	// paused at the end
+	AUDIO_FILE_FINISHED // paused at the end
 };
 
 struct audio_file_info {
-	gchar *path;	// UTF-8
-	gint64 size;	// bytes
+	gchar *path; // UTF-8
+	gint64 size; // bytes
 	int sample_rate;
-	int channels;	// in the file
-	int channel;	// the one analysed, or AUDIO_FILE_MIX
+	int channels; // in the file
+	int channel;  // the one analysed, or AUDIO_FILE_MIX
 	uint64_t frames;
-	double duration;	// s
+	double duration; // s
 };
 
 int audio_file_probe(const char *path, struct audio_file_info *info, char **error_message);
@@ -327,19 +363,19 @@ struct snapshot {
 	int calibrate;
 	int bph;
 	double la; // deg
-	int cal; // 0.1 s/d
+	int cal;   // 0.1 s/d
 
 	int events_count;
-	uint64_t *events; // used in cal+timegrapher mode
-	unsigned char *events_tictoc;	//< Tic or Toc for each event
-	int events_wp; // used in cal+timegrapher mode
-	uint64_t events_from; // used only in timegrapher mode
+	uint64_t *events;	      // used in cal+timegrapher mode
+	unsigned char *events_tictoc; //< Tic or Toc for each event
+	int events_wp;		      // used in cal+timegrapher mode
+	uint64_t events_from;	      // used only in timegrapher mode
 
 	/** Allocated arrays of amplitude measurements and timestamps */
-	float *amps;		//< Circ buffer with history of amplitude measurements
-	uint64_t *amps_time;	//< Timestamps for amps
-	int amps_wp;		//< Index of recent amp in amps
-	int amps_count;		//< Number of amplitude samples
+	float *amps;	     //< Circ buffer with history of amplitude measurements
+	uint64_t *amps_time; //< Timestamps for amps
+	int amps_wp;	     //< Index of recent amp in amps
+	int amps_count;	     //< Number of amplitude samples
 
 	int signal;
 	int audio_status;
@@ -403,12 +439,12 @@ struct snapshot {
 /* Watch position during a measurement (stored in snapshots and .tgj files) */
 enum watch_position {
 	POS_NONE = 0,
-	POS_DU,	// dial up
-	POS_DD,	// dial down
-	POS_CU,	// crown up
-	POS_CD,	// crown down
-	POS_CL,	// crown left
-	POS_CR,	// crown right
+	POS_DU, // dial up
+	POS_DD, // dial down
+	POS_CU, // crown up
+	POS_CD, // crown down
+	POS_CL, // crown left
+	POS_CR, // crown right
 	POS_COUNT
 };
 
@@ -417,9 +453,9 @@ struct computer {
 	int thread_joined;
 	pthread_mutex_t mutex;
 	pthread_cond_t cond;
-	pthread_cond_t done_cond;	// signalled when a cycle ends (computer_wait_cycle)
+	pthread_cond_t done_cond; // signalled when a cycle ends (computer_wait_cycle)
 
-// controlled by interface
+	// controlled by interface
 	int recompute;
 	int calibrate;
 	int bph;
@@ -442,10 +478,10 @@ struct computer {
 	/* Trend readings (computer.c): cycles whose analysed audio ends exactly at a
 	 * multiple of TREND_INTERVAL_S of the input, whatever the pace of the cycles,
 	 * so that live, real-time and maximum-speed analyses give the same readings */
-	GQueue readings;	// struct snapshot *, oldest first
-	uint64_t next_reading;	// analysis timestamp of the next one
+	GQueue readings;       // struct snapshot *, oldest first
+	uint64_t next_reading; // analysis timestamp of the next one
 	int next_reading_set;
-	uint64_t events_end;	// timestamp of the latest cycle that gave paper strip events
+	uint64_t events_end; // timestamp of the latest cycle that gave paper strip events
 };
 
 struct snapshot *snapshot_clone(struct snapshot *s);
@@ -462,18 +498,18 @@ struct snapshot *computer_take_reading(struct computer *c);
 void compute_results(struct snapshot *s);
 
 /* trend.c: long-term statistics of the live measurement */
-#define TREND_INTERVAL_S 2	// one reading every 2 s
+#define TREND_INTERVAL_S 2 // one reading every 2 s
 #define TREND_MAX_HOURS 100
 #define TREND_MAX_SETTLING_S 3600
-#define TREND_GUESS_CHANGE_S 60	// a guessed bph must differ this long to restart the trend
+#define TREND_GUESS_CHANGE_S 60 // a guessed bph must differ this long to restart the trend
 #define TREND_MAX_SAMPLES (TREND_MAX_HOURS * 3600 / TREND_INTERVAL_S)
 
 struct trend_sample {
-	float t;	// s since the start of the recording
-	float rate;	// s/d
-	float amp;	// deg, 0 = not available
-	float be;	// ms
-	float tic_amp, toc_amp;	// deg, 0 = not available (or a file without them)
+	float t;		// s since the start of the recording
+	float rate;		// s/d
+	float amp;		// deg, 0 = not available
+	float be;		// ms
+	float tic_amp, toc_amp; // deg, 0 = not available (or a file without them)
 	signed char position;	// enum watch_position
 	unsigned char settling;
 };
@@ -492,16 +528,16 @@ struct trend_plot_ranges {
 struct trend {
 	struct trend_sample *samples;
 	int count, capacity;
-	int full;	// TREND_MAX_SAMPLES reached: recording stopped
-	int frozen;	// copy kept by a snapshot tab
-	gint64 start_us, last_us, end_us;	// audio_clock_us() time; end_us only if frozen
+	int full;			  // TREND_MAX_SAMPLES reached: recording stopped
+	int frozen;			  // copy kept by a snapshot tab
+	gint64 start_us, last_us, end_us; // audio_clock_us() time; end_us only if frozen
 	gint64 settling_until_us;
 	// settings the readings were taken with
 	int bph, cal, nominal_sr, is_light, algorithm_custom;
 	double la;
-	gint64 guess_mismatch_us;	// since when the guessed bph differs from bph, 0 if it does not
+	gint64 guess_mismatch_us; // since when the guessed bph differs from bph, 0 if it does not
 	struct trend_stats rate, amp, be;
-	struct trend_stats tic_amp, toc_amp;	/* 0-count when not separately available */
+	struct trend_stats tic_amp, toc_amp; /* 0-count when not separately available */
 	struct trend_stats pos_rate[POS_COUNT], pos_amp[POS_COUNT], pos_be[POS_COUNT];
 	/* Tic and toc amplitudes per position (files of older versions have none) */
 	struct trend_stats pos_tic_amp[POS_COUNT], pos_toc_amp[POS_COUNT];
@@ -523,43 +559,43 @@ int trend_rescale_lift_angle(struct trend *t, double la);
 double trend_elapsed(const struct trend *t);
 double trend_stats_mean(const struct trend_stats *s);
 double trend_stats_sd(const struct trend_stats *s);
-void trend_get_plot_ranges(const struct trend *t, double t0, double t1,
-	double fixed_rate, double fixed_be, struct trend_plot_ranges *ranges);
+void trend_get_plot_ranges(const struct trend *t, double t0, double t1, double fixed_rate,
+	double fixed_be, struct trend_plot_ranges *ranges);
 
 /* positional.c: positional evaluation of a Trend against the COSC criteria (ISO 3159)
  * that a timegrapher can estimate, for orientation only (TG-43) */
-#define POSITIONAL_MIN_S 120	// time measured in a position for it to count (settling excluded)
-#define POSITIONAL_SD_WARN 5.0	// rate σ (s/d) beyond which a position is flagged as unsteady
+#define POSITIONAL_MIN_S 120   // time measured in a position for it to count (settling excluded)
+#define POSITIONAL_SD_WARN 5.0 // rate σ (s/d) beyond which a position is flagged as unsteady
 enum positional_criterion {
-	POSITIONAL_MEAN_RATE,	// average daily rate: −4/+6 s/d
-	POSITIONAL_H_V,		// difference between horizontal and vertical: −6/+8 s/d
-	POSITIONAL_LARGEST,	// largest difference between positions: 10 s/d
+	POSITIONAL_MEAN_RATE, // average daily rate: −4/+6 s/d
+	POSITIONAL_H_V,	      // difference between horizontal and vertical: −6/+8 s/d
+	POSITIONAL_LARGEST,   // largest difference between positions: 10 s/d
 	POSITIONAL_CRITERIA
 };
 struct positional_position {
-	int readings;	// 0 if not measured
-	double seconds, rate, rate_sd, amp, be;	// amp 0 = not available
-	double tic_amp, toc_amp;	// 0 = not available
-	int short_time;	// measured less than POSITIONAL_MIN_S
-	int unsteady;	// rate σ beyond POSITIONAL_SD_WARN
-	int used;	// a named position counted in the criteria
+	int readings;				// 0 if not measured
+	double seconds, rate, rate_sd, amp, be; // amp 0 = not available
+	double tic_amp, toc_amp;		// 0 = not available
+	int short_time;				// measured less than POSITIONAL_MIN_S
+	int unsteady;				// rate σ beyond POSITIONAL_SD_WARN
+	int used;				// a named position counted in the criteria
 };
 struct positional_criterion_value {
-	int available;	// 0: not measurable with these positions
-	double value, low, high;	// limits; low = -INFINITY if there is none
+	int available;		 // 0: not measurable with these positions
+	double value, low, high; // limits; low = -INFINITY if there is none
 	int pass;
 };
 struct positional_eval {
-	struct positional_position pos[POS_COUNT];	// by enum watch_position, POS_NONE = not set
-	int multi;		// two or more named positions are used
-	int used, horizontal, vertical;	// named positions used, of them horizontal and vertical
-	int source;		// single mode: the position evaluated, -1 = all the readings
-	double seconds;		// single mode: time measured in the source
+	struct positional_position pos[POS_COUNT]; // by enum watch_position, POS_NONE = not set
+	int multi;				   // two or more named positions are used
+	int used, horizontal, vertical; // named positions used, of them horizontal and vertical
+	int source;	// single mode: the position evaluated, -1 = all the readings
+	double seconds; // single mode: time measured in the source
 	struct positional_criterion_value criteria[POSITIONAL_CRITERIA];
 	int amp_drop_available;
-	double amp_drop;	// mean amplitude of horizontal minus vertical positions
+	double amp_drop; // mean amplitude of horizontal minus vertical positions
 	int be_max_available;
-	double be_max;		// largest beat error of the positions used
+	double be_max; // largest beat error of the positions used
 };
 int positional_horizontal(int position);
 /* Texts shared by the window and the PDF report */
@@ -578,41 +614,41 @@ int positional_evaluate(const struct trend *t, struct positional_eval *e);
  * places the watch and starts each position; its settling, then its time of
  * measurement follow; between positions the run is on hold (its Trend gets
  * no readings) until the user starts the next one. */
-#define GUIDED_MIN_MINUTES 2	// so that each position counts (POSITIONAL_MIN_S)
+#define GUIDED_MIN_MINUTES 2 // so that each position counts (POSITIONAL_MIN_S)
 #define GUIDED_MAX_MINUTES 60
 #define GUIDED_DEFAULT_MINUTES 5
-#define GUIDED_SUGGESTED_SETTLING_S 30	// suggested when settling is off
-#define GUIDED_NO_SIGNAL_S 6	// no reading for this long: the measurement waits for the signal
+#define GUIDED_SUGGESTED_SETTLING_S 30 // suggested when settling is off
+#define GUIDED_NO_SIGNAL_S 6 // no reading for this long: the measurement waits for the signal
 enum guided_preset {
-	GUIDED_PRESET_2,	// DU, CD
-	GUIDED_PRESET_3,	// DU, CD, CL (workshop)
-	GUIDED_PRESET_5,	// DU, DD, CU, CD, CL (COSC, ISO 3159)
-	GUIDED_PRESET_6,	// DU, DD, CU, CD, CL, CR
+	GUIDED_PRESET_2, // DU, CD
+	GUIDED_PRESET_3, // DU, CD, CL (workshop)
+	GUIDED_PRESET_5, // DU, DD, CU, CD, CL (COSC, ISO 3159)
+	GUIDED_PRESET_6, // DU, DD, CU, CD, CL, CR
 	GUIDED_PRESETS
 };
 enum guided_state {
-	GUIDED_CONFIG,		// choosing the sequence and the times
-	GUIDED_PLACE,		// on hold: the user places the watch and starts the position
-	GUIDED_SETTLING,	// the position's settling time runs
-	GUIDED_MEASURING,	// readings of the position are counted
-	GUIDED_DONE,		// all the positions measured, on hold
-	GUIDED_CANCELLED	// stopped: see guided.cancel
+	GUIDED_CONFIG,	  // choosing the sequence and the times
+	GUIDED_PLACE,	  // on hold: the user places the watch and starts the position
+	GUIDED_SETTLING,  // the position's settling time runs
+	GUIDED_MEASURING, // readings of the position are counted
+	GUIDED_DONE,	  // all the positions measured, on hold
+	GUIDED_CANCELLED  // stopped: see guided.cancel
 };
 enum guided_cancel {
 	GUIDED_CANCEL_NONE,
-	GUIDED_CANCEL_USER,	// stopped by the user
-	GUIDED_CANCEL_RESET,	// the Trend started over (a setting changed, Reset)
-	GUIDED_CANCEL_RUN	// the run ended (another session, Pause)
+	GUIDED_CANCEL_USER,  // stopped by the user
+	GUIDED_CANCEL_RESET, // the Trend started over (a setting changed, Reset)
+	GUIDED_CANCEL_RUN    // the run ended (another session, Pause)
 };
 struct guided {
 	enum guided_state state;
 	enum guided_cancel cancel;
 	int preset, minutes, settling_s;
-	int step;		// the position being measured, index in the sequence
-	int run_number;		// the run measured
-	int seen_count;		// readings of the Trend last seen, and when it started
+	int step;	// the position being measured, index in the sequence
+	int run_number; // the run measured
+	int seen_count; // readings of the Trend last seen, and when it started
 	gint64 seen_start_us;
-	gint64 last_reading_us;	// audio_clock_us() when a reading of the position last came
+	gint64 last_reading_us; // audio_clock_us() when a reading of the position last came
 };
 int guided_preset_positions(int preset, const int **positions);
 const char *guided_preset_name(int preset);
@@ -620,45 +656,47 @@ const char *guided_preset_name(int preset);
 int guided_run_is_empty(int trend_count, int snapshots, const char *notes);
 void guided_init(struct guided *g, int preset, int minutes, int settling_s);
 int guided_steps(const struct guided *g);
-int guided_position(const struct guided *g);	// of the current step, POS_NONE if none
-int guided_active(const struct guided *g);	// from the first placement to the result
-int guided_hold(const struct guided *g);	// the Trend must get no readings
+int guided_position(const struct guided *g); // of the current step, POS_NONE if none
+int guided_active(const struct guided *g);   // from the first placement to the result
+int guided_hold(const struct guided *g);     // the Trend must get no readings
 void guided_begin(struct guided *g, int run_number, const struct trend *t);
 void guided_start_position(struct guided *g, const struct trend *t, gint64 now_us);
 double guided_measured_s(const struct guided *g, const struct trend *t);
 double guided_target_s(const struct guided *g);
 int guided_waiting_signal(const struct guided *g, gint64 now_us);
 /* After readings or as time passes: 1 if the state changed */
-int guided_update(struct guided *g, const struct trend *t, gint64 now_us,
-	int recording, int run_number);
+int guided_update(
+	struct guided *g, const struct trend *t, gint64 now_us, int recording, int run_number);
 void guided_stop(struct guided *g, enum guided_cancel reason);
 /* The first line of the notes of the run; g_free() it */
 gchar *guided_note(const struct guided *g);
 
 /* render.c: drawing themes shared by the screen and the PDF report (TG-31) */
 enum render_theme_id {
-	RENDER_SCREEN,		// colours on black, as on screen
-	RENDER_DOC_COLOR,	// on white, for documents
-	RENDER_DOC_MONO,	// black and greys; positions differ by symbol
+	RENDER_SCREEN,	  // colours on black, as on screen
+	RENDER_DOC_COLOR, // on white, for documents
+	RENDER_DOC_MONO,  // black and greys; positions differ by symbol
 	RENDER_THEME_COUNT
 };
 
-struct render_rgb { double r, g, b; };
+struct render_rgb {
+	double r, g, b;
+};
 
 struct render_theme {
 	enum render_theme_id id;
 	int monochrome;
 	struct render_rgb background;
-	struct render_rgb text;		// titles
-	struct render_rgb label;	// scale numbers
-	struct render_rgb message;	// "no data" messages
+	struct render_rgb text;	   // titles
+	struct render_rgb label;   // scale numbers
+	struct render_rgb message; // "no data" messages
 	struct render_rgb grid;
 	double grid_alpha, grid_minor_alpha;
-	double line_scale;		// multiplies line widths
-	double symbol_scale;		// multiplies the size of the position symbols
-	struct render_rgb position[POS_COUNT];	// symbol colours of the positions
+	double line_scale;		       // multiplies line widths
+	double symbol_scale;		       // multiplies the size of the position symbols
+	struct render_rgb position[POS_COUNT]; // symbol colours of the positions
 	/* Series and scales of the Trend graphs, waveforms and paper strip */
-	struct render_rgb axis;		// grids, scales and secondary text, with an alpha
+	struct render_rgb axis; // grids, scales and secondary text, with an alpha
 	double axis_major_alpha, axis_minor_alpha;
 	struct render_rgb rate, amp, be;
 	struct render_rgb tic, toc, wave;
@@ -666,29 +704,29 @@ struct render_theme {
 
 const struct render_theme *render_theme_get(enum render_theme_id id);
 void render_set_rgb(cairo_t *cr, struct render_rgb c, double alpha);
-void render_position_symbol(cairo_t *cr, const struct render_theme *th, int position,
-	double x, double y, double radius);
+void render_position_symbol(cairo_t *cr, const struct render_theme *th, int position, double x,
+	double y, double radius);
 void render_message(cairo_t *cr, const struct render_theme *th, double width, double height,
 	const char *message);
 void render_text(cairo_t *cr, double x, double y, double align, const char *text);
-double render_position_legend(cairo_t *cr, const struct render_theme *th, double x, double y,
-	double font, unsigned mask);
+double render_position_legend(
+	cairo_t *cr, const struct render_theme *th, double x, double y, double font, unsigned mask);
 
 /* correlations.c: scatter plots of the Trend readings */
 enum correlation_kind {
-	CORRELATION_AMP_RATE,	// x amplitude, y rate
-	CORRELATION_BE_RATE,	// x beat error, y rate
-	CORRELATION_BE_AMP,	// x beat error, y amplitude
+	CORRELATION_AMP_RATE, // x amplitude, y rate
+	CORRELATION_BE_RATE,  // x beat error, y rate
+	CORRELATION_BE_AMP,   // x beat error, y amplitude
 	CORRELATION_COUNT
 };
 
 struct correlation_options {
 	enum correlation_kind kind;
-	int position;		// enum watch_position, -1 = all positions
-	double t0, t1;		// time range, s since the start of the recording
-	int rate_range;		// s/d either side of 0, 0 = automatic
-	int be_range;		// maximum beat error in ms, 0 = automatic
-	double font;		// size of the scale numbers (10 on screen)
+	int position;	// enum watch_position, -1 = all positions
+	double t0, t1;	// time range, s since the start of the recording
+	int rate_range; // s/d either side of 0, 0 = automatic
+	int be_range;	// maximum beat error in ms, 0 = automatic
+	double font;	// size of the scale numbers (10 on screen)
 };
 
 /* Time range shown for a Trend span (0 = everything) */
@@ -699,19 +737,19 @@ void render_correlation(cairo_t *cr, double width, double height, const struct t
 
 /* trend_render.c: the Trend page (statistics and the rate, amplitude and
  * beat error graphs), drawn from the data alone */
-#define TREND_RENDER_STATS	1	// tables: since the start, per position
-#define TREND_RENDER_GRAPHS	2	// the three graphs on a shared time axis
+#define TREND_RENDER_STATS 1  // tables: since the start, per position
+#define TREND_RENDER_GRAPHS 2 // the three graphs on a shared time axis
 
 struct trend_render_options {
-	int sections;		// TREND_RENDER_* flags
-	int span_s;		// time shown, 0 = everything since the start
-	int rate_range;		// s/d either side of 0, 0 = automatic
-	int be_range;		// maximum beat error in ms, 0 = automatic
-	double font;		// text size (on screen from the window width, at least 12)
-	int calibrating;	// for the message when there are no readings
-	int paused;		// the live recording is paused (message when empty)
-	double now_tic_amp;	// current tic amplitude in degrees, 0 = not available
-	double now_toc_amp;	// current toc amplitude in degrees, 0 = not available
+	int sections;	    // TREND_RENDER_* flags
+	int span_s;	    // time shown, 0 = everything since the start
+	int rate_range;	    // s/d either side of 0, 0 = automatic
+	int be_range;	    // maximum beat error in ms, 0 = automatic
+	double font;	    // text size (on screen from the window width, at least 12)
+	int calibrating;    // for the message when there are no readings
+	int paused;	    // the live recording is paused (message when empty)
+	double now_tic_amp; // current tic amplitude in degrees, 0 = not available
+	double now_toc_amp; // current toc amplitude in degrees, 0 = not available
 };
 
 void render_trend(cairo_t *c, double width, double height, const struct trend *t,
@@ -721,15 +759,15 @@ double render_trend_min_height(const struct trend *t, double font);
 
 /* waveform_render.c: the averaged waveforms of a snapshot */
 enum waveform_kind {
-	WAVEFORM_TIC,		// first beat, with the amplitude scale and lift pulse
-	WAVEFORM_TOC,		// second beat
-	WAVEFORM_PERIOD		// the full period, tic and toc windows tinted
+	WAVEFORM_TIC,	// first beat, with the amplitude scale and lift pulse
+	WAVEFORM_TOC,	// second beat
+	WAVEFORM_PERIOD // the full period, tic and toc windows tinted
 };
 
 struct waveform_options {
 	enum waveform_kind kind;
-	int negative_span;	// ms before the beat, from waveform_negative_span()
-	double font;		// text size (on screen from the window width, at least 12)
+	int negative_span; // ms before the beat, from waveform_negative_span()
+	double font;	   // text size (on screen from the window width, at least 12)
 	int debug_view;
 	int show_folded;
 	int show_amp_smooth;
@@ -739,21 +777,21 @@ struct waveform_options {
 
 void render_waveform(cairo_t *c, double width, double height, const struct snapshot *s,
 	const struct waveform_options *o, const struct render_theme *th);
-double render_waveform_legend(cairo_t *c, const struct render_theme *th, double x, double y,
-	double font);
+double render_waveform_legend(
+	cairo_t *c, const struct render_theme *th, double x, double y, double font);
 
 /* paperstrip_render.c: the paper strip of a snapshot */
 struct paperstrip_options {
-	double tick_seconds;	// time between the marks on the vertical axis
-	double window_seconds;	// time span shown vertically
-	double guide_rate;	// s/d of the rate guide lines, NAN = none (the report draws none;
-				// unused when calibrating, where the guide follows cal)
-	uint64_t now;		// timestamp (samples) of the newest row: the snapshot's own when saved
-	double font;		// text size (on screen from the window width, at least 12)
-	int legend;		// draw the legend under the strip
+	double tick_seconds;   // time between the marks on the vertical axis
+	double window_seconds; // time span shown vertically
+	double guide_rate;     // s/d of the rate guide lines, NAN = none (the report draws none;
+			       // unused when calibrating, where the guide follows cal)
+	uint64_t now; // timestamp (samples) of the newest row: the snapshot's own when saved
+	double font;  // text size (on screen from the window width, at least 12)
+	int legend;   // draw the legend under the strip
 };
 
-extern const double paperstrip_zoom_levels[];	// ends with 0
+extern const double paperstrip_zoom_levels[]; // ends with 0
 int paperstrip_zoom_index(double trace_zoom);
 double paperstrip_zoom_factor(const struct snapshot *snst);
 void render_paperstrip(cairo_t *c, double width, double height, const struct snapshot *snst,
@@ -777,24 +815,24 @@ struct output_panel {
 	GtkWidget *paperstrip_window_spin;
 	GtkWidget *right_stack; // "panels" (tic/toc/period) or "calibration" (instructions)
 	GtkWidget *calibration_estimate_label;
-	GtkWidget *output_frame;     // titled frames whose title depends on calibration
+	GtkWidget *output_frame; // titled frames whose title depends on calibration
 	GtkWidget *paperstrip_frame;
 	double paperstrip_tick_seconds;
 	double paperstrip_window_seconds;
 	int updating_paperstrip_settings;
 	void (*paperstrip_settings_changed)(void *, double, double);
 	void *paperstrip_settings_data;
-	double guide_rate;           // filtered rate (s/d) for the paper strip rate guide
-	gint64 guide_time;           // monotonic time of the last filter update, 0 = restart
-	int trace_centered;          // the live trace was centred since it appeared
-	GtkWidget *right_switcher;   // chooses "panels" (waveforms) or "trend" in right_stack
+	double guide_rate;	   // filtered rate (s/d) for the paper strip rate guide
+	gint64 guide_time;	   // monotonic time of the last filter update, 0 = restart
+	int trace_centered;	   // the live trace was centred since it appeared
+	GtkWidget *right_switcher; // chooses "panels" (waveforms) or "trend" in right_stack
 	GtkWidget *trend_drawing_area;
 	GtkWidget *trend_span_combo;
 	GtkWidget *correlation_span_combo;
 	GtkWidget *trend_be_combo;
 	GtkWidget *correlation_be_combo;
 	GtkWidget *correlation_areas[3];
-	int correlation_position;   // -1 = all positions
+	int correlation_position; // -1 = all positions
 	GtkWidget *settling_spin;
 	GtkWidget *settling_status;
 	GtkWidget *detection_status_label;
@@ -802,13 +840,13 @@ struct output_panel {
 	gint64 detection_status_until;
 	void (*settling_setting_changed)(void *, int);
 	void *settling_setting_data;
-	struct trend *trend;         // owned; NULL for snapshots (only runs have one)
-	GtkWidget *trend_page;       // the Trend and Correlations pages of right_stack,
-	GtkWidget *correlations_page;	// hidden on tabs without a trend
-	int paused;                  // live panel: not recording (the Trend page says so)
-	int trend_rate_range;        // s/d shown either side of 0, 0 = automatic
-	int trend_be_range;          // maximum beat error in ms, 0 = automatic
-	int trend_span_s;            // time shown, 0 = everything since the start
+	struct trend *trend;	      // owned; NULL for snapshots (only runs have one)
+	GtkWidget *trend_page;	      // the Trend and Correlations pages of right_stack,
+	GtkWidget *correlations_page; // hidden on tabs without a trend
+	int paused;		      // live panel: not recording (the Trend page says so)
+	int trend_rate_range;	      // s/d shown either side of 0, 0 = automatic
+	int trend_be_range;	      // maximum beat error in ms, 0 = automatic
+	int trend_span_s;	      // time shown, 0 = everything since the start
 	float audio_meter_level;
 	gint64 audio_meter_time;
 	int audio_meter_active;
@@ -828,11 +866,12 @@ struct output_panel {
 
 void initialize_palette();
 struct output_panel *init_output_panel(struct computer *comp, struct snapshot *snst, int border);
-void op_set_paperstrip_settings(struct output_panel *op, double tick_seconds, double window_seconds);
-void op_set_paperstrip_settings_callback(struct output_panel *op,
-	void (*callback)(void *, double, double), void *data);
-void op_set_settling_setting(struct output_panel *op, int seconds,
-	void (*callback)(void *, int), void *data);
+void op_set_paperstrip_settings(
+	struct output_panel *op, double tick_seconds, double window_seconds);
+void op_set_paperstrip_settings_callback(
+	struct output_panel *op, void (*callback)(void *, double, double), void *data);
+void op_set_settling_setting(
+	struct output_panel *op, int seconds, void (*callback)(void *, int), void *data);
 void op_update_settling_status(struct output_panel *op);
 void redraw_op(struct output_panel *op);
 void op_set_snapshot(struct output_panel *op, struct snapshot *snst);
@@ -858,8 +897,8 @@ void snapshot_amp_string(char *s, size_t n, const struct snapshot *snst);
  * All strings are UTF-8, owned by the structure, and NULL or "" mean "not set".
  * The watch label is a copy: it never refers to an entry of the INI file.
  * Functions in serializer.c. */
-#define PROJECT_FIELD_MAX 256		// bytes, title, reference, label, owner and date
-#define PROJECT_NOTES_MAX 65536		// bytes, general notes and snapshot notes
+#define PROJECT_FIELD_MAX 256	// bytes, title, reference, label, owner and date
+#define PROJECT_NOTES_MAX 65536 // bytes, general notes and snapshot notes
 #define PROJECT_SCHEMA_VERSION 1
 
 struct project_metadata {
@@ -867,33 +906,30 @@ struct project_metadata {
 	char *project_reference;
 	char *watch_label;
 	char *owner;
-	char *last_service_date;	// "", "YYYY", "YYYY-MM" or "YYYY-MM-DD"
+	char *last_service_date; // "", "YYYY", "YYYY-MM" or "YYYY-MM-DD"
 	char *notes;
 };
 
 /* interface.c */
-enum csv_format {
-	CSV_FORMAT_PORTABLE,
-	CSV_FORMAT_LOCALIZED
-};
+enum csv_format { CSV_FORMAT_PORTABLE, CSV_FORMAT_LOCALIZED };
 
 struct main_window {
 	GtkApplication *app;
 
 	GtkWidget *window;
-	GtkWidget *bar_flow;	// the bars, side by side or in rows when narrow
+	GtkWidget *bar_flow; // the bars, side by side or in rows when narrow
 	GtkWidget *watch_combo_box;
 	GtkWidget *watch_save_button;
 	GtkWidget *watch_delete_button;
 	int watch_updating; // set while the UI is being changed programmatically
 	GtkWidget *bph_combo_box;
-	GtkWidget *audio_button;	// shows the input in use, opens the audio settings
+	GtkWidget *audio_button; // shows the input in use, opens the audio settings
 	GtkWidget *audio_button_label;
 	GtkWidget *listen_button;
 	int listen_active;
 	int listen_updating;
 	int listen_warning_shown;
-	struct audio_settings *audio_settings;	// the audio settings dialog, NULL when closed
+	struct audio_settings *audio_settings; // the audio settings dialog, NULL when closed
 	GtkWidget *la_spin_button;
 	GtkWidget *cal_spin_button;
 	GtkWidget *snapshot_button;
@@ -908,22 +944,22 @@ struct main_window {
 	GtkWidget *open_item;
 	GtkWidget *algorithm_item;
 	GtkWidget *algorithm_dialog;
-	GtkWidget *guided_item;		// Tools > Guided measurement…
-	GtkWidget *positional_window;	// Tools > Positional evaluation, NULL when closed
-	GtkWidget *positional_box;	// its contents, rebuilt when the Trend changes
-	const struct trend *positional_trend;	// the Trend it shows, and its readings then
+	GtkWidget *guided_item;		      // Tools > Guided measurement…
+	GtkWidget *positional_window;	      // Tools > Positional evaluation, NULL when closed
+	GtkWidget *positional_box;	      // its contents, rebuilt when the Trend changes
+	const struct trend *positional_trend; // the Trend it shows, and its readings then
 	int positional_count;
-	struct guided_ui *guided_ui;	// Tools > Guided measurement, NULL when closed
-	int guided_hold;	// the run in progress is on hold: its Trend gets no readings
-	int guided_preset;	// the last choices of the guided measurement (ini)
+	struct guided_ui *guided_ui; // Tools > Guided measurement, NULL when closed
+	int guided_hold;	     // the run in progress is on hold: its Trend gets no readings
+	int guided_preset;	     // the last choices of the guided measurement (ini)
 	int guided_minutes;
 	GtkWidget *save_item;
 	GtkWidget *save_as_item;
 	GtkWidget *export_item;
-	GtkWidget *report_item;	// File > Export report (PDF)
-	GtkWidget *session_bar;	// notice about the watch of an opened session
+	GtkWidget *report_item; // File > Export report (PDF)
+	GtkWidget *session_bar; // notice about the watch of an opened session
 	GtkWidget *session_bar_label;
-	GtkWidget *session_bar_use;	// "Use <watch> to continue measuring"
+	GtkWidget *session_bar_use; // "Use <watch> to continue measuring"
 	struct output_panel *active_panel;
 
 	/* The session: one document with the project metadata, the run and
@@ -931,34 +967,34 @@ struct main_window {
 	 * Loaded measurements and closed runs are kept as they are (tab data
 	 * "from-file"). */
 	struct project_metadata project;
-	gchar *session_path;	// UTF-8, NULL until saved or opened
-	int session_dirty;	// changed since the last save, open or new session
-	int session_updating;	// tabs are being replaced: no change tracking
-	int saved_trend_count;	// live trend when last saved, to see new readings
+	gchar *session_path;   // UTF-8, NULL until saved or opened
+	int session_dirty;     // changed since the last save, open or new session
+	int session_updating;  // tabs are being replaced: no change tracking
+	int saved_trend_count; // live trend when last saved, to see new readings
 	gint64 saved_trend_start_us;
-	int title_dirty_shown;	// -1 = title not set yet
-	struct notes_panel *notes;	// project and notes panel (TG-29), below the tabs
+	int title_dirty_shown;	   // -1 = title not set yet
+	struct notes_panel *notes; // project and notes panel (TG-29), below the tabs
 
 	/* Runs (TG-34): the session is recorded in runs, from Record to Pause.
 	 * While paused the live display still analyses the audio, but nothing
 	 * is recorded and no snapshot can be taken. A closed run becomes a tab;
 	 * the current one is written as a run entry when the session is saved. */
-	GtkWidget *record_button;	// "Record" / "Pause"
-	GtkWidget *live_tab_label;	// title of the real-time tab, shows the state
+	GtkWidget *record_button;  // "Record" / "Pause"
+	GtkWidget *live_tab_label; // title of the real-time tab, shows the state
 	int recording;
-	int run_number;		// the current run, while recording
-	int64_t run_start;	// when it started, seconds since 1970 UTC
-	struct snapshot *last_live;	// last usable live state of the current run, or NULL
-	gint64 last_live_us;	// audio_clock_us() time it was copied
-	char *run_notes;	// notes of the run being recorded (UTF-8, owned), or NULL
-	char *run_name;	// name of the run being recorded (UTF-8, owned, the recording's file), or NULL
+	int run_number;		    // the current run, while recording
+	int64_t run_start;	    // when it started, seconds since 1970 UTC
+	struct snapshot *last_live; // last usable live state of the current run, or NULL
+	gint64 last_live_us;	    // audio_clock_us() time it was copied
+	char *run_notes;	    // notes of the run being recorded (UTF-8, owned), or NULL
+	char *run_name; // name of the run being recorded (UTF-8, owned, the recording's file), or NULL
 	int run_last_snap;	// the highest snapshot number given in the run being recorded
 	int run_number_used;	// the highest run number given in the session, also of deleted runs
-	GtkWidget *delete_item;	// File > Delete run or snapshot… (TG-35)
-	GtkWidget *lift_angle_item;	// File > Correct lift angle…
-	GtkWidget *delete_button;	// the same, next to the name field of a run or snapshot tab
-	GtkWidget *recent_item;	// File > Open recent (TG-36)
-	GtkWidget *recent_menu;	// its submenu, one entry per recent session
+	GtkWidget *delete_item; // File > Delete run or snapshot… (TG-35)
+	GtkWidget *lift_angle_item; // File > Correct lift angle…
+	GtkWidget *delete_button;   // the same, next to the name field of a run or snapshot tab
+	GtkWidget *recent_item;	    // File > Open recent (TG-36)
+	GtkWidget *recent_menu;	    // its submenu, one entry per recent session
 
 	struct computer *computer;
 	struct snapshot *active_snapshot;
@@ -971,11 +1007,11 @@ struct main_window {
 	int calibration_stop_pending;
 	int bph;
 	int audio_device;
-	int audio_api;	// PaHostApiTypeId, or AUDIO_API_DEFAULT
+	int audio_api; // PaHostApiTypeId, or AUDIO_API_DEFAULT
 	gchar *audio_output_device_name;
 	double listen_volume;
 	double la; // deg
-	int cal; // 0.1 s/d
+	int cal;   // 0.1 s/d
 	double paperstrip_tick_seconds;
 	double paperstrip_window_seconds;
 	int settling_seconds;
@@ -987,24 +1023,24 @@ struct main_window {
 	int pending_audio_rate;
 	int pending_audio_api;
 	gchar *audio_device_name;	// input device to reopen at startup (saved by name)
-	int audio_ok;	// an input stream is open, or a recording is the input
+	int audio_ok;			// an input stream is open, or a recording is the input
 	const char *audio_message;	// result of the last audio change, or NULL
 	gchar *pending_audio_file;	// recording to use as the input on the next audio restart
-	int pending_audio_file_channel;	// its channel, or AUDIO_FILE_MIX
+	int pending_audio_file_channel; // its channel, or AUDIO_FILE_MIX
 	int pending_audio_file_cal;	// its calibration, 0.1 s/d
-	int device_cal;	// the input device's cal, kept while a recording is the input
+	int device_cal; // the input device's cal, kept while a recording is the input
 
 	/* Recording controls (TG-07), shown only while a recording is the input */
-	GtkWidget *open_recording_item;	// File > Import recording…
-	GtkWidget *file_player;	// the recording player window, shown while a recording is the input
+	GtkWidget *open_recording_item; // File > Import recording…
+	GtkWidget *file_player; // the recording player window, shown while a recording is the input
 	GtkWidget *file_name_label;
 	GtkWidget *file_play_button;
 	GtkWidget *file_restart_button;
 	GtkWidget *file_progress;
 	GtkWidget *file_speed_button;
 	GtkWidget *file_close_button;
-	int file_updating;	// the speed button is set programmatically
-	int file_end_pending;	// the end was reached: one more analysis, then the run closes
+	int file_updating;    // the speed button is set programmatically
+	int file_end_pending; // the end was reached: one more analysis, then the run closes
 	int file_end_handled;
 
 	GKeyFile *config_file;
@@ -1028,8 +1064,8 @@ extern int preset_bph[];
 extern int testing;
 #endif
 
-void print_debug(char *format,...);
-void error(char *format,...);
+void print_debug(char *format, ...);
+void error(char *format, ...);
 void request_audio_restart(struct main_window *w, int api, int device, int rate);
 int request_audio_file(struct main_window *w, const char *path, int channel, int cal);
 void open_recording_dialog(struct main_window *w);
@@ -1074,19 +1110,19 @@ void audio_settings_update(struct main_window *w);
 int audio_settings_is_open(struct main_window *w);
 
 /* config.c */
-#define CONFIG_FIELDS(OP) \
-	OP(bph, bph, int) \
-	OP(lift_angle, la, double) \
-	OP(calibration, cal, int) \
-	OP(light_algorithm, is_light, int) \
-	OP(audio_device, audio_device, int) \
-	OP(audio_api, audio_api, int) \
-	OP(listen_volume, listen_volume, double) \
-	OP(csv_format, csv_format, int) \
-	OP(settling_seconds, settling_seconds, int) \
-	OP(guided_preset, guided_preset, int) \
-	OP(guided_minutes, guided_minutes, int) \
-	OP(audio_rate, nominal_sr, int) \
+#define CONFIG_FIELDS(OP)                                            \
+	OP(bph, bph, int)                                            \
+	OP(lift_angle, la, double)                                   \
+	OP(calibration, cal, int)                                    \
+	OP(light_algorithm, is_light, int)                           \
+	OP(audio_device, audio_device, int)                          \
+	OP(audio_api, audio_api, int)                                \
+	OP(listen_volume, listen_volume, double)                     \
+	OP(csv_format, csv_format, int)                              \
+	OP(settling_seconds, settling_seconds, int)                  \
+	OP(guided_preset, guided_preset, int)                        \
+	OP(guided_minutes, guided_minutes, int)                      \
+	OP(audio_rate, nominal_sr, int)                              \
 	OP(paperstrip_tick_seconds, paperstrip_tick_seconds, double) \
 	OP(paperstrip_window_seconds, paperstrip_window_seconds, double)
 
@@ -1094,7 +1130,7 @@ int audio_settings_is_open(struct main_window *w);
 #define AUDIO_OUTPUT_DEVICE_NAME_KEY "audio_output_device_name"
 
 struct conf_data {
-#define DEF(NAME,PLACE,TYPE) TYPE PLACE;
+#define DEF(NAME, PLACE, TYPE) TYPE PLACE;
 	CONFIG_FIELDS(DEF)
 };
 
@@ -1115,11 +1151,11 @@ void delete_watch(struct main_window *w, const char *name);
 /* serializer.c (struct project_metadata is defined before struct main_window) */
 
 void project_metadata_init(struct project_metadata *m);
-void project_metadata_free(struct project_metadata *m);	// leaves it empty
+void project_metadata_free(struct project_metadata *m); // leaves it empty
 int project_metadata_copy(struct project_metadata *dst, const struct project_metadata *src);
 int project_metadata_is_empty(const struct project_metadata *m);
-int project_date_valid(const char *date);	// NULL and "" are valid (not set)
-int project_text_valid(const char *text, size_t max_bytes);	// UTF-8 and length
+int project_date_valid(const char *date);		    // NULL and "" are valid (not set)
+int project_text_valid(const char *text, size_t max_bytes); // UTF-8 and length
 
 /* trends[i] is the long-term trend of snapshot i, NULL if it has none.
  * meta may be NULL: nothing is written (write_file) or read (read_file) of the project.
@@ -1139,14 +1175,14 @@ struct notes_panel;
 struct notes_panel *notes_panel_new(struct main_window *w);
 GtkWidget *notes_panel_widget(struct notes_panel *np);
 void notes_panel_free(struct notes_panel *np);
-void notes_panel_show_project(struct notes_panel *np);	// all project fields, from w->project
+void notes_panel_show_project(struct notes_panel *np); // all project fields, from w->project
 void notes_panel_show_watch(struct notes_panel *np);
 /* The Measurement page edits *target (the notes of a run or snapshot), shown
  * as "Notes of: <title>"; target NULL shows the message none instead (NULL:
  * the default hint) */
-void notes_panel_show_measurement(struct notes_panel *np, char **target, const char *title,
-	const char *none);
-void notes_panel_forget(struct notes_panel *np, char **target);	// the notes are being freed
+void notes_panel_show_measurement(
+	struct notes_panel *np, char **target, const char *title, const char *none);
+void notes_panel_forget(struct notes_panel *np, char **target); // the notes are being freed
 void notes_panel_attach_toggle(struct notes_panel *np, GtkWidget *check_item);
 int notes_panel_remembered_visible(struct main_window *w);
 void notes_panel_set_visible(struct notes_panel *np, int visible);
@@ -1157,8 +1193,7 @@ char *session_suggest_filename(const char *date, const char *name);
 char *session_suggest_filename_ext(const char *date, const char *name, const char *ext);
 /* session.c: deleting runs and snapshots (TG-35), on the entries of a session */
 int session_run_snapshot_count(const struct snapshot *const *s, int n, int run);
-int session_delete_marks(const struct snapshot *const *s, int n, int index,
-	unsigned char *deleted);
+int session_delete_marks(const struct snapshot *const *s, int n, int index, unsigned char *deleted);
 int session_next_run_number(const struct snapshot *const *s, int n, int used);
 /* session.c: recent sessions (TG-36), the newest first, in the settings */
 /* session.c: runs made from a recording (TG-07, TG-38) */
@@ -1184,51 +1219,51 @@ GdkPixbuf *program_icon(int size);
 
 /* interface.c: a save dialog returning the chosen path (UTF-8, with the
  * extension), after asking before replacing a file; NULL if cancelled */
-char *choose_path_for_save(struct main_window *w, const char *title,
-	const char *suggestion, const char *extension);
+char *choose_path_for_save(
+	struct main_window *w, const char *title, const char *suggestion, const char *extension);
 
 /* report.c: the PDF report (TG-16). The data is a copy taken when the export
  * starts, so that the report is coherent while the measurement goes on; the
  * report is built from it alone, without GTK widgets. */
 struct report_measurement {
-	struct snapshot *snapshot;	// owned copy, NULL = not in the report
-	char *title;			// as the tab shows it (name and position)
-	int negative_span;		// ms before a beat in the waveforms
+	struct snapshot *snapshot; // owned copy, NULL = not in the report
+	char *title;		   // as the tab shows it (name and position)
+	int negative_span;	   // ms before a beat in the waveforms
 };
 
 /* One run in the report: its Trends, optionally its final state, and the
  * snapshots chosen among those taken in it */
 struct report_run {
 	int number;
-	char *name;			// given by the user (owned), or NULL
-	int in_progress;		// the run being recorded when exporting
-	int64_t start, end;		// seconds since 1970 UTC, 0 = unknown
-	struct trend *trend;		// owned copy, NULL if it has none
-	int show_trends;		// statistics, graphs and correlations
-	struct report_measurement state;	// its final state (owned); its notes are the run's
+	char *name;			 // given by the user (owned), or NULL
+	int in_progress;		 // the run being recorded when exporting
+	int64_t start, end;		 // seconds since 1970 UTC, 0 = unknown
+	struct trend *trend;		 // owned copy, NULL if it has none
+	int show_trends;		 // statistics, graphs and correlations
+	struct report_measurement state; // its final state (owned); its notes are the run's
 	int show_state;
-	struct report_measurement *snapshots;	// in the order taken
+	struct report_measurement *snapshots; // in the order taken
 	int snapshot_count;
-	int snapshots_taken;		// in the session, chosen or not (summary table)
+	int snapshots_taken; // in the session, chosen or not (summary table)
 };
 
 struct report_data {
-	struct project_metadata project;	// copy
-	int include_owner;		// the owner is left out unless asked for
-	enum render_theme_id theme;	// RENDER_DOC_COLOR or RENDER_DOC_MONO
-	char *date;			// when it was exported, "YYYY-MM-DD HH:MM"
+	struct project_metadata project; // copy
+	int include_owner;		 // the owner is left out unless asked for
+	enum render_theme_id theme;	 // RENDER_DOC_COLOR or RENDER_DOC_MONO
+	char *date;			 // when it was exported, "YYYY-MM-DD HH:MM"
 	double paperstrip_tick_seconds, paperstrip_window_seconds;
-	int summary;			// the table of the runs on the first page
-	struct report_run *runs;	// in chronological order
+	int summary;		 // the table of the runs on the first page
+	struct report_run *runs; // in chronological order
 	int run_count;
-	struct report_measurement current;	// the real-time tab, frozen, or no snapshot
-	struct report_measurement *others;	// snapshots without a run (older files)
+	struct report_measurement current; // the real-time tab, frozen, or no snapshot
+	struct report_measurement *others; // snapshots without a run (older files)
 	int other_count;
-	GdkPixbuf *logo;		// the program icon for the page header (owned), or NULL
+	GdkPixbuf *logo; // the program icon for the page header (owned), or NULL
 };
 
-#define REPORT_ERROR_WRITE 1	// the file could not be written (the previous one is kept)
-#define REPORT_ERROR_NO_PDF 2	// this Cairo has no PDF backend
+#define REPORT_ERROR_WRITE 1  // the file could not be written (the previous one is kept)
+#define REPORT_ERROR_NO_PDF 2 // this Cairo has no PDF backend
 
 void report_data_free(struct report_data *d);
 /* Draw the report on cr, one A4 page after another (cairo_show_page). With

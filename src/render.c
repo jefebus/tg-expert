@@ -20,102 +20,89 @@
 #include "tg.h"
 #include <pango/pangocairo.h>
 
-static const struct render_theme themes[RENDER_THEME_COUNT] = {
-	[RENDER_SCREEN] = {
-		.id = RENDER_SCREEN,
-		.monochrome = 0,
-		.background = {0, 0, 0},
-		.text = {1, 1, 1},
-		.label = {.85, .85, .85},
-		.message = {.75, .75, .75},
-		.grid = {1, 1, 1},
-		.grid_alpha = .22,
-		.grid_minor_alpha = .16,
-		.line_scale = 1,
-		.symbol_scale = 1,
-		.position = {
-			{.65, .65, .65},	// not set
-			{.30, .65, 1},		// DU
-			{1, .31, .82},		// DD
-			{.98, .76, .02},	// CU
-			{.35, .85, .45},	// CD
-			{.71, .49, 1},		// CL
-			{1, .48, .25}		// CR
-		},
-		// The agreed screen colours (see the palette in output_panel.c)
-		.axis = {1, 1, 1},
-		.axis_major_alpha = .55,
-		.axis_minor_alpha = .25,
-		.rate = {.302, .651, 1},
-		.amp = {1, .310, .816},
-		.be = {.710, .486, 1},
-		.tic = {.722, .722, .722},
-		.toc = {.980, .761, .020},
-		.wave = {.902, .902, .902}
-	},
-	[RENDER_DOC_COLOR] = {
-		.id = RENDER_DOC_COLOR,
-		.monochrome = 0,
-		.background = {1, 1, 1},
-		.text = {0, 0, 0},
-		.label = {.2, .2, .2},
-		.message = {.35, .35, .35},
-		.grid = {0, 0, 0},
-		.grid_alpha = .35,
-		.grid_minor_alpha = .18,
-		// Paper is read closer than a screen: smaller symbols and finer lines,
-		// so that dense readings stay separate points instead of a band
-		.line_scale = .6,
-		.symbol_scale = .6,
-		.position = {
-			{.45, .45, .45},
-			{.05, .40, .80},
-			{.80, .10, .60},
-			{.70, .50, 0},
-			{.10, .55, .20},
-			{.45, .25, .80},
-			{.85, .40, .05}
-		},
-		// The same meanings as on screen, darker for white paper
-		.axis = {0, 0, 0},
-		.axis_major_alpha = .55,
-		.axis_minor_alpha = .30,
-		.rate = {.05, .35, .75},
-		.amp = {.75, .05, .55},
-		.be = {.45, .20, .75},
-		.tic = {.45, .45, .45},
-		.toc = {.70, .50, 0},
-		.wave = {.10, .10, .10}
-	},
-	[RENDER_DOC_MONO] = {
-		.id = RENDER_DOC_MONO,
-		.monochrome = 1,
-		.background = {1, 1, 1},
-		.text = {0, 0, 0},
-		.label = {.2, .2, .2},
-		.message = {.35, .35, .35},
-		.grid = {0, 0, 0},
-		.grid_alpha = .35,
-		.grid_minor_alpha = .18,
-		.line_scale = .6,
-		.symbol_scale = .6,
-		.position = {
-			{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0},
-			{0, 0, 0}, {0, 0, 0}, {0, 0, 0}
-		},
-		// Each series has its own graph, so black is enough; tic and toc
-		// differ by grey level
-		.axis = {0, 0, 0},
-		.axis_major_alpha = .55,
-		.axis_minor_alpha = .30,
-		.rate = {0, 0, 0},
-		.amp = {0, 0, 0},
-		.be = {0, 0, 0},
-		.tic = {.55, .55, .55},
-		.toc = {.25, .25, .25},
-		.wave = {0, 0, 0}
-	}
-};
+static const struct render_theme
+	themes[RENDER_THEME_COUNT] =
+		{[RENDER_SCREEN] = {.id = RENDER_SCREEN,
+			 .monochrome = 0,
+			 .background = {0, 0, 0},
+			 .text = {1, 1, 1},
+			 .label = {.85, .85, .85},
+			 .message = {.75, .75, .75},
+			 .grid = {1, 1, 1},
+			 .grid_alpha = .22,
+			 .grid_minor_alpha = .16,
+			 .line_scale = 1,
+			 .symbol_scale = 1,
+			 .position =
+				 {
+					 {.65, .65, .65}, // not set
+					 {.30, .65, 1},	  // DU
+					 {1, .31, .82},	  // DD
+					 {.98, .76, .02}, // CU
+					 {.35, .85, .45}, // CD
+					 {.71, .49, 1},	  // CL
+					 {1, .48, .25}	  // CR
+				 },
+			 // The agreed screen colours (see the palette in output_panel.c)
+			 .axis = {1, 1, 1},
+			 .axis_major_alpha = .55,
+			 .axis_minor_alpha = .25,
+			 .rate = {.302, .651, 1},
+			 .amp = {1, .310, .816},
+			 .be = {.710, .486, 1},
+			 .tic = {.722, .722, .722},
+			 .toc = {.980, .761, .020},
+			 .wave = {.902, .902, .902}},
+			[RENDER_DOC_COLOR] = {.id = RENDER_DOC_COLOR,
+				.monochrome = 0,
+				.background = {1, 1, 1},
+				.text = {0, 0, 0},
+				.label = {.2, .2, .2},
+				.message = {.35, .35, .35},
+				.grid = {0, 0, 0},
+				.grid_alpha = .35,
+				.grid_minor_alpha = .18,
+				// Paper is read closer than a screen: smaller symbols and finer lines,
+				// so that dense readings stay separate points instead of a band
+				.line_scale = .6,
+				.symbol_scale = .6,
+				.position = {{.45, .45, .45}, {.05, .40, .80}, {.80, .10, .60},
+					{.70, .50, 0}, {.10, .55, .20}, {.45, .25, .80},
+					{.85, .40, .05}},
+				// The same meanings as on screen, darker for white paper
+				.axis = {0, 0, 0},
+				.axis_major_alpha = .55,
+				.axis_minor_alpha = .30,
+				.rate = {.05, .35, .75},
+				.amp = {.75, .05, .55},
+				.be = {.45, .20, .75},
+				.tic = {.45, .45, .45},
+				.toc = {.70, .50, 0},
+				.wave = {.10, .10, .10}},
+			[RENDER_DOC_MONO] = {.id = RENDER_DOC_MONO,
+				.monochrome = 1,
+				.background = {1, 1, 1},
+				.text = {0, 0, 0},
+				.label = {.2, .2, .2},
+				.message = {.35, .35, .35},
+				.grid = {0, 0, 0},
+				.grid_alpha = .35,
+				.grid_minor_alpha = .18,
+				.line_scale = .6,
+				.symbol_scale = .6,
+				.position = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0},
+					{0, 0, 0}, {0, 0, 0}},
+				// Each series has its own graph, so black is enough; tic and toc
+				// differ by grey level
+				.axis = {0, 0, 0},
+				.axis_major_alpha = .55,
+				.axis_minor_alpha = .30,
+				.rate = {0, 0, 0},
+				.amp = {0, 0, 0},
+				.be = {0, 0, 0},
+				.tic = {.55, .55, .55},
+				.toc = {.25, .25, .25},
+				.wave = {0, 0, 0}}};
 
 const struct render_theme *render_theme_get(enum render_theme_id id)
 {
@@ -131,8 +118,8 @@ void render_set_rgb(cairo_t *cr, struct render_rgb c, double alpha)
 /* The symbol of a watch position, the same in the graphs and in their
  * legends, so that a printed legend matches the points exactly. Positions
  * differ by shape, so they stay apart in monochrome too. */
-void render_position_symbol(cairo_t *cr, const struct render_theme *th, int position,
-	double x, double y, double radius)
+void render_position_symbol(
+	cairo_t *cr, const struct render_theme *th, int position, double x, double y, double radius)
 {
 	if(position < POS_NONE || position >= POS_COUNT) position = POS_NONE;
 	radius *= th->symbol_scale;
@@ -184,16 +171,15 @@ void render_position_symbol(cairo_t *cr, const struct render_theme *th, int posi
 		cairo_line_to(cr, x + radius, y - radius);
 		cairo_stroke(cr);
 		break;
-	default:
-		break;
+	default: break;
 	}
 }
 
 /* Legend of the position symbols on one line from (x, y) (baseline), with
  * the same symbols as the points. Only the positions in mask (bit p for
  * position p) are listed; 0 lists all. Returns the x after the last item. */
-double render_position_legend(cairo_t *cr, const struct render_theme *th, double x, double y,
-	double font, unsigned mask)
+double render_position_legend(
+	cairo_t *cr, const struct render_theme *th, double x, double y, double font, unsigned mask)
 {
 	static const char *codes[POS_COUNT] = {NULL, "DU", "DD", "CU", "CD", "CL", "CR"};
 	cairo_set_font_size(cr, font);
@@ -251,8 +237,7 @@ void snapshot_amp_string(char *s, size_t n, const struct snapshot *snst)
 		return;
 	}
 	if(snst->tic_amp > 0 && snst->toc_amp > 0)
-		snprintf(s, n, "%.0f\xC2\xB0 (%.0f/%.0f)",
-			snst->amp, snst->tic_amp, snst->toc_amp);
+		snprintf(s, n, "%.0f\xC2\xB0 (%.0f/%.0f)", snst->amp, snst->tic_amp, snst->toc_amp);
 	else if(snst->tic_amp > 0)
 		snprintf(s, n, "%.0f\xC2\xB0 (%.0f/\xE2\x80\x94)", snst->amp, snst->tic_amp);
 	else if(snst->toc_amp > 0)

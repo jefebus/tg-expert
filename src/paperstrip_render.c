@@ -32,7 +32,8 @@ int paperstrip_zoom_index(double trace_zoom)
 	double z = trace_zoom > 0 ? trace_zoom : 1.0;
 	int best = 0;
 	for(int i = 1; paperstrip_zoom_levels[i]; i++)
-		if(fabs(log(paperstrip_zoom_levels[i] / z)) < fabs(log(paperstrip_zoom_levels[best] / z)))
+		if(fabs(log(paperstrip_zoom_levels[i] / z)) <
+			fabs(log(paperstrip_zoom_levels[best] / z)))
 			best = i;
 	return best;
 }
@@ -45,7 +46,8 @@ double paperstrip_zoom_factor(const struct snapshot *snst)
 	double zoom = paperstrip_zoom_levels[paperstrip_zoom_index(snst->trace_zoom)];
 	int bph = snst->guessed_bph > 0 ? snst->guessed_bph : (snst->bph ? snst->bph : DEFAULT_BPH);
 	double period_ms = snst->calibrate ? 1000. : 3600000. / bph;
-	double wanted_ms = (snst->calibrate ? PAPERSTRIP_WINDOW_MS_CAL : PAPERSTRIP_WINDOW_MS) / zoom;
+	double wanted_ms =
+		(snst->calibrate ? PAPERSTRIP_WINDOW_MS_CAL : PAPERSTRIP_WINDOW_MS) / zoom;
 	double n = period_ms / wanted_ms;
 	return n < 1 ? 1 : n;
 }
@@ -70,7 +72,7 @@ static void signal_color(cairo_t *c, struct render_rgb col, int stale)
 	render_set_rgb(c, col, stale ? ALPHA_STALE : 1);
 }
 
-#define LEGEND_DOT  0
+#define LEGEND_DOT 0
 #define LEGEND_LINE 1
 #define LEGEND_DASH 2
 
@@ -91,8 +93,7 @@ static double legend_item(cairo_t *c, const struct render_theme *th, double k, d
 		x += 10 * k;
 	} else {
 		cairo_set_line_width(c, 1.5 * th->line_scale);
-		if(style == LEGEND_DASH)
-			cairo_set_dash(c, dashes, 2, 0);
+		if(style == LEGEND_DASH) cairo_set_dash(c, dashes, 2, 0);
 		cairo_move_to(c, x, y - 3.5 * k);
 		cairo_line_to(c, x + 16 * k, y - 3.5 * k);
 		cairo_stroke(c);
@@ -126,8 +127,7 @@ double render_paperstrip_legend(cairo_t *c, const struct render_theme *th, doubl
 		/* TRANSLATORS: legend of the paper strip, short, shown in a narrow row */
 		x = legend_item(c, th, k, x, y, LEGEND_LINE, th->amp, _("amplitude"));
 		/* TRANSLATORS: legend of the paper strip: dashed guide line showing the rate. Short, shown in a narrow row */
-		if(guide)
-			x = legend_item(c, th, k, x, y, LEGEND_DASH, th->rate, _("rate guide"));
+		if(guide) x = legend_item(c, th, k, x, y, LEGEND_DASH, th->rate, _("rate guide"));
 	}
 	cairo_restore(c);
 	return x;
@@ -138,29 +138,25 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 	const struct render_theme *th)
 {
 	int i;
-	const int valid_events_wp =
-		snst->events &&
-		snst->events_count > 0 &&
-		snst->events_wp >= 0 &&
-		snst->events_wp < snst->events_count;
+	const int valid_events_wp = snst->events && snst->events_count > 0 &&
+		snst->events_wp >= 0 && snst->events_wp < snst->events_count;
 	uint64_t time = o->now;
 	double sweep;
 	double zoom_factor;
 	double safe_sample_rate = snst->sample_rate > 0 ? snst->sample_rate : snst->nominal_sr;
-	int safe_bph = snst->guessed_bph > 0 ? snst->guessed_bph : (snst->bph ? snst->bph : DEFAULT_BPH);
+	int safe_bph =
+		snst->guessed_bph > 0 ? snst->guessed_bph : (snst->bph ? snst->bph : DEFAULT_BPH);
 	double slope = 1000; // detected rate: 1000 -> do not display
 	if(snst->calibrate) {
 		sweep = snst->nominal_sr;
 		zoom_factor = paperstrip_zoom_factor(snst);
-		slope = (double) snst->cal * zoom_factor / (10 * 3600 * 24);
+		slope = (double)snst->cal * zoom_factor / (10 * 3600 * 24);
 	} else {
 		sweep = safe_sample_rate * 3600. / safe_bph;
 		zoom_factor = paperstrip_zoom_factor(snst);
-		if(isfinite(o->guide_rate))
-			slope = - o->guide_rate * zoom_factor / (3600. * 24.);
+		if(isfinite(o->guide_rate)) slope = -o->guide_rate * zoom_factor / (3600. * 24.);
 	}
-	if(!isfinite(sweep) || sweep <= 0 || !isfinite(zoom_factor) || zoom_factor <= 0)
-		return;
+	if(!isfinite(sweep) || sweep <= 0 || !isfinite(zoom_factor) || zoom_factor <= 0) return;
 
 	cairo_save(c);
 	cairo_rectangle(c, 0, 0, area_width, area_height);
@@ -179,8 +175,7 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 		stopped = 1;
 
 	int strip_width = round(width / (1 + PAPERSTRIP_MARGIN));
-	if(strip_width <= 0)
-		goto done;
+	if(strip_width <= 0) goto done;
 	int left_margin = (width - strip_width) / 2;
 	int right_margin = (width + strip_width) / 2;
 
@@ -191,16 +186,14 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 	const int scale_rows = snst->calibrate ? 1 : 2;
 	const double plot_top = scale_rows * (font + 4) + 4;
 	const double plot_bottom = height - (o->legend ? font + 8 : 4);
-	if(plot_bottom - plot_top < 20)
-		goto done;
+	if(plot_bottom - plot_top < 20) goto done;
 	double y_sample_rate = snst->calibrate ? snst->nominal_sr : safe_sample_rate;
-	double row_samples = y_sample_rate * o->window_seconds /
-		(plot_bottom - plot_top);
-	if(!isfinite(row_samples) || row_samples <= 0)
-		goto done;
+	double row_samples = y_sample_rate * o->window_seconds / (plot_bottom - plot_top);
+	if(!isfinite(row_samples) || row_samples <= 0) goto done;
 
 	// Width of the strip in ms (a beat in normal mode, a second in calibration, divided by the zoom)
-	const double window_ms = snst->calibrate ? 1000. / zoom_factor : 3600000. / (safe_bph * zoom_factor);
+	const double window_ms =
+		snst->calibrate ? 1000. / zoom_factor : 3600000. / (safe_bph * zoom_factor);
 	double amp_min = 110.0;
 	if(snst->amp > 0 && snst->amp < amp_min) amp_min = 80.0;
 	for(int j = 0; snst->amps && j < snst->amps_count; j++)
@@ -233,11 +226,10 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 	int k;
 	cairo_text_extents_t extents;
 
-	double now = sweep*ceil(time/sweep);
+	double now = sweep * ceil(time / sweep);
 	double mark_samples = o->tick_seconds * y_sample_rate;
 	double mark_rows = mark_samples / row_samples;
-	if(!isfinite(mark_rows) || mark_rows <= 0)
-		goto done;
+	if(!isfinite(mark_rows) || mark_rows <= 0) goto done;
 	int64_t last_mark_index = (int64_t)floor(now / mark_samples);
 	int64_t mark_stride = (int64_t)ceil(1.0 / mark_rows);
 	if(mark_stride < 1) mark_stride = 1;
@@ -276,7 +268,7 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 		double y = plot_bottom - 0.5 - round((now - mark_time) / row_samples);
 		if(y < plot_top) break;
 		cairo_move_to(c, .5, y);
-		cairo_line_to(c, width-.5, y);
+		cairo_line_to(c, width - .5, y);
 		axis_style(c, th, 0);
 		cairo_stroke(c);
 		set_dotted(c, 0);
@@ -300,7 +292,7 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 		double y = plot_bottom - 0.5 - round((now - minute_time) / row_samples);
 		if(y < plot_top) break;
 		cairo_move_to(c, .5, y);
-		cairo_line_to(c, width-.5, y);
+		cairo_line_to(c, width - .5, y);
 		axis_style(c, th, 1);
 		cairo_stroke(c);
 		set_dotted(c, 0);
@@ -320,11 +312,11 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 		static const double guide_dashes[2] = {6, 4};
 		const double rows = plot_bottom;
 		cairo_set_dash(c, guide_dashes, 2, 0);
-		for(i=0; i<4; i++) {
+		for(i = 0; i < 4; i++) {
 			double y = 0;
-			cairo_move_to(c, (double)width * (i+.5) / 4, plot_bottom);
+			cairo_move_to(c, (double)width * (i + .5) / 4, plot_bottom);
 			for(;;) {
-				double x = y * slope + (double)width * (i+.5) / 4;
+				double x = y * slope + (double)width * (i + .5) / 4;
 				x = fmod(x, width);
 				if(x < 0) x += width;
 				double nx = x + slope * (rows - y);
@@ -398,7 +390,8 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 		if(phase < 0) phase += sweep;
 		// Mirrored horizontally: later in the beat is further left, so a
 		// fast watch (positive rate) leans right, parallel to the rate guide
-		double x = floor(width / 2.0 - (phase - sweep / 2) * zoom_factor * strip_width / sweep);
+		double x = floor(
+			width / 2.0 - (phase - sweep / 2) * zoom_factor * strip_width / sweep);
 		x = fmod(x - left_margin, strip_width);
 		if(x < 0) x += strip_width;
 		x += left_margin;
@@ -406,13 +399,14 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 		if(!snst->calibrate && snst->events_tictoc)
 			dot = snst->events_tictoc[i] ? th->tic : th->toc;
 		signal_color(c, dot, stopped);
-		const double dot_left = th->id == RENDER_SCREEN ? (PAPERSTRIP_DOT_SIZE - 1) / 2 : dot_size / 2;
+		const double dot_left =
+			th->id == RENDER_SCREEN ? (PAPERSTRIP_DOT_SIZE - 1) / 2 : dot_size / 2;
 		for(x -= strip_width; x - dot_left < width; x += strip_width) {
 			if(x - dot_left + dot_size <= 0) continue;
 			// A square of dot_size: around the beat position across,
 			// from its row upwards, so that the newest row stays inside the plot
-			cairo_rectangle(c, x - dot_left, plot_bottom - row - dot_size,
-				dot_size, dot_size);
+			cairo_rectangle(
+				c, x - dot_left, plot_bottom - row - dot_size, dot_size, dot_size);
 			cairo_fill(c);
 		}
 		if(--i < 0) i = snst->events_count - 1;
@@ -427,8 +421,9 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 	const double y_ms = scale_rows == 2 ? 2 * font + 6 : font + 2;
 	// Equal divisions give ms values that are not round: fewer decimals for wider steps
 	const int ms_digits = ruler >= 10 ? 0 : ruler >= 1 ? 1 : 2;
-#define MS_LABEL(t) (snst->calibrate ? snprintf(s, sizeof(s), "%g", (t)) \
-                                     : snprintf(s, sizeof(s), "%.*f", ms_digits, (t)))
+#define MS_LABEL(t)                                          \
+	(snst->calibrate ? snprintf(s, sizeof(s), "%g", (t)) \
+			 : snprintf(s, sizeof(s), "%.*f", ms_digits, (t)))
 	// Label every scale_stride-th line, so that the labels do not overlap
 	double widest = 0;
 	MS_LABEL(window_ms);
@@ -461,7 +456,8 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 		MS_LABEL(k * ruler);
 		cairo_text_extents(c, s, &extents);
 		double x = RULER_X(k * ruler) - extents.x_advance / 2;
-		if(x < unit_end + font / 2 || x + extents.x_advance > width) continue; // keep clear of the unit
+		if(x < unit_end + font / 2 || x + extents.x_advance > width)
+			continue; // keep clear of the unit
 		cairo_move_to(c, x, y_ms);
 		cairo_show_text(c, s);
 	}
@@ -470,8 +466,8 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 	cairo_show_text(c, "ms");
 
 	if(o->legend)
-		render_paperstrip_legend(c, th, left_margin, height - 5, font * 0.9, snst->calibrate,
-			isfinite(o->guide_rate));
+		render_paperstrip_legend(c, th, left_margin, height - 5, font * 0.9,
+			snst->calibrate, isfinite(o->guide_rate));
 
 #undef RULER_X
 done:

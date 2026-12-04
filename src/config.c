@@ -19,27 +19,24 @@
 
 #include "tg.h"
 
-#if !GLIB_CHECK_VERSION(2,40,0)
-static gboolean
-g_key_file_save_to_file (GKeyFile     *key_file,
-                         const gchar  *filename,
-                         GError      **error)
+#if !GLIB_CHECK_VERSION(2, 40, 0)
+static gboolean g_key_file_save_to_file(GKeyFile *key_file, const gchar *filename, GError **error)
 {
-  gchar *contents;
-  gboolean success;
-  gsize length;
+	gchar *contents;
+	gboolean success;
+	gsize length;
 
-  g_return_val_if_fail (key_file != NULL, FALSE);
-  g_return_val_if_fail (filename != NULL, FALSE);
-  g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
+	g_return_val_if_fail(key_file != NULL, FALSE);
+	g_return_val_if_fail(filename != NULL, FALSE);
+	g_return_val_if_fail(error == NULL || *error == NULL, FALSE);
 
-  contents = g_key_file_to_data (key_file, &length, NULL);
-  g_assert (contents != NULL);
+	contents = g_key_file_to_data(key_file, &length, NULL);
+	g_assert(contents != NULL);
 
-  success = g_file_set_contents (filename, contents, length, error);
-  g_free (contents);
+	success = g_file_set_contents(filename, contents, length, error);
+	g_free(contents);
 
-  return success;
+	return success;
 }
 #endif
 
@@ -51,28 +48,28 @@ void load_config(struct main_window *w)
 	w->config_file = g_key_file_new();
 	w->config_file_name = g_build_filename(g_get_user_config_dir(), CONFIG_FILE_NAME, NULL);
 	w->conf_data = malloc(sizeof(struct conf_data));
-#define SETUP(NAME,PLACE,TYPE) \
-	w -> conf_data -> PLACE = w -> PLACE;
+#define SETUP(NAME, PLACE, TYPE) w->conf_data->PLACE = w->PLACE;
 
 	CONFIG_FIELDS(SETUP);
 
 	debug("Config: loading configuration file %s\n", w->config_file_name);
-	gboolean ret = g_key_file_load_from_file(w->config_file, w->config_file_name, G_KEY_FILE_KEEP_COMMENTS, NULL);
+	gboolean ret = g_key_file_load_from_file(
+		w->config_file, w->config_file_name, G_KEY_FILE_KEEP_COMMENTS, NULL);
 	if(!ret) {
 		debug("Config: failed to load config file");
 		return;
 	}
-#define LOAD(NAME,PLACE,TYPE) \
-	{ \
-		GError *e = NULL; \
-		TYPE val = g_key_file_get_ ## TYPE (w->config_file, "tg", #NAME, &e); \
-		if(e) { \
-			debug("Config: error loading field " #NAME "\n"); \
-			g_error_free(e); \
-		} else { \
-			w -> PLACE = val; \
-			w -> conf_data -> PLACE = val; \
-		} \
+#define LOAD(NAME, PLACE, TYPE)                                                    \
+	{                                                                          \
+		GError *e = NULL;                                                  \
+		TYPE val = g_key_file_get_##TYPE(w->config_file, "tg", #NAME, &e); \
+		if(e) {                                                            \
+			debug("Config: error loading field " #NAME "\n");          \
+			g_error_free(e);                                           \
+		} else {                                                           \
+			w->PLACE = val;                                            \
+			w->conf_data->PLACE = val;                                 \
+		}                                                                  \
 	}
 
 	CONFIG_FIELDS(LOAD);
@@ -101,8 +98,8 @@ static int audio_device_name_changed(struct main_window *w)
 
 static int audio_output_device_name_changed(struct main_window *w)
 {
-	gchar *saved = g_key_file_get_string(w->config_file, "tg",
-		AUDIO_OUTPUT_DEVICE_NAME_KEY, NULL);
+	gchar *saved =
+		g_key_file_get_string(w->config_file, "tg", AUDIO_OUTPUT_DEVICE_NAME_KEY, NULL);
 	int changed = g_strcmp0(saved, w->audio_output_device_name) != 0;
 	g_free(saved);
 	return changed;
@@ -115,8 +112,7 @@ gboolean save_config_checked(struct main_window *w, GError **error)
 	algorithm_settings_prune_defaults(w->config_file);
 	g_key_file_set_string(w->config_file, "tg", "version", VERSION);
 
-#define SAVE(NAME,PLACE,TYPE) \
-	g_key_file_set_ ## TYPE (w->config_file, "tg", #NAME, w -> PLACE);
+#define SAVE(NAME, PLACE, TYPE) g_key_file_set_##TYPE(w->config_file, "tg", #NAME, w->PLACE);
 
 	/* While a recording is the input, nominal_sr and cal are its own: the
 	 * input device's rate (pending_audio_rate) and cal are saved instead */
@@ -130,16 +126,15 @@ gboolean save_config_checked(struct main_window *w, GError **error)
 	w->nominal_sr = nominal_sr;
 	w->cal = cal;
 	if(w->audio_device_name)
-		g_key_file_set_string(w->config_file, "tg", AUDIO_DEVICE_NAME_KEY, w->audio_device_name);
+		g_key_file_set_string(
+			w->config_file, "tg", AUDIO_DEVICE_NAME_KEY, w->audio_device_name);
 	if(w->audio_output_device_name)
 		g_key_file_set_string(w->config_file, "tg", AUDIO_OUTPUT_DEVICE_NAME_KEY,
 			w->audio_output_device_name);
 
-	if(!g_key_file_save_to_file(w->config_file, w->config_file_name, error))
-		return FALSE;
+	if(!g_key_file_save_to_file(w->config_file, w->config_file_name, error)) return FALSE;
 
-#define SAVED(NAME,PLACE,TYPE) \
-	w -> conf_data -> PLACE = w -> PLACE;
+#define SAVED(NAME, PLACE, TYPE) w->conf_data->PLACE = w->PLACE;
 
 	CONFIG_FIELDS(SAVED);
 	return TRUE;
@@ -156,18 +151,16 @@ void save_config(struct main_window *w)
 
 void save_on_change(struct main_window *w)
 {
-#define CHANGED(NAME,PLACE,TYPE) \
-	if(w -> PLACE != w -> conf_data -> PLACE) { \
-		save_config(w); \
-		return; \
+#define CHANGED(NAME, PLACE, TYPE)            \
+	if(w->PLACE != w->conf_data->PLACE) { \
+		save_config(w);               \
+		return;                       \
 	}
 
 	CONFIG_FIELDS(CHANGED);
 
-	if(w->audio_device_name && audio_device_name_changed(w))
-		save_config(w);
-	if(w->audio_output_device_name && audio_output_device_name_changed(w))
-		save_config(w);
+	if(w->audio_device_name && audio_device_name_changed(w)) save_config(w);
+	if(w->audio_output_device_name && audio_output_device_name_changed(w)) save_config(w);
 }
 
 /* Saved watches

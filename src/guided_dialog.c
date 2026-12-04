@@ -20,14 +20,14 @@
 struct guided_ui {
 	struct main_window *w;
 	GtkWidget *window;
-	GtkWidget *box;		// the contents of the current step, rebuilt when it changes
+	GtkWidget *box; // the contents of the current step, rebuilt when it changes
 	struct guided g;
 	// Configuration
 	GtkWidget *preset_combo, *minutes_spin, *settling_spin;
 	GtkWidget *positions_label, *total_label, *run_label, *start_button;
 	// Settling and measuring, updated in place
 	GtkWidget *status_label, *progress, *signal_label;
-	GtkWidget *action_button;	// what the user presses next, focused when a position ends
+	GtkWidget *action_button; // what the user presses next, focused when a position ends
 };
 
 static struct trend *live_trend(struct main_window *w)
@@ -68,8 +68,8 @@ static GtkWidget *button_row(GtkWidget *box)
 	return buttons;
 }
 
-static GtkWidget *add_button(GtkWidget *buttons, const char *mnemonic, GCallback callback,
-	struct guided_ui *ui)
+static GtkWidget *add_button(
+	GtkWidget *buttons, const char *mnemonic, GCallback callback, struct guided_ui *ui)
 {
 	GtkWidget *b = gtk_button_new_with_mnemonic(mnemonic);
 	gtk_container_add(GTK_CONTAINER(buttons), b);
@@ -96,7 +96,8 @@ static int chosen_preset(struct guided_ui *ui)
 static const char *unavailable(struct main_window *w)
 {
 	if(audio_file_is_open())
-		return _("Not available with an imported recording: the positions are those of a real watch.");
+		return _(
+			"Not available with an imported recording: the positions are those of a real watch.");
 	if(w->calibrate || w->calibration_stop_pending)
 		return _("Not available while calibrating.");
 	return NULL;
@@ -106,14 +107,13 @@ static const char *unavailable(struct main_window *w)
 static void config_changed(struct guided_ui *ui)
 {
 	struct main_window *w = ui->w;
-	if(ui->g.state != GUIDED_CONFIG || !ui->preset_combo)
-		return;
+	if(ui->g.state != GUIDED_CONFIG || !ui->preset_combo) return;
 	const int *positions;
 	int n = guided_preset_positions(chosen_preset(ui), &positions);
 	GString *list = g_string_new(NULL);
 	for(int i = 0; i < n; i++)
-		g_string_append_printf(list, "%s%d. %s", i ? "\n" : "", i + 1,
-			watch_position_label(positions[i]));
+		g_string_append_printf(
+			list, "%s%d. %s", i ? "\n" : "", i + 1, watch_position_label(positions[i]));
 	gtk_label_set_text(GTK_LABEL(ui->positions_label), list->str);
 	g_string_free(list, TRUE);
 
@@ -123,7 +123,8 @@ static void config_changed(struct guided_ui *ui)
 	format_duration(total, sizeof(total), (double)n * (settling + 60.0 * minutes));
 	/* TRANSLATORS: guided measurement: %s is a duration such as 0:27:30; the time
 	 * the watch is turned between positions is not counted */
-	gchar *text = g_strdup_printf(_("About %s in all, plus the time to turn the watch."), total);
+	gchar *text =
+		g_strdup_printf(_("About %s in all, plus the time to turn the watch."), total);
 	gtk_label_set_text(GTK_LABEL(ui->total_label), text);
 	g_free(text);
 
@@ -153,8 +154,7 @@ static void enter_place(struct guided_ui *ui)
 static void handle_start(struct guided_ui *ui)
 {
 	struct main_window *w = ui->w;
-	if(unavailable(w))
-		return;
+	if(unavailable(w)) return;
 	int preset = chosen_preset(ui);
 	int minutes = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(ui->minutes_spin));
 	int settling = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(ui->settling_spin));
@@ -162,7 +162,8 @@ static void handle_start(struct guided_ui *ui)
 	w->guided_preset = preset;
 	w->guided_minutes = minutes;
 	if(settling != w->settling_seconds && w->active_panel->settling_spin)
-		gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->active_panel->settling_spin), settling);
+		gtk_spin_button_set_value(
+			GTK_SPIN_BUTTON(w->active_panel->settling_spin), settling);
 	w->settling_seconds = settling;
 	save_on_change(w);
 
@@ -176,9 +177,9 @@ static void handle_start(struct guided_ui *ui)
 	enter_place(ui);
 	interface_update_sensitivity(w);
 	rebuild(ui);
-	gtk_window_present(GTK_WINDOW(ui->window));	// selecting the tab may have raised the main one
-	if(ui->action_button)
-		gtk_widget_grab_focus(ui->action_button);
+	gtk_window_present(
+		GTK_WINDOW(ui->window)); // selecting the tab may have raised the main one
+	if(ui->action_button) gtk_widget_grab_focus(ui->action_button);
 }
 
 static GtkWidget *new_grid(GtkWidget *box)
@@ -202,16 +203,18 @@ static void build_config(struct guided_ui *ui, GtkWidget *box)
 {
 	struct main_window *w = ui->w;
 	add_labelf(box, "<big><b>%s</b></big>", _("Guided measurement"));
-	add_labelf(box, "%s", _("The program sets each position of the sequence in turn. Place the "
-		"watch and start the position: after its settling, it is measured for the time chosen. "
-		"All the positions are recorded in one run."));
+	add_labelf(box, "%s",
+		_("The program sets each position of the sequence in turn. Place the "
+		  "watch and start the position: after its settling, it is measured for the time chosen. "
+		  "All the positions are recorded in one run."));
 
 	GtkWidget *grid = new_grid(box);
 	/* TRANSLATORS: guided measurement: label of the preset sequence of positions */
 	grid_label(grid, 0, _("Positions"));
 	ui->preset_combo = gtk_combo_box_text_new();
 	for(int i = 0; i < GUIDED_PRESETS; i++)
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(ui->preset_combo), guided_preset_name(i));
+		gtk_combo_box_text_append_text(
+			GTK_COMBO_BOX_TEXT(ui->preset_combo), guided_preset_name(i));
 	gtk_combo_box_set_active(GTK_COMBO_BOX(ui->preset_combo), w->guided_preset);
 	gtk_grid_attach(GTK_GRID(grid), ui->preset_combo, 1, 0, 1, 1);
 
@@ -221,7 +224,8 @@ static void build_config(struct guided_ui *ui, GtkWidget *box)
 
 	/* TRANSLATORS: guided measurement: minutes measured in each position */
 	grid_label(grid, 2, _("Time per position (min)"));
-	ui->minutes_spin = gtk_spin_button_new_with_range(GUIDED_MIN_MINUTES, GUIDED_MAX_MINUTES, 1);
+	ui->minutes_spin =
+		gtk_spin_button_new_with_range(GUIDED_MIN_MINUTES, GUIDED_MAX_MINUTES, 1);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(ui->minutes_spin), w->guided_minutes);
 	gtk_widget_set_tooltip_text(ui->minutes_spin,
 		_("Time measured in each position, settling not included. At least 2 minutes, "
@@ -239,8 +243,10 @@ static void build_config(struct guided_ui *ui, GtkWidget *box)
 
 	if(w->settling_seconds <= 0) {
 		/* TRANSLATORS: guided measurement; %d is a number of seconds */
-		gchar *hint = g_strdup_printf(_("Settling is off. After the watch is turned, its rate "
-			"takes a while to settle: %d s are suggested."), GUIDED_SUGGESTED_SETTLING_S);
+		gchar *hint =
+			g_strdup_printf(_("Settling is off. After the watch is turned, its rate "
+					  "takes a while to settle: %d s are suggested."),
+				GUIDED_SUGGESTED_SETTLING_S);
 		add_labelf(box, "<small>%s</small>", hint);
 		g_free(hint);
 	}
@@ -254,7 +260,8 @@ static void build_config(struct guided_ui *ui, GtkWidget *box)
 
 	g_signal_connect_swapped(ui->preset_combo, "changed", G_CALLBACK(config_changed), ui);
 	g_signal_connect_swapped(ui->minutes_spin, "value-changed", G_CALLBACK(config_changed), ui);
-	g_signal_connect_swapped(ui->settling_spin, "value-changed", G_CALLBACK(config_changed), ui);
+	g_signal_connect_swapped(
+		ui->settling_spin, "value-changed", G_CALLBACK(config_changed), ui);
 	config_changed(ui);
 }
 
@@ -267,7 +274,9 @@ static void add_sequence(struct guided_ui *ui, GtkWidget *box)
 	int n = guided_preset_positions(ui->g.preset, &positions);
 	GString *s = g_string_new(NULL);
 	for(int i = 0; i < n; i++) {
-		const char *mark = i < ui->g.step ? "\xE2\x9C\x93" : i == ui->g.step ? "\xE2\x96\xB6" : "\xC2\xB7";
+		const char *mark = i < ui->g.step ? "\xE2\x9C\x93"
+			: i == ui->g.step	  ? "\xE2\x96\xB6"
+						  : "\xC2\xB7";
 		char *label = g_markup_escape_text(watch_position_label(positions[i]), -1);
 		if(i == ui->g.step && ui->g.state != GUIDED_DONE)
 			g_string_append_printf(s, "%s%s <b>%s</b>", i ? "\n" : "", mark, label);
@@ -282,8 +291,7 @@ static void add_sequence(struct guided_ui *ui, GtkWidget *box)
 static void handle_start_position(struct guided_ui *ui)
 {
 	struct main_window *w = ui->w;
-	if(ui->g.state != GUIDED_PLACE)
-		return;
+	if(ui->g.state != GUIDED_PLACE) return;
 	struct trend *t = live_trend(w);
 	// Settling from now, also for the first position (the selector does it only
 	// when the position changes from a position set)
@@ -300,22 +308,20 @@ static void handle_stop(struct guided_ui *ui)
 {
 	struct main_window *w = ui->w;
 	GtkWidget *d = gtk_message_dialog_new(GTK_WINDOW(ui->window),
-		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
-		GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE, "%s", _("Stop the guided measurement?"));
+		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
+		GTK_BUTTONS_NONE, "%s", _("Stop the guided measurement?"));
 	gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d), "%s",
 		_("The positions already measured are kept in the run, which is closed into its tab."));
 	gtk_dialog_add_buttons(GTK_DIALOG(d),
 		/* TRANSLATORS: guided measurement: go on measuring */
 		_("_Continue"), GTK_RESPONSE_CANCEL,
 		/* TRANSLATORS: guided measurement: stop it before the end */
-		_("_Stop"), GTK_RESPONSE_ACCEPT,
-		NULL);
+		_("_Stop"), GTK_RESPONSE_ACCEPT, NULL);
 	gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_CANCEL);
 	int r = gtk_dialog_run(GTK_DIALOG(d));
 	gtk_widget_destroy(d);
 	// The measurement went on meanwhile, and may have ended or stopped
-	if(r != GTK_RESPONSE_ACCEPT || w->guided_ui != ui || !guided_active(&ui->g))
-		return;
+	if(r != GTK_RESPONSE_ACCEPT || w->guided_ui != ui || !guided_active(&ui->g)) return;
 	guided_stop(&ui->g, GUIDED_CANCEL_USER);
 	interface_close_run(w);
 	interface_update_sensitivity(w);
@@ -327,7 +333,7 @@ static void handle_finish(struct guided_ui *ui)
 {
 	struct main_window *w = ui->w;
 	if(ui->g.state == GUIDED_DONE) {
-		ui->g.state = GUIDED_CANCELLED;	// no longer controls the run
+		ui->g.state = GUIDED_CANCELLED; // no longer controls the run
 		interface_close_run(w);
 		interface_update_sensitivity(w);
 	}
@@ -347,17 +353,19 @@ static void add_step_heading(struct guided_ui *ui, GtkWidget *box)
 static void build_place(struct guided_ui *ui, GtkWidget *box)
 {
 	add_step_heading(ui, box);
-	add_labelf(box, "%s", ui->g.step == 0 ?
-		_("Place the watch in this position, then start measuring.") :
-		_("The previous position is measured. Turn the watch to this position, then start "
-		  "measuring."));
-	add_labelf(box, "<small>%s</small>", _("The run is on hold: nothing is recorded until you "
-		"start the position."));
+	add_labelf(box, "%s",
+		ui->g.step == 0
+			? _("Place the watch in this position, then start measuring.")
+			: _("The previous position is measured. Turn the watch to this position, then start "
+			    "measuring."));
+	add_labelf(box, "<small>%s</small>",
+		_("The run is on hold: nothing is recorded until you "
+		  "start the position."));
 	add_sequence(ui, box);
 	GtkWidget *buttons = button_row(box);
 	add_button(buttons, _("_Stop…"), G_CALLBACK(handle_stop), ui);
-	GtkWidget *start = add_button(buttons, _("Start _measuring now"),
-		G_CALLBACK(handle_start_position), ui);
+	GtkWidget *start = add_button(
+		buttons, _("Start _measuring now"), G_CALLBACK(handle_start_position), ui);
 	gtk_widget_set_can_default(start, TRUE);
 	gtk_widget_grab_default(start);
 	ui->action_button = start;
@@ -368,8 +376,7 @@ static void update_progress(struct guided_ui *ui)
 {
 	struct main_window *w = ui->w;
 	const struct trend *t = live_trend(w);
-	if(!ui->status_label || !t)
-		return;
+	if(!ui->status_label || !t) return;
 	gint64 now = audio_clock_us();
 	char a[32], b[32];
 	gchar *text;
@@ -392,8 +399,9 @@ static void update_progress(struct guided_ui *ui)
 	gtk_label_set_text(GTK_LABEL(ui->status_label), text);
 	g_free(text);
 	gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(ui->progress), CLAMP(fraction, 0, 1));
-	gtk_label_set_text(GTK_LABEL(ui->signal_label), guided_waiting_signal(&ui->g, now) ?
-		_("No signal: the measurement waits for it.") : "");
+	gtk_label_set_text(GTK_LABEL(ui->signal_label),
+		guided_waiting_signal(&ui->g, now) ? _("No signal: the measurement waits for it.")
+						   : "");
 }
 
 static void build_measure(struct guided_ui *ui, GtkWidget *box)
@@ -413,11 +421,11 @@ static void build_measure(struct guided_ui *ui, GtkWidget *box)
 static void build_done(struct guided_ui *ui, GtkWidget *box)
 {
 	add_labelf(box, "<big><b>%s</b></big>", _("All the positions are measured"));
-	add_labelf(box, "%s", _("Close the window to keep the run in its tab, with the evaluation in "
-		"the PDF report."));
+	add_labelf(box, "%s",
+		_("Close the window to keep the run in its tab, with the evaluation in "
+		  "the PDF report."));
 	struct positional_eval e;
-	if(positional_evaluate(live_trend(ui->w), &e))
-		positional_build_evaluation(box, &e);
+	if(positional_evaluate(live_trend(ui->w), &e)) positional_build_evaluation(box, &e);
 	char *note = g_markup_printf_escaped("<small>%s</small>", positional_disclaimer());
 	add_label(box, note);
 	g_free(note);
@@ -429,12 +437,14 @@ static void build_cancelled(struct guided_ui *ui, GtkWidget *box)
 {
 	add_labelf(box, "<big><b>%s</b></big>", _("The guided measurement stopped"));
 	if(ui->g.cancel == GUIDED_CANCEL_RESET)
-		add_labelf(box, "%s", _("The Trend started over, because a setting of the measurement "
-			"changed or Reset was pressed: the positions measured are lost. The run goes on "
-			"recording."));
+		add_labelf(box, "%s",
+			_("The Trend started over, because a setting of the measurement "
+			  "changed or Reset was pressed: the positions measured are lost. The run goes on "
+			  "recording."));
 	else
-		add_labelf(box, "%s", _("The run ended, because it was paused or another session "
-			"was started or opened."));
+		add_labelf(box, "%s",
+			_("The run ended, because it was paused or another session "
+			  "was started or opened."));
 	GtkWidget *buttons = button_row(box);
 	ui->action_button = add_button(buttons, _("_Close"), G_CALLBACK(handle_close), ui);
 }
@@ -467,14 +477,12 @@ int guided_window_active(const struct main_window *w)
 void guided_window_update(struct main_window *w)
 {
 	struct guided_ui *ui = w->guided_ui;
-	if(!ui)
-		return;
+	if(!ui) return;
 	if(ui->g.state == GUIDED_CONFIG) {
-		config_changed(ui);	// the run in progress may have got readings
+		config_changed(ui); // the run in progress may have got readings
 		return;
 	}
-	if(!guided_active(&ui->g))
-		return;
+	if(!guided_active(&ui->g)) return;
 	enum guided_state before = ui->g.state;
 	if(!guided_update(&ui->g, live_trend(w), audio_clock_us(), w->recording, w->run_number)) {
 		if(ui->g.state == GUIDED_SETTLING || ui->g.state == GUIDED_MEASURING)
@@ -483,16 +491,13 @@ void guided_window_update(struct main_window *w)
 	}
 	switch(ui->g.state) {
 	case GUIDED_PLACE:
-		enter_place(ui);	// the next position
+		enter_place(ui); // the next position
 		break;
-	case GUIDED_DONE:
-		w->guided_hold = 1;
-		break;
+	case GUIDED_DONE: w->guided_hold = 1; break;
 	case GUIDED_CANCELLED:
-		w->guided_hold = 0;	// the run, if any, records as usual
+		w->guided_hold = 0; // the run, if any, records as usual
 		break;
-	default:
-		break;
+	default: break;
 	}
 	// From settling to measuring the layout stays; any other step is built anew
 	if(before == GUIDED_SETTLING && ui->g.state == GUIDED_MEASURING)
@@ -531,8 +536,7 @@ static void window_destroyed(GtkWidget *window, struct guided_ui *ui)
 	w->guided_hold = 0;
 	w->guided_ui = NULL;
 	g_free(ui);
-	if(!gtk_widget_in_destruction(w->window))
-		interface_update_sensitivity(w);
+	if(!gtk_widget_in_destruction(w->window)) interface_update_sensitivity(w);
 }
 
 void guided_window_open(struct main_window *w)

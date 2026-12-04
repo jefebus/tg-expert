@@ -160,13 +160,14 @@ Every phase ends with `make test-run` and the regression corpus green. Refactori
 |---|---|
 | `docs/CODING-STYLE.md` | written |
 | `.clang-format`, `.editorconfig` | written; clang-format runs with them on MSYS2 MINGW64 |
-| `make format-check` | run: 4298 individual differences in 30 files |
+| `make format-check` | run with a column limit of 100: 4298 individual differences in 30 files; to be measured again with `ColumnLimit: 0` |
+| `tests/correlations.c`, `tests/trend_be_ranges.c` | were stale (positional initializers of `struct trend_sample` after `tic_amp`/`toc_amp` were added); now use named fields. Unrelated to formatting |
 | `make format`, `make lint`, `lint-gcc`, `lint-cppcheck` | written, not run |
 | `format-lint` job in `quality.yml` | written; it reports, it does not block |
 | `.gitignore` | fixed: it ignored `.github/`, `.clang-format` and `.editorconfig` (the `.*` rule) |
 | Mass reformatting | **pending**: done by the maintainer on MSYS2, in an isolated commit |
 
-Style decisions taken from what the code already does: tabs of 8, `if(` without a space, the function brace on its own line, `case` at the level of `switch`, `struct x` without `typedef`, column 100, translatable strings not split and comments not reflowed. The inherited code in `algo.c` and `audio.c` uses `if (`; the formatter unifies it to `if(`, the majority style (confirmed by the maintainer).
+Style decisions taken from what the code already does: tabs of 8, `if(` without a space, the function brace on its own line, `case` at the level of `switch`, `struct x` without `typedef`, translatable strings not split and comments not reflowed. The first trial with a column limit of 100 re-wrapped declarations, split hand-grouped enumerations into one value per line and broke macros with trailing comments, so the formatter does not wrap (`ColumnLimit: 0`): it keeps the author's line breaks and only normalises spaces, indentation and braces. About 100 columns remains the guideline for line breaks made by hand. The inherited code in `algo.c` and `audio.c` uses `if (`; the formatter unifies it to `if(`, the majority style (confirmed by the maintainer).
 
 The differences found are almost all spacing in the inherited code (`a+1` to `a + 1`, `float* x` to `float *x`, `if (` to `if(`, spaces after commas and in initializer braces). The largest changes are in `interface.c`, `output_panel.c` and `algo.c`.
 

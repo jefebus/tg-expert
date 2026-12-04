@@ -35,7 +35,7 @@ static int count_events_buffer(const uint64_t *events, int wp, int nevents)
 struct snapshot *snapshot_clone(struct snapshot *s)
 {
 	struct snapshot *t = malloc(sizeof(struct snapshot));
-	memcpy(t,s,sizeof(struct snapshot));
+	memcpy(t, s, sizeof(struct snapshot));
 	if(s->pb) t->pb = pb_clone(s->pb);
 	t->notes = s->notes ? strdup(s->notes) : NULL;
 	t->events_count = count_events_buffer(s->events, s->events_wp, s->events_count);
@@ -89,10 +89,10 @@ static int guess_bph(double period)
 {
 	double bph = 7200 / period;
 	double min = bph;
-	int i,ret;
+	int i, ret;
 
 	ret = 0;
-	for(i=0; preset_bph[i]; i++) {
+	for(i = 0; preset_bph[i]; i++) {
 		double diff = fabs(bph - preset_bph[i]);
 		if(diff < min) {
 			min = diff;
@@ -131,34 +131,33 @@ static void compute_update_cal(struct computer *c)
 	}
 	c->actv->rate_only = 0;
 	c->actv->cal_state = c->cdata->state;
-	c->actv->cal_percent = 100*c->cdata->wp/c->cdata->size;
+	c->actv->cal_percent = 100 * c->cdata->wp / c->cdata->size;
 	copy_calibration_estimate(c->actv, c->cdata);
-	if(c->cdata->state == 1)
-		c->actv->cal_result = round(10 * c->cdata->calibration);
+	if(c->cdata->state == 1) c->actv->cal_result = round(10 * c->cdata->calibration);
 }
 
 static void compute_update(struct computer *c, uint64_t end)
 {
-	int signal = analyze_pa_data(c->pdata, c->actv->bph, c->actv->la, c->actv->events_from, end);
+	int signal =
+		analyze_pa_data(c->pdata, c->actv->bph, c->actv->la, c->actv->events_from, end);
 	struct processing_buffers *p = c->pdata->buffers;
 	c->actv->candidate_bph = 0;
 	int i;
-	for(i=NSTEPS-1; i>=0; i--)
+	for(i = NSTEPS - 1; i >= 0; i--)
 		if(p[i].ready && p[i].sigma <= p[i].period * algorithm_parameters[ALG_PERIOD_SIGMA])
 			break;
-	if(i>=0) {
+	if(i >= 0) {
 		if(c->actv->pb) pb_destroy_clone(c->actv->pb);
 		c->actv->pb = pb_clone(&p[i]);
 		c->actv->is_old = 0;
 		c->actv->rate_only = 0;
-		c->actv->signal = i == NSTEPS-1 && p[i].amp < 0 ? signal-1 : signal;
+		c->actv->signal = i == NSTEPS - 1 && p[i].amp < 0 ? signal - 1 : signal;
 		c->actv->detection_status = p[i].detection_status;
 	} else {
-		for(i=NSTEPS-1; i>=0; i--)
-			if(p[i].period_ready && !p[i].ready &&
-					isfinite(p[i].period) && p[i].period > 0 &&
-					isfinite(p[i].sigma) &&
-					p[i].sigma <= p[i].period * algorithm_parameters[ALG_PERIOD_SIGMA])
+		for(i = NSTEPS - 1; i >= 0; i--)
+			if(p[i].period_ready && !p[i].ready && isfinite(p[i].period) &&
+				p[i].period > 0 && isfinite(p[i].sigma) &&
+				p[i].sigma <= p[i].period * algorithm_parameters[ALG_PERIOD_SIGMA])
 				break;
 		if(i >= 0) {
 			if(c->actv->pb) pb_destroy_clone(c->actv->pb);
@@ -169,17 +168,18 @@ static void compute_update(struct computer *c, uint64_t end)
 			c->actv->detection_status = DETECTION_STATUS_RATE_ONLY;
 			return;
 		}
-		c->actv->detection_status = signal ?
-			DETECTION_STATUS_UNSTABLE : p[0].detection_status;
+		c->actv->detection_status =
+			signal ? DETECTION_STATUS_UNSTABLE : p[0].detection_status;
 		if(c->actv->bph) {
-			for(int candidate_index = NSTEPS - 1; candidate_index >= 0; candidate_index--) {
-				if(p[candidate_index].candidate_period <= 0)
-					continue;
+			for(int candidate_index = NSTEPS - 1; candidate_index >= 0;
+				candidate_index--) {
+				if(p[candidate_index].candidate_period <= 0) continue;
 				double candidate = 7200.0 * p[candidate_index].sample_rate /
 					p[candidate_index].candidate_period;
 				if(candidate >= MIN_BPH && candidate <= MAX_BPH) {
-					c->actv->candidate_bph = guess_bph(
-						p[candidate_index].candidate_period / p[candidate_index].sample_rate);
+					c->actv->candidate_bph =
+						guess_bph(p[candidate_index].candidate_period /
+							p[candidate_index].sample_rate);
 					break;
 				}
 			}
@@ -194,16 +194,15 @@ static void compute_events_cal(struct computer *c)
 	struct calibration_data *d = c->cdata;
 	struct snapshot *s = c->actv;
 	int i;
-	for(i=d->wp-1; i >= 0 &&
-		d->events[i] > s->events[s->events_wp];
-		i--);
-	for(i++; i<d->wp; i++) {
+	for(i = d->wp - 1; i >= 0 && d->events[i] > s->events[s->events_wp]; i--)
+		;
+	for(i++; i < d->wp; i++) {
 		if(d->events[i] / s->nominal_sr <= s->events[s->events_wp] / s->nominal_sr)
 			continue;
 		if(++s->events_wp == s->events_count) s->events_wp = 0;
 		s->events[s->events_wp] = d->events[i];
 		s->events_tictoc[s->events_wp] = 1;
-		debug("event at %llu\n",s->events[s->events_wp]);
+		debug("event at %llu\n", s->events[s->events_wp]);
 	}
 	s->events_from = get_timestamp(s->is_light);
 }
@@ -215,12 +214,13 @@ static void compute_events(struct computer *c)
 	if(p && !s->is_old && !s->rate_only) {
 		uint64_t last = s->events[s->events_wp];
 		int i;
-		for(i=0; i<EVENTS_MAX && p->events[i]; i++)
+		for(i = 0; i < EVENTS_MAX && p->events[i]; i++)
 			if(p->events[i] > last + floor(p->period / 4)) {
 				if(++s->events_wp == s->events_count) s->events_wp = 0;
 				s->events[s->events_wp] = p->events[i];
-				s->events_tictoc[s->events_wp] = p->events_tictoc ? p->events_tictoc[i] : 0;
-				debug("event at %llu\n",s->events[s->events_wp]);
+				s->events_tictoc[s->events_wp] =
+					p->events_tictoc ? p->events_tictoc[i] : 0;
+				debug("event at %llu\n", s->events[s->events_wp]);
 			}
 		if(s->amps_count && p->amp > 0) {
 			if(++s->amps_wp == s->amps_count) s->amps_wp = 0;
@@ -233,7 +233,7 @@ static void compute_events(struct computer *c)
 	}
 }
 
-#define READINGS_MAX 64	// readings kept until taken; older ones are dropped
+#define READINGS_MAX 64 // readings kept until taken; older ones are dropped
 
 /* One cycle of the analysis ending at the analysis timestamp end (0 for the latest
  * audio). Its paper strip events and amplitudes are added only if it is not older
@@ -291,7 +291,8 @@ static void compute_cycles(struct computer *c)
 		 * 0 with the clock, except in light mode, which halves them); for a live input,
 		 * from now */
 		gint64 live_us = clock_us - (gint64)llround((double)(ts - end) * 1e6 / rate);
-		c->actv->reading_us = c->actv->is_light ? live_us : audio_clock_us_at_frame(end, live_us);
+		c->actv->reading_us =
+			c->actv->is_light ? live_us : audio_clock_us_at_frame(end, live_us);
 		struct snapshot *reading = snapshot_clone(c->actv);
 		c->actv->reading_us = 0;
 		pthread_mutex_lock(&c->mutex);
@@ -302,8 +303,7 @@ static void compute_cycles(struct computer *c)
 		c->next_reading += grid;
 		readings++;
 	}
-	if(!readings)
-		compute_cycle(c, 0, ts);
+	if(!readings) compute_cycle(c, 0, ts);
 }
 
 struct snapshot *computer_take_reading(struct computer *c)
@@ -313,25 +313,25 @@ struct snapshot *computer_take_reading(struct computer *c)
 
 void compute_results(struct snapshot *s)
 {
-	s->sample_rate = s->nominal_sr * (1 + (double) s->cal / (10 * 3600 * 24));
+	s->sample_rate = s->nominal_sr * (1 + (double)s->cal / (10 * 3600 * 24));
 	if(s->pb) {
 		s->guessed_bph = s->bph ? s->bph : guess_bph(s->pb->period / s->sample_rate);
-		s->rate = (7200/(s->guessed_bph * s->pb->period / s->sample_rate) - 1)*24*3600;
+		s->rate =
+			(7200 / (s->guessed_bph * s->pb->period / s->sample_rate) - 1) * 24 * 3600;
 		s->be = s->rate_only ? 0 : fabs(s->pb->be) * 1000 / s->sample_rate;
 		s->amp = s->rate_only ? 0 : s->la * s->pb->amp; // 0 = not available
-		if(s->amp < algorithm_parameters[ALG_AMP_MIN] || s->amp > 360)
-			s->amp = 0;
+		if(s->amp < algorithm_parameters[ALG_AMP_MIN] || s->amp > 360) s->amp = 0;
 		/* Tic and toc amplitudes separately, when the accepted pair is stored. */
 		s->tic_amp = s->toc_amp = 0;
 		if(!s->rate_only && s->pb->tic_pulse > 0 && s->pb->toc_pulse > 0 &&
-				s->pb->period > 0) {
+			s->pb->period > 0) {
 			double tic_lift = s->pb->tic_pulse - s->pb->tic_fall_offset;
 			double toc_lift = s->pb->toc_pulse - s->pb->toc_fall_offset;
 			if(tic_lift > 0 && toc_lift > 0) {
 				double ta = s->la * .5 / sin(M_PI * tic_lift / s->pb->period);
 				double ca = s->la * .5 / sin(M_PI * toc_lift / s->pb->period);
 				if(ta >= algorithm_parameters[ALG_AMP_MIN] && ta <= 360 &&
-						ca >= algorithm_parameters[ALG_AMP_MIN] && ca <= 360) {
+					ca >= algorithm_parameters[ALG_AMP_MIN] && ca <= 360) {
 					s->tic_amp = ta;
 					s->toc_amp = ca;
 				}
@@ -346,15 +346,15 @@ static void *computing_thread(void *void_computer)
 	struct computer *c = void_computer;
 	for(;;) {
 		pthread_mutex_lock(&c->mutex);
-			while(!c->recompute)
-				pthread_cond_wait(&c->cond, &c->mutex);
-			if(c->recompute > 0) c->recompute = 0;
-			uint64_t serving = c->cycles_requested;
-			int calibrate = c->calibrate;
-			c->actv->bph = c->bph;
-			c->actv->la = c->la;
-			void (*callback)(void *) = c->callback;
-			void *callback_data = c->callback_data;
+		while(!c->recompute)
+			pthread_cond_wait(&c->cond, &c->mutex);
+		if(c->recompute > 0) c->recompute = 0;
+		uint64_t serving = c->cycles_requested;
+		int calibrate = c->calibrate;
+		c->actv->bph = c->bph;
+		c->actv->la = c->la;
+		void (*callback)(void *) = c->callback;
+		void *callback_data = c->callback_data;
 		pthread_mutex_unlock(&c->mutex);
 
 		if(c->recompute < 0) {
@@ -376,8 +376,9 @@ static void *computing_thread(void *void_computer)
 			copy_calibration_estimate(c->actv, c->cdata);
 		}
 		if(calibrate != c->actv->calibrate) {
-			memset(c->actv->events,0,c->actv->events_count*sizeof(uint64_t));
-			memset(c->actv->events_tictoc,0,c->actv->events_count*sizeof(unsigned char));
+			memset(c->actv->events, 0, c->actv->events_count * sizeof(uint64_t));
+			memset(c->actv->events_tictoc, 0,
+				c->actv->events_count * sizeof(unsigned char));
 		}
 		c->actv->calibrate = calibrate;
 
@@ -389,20 +390,23 @@ static void *computing_thread(void *void_computer)
 		}
 
 		pthread_mutex_lock(&c->mutex);
-			if(c->curr)
-				snapshot_destroy(c->curr);
-			if(c->clear_trace) {
-				if(!calibrate) {
-					memset(c->actv->events,0,c->actv->events_count*sizeof(uint64_t));
-					memset(c->actv->events_tictoc,0,c->actv->events_count*sizeof(unsigned char));
-					memset(c->actv->amps,0,c->actv->amps_count*sizeof(*c->actv->amps));
-					memset(c->actv->amps_time,0,c->actv->amps_count*sizeof(*c->actv->amps_time));
-				}
-				c->clear_trace = 0;
+		if(c->curr) snapshot_destroy(c->curr);
+		if(c->clear_trace) {
+			if(!calibrate) {
+				memset(c->actv->events, 0,
+					c->actv->events_count * sizeof(uint64_t));
+				memset(c->actv->events_tictoc, 0,
+					c->actv->events_count * sizeof(unsigned char));
+				memset(c->actv->amps, 0,
+					c->actv->amps_count * sizeof(*c->actv->amps));
+				memset(c->actv->amps_time, 0,
+					c->actv->amps_count * sizeof(*c->actv->amps_time));
 			}
-			c->curr = snapshot_clone(c->actv);
-			c->cycles_done = serving;
-			pthread_cond_broadcast(&c->done_cond);
+			c->clear_trace = 0;
+		}
+		c->curr = snapshot_clone(c->actv);
+		c->cycles_done = serving;
+		pthread_cond_broadcast(&c->done_cond);
 		pthread_mutex_unlock(&c->mutex);
 
 		if(callback) callback(callback_data);
@@ -425,15 +429,14 @@ void computer_destroy(struct computer *c)
 {
 	computer_join(c);
 	int i;
-	for(i=0; i<NSTEPS; i++)
+	for(i = 0; i < NSTEPS; i++)
 		pb_destroy(&c->pdata->buffers[i]);
 	free(c->pdata->buffers);
 	free(c->pdata);
 	cal_data_destroy(c->cdata);
 	free(c->cdata);
 	snapshot_destroy(c->actv);
-	if(c->curr)
-		snapshot_destroy(c->curr);
+	if(c->curr) snapshot_destroy(c->curr);
 	struct snapshot *reading;
 	while((reading = g_queue_pop_head(&c->readings)))
 		snapshot_destroy(reading);
@@ -463,9 +466,9 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 
 	int first_step = light ? FIRST_STEP_LIGHT : FIRST_STEP;
 	int i;
-	for(i=0; i<NSTEPS; i++) {
+	for(i = 0; i < NSTEPS; i++) {
 		p[i].sample_rate = nominal_sr;
-		p[i].sample_count = nominal_sr * (1<<(i+first_step));
+		p[i].sample_count = nominal_sr * (1 << (i + first_step));
 		setup_buffers(&p[i]);
 		initialized_buffers++;
 	}
@@ -499,10 +502,10 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	s->events_count = EVENTS_COUNT;
 	s->events = malloc(EVENTS_COUNT * sizeof(uint64_t));
 	if(!s->events) goto error;
-	memset(s->events,0,EVENTS_COUNT * sizeof(uint64_t));
+	memset(s->events, 0, EVENTS_COUNT * sizeof(uint64_t));
 	s->events_tictoc = malloc(EVENTS_COUNT * sizeof(unsigned char));
 	if(!s->events_tictoc) goto error;
-	memset(s->events_tictoc,0,EVENTS_COUNT * sizeof(unsigned char));
+	memset(s->events_tictoc, 0, EVENTS_COUNT * sizeof(unsigned char));
 	s->events_wp = 0;
 	s->events_from = 0;
 	s->amps_count = EVENTS_COUNT / 2;
@@ -530,7 +533,7 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	s->cal = cal;
 	s->is_light = light;
 	s->position = POS_NONE;
-	s->sample_rate = s->nominal_sr * (1 + (double) s->cal / (10 * 3600 * 24));
+	s->sample_rate = s->nominal_sr * (1 + (double)s->cal / (10 * 3600 * 24));
 	s->guessed_bph = s->bph ? s->bph : DEFAULT_BPH;
 	s->rate = 0;
 	s->be = 0;
@@ -576,16 +579,12 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 thread_init_error:
 	error(_("Unable to initialize computing thread"));
 error:
-	if(done_cond_initialized)
-		pthread_cond_destroy(&c->done_cond);
-	if(cond_initialized)
-		pthread_cond_destroy(&c->cond);
-	if(mutex_initialized)
-		pthread_mutex_destroy(&c->mutex);
+	if(done_cond_initialized) pthread_cond_destroy(&c->done_cond);
+	if(cond_initialized) pthread_cond_destroy(&c->cond);
+	if(mutex_initialized) pthread_mutex_destroy(&c->mutex);
 
 	if(c) {
-		if(c->curr)
-			snapshot_destroy(c->curr);
+		if(c->curr) snapshot_destroy(c->curr);
 		free(c);
 	}
 
@@ -602,8 +601,7 @@ error:
 		free(cd);
 	}
 
-	if(pd)
-		free(pd);
+	if(pd) free(pd);
 
 	if(p) {
 		for(i = 0; i < initialized_buffers; i++)
@@ -621,8 +619,7 @@ void lock_computer(struct computer *c)
 
 void unlock_computer(struct computer *c)
 {
-	if(c->recompute)
-		pthread_cond_signal(&c->cond);
+	if(c->recompute) pthread_cond_signal(&c->cond);
 	pthread_mutex_unlock(&c->mutex);
 }
 
@@ -646,8 +643,7 @@ int computer_wait_cycle(struct computer *c, uint64_t cycle, int timeout_ms)
 			done = 0;
 			break;
 		}
-	if(c->cycles_done < cycle)
-		done = 0;
+	if(c->cycles_done < cycle) done = 0;
 	pthread_mutex_unlock(&c->mutex);
 	return done;
 }

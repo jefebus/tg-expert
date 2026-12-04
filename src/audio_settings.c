@@ -28,9 +28,9 @@
 
 #include "tg.h"
 
-#define LEVEL_FLOOR_DB -60.0	// the level bar spans LEVEL_FLOOR_DB to 0 dBFS
+#define LEVEL_FLOOR_DB -60.0 // the level bar spans LEVEL_FLOOR_DB to 0 dBFS
 #define LEVEL_UPDATE_MS 100
-#define AUDIO_DEVICE_FILE -100	// "Audio file…" in the input device list (TG-07)
+#define AUDIO_DEVICE_FILE -100 // "Audio file…" in the input device list (TG-07)
 
 struct audio_settings {
 	struct main_window *w;
@@ -45,13 +45,13 @@ struct audio_settings {
 	GtkWidget *level_label;
 	GtkWidget *status_label;
 	guint level_timeout;
-	int updating;	// set while the combos are filled programmatically
+	int updating; // set while the combos are filled programmatically
 };
 
 static int monitor_change_allowed(struct main_window *w)
 {
-	return !w->calibrate && !w->calibration_stop_pending &&
-		!w->restart_audio && !w->restart_algorithm;
+	return !w->calibrate && !w->calibration_stop_pending && !w->restart_audio &&
+		!w->restart_algorithm;
 }
 
 static int audio_change_allowed(struct main_window *w)
@@ -109,8 +109,7 @@ static void combo_set_active_int(GtkWidget *combo, int id)
 /* Text for the top bar button and the dialog: device, audio system, rate */
 static gchar *audio_summary(struct main_window *w)
 {
-	if(w->restart_audio)
-		return g_strdup(_("Opening audio input…"));
+	if(w->restart_audio) return g_strdup(_("Opening audio input…"));
 	const struct audio_file_info *file = audio_file_get_info();
 	if(file) {
 		gchar *name = g_path_get_basename(file->path);
@@ -121,8 +120,7 @@ static gchar *audio_summary(struct main_window *w)
 		return s;
 	}
 	const char *device = get_audio_input_device_name();
-	if(!w->audio_ok || !device)
-		return g_strdup(_("No audio input"));
+	if(!w->audio_ok || !device) return g_strdup(_("No audio input"));
 	const char *api = get_audio_api_name();
 	gchar *rate = rate_label(w->nominal_sr);
 	gchar *s = g_strdup_printf("%s · %s · %s", device, api ? api : "?", rate);
@@ -156,7 +154,9 @@ static void fill_device_combo(struct audio_settings *as)
 	if(!list_audio_input_devices(&devices, &names, &count, &default_device)) {
 		for(int i = 0; i < count; i++) {
 			/* TRANSLATORS: %s is the name of the audio input device that the system uses by default */
-			gchar *text = devices[i] == default_device ? g_strdup_printf(_("%s (default)"), names[i]) : g_strdup(names[i]);
+			gchar *text = devices[i] == default_device
+				? g_strdup_printf(_("%s (default)"), names[i])
+				: g_strdup(names[i]);
 			combo_append_int(as->device_combo, devices[i], text);
 			g_free(text);
 		}
@@ -176,8 +176,10 @@ static void fill_device_combo(struct audio_settings *as)
 		combo_append_int(as->device_combo, AUDIO_DEVICE_FILE, _("Audio file…"));
 	}
 	/* Nothing is selected when no input is open */
-	combo_set_active_int(as->device_combo, file ? AUDIO_DEVICE_FILE :
-		w->audio_ok ? w->audio_device : AUDIO_DEVICE_DEFAULT);
+	combo_set_active_int(as->device_combo,
+		file ? AUDIO_DEVICE_FILE
+			: w->audio_ok ? w->audio_device
+				      : AUDIO_DEVICE_DEFAULT);
 }
 
 static void fill_rate_combo(struct audio_settings *as)
@@ -202,11 +204,11 @@ static int fill_output_combo(struct audio_settings *as)
 	char **names = NULL;
 	int count = 0, default_device = AUDIO_DEVICE_DEFAULT;
 	int selected = get_audio_output_device();
-	if(list_audio_output_devices(&devices, &names, &count, &default_device))
-		return 0;
+	if(list_audio_output_devices(&devices, &names, &count, &default_device)) return 0;
 	for(int i = 0; i < count; i++) {
-		gchar *text = devices[i] == default_device ?
-			g_strdup_printf(_("%s (system default)"), names[i]) : g_strdup(names[i]);
+		gchar *text = devices[i] == default_device
+			? g_strdup_printf(_("%s (system default)"), names[i])
+			: g_strdup(names[i]);
 		combo_append_int(as->output_combo, devices[i], text);
 		g_free(text);
 	}
@@ -225,12 +227,14 @@ static void update_status(struct audio_settings *as)
 	else if(w->audio_message && !w->restart_audio)
 		note = w->audio_message;
 	else if(!w->controls_active)
-		note = _("Input settings are locked on snapshot tabs; live listening still uses the current input.");
+		note = _(
+			"Input settings are locked on snapshot tabs; live listening still uses the current input.");
 
 	gchar *text = note ? g_strconcat(summary, "\n", note, NULL) : g_strdup(summary);
 	if(w->listen_active) {
 		gchar *with_listening = g_strconcat(text, "\n",
-			_("Live listening is active. Use headphones to avoid acoustic feedback."), NULL);
+			_("Live listening is active. Use headphones to avoid acoustic feedback."),
+			NULL);
 		g_free(text);
 		text = with_listening;
 	}
@@ -252,7 +256,8 @@ static void refresh(struct audio_settings *as)
 	as->updating = 0;
 	gtk_widget_set_sensitive(as->api_combo, allowed);
 	gtk_widget_set_sensitive(as->device_combo, allowed);
-	gtk_widget_set_sensitive(as->rate_combo, allowed && as->w->audio_ok && !audio_file_is_open());
+	gtk_widget_set_sensitive(
+		as->rate_combo, allowed && as->w->audio_ok && !audio_file_is_open());
 	gtk_widget_set_sensitive(as->output_combo, monitor_allowed && have_outputs);
 	gtk_widget_set_sensitive(as->volume_scale, monitor_allowed);
 	update_status(as);
@@ -265,8 +270,7 @@ static void handle_api_changed(GtkComboBox *combo, struct audio_settings *as)
 	int type;
 	if(as->updating || !audio_change_allowed(w) || !combo_active_int(as->api_combo, &type))
 		return;
-	if(type == get_audio_api())
-		return;
+	if(type == get_audio_api()) return;
 	/* Resolve the new system's default input and rate after PortAudio restarts. */
 	request_audio_restart(w, type, AUDIO_DEVICE_DEFAULT, AUDIO_SAMPLE_RATE_AUTOMATIC);
 }
@@ -281,13 +285,11 @@ static void handle_device_changed(GtkComboBox *combo, struct audio_settings *as)
 	if(device == AUDIO_DEVICE_FILE) {
 		open_recording_dialog(w);
 		// Back to the input in use, if nothing was opened
-		if(w->audio_settings == as)
-			refresh(as);
+		if(w->audio_settings == as) refresh(as);
 		return;
 	}
 	int file = audio_file_is_open();
-	if(w->audio_ok && !file && device == w->audio_device)
-		return;
+	if(w->audio_ok && !file && device == w->audio_device) return;
 	/* Keep the current rate if the new device has it (the device's rate, for a recording) */
 	request_audio_restart(w, w->audio_api, device,
 		pick_rate(device, file ? w->pending_audio_rate : w->nominal_sr));
@@ -300,8 +302,7 @@ static void handle_rate_changed(GtkComboBox *combo, struct audio_settings *as)
 	int rate;
 	if(as->updating || !audio_change_allowed(w) || !combo_active_int(as->rate_combo, &rate))
 		return;
-	if(rate == w->nominal_sr)
-		return;
+	if(rate == w->nominal_sr) return;
 	request_audio_restart(w, w->audio_api, w->audio_device, rate);
 }
 
@@ -311,8 +312,7 @@ static void handle_output_changed(GtkComboBox *combo, struct audio_settings *as)
 	struct main_window *w = as->w;
 	int device;
 	if(as->updating || !monitor_change_allowed(w) ||
-			!combo_active_int(as->output_combo, &device) ||
-			device == get_audio_output_device())
+		!combo_active_int(as->output_combo, &device) || device == get_audio_output_device())
 		return;
 
 	int restart = w->listen_active;
@@ -328,7 +328,8 @@ static void handle_output_changed(GtkComboBox *combo, struct audio_settings *as)
 	if(restart) {
 		char *message = NULL;
 		if(start_audio_monitor(device, w->listen_volume, &message)) {
-			w->audio_message = _("The selected output could not be opened; live listening is off.");
+			w->audio_message = _(
+				"The selected output could not be opened; live listening is off.");
 			error("%s", message ? message : w->audio_message);
 			g_free(message);
 		} else {
@@ -342,8 +343,7 @@ static void handle_output_changed(GtkComboBox *combo, struct audio_settings *as)
 static void handle_volume_changed(GtkRange *range, struct audio_settings *as)
 {
 	struct main_window *w = as->w;
-	if(as->updating)
-		return;
+	if(as->updating) return;
 	w->listen_volume = gtk_range_get_value(range) / 100;
 	set_audio_monitor_volume(w->listen_volume);
 }
@@ -372,8 +372,7 @@ static gboolean update_level(struct audio_settings *as)
 static void handle_destroy(GtkWidget *dialog, struct audio_settings *as)
 {
 	UNUSED(dialog);
-	if(as->level_timeout)
-		g_source_remove(as->level_timeout);
+	if(as->level_timeout) g_source_remove(as->level_timeout);
 	as->w->audio_settings = NULL;
 	free(as);
 }
@@ -420,8 +419,8 @@ void audio_settings_open(struct main_window *w)
 	as->api_combo = gtk_combo_box_text_new();
 	gtk_widget_set_tooltip_text(as->api_combo,
 		_("The sound system used for recording and live listening.\n"
-		"Choosing another one selects its\n"
-		"default input and the default rate."));
+		  "Choosing another one selects its\n"
+		  "default input and the default rate."));
 	gtk_grid_attach(GTK_GRID(grid), as->api_combo, 1, 0, 2, 1);
 
 	grid_label(grid, _("Input device"), 1);
@@ -431,7 +430,8 @@ void audio_settings_open(struct main_window *w)
 
 	grid_label(grid, _("Sample rate"), 2);
 	as->rate_combo = gtk_combo_box_text_new();
-	gtk_widget_set_tooltip_text(as->rate_combo, _("Only the rates the input device accepts are listed."));
+	gtk_widget_set_tooltip_text(
+		as->rate_combo, _("Only the rates the input device accepts are listed."));
 	gtk_grid_attach(GTK_GRID(grid), as->rate_combo, 1, 2, 2, 1);
 
 	grid_label(grid, _("Input level"), 3);
@@ -460,11 +460,11 @@ void audio_settings_open(struct main_window *w)
 		_("Independent of input gain. Raising headphone volume does not improve the measurement signal."));
 	gtk_grid_attach(GTK_GRID(grid), as->volume_scale, 1, 5, 2, 1);
 
-	as->listen_help = gtk_label_new(
-		_("Use headphones; speakers can feed back into the microphone. Listen for clock ticks versus room noise, "
-		  "try different pickup positions and contact pressure, and notice knocks, cable rubbing, or possible clipping. "
-		  "Compare clipping with the input level meter. Listening volume does not change input gain, and the sound "
-		  "does not provide an automatic mechanical diagnosis."));
+	as->listen_help = gtk_label_new(_(
+		"Use headphones; speakers can feed back into the microphone. Listen for clock ticks versus room noise, "
+		"try different pickup positions and contact pressure, and notice knocks, cable rubbing, or possible clipping. "
+		"Compare clipping with the input level meter. Listening volume does not change input gain, and the sound "
+		"does not provide an automatic mechanical diagnosis."));
 	gtk_label_set_xalign(GTK_LABEL(as->listen_help), 0);
 	gtk_label_set_line_wrap(GTK_LABEL(as->listen_help), TRUE);
 	gtk_label_set_max_width_chars(GTK_LABEL(as->listen_help), 60);
@@ -503,23 +503,23 @@ void audio_settings_update(struct main_window *w)
 		gtk_button_set_label(GTK_BUTTON(w->listen_button),
 			w->listen_active ? _("Listening LIVE") : _("Listen LIVE"));
 		if(w->listen_active)
-			gtk_style_context_add_class(gtk_widget_get_style_context(w->listen_button),
-				"suggested-action");
+			gtk_style_context_add_class(
+				gtk_widget_get_style_context(w->listen_button), "suggested-action");
 		else
-			gtk_style_context_remove_class(gtk_widget_get_style_context(w->listen_button),
-				"suggested-action");
+			gtk_style_context_remove_class(
+				gtk_widget_get_style_context(w->listen_button), "suggested-action");
 		w->listen_updating = 0;
 	}
 	if(w->audio_button_label) {
 		gchar *summary = audio_summary(w);
 		gtk_label_set_text(GTK_LABEL(w->audio_button_label), summary);
-		gchar *tip = g_strconcat(summary, "\n", _("Click to change the audio settings."), NULL);
+		gchar *tip =
+			g_strconcat(summary, "\n", _("Click to change the audio settings."), NULL);
 		gtk_widget_set_tooltip_text(w->audio_button, tip);
 		g_free(tip);
 		g_free(summary);
 	}
-	if(w->audio_settings)
-		refresh(w->audio_settings);
+	if(w->audio_settings) refresh(w->audio_settings);
 }
 
 int audio_settings_is_open(struct main_window *w)

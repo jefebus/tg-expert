@@ -73,7 +73,7 @@ void trend_reset(struct trend *t)
 	int capacity = t->capacity;
 	gint64 settling_until_us = t->settling_until_us;
 	memset(t, 0, sizeof(*t));
-	t->samples = samples;	// keep the buffer for the next recording
+	t->samples = samples; // keep the buffer for the next recording
 	t->capacity = capacity;
 	t->settling_until_us = settling_until_us;
 }
@@ -81,8 +81,8 @@ void trend_reset(struct trend *t)
 void trend_start_settling(struct trend *t, int seconds)
 {
 	if(t && !t->frozen)
-		t->settling_until_us = seconds > 0 ?
-			audio_clock_us() + (gint64)seconds * 1000000 : 0;
+		t->settling_until_us =
+			seconds > 0 ? audio_clock_us() + (gint64)seconds * 1000000 : 0;
 }
 
 static void stats_add(struct trend_stats *s, double v)
@@ -107,8 +107,8 @@ double trend_stats_sd(const struct trend_stats *s)
 	return var > 0 ? sqrt(var) : 0;
 }
 
-void trend_get_plot_ranges(const struct trend *t, double t0, double t1,
-	double fixed_rate, double fixed_be, struct trend_plot_ranges *ranges)
+void trend_get_plot_ranges(const struct trend *t, double t0, double t1, double fixed_rate,
+	double fixed_be, struct trend_plot_ranges *ranges)
 {
 	double max_rate = 0, max_be = 0;
 	ranges->amp_min = 120;
@@ -116,10 +116,8 @@ void trend_get_plot_ranges(const struct trend *t, double t0, double t1,
 	ranges->be_min = 0;
 	for(int i = 0; t && i < t->count; i++) {
 		const struct trend_sample *sample = &t->samples[i];
-		if(sample->amp > 0 && sample->amp < 120)
-			ranges->amp_min = 60;
-		if(sample->t < t0 || sample->t > t1)
-			continue;
+		if(sample->amp > 0 && sample->amp < 120) ranges->amp_min = 60;
+		if(sample->t < t0 || sample->t > t1) continue;
 		max_rate = fmax(max_rate, fabs(sample->rate));
 		max_be = fmax(max_be, sample->be);
 	}
@@ -164,27 +162,26 @@ double trend_elapsed(const struct trend *t)
 int trend_set_samples(struct trend *t, const float *tm, const float *rate, const float *amp,
 	const float *be, const int *position, const int *settling, int count, double elapsed)
 {
-	if(count < 0 || count > TREND_MAX_SAMPLES || !isfinite(elapsed) || elapsed < 0)
-		return 1;
-	if(count && (t->bph < MIN_BPH || t->bph > MAX_BPH || t->la < MIN_LA || t->la > MAX_LA ||
+	if(count < 0 || count > TREND_MAX_SAMPLES || !isfinite(elapsed) || elapsed < 0) return 1;
+	if(count &&
+		(t->bph < MIN_BPH || t->bph > MAX_BPH || t->la < MIN_LA || t->la > MAX_LA ||
 			t->cal < MIN_CAL || t->cal > MAX_CAL || t->nominal_sr <= 0 ||
 			(t->algorithm_custom != 0 && t->algorithm_custom != 1)))
 		return 1;
 	for(int i = 0; i < count; i++) {
-		if(!isfinite(tm[i]) || tm[i] < 0 || (i && tm[i] < tm[i-1]) ||
-				!isfinite(rate[i]) || fabs(rate[i]) > 9999 ||
-				(amp && (!isfinite(amp[i]) || amp[i] < 0 || amp[i] > 360)) ||
-				!isfinite(be[i]) || be[i] < 0 || be[i] > 99.9 ||
-				(position && (position[i] < POS_NONE || position[i] >= POS_COUNT)) ||
-				(settling && settling[i] != 0 && settling[i] != 1))
+		if(!isfinite(tm[i]) || tm[i] < 0 || (i && tm[i] < tm[i - 1]) ||
+			!isfinite(rate[i]) || fabs(rate[i]) > 9999 ||
+			(amp && (!isfinite(amp[i]) || amp[i] < 0 || amp[i] > 360)) ||
+			!isfinite(be[i]) || be[i] < 0 || be[i] > 99.9 ||
+			(position && (position[i] < POS_NONE || position[i] >= POS_COUNT)) ||
+			(settling && settling[i] != 0 && settling[i] != 1))
 			return 1;
 	}
 
 	struct trend_sample *samples = NULL;
 	if(count) {
 		samples = malloc(count * sizeof(*samples));
-		if(!samples)
-			return 1;
+		if(!samples) return 1;
 	}
 	free(t->samples);
 	t->samples = samples;
@@ -207,7 +204,7 @@ int trend_set_samples(struct trend *t, const float *tm, const float *rate, const
 		x->be = be[i];
 		x->position = position ? position[i] : POS_NONE;
 		x->settling = settling ? settling[i] : 0;
-		x->tic_amp = x->toc_amp = 0;	// trend_set_tic_toc()
+		x->tic_amp = x->toc_amp = 0; // trend_set_tic_toc()
 		if(x->settling) continue;
 		stats_add(&t->rate, x->rate);
 		stats_add(&t->be, x->be);
@@ -219,12 +216,11 @@ int trend_set_samples(struct trend *t, const float *tm, const float *rate, const
 		}
 	}
 	// The recording lasted at least until its last reading
-	if(count && elapsed < samples[count-1].t)
-		elapsed = samples[count-1].t;
+	if(count && elapsed < samples[count - 1].t) elapsed = samples[count - 1].t;
 	t->frozen = 1;
 	t->start_us = 0;
 	t->end_us = (gint64)(elapsed * 1e6);
-	t->last_us = count ? (gint64)(samples[count-1].t * 1e6) : 0;
+	t->last_us = count ? (gint64)(samples[count - 1].t * 1e6) : 0;
 	return 0;
 }
 
@@ -270,8 +266,7 @@ static void rebuild_stats(struct trend *t)
  * the lift angle. Returns 1 if t has no usable lift angle or la is invalid. */
 int trend_rescale_lift_angle(struct trend *t, double la)
 {
-	if(!t || t->la <= 0 || la < MIN_LA || la > MAX_LA)
-		return 1;
+	if(!t || t->la <= 0 || la < MIN_LA || la > MAX_LA) return 1;
 	double factor = la / t->la;
 	double min = algorithm_parameters[ALG_AMP_MIN];
 	for(int i = 0; i < t->count; i++) {
@@ -279,10 +274,9 @@ int trend_rescale_lift_angle(struct trend *t, double la)
 		x->amp *= factor;
 		x->tic_amp *= factor;
 		x->toc_amp *= factor;
-		if(x->amp > 0 && (x->amp < min || x->amp > 360))
-			x->amp = 0;
-		if(x->amp <= 0 || x->tic_amp < min || x->tic_amp > 360 ||
-				x->toc_amp < min || x->toc_amp > 360)
+		if(x->amp > 0 && (x->amp < min || x->amp > 360)) x->amp = 0;
+		if(x->amp <= 0 || x->tic_amp < min || x->tic_amp > 360 || x->toc_amp < min ||
+			x->toc_amp > 360)
 			x->tic_amp = x->toc_amp = 0;
 	}
 	t->la = la;
@@ -292,11 +286,10 @@ int trend_rescale_lift_angle(struct trend *t, double la)
 
 int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int count)
 {
-	if(!t || !tic || !toc || count != t->count)
-		return 1;
+	if(!t || !tic || !toc || count != t->count) return 1;
 	for(int i = 0; i < count; i++)
-		if(!isfinite(tic[i]) || tic[i] < 0 || tic[i] > 360 ||
-				!isfinite(toc[i]) || toc[i] < 0 || toc[i] > 360)
+		if(!isfinite(tic[i]) || tic[i] < 0 || tic[i] > 360 || !isfinite(toc[i]) ||
+			toc[i] < 0 || toc[i] > 360)
 			return 1;
 	memset(&t->tic_amp, 0, sizeof(t->tic_amp));
 	memset(&t->toc_amp, 0, sizeof(t->toc_amp));
@@ -307,8 +300,7 @@ int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int c
 		struct trend_sample *x = &t->samples[i];
 		x->tic_amp = tic[i];
 		x->toc_amp = toc[i];
-		if(x->settling || x->amp <= 0)
-			continue;
+		if(x->settling || x->amp <= 0) continue;
 		if(x->tic_amp > 0) {
 			stats_add(&t->tic_amp, x->tic_amp);
 			stats_add(&t->pos_tic_amp[x->position], x->tic_amp);
@@ -323,14 +315,12 @@ int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int c
 
 void trend_update(struct trend *t, const struct snapshot *s, int position)
 {
-	if(!t || !s || t->frozen || s->calibrate)
-		return;
-	if(position < POS_NONE || position >= POS_COUNT)
-		position = POS_NONE;
+	if(!t || !s || t->frozen || s->calibrate) return;
+	if(position < POS_NONE || position >= POS_COUNT) position = POS_NONE;
 
-	if(!s->pb || s->is_old || s->rate_only || s->guessed_bph <= 0 ||
-			!isfinite(s->rate) || !isfinite(s->be))
-		return;	// no good signal: a gap
+	if(!s->pb || s->is_old || s->rate_only || s->guessed_bph <= 0 || !isfinite(s->rate) ||
+		!isfinite(s->be))
+		return; // no good signal: a gap
 
 	/* A reading of the computer (computer_take_reading) has the time at which its
 	 * audio ends; any other snapshot is taken as of now */
@@ -340,13 +330,14 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 	 * starts over when the user changes lift angle, cal, sample rate or the
 	 * light algorithm. Checked only with a good signal: without one,
 	 * guessed_bph falls back to DEFAULT_BPH, which is not a change of setting. */
-	if(t->count && (s->la != t->la || s->cal != t->cal ||
-			s->nominal_sr != t->nominal_sr || s->is_light != t->is_light))
+	if(t->count &&
+		(s->la != t->la || s->cal != t->cal || s->nominal_sr != t->nominal_sr ||
+			s->is_light != t->is_light))
 		trend_reset(t);
 
 	if(t->count && s->guessed_bph != t->bph) {
 		if(s->bph) {
-			trend_reset(t);	// the user chose another bph
+			trend_reset(t); // the user chose another bph
 		} else {
 			/* bph is guessed from each period. While the watch is turned
 			 * or the signal is poor, the guess can jump to another rate for
@@ -354,8 +345,7 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 			 * the wrong bph), so they are left out, like a gap. Only a guess
 			 * that stays different for TREND_GUESS_CHANGE_S seconds, such as
 			 * a wrong first guess, starts the recording over. */
-			if(!t->guess_mismatch_us)
-				t->guess_mismatch_us = now;
+			if(!t->guess_mismatch_us) t->guess_mismatch_us = now;
 			if(now - t->guess_mismatch_us < (gint64)TREND_GUESS_CHANGE_S * 1000000)
 				return;
 			trend_reset(t);
@@ -365,8 +355,9 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 	}
 
 	// The computer gives one reading per interval; other snapshots are thinned to it
-	if(t->count && (s->reading_us ? now <= t->last_us :
-			now - t->last_us < (gint64)TREND_INTERVAL_S * 1000000))
+	if(t->count &&
+		(s->reading_us ? now <= t->last_us
+			       : now - t->last_us < (gint64)TREND_INTERVAL_S * 1000000))
 		return;
 	if(t->count >= TREND_MAX_SAMPLES) {
 		t->full = 1;
@@ -394,7 +385,7 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 	struct trend_sample *x = &t->samples[t->count++];
 	x->t = (now - t->start_us) / 1e6;
 	x->rate = s->rate;
-	x->amp = s->amp;	// 0 = not available
+	x->amp = s->amp; // 0 = not available
 	x->tic_amp = s->amp > 0 ? s->tic_amp : 0;
 	x->toc_amp = s->amp > 0 ? s->toc_amp : 0;
 	x->be = s->be;

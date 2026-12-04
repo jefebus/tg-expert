@@ -30,8 +30,12 @@ change with a change of behaviour: it makes the history of a line useless.
 ## Layout
 
 - Indent with tabs of width 8. Continuation lines go one tab deeper.
-- At most 100 columns. Translatable strings and URLs may go over, since they
-  cannot be split.
+- About 100 columns at most. `clang-format` does not wrap lines (its column
+  limit is off): it keeps the line breaks you chose, so break long
+  statements by hand, after a comma or an operator, with the continuation
+  one tab deeper. Translatable strings and URLs may go over, since they
+  cannot be split. Group enumerators and initializers in lines that mean
+  something; the formatter leaves them as written.
 - The brace of a function goes on its own line; every other brace stays on
   the line of its statement, and `else` goes after the closing brace:
 

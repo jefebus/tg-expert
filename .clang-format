@@ -18,8 +18,11 @@ BreakBeforeBraces: Linux
 # if(x), for(...), switch(x): no space before the parenthesis
 SpaceBeforeParens: Never
 
-# 100 columns. Text that cannot be split (translatable strings) may go over.
-ColumnLimit: 100
+# No automatic wrapping: clang-format keeps the line breaks the author chose
+# (grouped enumerators, argument lists, macros with a trailing comment) and
+# only normalises spaces, indentation and braces. Break lines by hand at about
+# 100 columns; translatable strings that cannot be split may go over.
+ColumnLimit: 0
 BreakStringLiterals: false
 ReflowComments: false
 AlignAfterOpenBracket: DontAlign
@@ -32,7 +35,8 @@ AllowShortIfStatementsOnASingleLine: WithoutElse
 AllowShortLoopsOnASingleLine: false
 AllowShortFunctionsOnASingleLine: None
 AllowShortCaseLabelsOnASingleLine: true
-AllowShortBlocksOnASingleLine: Never
+AllowShortBlocksOnASingleLine: Empty
+AllowShortEnumsOnASingleLine: false
 
 PointerAlignment: Right
 BinPackArguments: true

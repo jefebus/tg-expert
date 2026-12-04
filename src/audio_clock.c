@@ -28,15 +28,14 @@
 
 static GMutex clock_mutex;
 static int file_mode;
-static gint64 live_offset;	// added to the monotonic time
-static gint64 file_base;	// clock when the recording time started
-static uint64_t file_frames;	// frames of the recording since then
+static gint64 live_offset;   // added to the monotonic time
+static gint64 file_base;     // clock when the recording time started
+static uint64_t file_frames; // frames of the recording since then
 static int file_rate;
 
 static gint64 clock_now(void)
 {
-	if(file_mode)
-		return file_base + (gint64)(file_frames * 1000000 / (uint64_t)file_rate);
+	if(file_mode) return file_base + (gint64)(file_frames * 1000000 / (uint64_t)file_rate);
 	return g_get_monotonic_time() + live_offset;
 }
 
@@ -52,8 +51,7 @@ gint64 audio_clock_us(void)
 /* The clock follows the frames given to audio_clock_advance(), from now on */
 void audio_clock_use_file(int sample_rate)
 {
-	if(sample_rate <= 0)
-		return;
+	if(sample_rate <= 0) return;
 	g_mutex_lock(&clock_mutex);
 	file_base = clock_now();
 	file_frames = 0;
@@ -75,8 +73,7 @@ gint64 audio_clock_us_at_frame(uint64_t frame, gint64 live)
 void audio_clock_advance(uint64_t frames)
 {
 	g_mutex_lock(&clock_mutex);
-	if(file_mode)
-		file_frames += frames;
+	if(file_mode) file_frames += frames;
 	g_mutex_unlock(&clock_mutex);
 }
 
@@ -88,8 +85,7 @@ void audio_clock_use_live(void)
 		gint64 now = clock_now();
 		file_mode = 0;
 		gint64 offset = now - g_get_monotonic_time();
-		if(offset > live_offset)
-			live_offset = offset;
+		if(offset > live_offset) live_offset = offset;
 	}
 	g_mutex_unlock(&clock_mutex);
 }
