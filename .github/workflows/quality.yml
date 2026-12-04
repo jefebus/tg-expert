@@ -9,6 +9,11 @@ on:
   push:
     tags:
       - '**'
+    # TEMPORARY: GitHub only lists a workflow_dispatch workflow that is on the
+    # default branch. While this file is only on a quality/* branch, a push to
+    # it starts the run. Remove these two lines when the workflow is merged.
+    branches:
+      - 'quality/**'
 
 permissions:
   contents: read
