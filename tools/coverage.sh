@@ -23,6 +23,9 @@ mkdir -p "$work"
 cd "$work"
 ./autogen.sh
 ./configure CFLAGS="-O0 -g --coverage" LDFLAGS="--coverage"
+# configure compiles its test programs with --coverage too, and leaves their
+# .gcno here (a-conftest.gcno, without the source): gcovr stops on them
+find . -maxdepth 1 -name '*conftest*' -delete
 make -j"$jobs" test
 
 # Keep the report even if a test fails; report the failure at the end
@@ -34,7 +37,8 @@ gcovr --root . --filter 'src/' --exclude 'src/dr_.*' \
 	--exclude-unreachable-branches --print-summary \
 	--txt coverage/summary.txt \
 	--json-summary coverage/summary.json \
-	--html-details coverage/index.html
+	--html-details coverage/index.html \
+	src tests
 cat coverage/summary.txt
 
 # Per component against the minimums of tools/quality/thresholds.json. The
