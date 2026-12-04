@@ -1,0 +1,333 @@
+# tg-expert software quality plan
+
+Status: draft under review. Date: 2026-12-04.
+
+## 1. Goals
+
+1. Split the code better into `.c` files and separate the UI from the rest.
+2. Several `.h` files, each with its own use.
+3. A healthy ratio of comment lines to code lines.
+4. One coding guide, applied the same way everywhere.
+5. Measure test coverage.
+6. Measure cyclomatic complexity, callers and callees per function.
+7. Doxygen documentation of functions, arguments and return values.
+8. Memory verification (leaks, invalid accesses, undefined behaviour).
+9. Three components: lib (algorithms), cli and ui.
+
+## 2. Decisions taken
+
+| Topic | Decision |
+|---|---|
+| Lib | Internal: no public API and no stable ABI. Only `tg-expert` and `tg-expert-cli` use it. |
+| Lib contents | Algorithms, no rendering. No GTK, no cairo, no PortAudio in its interface. |
+| Rendering (cairo, PDF) | Lives in the GUI. The CLI does not render. |
+| Main environment | Windows with MSYS2. Linux (WSL and CI) for what MSYS2 does not offer, such as Valgrind. |
+| Complexity | Threshold of 15 per function. |
+| Tracking | This document. `backlog.md` is not used. |
+| Language | Documents under `docs/quality/` and the coding guide are in English, like the rest of the repository documentation. |
+| PortAudio capture | Stays out of the lib (the CLI already works without an audio device). |
+| Lib linking | Static. |
+| Heavy and Linux-only tools | Run in GitHub Actions, not in the development environment (section 10). |
+
+## 3. Target architecture
+
+```
+libtgcore  (algorithms, no GUI, no rendering)
+   ^   ^
+   |   |
+tg-expert-cli      tg-expert (GUI: GTK, cairo, rendering, PDF, dialogs)
+```
+
+Dependency rules:
+
+- The lib does not include GTK, cairo or window headers. Its headers do not use glib types either (`gint64` becomes `int64_t`).
+- The lib does not call the UI. What `tests/stubs.c` and `tests/stubs_output.c` cover today is replaced by explicit callbacks that the UI registers.
+- The CLI depends only on the lib.
+- The UI depends on the lib and contains the rendering.
+
+### Planned file layout (to be confirmed with the phase 0 measurements)
+
+| Component | Directory | Current files |
+|---|---|---|
+| Lib | `src/core/` | `algo`, `algorithm_settings` (the settings part), `audio` (the analysis part), `audio_clock`, `audio_file`, `computer`, `config`, `trend`, `session`, `serializer`, `positional`, `guided` |
+| CLI | `src/cli/` | `cli` |
+| UI | `src/ui/` | `interface`, `*_dialog`, `notes_panel`, `output_panel`, `audio_settings`, the dialog part of `algorithm_settings` |
+| UI (rendering) | `src/ui/render/` | `render`, `correlations`, `paperstrip_render`, `waveform_render`, `trend_render`, `report` |
+
+Delicate points:
+
+- `audio.c` mixes PortAudio capture and analysis. The analysis goes to the lib; the capture stays as an adapter outside it.
+- `report.c`, `positional.c` and `guided.c` may mix calculation with drawing. Calculation goes to the lib, drawing to the UI.
+- `interface.c` is the candidate to split by topic.
+
+### Headers
+
+`src/tg.h` is split and stays for a while as a compatibility header that includes the others.
+
+| Header | Contents |
+|---|---|
+| `tg_config.h` | build constants, paths, BPH, lift angle and calibration ranges |
+| `debug.h` | the `debug()` macro and `print_debug` |
+| `algo.h` | algorithm parameters, `processing_buffers`, calibration, trace |
+| `audio.h` | PortAudio: devices, monitor, capture |
+| `audio_clock.h` | the signal clock |
+| `audio_file.h` | WAV and FLAC reading |
+| `trend.h`, `session.h`, `serializer.h`, `positional.h`, `guided.h` | one per module |
+
+Rules: each `.c` includes only what it uses, and each header compiles on its own (`make check-headers`).
+
+## 4. Tools and environment
+
+| Need | Tool | Where |
+|---|---|---|
+| Coverage | `gcov` plus `gcovr` (HTML report and summary) | MSYS2 UCRT64 and CI |
+| Complexity, length, parameters | `tools/metrics.py` (standard library only) | everywhere |
+| Callers and callees | `tools/metrics.py` | everywhere |
+| Formatting | `clang-format` | MSYS2 and CI |
+| Static analysis | `cppcheck`, and later `clang-tidy` | MSYS2 and CI |
+| Documentation | `doxygen` plus `graphviz` | MSYS2 and CI |
+| Memory | see section 5 | MSYS2, WSL and CI |
+
+The tools are installed with `pacman` in MSYS2. A `tools/setup-msys2.sh` script that lists the packages to reproduce the environment is planned and not written yet.
+
+## 5. Memory verification
+
+Valgrind does not work on Windows, so several tools are combined:
+
+| Tool | What it detects | Environment | Use |
+|---|---|---|---|
+| AddressSanitizer and UBSan (`-fsanitize=address,undefined`) | overflows, use after free, undefined behaviour | MSYS2 CLANG64 (the MSYS2 gcc has no ASan) and Linux | `make test-asan`: tests and CLI on the corpus |
+| Valgrind (`make valgrind` already exists) | leaks, uninitialised reads | WSL or Linux CI | tests and CLI with `.valgrind.supp`; the GUI is tried by hand |
+| Dr. Memory | leaks and invalid accesses in the Windows executable | native Windows | optional, for the CLI and the tests |
+| `-fanalyzer` and `cppcheck` | faults detectable without running | MSYS2 | part of `make lint` |
+
+Rules:
+
+- The tests of the core and the CLI must finish clean with ASan/UBSan and with Valgrind. This is a quality gate from phase 2.
+- GTK and fontconfig leaks are documented in `.valgrind.supp` and do not hide leaks of our own.
+- LeakSanitizer does not exist on Windows; leaks are looked at with Valgrind on Linux.
+- It runs with the `tests/corpus` corpus, to exercise the algorithm with real audio.
+
+## 6. Phases
+
+Every phase ends with `make test-run` and the regression corpus green. Refactorings do not change behaviour.
+
+### Phase 0. Baseline (without touching the code)
+
+- `tools/metrics.py` producing a report with:
+  - code, comment and blank lines, and the ratio, per file;
+  - complexity, length and parameters per function;
+  - callers and callees per function;
+  - library coupling per file and calls between components;
+  - the most complex function and the largest files.
+- `make coverage` and `make metrics` targets.
+- Cleaning generated files (`.o`, `.exe`, logs) from the tree and reviewing `.gitignore`.
+- The first ASan/UBSan and Valgrind pass moves to phase 2, where the `make` targets to run them are.
+- Result: `docs/quality/baseline.md`.
+- The baseline is used to review the thresholds and the file layout of section 3.
+
+**Status (branch `quality/phase-0-baseline`)**
+
+| Deliverable | Status |
+|---|---|
+| `tools/metrics.py` (metrics, callers, coupling, `--check`) | done and run: `docs/quality/baseline.md` |
+| `tools/quality/thresholds.json` and `complexity-exceptions.txt` (82 functions) | done |
+| `make metrics`, `make check-metrics`, `make quality` | written; `check-metrics` needed a rename of a variable (automake reserves the `_PYTHON` suffix) |
+| `tools/coverage.sh`, `make coverage` | written, not run (needs gcovr) |
+| `.github/workflows/quality.yml` (metrics, coverage, windows-smoke) | written, not launched |
+| ASan/UBSan and Valgrind | moved to phase 2 |
+
+**Baseline findings that affect the plan**
+
+- `algorithm_settings.c` is classified as `core` but it is a GTK dialog (223 GTK symbols) mixed with the loading and saving of settings. It has to be split: settings in the lib, dialog in the UI.
+- The core depends on the UI in a few places: `error()`, `request_algorithm_restart()`, `algorithm_dialog_state_changed()`, `format_duration()` (in `output_panel.c`) and `watch_position_label()`. They are the list of callbacks of phase 4. `error()` is defined in both `cli.c` and `interface.c`.
+- `tg.h` is included by all 26 files of `src/`. 10 tests include a `.c` of `src/`.
+- Complexity: 61 functions exceed 15 and 82 exceed some threshold. The worst: `scan_snapshot` (104), `render_paperstrip` (95), `render_trend` (71), `start_portaudio` (65), `render_beat` (64).
+- Comment ratio: 16 % overall; `serializer.c` at 5 % and `algorithm_settings.c` at 3 % are far below the rest of the core (`algo.c` 44 %).
+- `interface.c` holds 3883 lines of code and 187 functions.
+
+### Phase 1. Coding guide and automation
+
+- `docs/CODING-STYLE.md`, written from what the code already does.
+- `.clang-format`, `.editorconfig`.
+- `make format`, `make format-check` and `make lint` (`gcc -Wall -Wextra` and `cppcheck`). `-fanalyzer` is added once the existing warnings are clean.
+- Complete reformatting in a single isolated commit.
+- Thresholds: complexity ≤ 15, function ≤ 100 lines, ≤ 6 parameters. Existing functions above them go in an exception list that can only shrink.
+
+**Status (branch `quality/phase-0-baseline`, which carries on with phase 1)**
+
+| Deliverable | Status |
+|---|---|
+| `docs/CODING-STYLE.md` | written |
+| `.clang-format`, `.editorconfig` | written; clang-format runs with them on MSYS2 MINGW64 |
+| `make format-check` | run: 4298 individual differences in 30 files |
+| `make format`, `make lint`, `lint-gcc`, `lint-cppcheck` | written, not run |
+| `format-lint` job in `quality.yml` | written; it reports, it does not block |
+| `.gitignore` | fixed: it ignored `.github/`, `.clang-format` and `.editorconfig` (the `.*` rule) |
+| Mass reformatting | **pending**: done by the maintainer on MSYS2, in an isolated commit |
+
+Style decisions taken from what the code already does: tabs of 8, `if(` without a space, the function brace on its own line, `case` at the level of `switch`, `struct x` without `typedef`, column 100, translatable strings not split and comments not reflowed. The inherited code in `algo.c` and `audio.c` uses `if (`; the formatter unifies it to `if(`, the majority style (confirmed by the maintainer).
+
+The differences found are almost all spacing in the inherited code (`a+1` to `a + 1`, `float* x` to `float *x`, `if (` to `if(`, spaces after commas and in initializer braces). The largest changes are in `interface.c`, `output_panel.c` and `algo.c`.
+
+How to close the phase:
+
+1. Commit the work in progress on its own, then the quality tooling on its own, so that the tree is clean.
+2. Measure: `make format-check > format-check.log 2>&1; grep -c "error:" format-check.log` (clang-format reports each difference as `error:` because of `--Werror`).
+3. `make format`, then `make test-run` and a full build. If behaviour changes, the formatting is the suspect.
+4. Check that the translations do not break: the `TRANSLATORS` comments must stay right before their string (regenerate the `.pot`).
+5. One commit, "Format all sources with clang-format", with nothing else.
+6. Add its hash to `.git-blame-ignore-revs` and enable it with `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+7. Remove `continue-on-error` from `format-check` in `quality.yml`.
+
+### Phase 2. Memory verification and coverage in the workflow
+
+- `make test-asan` and `make test-valgrind`.
+- Fix what shows up. Each finding is fixed with its test.
+- Coverage with an HTML report and a minimum per component, set from the baseline.
+
+### Phase 3. Headers by responsibility
+
+- Split `tg.h` as in section 3.
+- Remove glib from the headers of the core.
+- `make check-headers`.
+
+### Phase 4. Separate core, rendering and UI inside the same binary
+
+- Move files with `git mv` to `src/core`, `src/cli`, `src/ui`, `src/ui/render`.
+- Replace the calls from the core to the UI with callbacks.
+- Split `audio.c` into analysis and capture.
+- Split `algorithm_settings.c` into settings (core) and dialog (UI).
+- Split `interface.c` and the other files the measurements point to.
+- The tests stop including `.c` files and the stubs shrink.
+- One step per module, with the tests green before the next.
+
+### Phase 5. Comments and Doxygen
+
+It starts in phase 1 and continues.
+
+- `Doxyfile` and `make doc`, with warnings for missing documentation.
+- Template per function: `@brief`, `@param`, `@return`, and preconditions, memory ownership and thread when they matter.
+- Order: core headers, then the CLI, then the UI.
+- Target comment-to-code ratio: 15-25 % in the core, without comments that only repeat the code.
+
+### Phase 6. Three components
+
+- `libtgcore` as an internal library (static; shared is evaluated only if it brings something).
+- `tg-expert-cli` linked only with the lib.
+- `tg-expert` linked with the lib, with the rendering inside.
+- Update `Makefile.am`, `.deb`, macOS and Windows packaging, and the CI.
+- As the lib is internal there is no ABI commitment, so no `TGE_API` and no symbol versioning are needed. `-fvisibility=hidden` is worth using if it is made shared.
+
+### Phase 7. Quality gates in CI
+
+Details in section 10.
+
+- The CI fails if coverage drops, if a function exceeds the complexity without being in the exception list, if `format-check` fails or if Doxygen warns in the core.
+- ASan/UBSan and Valgrind run on the tests and the corpus.
+- Metrics report as an artifact.
+
+## 7. Acceptance criteria
+
+| Goal | Criterion |
+|---|---|
+| File layout | No file of the core or the CLI includes GTK or cairo; the CLI links without GTK |
+| Headers | `make check-headers` passes; `tg.h` removed or reduced to compatibility |
+| Comments | ratio within the agreed range in the core |
+| Guide | `make format-check` and `make lint` without warnings |
+| Coverage | report generated; minimum per component set and met |
+| Complexity | no new function exceeds 15; the exception list shrinks |
+| Doxygen | `make doc` without warnings in the core |
+| Memory | tests and CLI clean with ASan/UBSan and Valgrind |
+| Components | `libtgcore`, `tg-expert-cli` and `tg-expert` are built separately |
+
+## 8. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Refactoring changes results | Regression corpus and small steps, no functional changes |
+| Reformatting causes conflicts with open branches | Do it in an isolated commit, with the branches merged first |
+| Tools missing or failing on MSYS2 | Check it in phase 0; use WSL or CI for what is missing (a company proxy can break `pacman` certificates: see `BUILDING.md` for the curl workaround) |
+| ASan not available with the MSYS2 gcc | Use the CLANG64 environment for that task |
+| Low coverage in real-time audio and UI | Thresholds per component, not a single global one |
+| Hidden dependencies from the core to the UI | Phase 0 lists them and phase 4 removes them with callbacks |
+
+## 9. Open questions
+
+None at the moment.
+
+## 10. Quality in GitHub Actions
+
+### Principle
+
+Local development on Windows/MSYS2 stays light: build, `make test-run` and format. Whatever needs Linux or takes long (Valgrind, full coverage, static analysis, Doxygen, metrics) runs on GitHub. The result comes back as a report and as a quality gate.
+
+### Separate workflow
+
+The existing workflow (`makefile.yml`) builds packages and is only launched by tags or by hand. It is not touched. `.github/workflows/quality.yml` is added:
+
+- It runs only on tags and by hand (`workflow_dispatch`), like `makefile.yml`. There is no trigger by PR, by push or nightly. `workflow_dispatch` lets you pick the branch, so a working branch can be tried before the release.
+- As it only runs on releases and on demand, every job can run in full (whole corpus, whole Valgrind), without subsets.
+- "Blocks" means that the run fails and the release must not be published; there is no branch protection.
+- `permissions: contents: read`.
+- Cache of apt dependencies and of `ccache` (planned).
+- The GUI is not tested in the quality CI beyond building; the tests of the core and the CLI need no display.
+
+### Jobs
+
+| Job | Runner | What it does | When | Blocks |
+|---|---|---|---|---|
+| `format-lint` | ubuntu | `clang-format --dry-run`, `cppcheck`, build with `-Wall -Wextra -Werror` and `-fanalyzer` | tag or manual | yes |
+| `build-test` | ubuntu | full build and `make test-run` (today inside `coverage`) | tag or manual | yes |
+| `coverage` | ubuntu | build with `--coverage`, tests and corpus, `gcovr` with HTML and a summary in the job summary | tag or manual | yes, if it drops below the component minimum |
+| `metrics` | ubuntu | `tools/metrics.py`: complexity, length, parameters, callers and callees, comment ratio | tag or manual | yes, if a new function exceeds 15 or is not in the exception list |
+| `memcheck-valgrind` | ubuntu | tests and CLI on the corpus with Valgrind and `.valgrind.supp`, `--error-exitcode=1` | tag or manual | yes |
+| `sanitizers` | ubuntu | build with `-fsanitize=address,undefined`, tests and CLI on the corpus | tag or manual | yes |
+| `docs` | ubuntu | `doxygen` with warnings as errors in the core, HTML published as an artifact | tag or manual | yes |
+| `windows-smoke` | windows (MSYS2 MINGW64) | build and `make quality` in the main environment, so the Windows target does not break | tag or manual | yes |
+| `corpus-regression` | ubuntu | `tests/corpus/regression.py` against the baseline results | tag or manual | yes |
+
+The `windows-smoke` job matters: the quality tools run on Linux, but the main target is Windows, so every release must also build and pass the tests there.
+
+`build-test`, `coverage`, `sanitizers` and `memcheck-valgrind` can be grouped in a matrix to share the dependency installation.
+
+### Reports
+
+- Coverage and metrics summary in `$GITHUB_STEP_SUMMARY`.
+- No PR comments (there is no PR trigger). The comparison with the previous run is made against `docs/quality/baseline.md`, which is versioned.
+- Artifacts: coverage HTML, Doxygen HTML, Valgrind report, metrics report (`baseline.md` regenerated). Short retention (14-30 days).
+- Optional: publish the coverage and Doxygen HTML on GitHub Pages next to the manual. Not needed at first.
+
+### How it blocks
+
+- As the workflow runs on tags and by hand, the gate comes before the release: if it fails, it is not published. Before tagging, `make quality` runs locally what can run on MSYS2, and `workflow_dispatch` on the branch checks the rest.
+- The thresholds live in versioned files, not in the YAML: `tools/quality/thresholds.json` (maximum complexity, function length and parameters; the minimum coverage per component and the comment ratio are added in phase 2) and `tools/quality/complexity-exceptions.txt`.
+- A threshold can only go up. Lowering it needs an explicit, reviewed change.
+
+### Local equivalence
+
+Every job matches a `make` target (`make lint`, `make coverage`, `make metrics`, `make doc`, `make test-asan`, `make test-valgrind`). The CI only calls those targets. What fails on GitHub can then be reproduced on WSL or MSYS2 without translating commands, and the YAML stays short.
+
+### Cost and limits
+
+- The repository is public: the Actions minutes on standard runners are free. There is no need to cut the corpus or the duration.
+- Valgrind on the whole corpus can be slow, but as it only runs on releases and on demand it gets in nobody's way.
+- The macOS runners cost more and stay out of the quality workflow; they remain in `makefile.yml`.
+
+### Specific risks
+
+| Risk | Mitigation |
+|---|---|
+| A failure is found late, when tagging | Launch `workflow_dispatch` on the branch before the tag; local `make quality` |
+| False positives from `cppcheck` or `-fanalyzer` | Versioned, commented suppressions, never global ones |
+| Different results between Linux and Windows (for example floating point) | `windows-smoke` plus the corpus with defined tolerances |
+| Noisy GTK leaks in Valgrind | `.valgrind.supp`; the tests of the core and the CLI do not load GTK |
+| The CI getting in the way of exploratory work | The thresholds start at the phase 0 baseline and only go up |
+
+### Changes by phase
+
+- Phase 0: create `quality.yml` with the `windows-smoke` job and the reporting ones (`coverage` and `metrics`), not blocking.
+- Phase 1: add `format-lint`; it becomes mandatory after the reformatting.
+- Phase 2: add `sanitizers` and `memcheck-valgrind`.
+- Phase 5: add `docs`.
+- Phase 7: switch from "report" to "block" with the thresholds already set.

@@ -1,0 +1,6 @@
+# cppcheck suppressions (make lint-cppcheck). One per line, with the reason.
+# Prefer an inline "// cppcheck-suppress id" next to the code it is about.
+
+# GTK, GLib, PortAudio and FFTW headers are not given to cppcheck; it only
+# needs to know where our own are
+missingIncludeSystem

@@ -1,0 +1,5 @@
+{
+  "max_cc": 15,
+  "max_lines": 100,
+  "max_params": 6
+}

@@ -235,6 +235,8 @@ EXTRA_DIST = autogen.sh \
 	     icons \
 	     packaging \
 	     docs/manual \
+	     docs/quality \
+	     tools \
 	     version \
 	     LICENSE \
 	     README.md \
@@ -362,3 +364,54 @@ test-run: test
 valgrind: tg-expert-vlg
 	valgrind --leak-check=full -v --num-callers=99 --suppressions=.valgrind.supp ./$^
 .PHONY: valgrind
+
+# Software quality (docs/quality/PLAN.md). Python is only needed for these.
+PYINTERP = $(shell command -v python3 || command -v python)
+
+# make metrics: rewrite docs/quality/baseline.md (size, comments, complexity,
+# callers, coupling). make check-metrics: fail if a function over a threshold
+# of tools/quality/thresholds.json is not in complexity-exceptions.txt.
+metrics:
+	$(PYINTERP) $(srcdir)/tools/metrics.py --root $(srcdir) \
+		--out $(srcdir)/docs/quality/baseline.md
+check-metrics:
+	$(PYINTERP) $(srcdir)/tools/metrics.py --root $(srcdir) --check
+
+# make coverage: builds a copy of the tree in build-cov/ with gcov
+# instrumentation, runs the tests and writes build-cov/coverage/ (needs gcovr)
+coverage:
+	sh $(srcdir)/tools/coverage.sh
+
+# make quality: the checks that can run here, before tagging a release
+quality: check-metrics test-run
+
+# Code style (docs/CODING-STYLE.md). The files are the ones git tracks, so the
+# downloaded src/dr_*.h are left out. make format rewrites them with
+# clang-format; make format-check only lists what it would change.
+CLANG_FORMAT = clang-format
+FORMAT_FILES = $(shell cd $(srcdir) && git ls-files 'src/*.c' 'src/*.h' 'tests/*.c' 2>/dev/null)
+format:
+	cd $(srcdir) && $(CLANG_FORMAT) -i $(FORMAT_FILES)
+format-check:
+	cd $(srcdir) && $(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES)
+
+# make lint: compiler warnings (-Wall -Wextra) and cppcheck. They report and
+# do not fail, until the existing ones are cleaned up (phase 7 of the plan);
+# make lint LINTFLAGS=-Werror CPPCHECK_EXIT=1 makes them fail.
+LINTFLAGS =
+CPPCHECK = cppcheck
+CPPCHECK_EXIT = 0
+LINT_CFILES = $(sort $(filter %.c,$(tg_expert_SOURCES) $(tg_expert_cli_SOURCES)))
+lint: lint-gcc lint-cppcheck
+lint-gcc: $(DR_LIBS)
+	@for f in $(LINT_CFILES); do \
+		$(CC) -fsyntax-only -Wall -Wextra $(LINTFLAGS) $(DEFS) $(tg_expert_dbg_CPPFLAGS) \
+			$(AM_CFLAGS) -I$(srcdir)/src $(srcdir)/$$f || \
+			{ echo "lint-gcc: $$f failed"; exit 1; }; \
+	done
+lint-cppcheck:
+	$(CPPCHECK) --enable=warning,performance,portability --inline-suppr --quiet \
+		--suppressions-list=$(srcdir)/tools/quality/cppcheck-suppressions.txt \
+		--error-exitcode=$(CPPCHECK_EXIT) -I $(srcdir)/src \
+		$(addprefix $(srcdir)/,$(LINT_CFILES))
+.PHONY: metrics check-metrics coverage quality format format-check lint lint-gcc lint-cppcheck

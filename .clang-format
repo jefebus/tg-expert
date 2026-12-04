@@ -1,0 +1,44 @@
+# Code style of tg-expert, see docs/CODING-STYLE.md.
+# Needs clang-format 14 or later. "make format" applies it, "make
+# format-check" only reports. Third-party headers (src/dr_*.h) are not
+# tracked by git and are never formatted.
+Language: Cpp
+BasedOnStyle: LLVM
+
+# Tabs of 8, as the code has always been written
+UseTab: Always
+TabWidth: 8
+IndentWidth: 8
+ContinuationIndentWidth: 8
+IndentCaseLabels: false
+IndentPPDirectives: None
+
+# Braces: the function's on its own line, the rest on the line of the statement
+BreakBeforeBraces: Linux
+# if(x), for(...), switch(x): no space before the parenthesis
+SpaceBeforeParens: Never
+
+# 100 columns. Text that cannot be split (translatable strings) may go over.
+ColumnLimit: 100
+BreakStringLiterals: false
+ReflowComments: false
+AlignAfterOpenBracket: DontAlign
+AlignOperands: DontAlign
+AlignTrailingComments: true
+SpacesBeforeTrailingComments: 1
+AlignEscapedNewlines: Left
+
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Never
+
+PointerAlignment: Right
+BinPackArguments: true
+BinPackParameters: true
+BreakBeforeBinaryOperators: None
+MaxEmptyLinesToKeep: 2
+
+# tg.h first; the order of the includes is not changed
+SortIncludes: Never

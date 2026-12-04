@@ -1,6 +1,10 @@
 .*
 !.gitignore
 !.valgrind.supp
+!.clang-format
+!.editorconfig
+!.git-blame-ignore-revs
+!.github/
 !.vscode/
 .vscode/*
 !.vscode/settings.json
@@ -14,6 +18,9 @@ tmp/**
 *.elf
 build
 tg-expert.res
+
+# copy of the tree built with gcov instrumentation (tools/coverage.sh)
+/build-cov
 
 # Executables
 *.exe
