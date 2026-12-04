@@ -343,7 +343,12 @@ TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 TEST_BUILD = $(TEST_RUN) tests/render_preview$(EXEEXT)
 MOSTLYCLEANFILES += render-preview.pdf report-preview.pdf
 
-test: $(TEST_BUILD) tg-expert-dbg$(EXEEXT)
+# BUILT_SOURCES (dr_wav.h, dr_flac.h) are only made before all, check and
+# install, so "make test" on a tree without them would compile audio_file.c
+# first. The sub-make starts after they are downloaded.
+test: $(BUILT_SOURCES)
+	$(MAKE) $(AM_MAKEFLAGS) test-build
+test-build: $(TEST_BUILD) tg-expert-dbg$(EXEEXT)
 
 test-run: test
 	@failed=""; \
@@ -359,7 +364,7 @@ test-run: test
 		echo "FAILED:$$failed"; exit 1; \
 	fi; \
 	echo "All tests passed"
-.PHONY: test test-run
+.PHONY: test test-build test-run
 
 valgrind: tg-expert-vlg
 	valgrind --leak-check=full -v --num-callers=99 --suppressions=.valgrind.supp ./$^
@@ -438,6 +443,7 @@ test-valgrind: test
 	done; \
 	if test -n "$$failed"; then echo "FAILED:$$failed"; exit 1; fi; \
 	echo "All tests are clean under Valgrind"
-cli-valgrind: tg-expert-cli$(EXEEXT)
+cli-valgrind: $(BUILT_SOURCES)
+	$(MAKE) $(AM_MAKEFLAGS) tg-expert-cli$(EXEEXT)
 	sh $(srcdir)/tools/cli-valgrind.sh ./tg-expert-cli$(EXEEXT)
 .PHONY: test-asan test-valgrind cli-valgrind

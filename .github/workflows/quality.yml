@@ -112,7 +112,7 @@ jobs:
         run: |
           ./autogen.sh
           ./configure CFLAGS="-O0 -g"
-          make -j2 test tg-expert-cli
+          make -j2 test
       - name: Tests under Valgrind
         run: xvfb-run -a make test-valgrind
       # The CLI on a corpus recording (make cli-valgrind) is left out until the
