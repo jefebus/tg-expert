@@ -25,6 +25,12 @@ make test-asan     # the tests and the CLI with AddressSanitizer and UBSan
 
 `clang-format` and `cppcheck` come from the MSYS2 packages
 `mingw-w64-x86_64-clang-tools-extra` and `mingw-w64-x86_64-cppcheck`.
+The formatting depends on the version of `clang-format`: the code is
+formatted with 22.1.8, and the CI installs that exact one
+(`pip install clang-format==22.1.8`). If `pacman` brings another and
+`make format-check` reports differences in lines you did not touch, change
+the version in `quality.yml` and in `.clang-format` together and format
+again, in a commit of its own.
 `.editorconfig` sets tabs and the encoding for editors that read it.
 
 Format only what you changed, in its own commit. Do not mix a formatting

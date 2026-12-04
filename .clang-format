@@ -1,7 +1,9 @@
 # Code style of tg-expert, see docs/CODING-STYLE.md.
-# Needs clang-format 14 or later. "make format" applies it, "make
-# format-check" only reports. Third-party headers (src/dr_*.h) are not
-# tracked by git and are never formatted.
+# "make format" applies it, "make format-check" only reports. Third-party
+# headers (src/dr_*.h) are not tracked by git and are never formatted.
+# The code is formatted with clang-format 22.1.8 (MSYS2); other versions
+# differ on a few constructs (braces in macros, wrapped ternaries). The CI
+# installs that version with pip (.github/workflows/quality.yml).
 Language: Cpp
 BasedOnStyle: LLVM
 
