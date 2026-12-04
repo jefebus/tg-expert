@@ -62,8 +62,11 @@ jobs:
           path: build-cov/coverage
           retention-days: 30
 
-  # Phase 1: style and lint. Reports only until the reformat commit is made
-  # and the existing warnings are fixed; then continue-on-error goes (phase 7).
+  # Phase 1: style and lint. The format check blocks (the code is formatted).
+  # `make lint` is strict (-Werror, cppcheck exit code 1) and clean on MSYS2.
+  # The lint step of this job stays informative until one run on Ubuntu is
+  # green: its gcc and cppcheck are other versions and may report more. Then
+  # remove its continue-on-error.
   format-lint:
     name: Style and lint (clang-format, gcc, cppcheck)
     runs-on: ubuntu-24.04

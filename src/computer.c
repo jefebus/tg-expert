@@ -34,15 +34,15 @@ static int count_events_buffer(const uint64_t *events, int wp, int nevents)
 
 struct snapshot *snapshot_clone(struct snapshot *s)
 {
-	struct snapshot *t = malloc(sizeof(struct snapshot));
+	struct snapshot *t = tg_malloc(sizeof(struct snapshot));
 	memcpy(t, s, sizeof(struct snapshot));
 	if(s->pb) t->pb = pb_clone(s->pb);
-	t->notes = s->notes ? strdup(s->notes) : NULL;
+	t->notes = s->notes ? tg_strdup(s->notes) : NULL;
 	t->events_count = count_events_buffer(s->events, s->events_wp, s->events_count);
 	if(t->events_count) {
 		t->events_wp = t->events_count - 1;
-		t->events = malloc(t->events_count * sizeof(uint64_t));
-		t->events_tictoc = malloc(t->events_count * sizeof(unsigned char));
+		t->events = tg_malloc(t->events_count * sizeof(uint64_t));
+		t->events_tictoc = tg_malloc(t->events_count * sizeof(unsigned char));
 		int i, j;
 		for(i = t->events_wp, j = s->events_wp; i >= 0; i--) {
 			t->events[i] = s->events[j];
@@ -58,8 +58,8 @@ struct snapshot *snapshot_clone(struct snapshot *s)
 	t->amps_count = count_events_buffer(s->amps_time, s->amps_wp, s->amps_count);
 	if(t->amps_count) {
 		t->amps_wp = t->amps_count - 1;
-		t->amps = malloc(t->amps_count * sizeof(*t->amps));
-		t->amps_time = malloc(t->amps_count * sizeof(*t->amps_time));
+		t->amps = tg_malloc(t->amps_count * sizeof(*t->amps));
+		t->amps_time = tg_malloc(t->amps_count * sizeof(*t->amps_time));
 		int i, j;
 		for(i = t->amps_wp, j = s->amps_wp; i >= 0; i--) {
 			t->amps[i] = s->amps[j];

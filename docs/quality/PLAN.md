@@ -160,7 +160,9 @@ Every phase ends with `make test-run` and the regression corpus green. Refactori
 |---|---|
 | `docs/CODING-STYLE.md` | written |
 | `.clang-format`, `.editorconfig` | written; clang-format runs with them on MSYS2 MINGW64 |
-| `make format-check` | run with a column limit of 100: 4298 individual differences in 30 files; to be measured again with `ColumnLimit: 0` |
+| `make format-check` | done: the first trial (column limit 100) gave 4298 differences in 30 files; the code was then formatted with `ColumnLimit: 0` |
+| Reformatting commit `727e794` and `.git-blame-ignore-revs` | **done** |
+| `audio_settings_open` | the formatting made it 101 lines (limit 100); added to the exception list, which now has 83 entries |
 | `tests/correlations.c`, `tests/trend_be_ranges.c` | were stale (positional initializers of `struct trend_sample` after `tic_amp`/`toc_amp` were added); now use named fields. Unrelated to formatting |
 | `make format`, `make lint`, `lint-gcc`, `lint-cppcheck` | written, not run |
 | `format-lint` job in `quality.yml` | written; it reports, it does not block |
@@ -180,6 +182,58 @@ How to close the phase:
 5. One commit, "Format all sources with clang-format", with nothing else.
 6. Add its hash to `.git-blame-ignore-revs` and enable it with `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 7. Remove `continue-on-error` from `format-check` in `quality.yml`.
+
+### Phase 1b. Lint cleanup
+
+Closes phase 1: `make lint` must be clean before the next phase, so that from then on any new warning is a regression and the job can block.
+
+**Measured** (`make lint` on MSYS2 MINGW64, after the formatting commit):
+
+| Source | Count | What it is |
+|---|---|---|
+| gcc `-Wall -Wextra` | 7 | 3 `-Wcast-function-type`, 2 `-Wunused-parameter`, 1 `-Wparentheses`, 1 `-Wunused-variable` |
+| cppcheck, third party | 10 | `dr_wav.h` and `dr_flac.h`: **suppressed** (done) |
+| cppcheck, tool configuration | 4 | 3 `syntaxError` (`GLIB_CHECK_VERSION`, `CAIRO_VERSION_ENCODE` unknown to cppcheck) and 1 `unknownMacro` (`VERSION`): **solved** with `tools/quality/cppcheck-defs.h` (done, to be confirmed by running `make lint`) |
+| cppcheck, unchecked `malloc` | 163 | `nullPointerOutOfMemory` and `ctunullpointerOutOfMemory`. They come from only **4 allocation sites**, repeated once per use of the pointer: `pb_clone()` (`algo.c:295`), `snapshot_clone()` (`computer.c:37`), the main window (`interface.c:4289`) and `init_output_panel()` (`output_panel.c:1368`) |
+| cppcheck, `alloca` | 2 | `interface.c:59` (`error()`) and `interface.c:1494` (`image_from_file()`) |
+| cppcheck, `nullPointer` | 1 | `interface.c:1548`: `panel_to_close` used without the check the block above has |
+
+`make lint` now prints one line per finding (`--template`), instead of the long call chains that made `lint.log` 113 KB.
+
+**Steps**, one commit each, with `make test-run` green between them:
+
+1. **Tool configuration** (done, confirmed by a second `make lint`): suppressions for `dr_*.h`, `cppcheck-defs.h`, short template. Only the items below remained.
+2. **gcc warnings** (7, no behaviour change):
+   - `cli.c:296`: add the parentheses that state the evaluation order already in force.
+   - `cli.c:747`: `argc` and `argv` of `main()` are unused in the MSYS2 build; mark them with `UNUSED()`.
+   - `interface.c:1352`: remove the unused variable `op`.
+   - the 3 `(GtkCallback)gtk_widget_destroy` casts (`guided_dialog.c:454`, `interface.c:2861`, `positional_dialog.c:238`): calling a function through an incompatible pointer type is undefined behaviour in C. Replace them with one helper that empties a container (`gtk_container_foreach()` with a function of the right type), shared by the three.
+3. **`alloca`** (2): `error()` uses `g_strdup_vprintf()`; `image_from_file()` uses `g_build_filename()`. Both free what they allocate.
+4. **`nullPointer`** (1): `interface.c:1548`, add the missing `panel_to_close &&`. Check first that the case can happen; if it cannot, the guard still makes the code say so.
+5. **Allocation failure policy** (the 163 findings): needs a decision, see below.
+6. **Make it strict**: `CPPCHECK_EXIT=1` and `LINTFLAGS=-Werror` become the defaults of `make lint`. `continue-on-error` stays in the lint step of `quality.yml` until one run on Ubuntu is green.
+
+**Status**: steps 2 to 6 are written and not yet compiled or run. Decision taken: option A.
+
+| Step | What changed |
+|---|---|
+| 2 | `cli.c` (parentheses, `UNUSED(argc/argv)`), `interface.c` (unused `op`), new `container_clear()` in `interface.c` used by `interface.c`, `positional_dialog.c` and `guided_dialog.c` |
+| 3 | `error()` uses `g_strdup_vprintf()`; `image_from_file()` uses `g_build_filename()` |
+| 4 | `make_tab_label()`: `panel_to_close &&` added |
+| 5 | `tg_malloc()`, `tg_calloc()`, `tg_strdup()` in `tg.h` (`static inline`, no new file). Used in `setup_buffers()`, `pb_clone()`, `setup_cal_data()` (`algo.c`), `snapshot_clone()` (`computer.c`), the main window (`interface.c`), `init_output_panel()` and `load_config()`. Left as they were on purpose: the checked allocations of `start_computer()`, `audio.c`, `serializer.c` and the CLI, the `fftwf_malloc()` calls and the optional `g_try_malloc()` ones |
+| 6 | `make lint` strict by default, and it checks every file before failing |
+
+**Decision needed for step 5.** The code is not uniform: `start_computer()`, `audio.c` and `main()` of the CLI check every allocation and recover, while `snapshot_clone()`, `pb_clone()`, the window constructors and most of `serializer.c` do not. The options:
+
+| Option | What it means | For | Against |
+|---|---|---|---|
+| A. Abort on failure | One small function pair, `tg_malloc()` and `tg_strdup()`, that print a message and exit if the allocation fails; used in the 4 sites and in the other unchecked ones | Small, predictable, pairs with plain `free()`. Fits a GUI that cannot do anything useful when memory is gone. No glib needed, so it also fits the future lib | Not recoverable: a damaged recording file that asks for a huge size would abort instead of being refused. `serializer.c` must keep checking those (they already do in places) |
+| B. Check and propagate | Every caller of `snapshot_clone()`, `pb_clone()`, `init_output_panel()` handles `NULL` | Fully recoverable | More than 20 call sites to change and test; most of them have nothing sensible to do |
+| C. Suppress | Inline `cppcheck-suppress` at the 4 sites | Zero risk | Hides the problem; the list of unchecked sites keeps growing |
+
+Recommendation: **A** for allocations of fixed, small size (structures), and **keep explicit checks** wherever the size comes from a file or the user (serializer, device lists). Document it in `docs/CODING-STYLE.md`. In the lib (phase 6) the wrappers live in the core, without glib.
+
+Exit criteria: `make lint` prints nothing on MSYS2 and in CI, `make test-run` is green and `make check-metrics` passes.
 
 ### Phase 2. Memory verification and coverage in the workflow
 

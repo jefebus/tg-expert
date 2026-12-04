@@ -494,7 +494,11 @@ static char *md_markup(const char *s)
 	return g_string_free(out, FALSE);
 }
 
-enum md_block { MD_NONE, MD_PARAGRAPH, MD_ITEM };
+enum md_block {
+	MD_NONE,
+	MD_PARAGRAPH,
+	MD_ITEM
+};
 
 static void md_flush(struct report *r, GString *text, enum md_block *kind, const char *marker)
 {
@@ -1074,7 +1078,9 @@ static void runs_summary(struct report *r)
 	const struct report_data *d = r->d;
 	/* TRANSLATORS: PDF report: heading of the table of the runs on the first page */
 	heading(r, _("Runs"), SIZE_H2, 10, 50);
-	enum { COLS = 8 };
+	enum {
+		COLS = 8
+	};
 	static const double share[COLS] = {.08, .25, .11, .13, .12, .10, .10, .11};
 	double w[COLS];
 	for(int c = 0; c < COLS; c++)
@@ -1189,7 +1195,9 @@ static void positional_summary(struct report *r)
 		g_free(name);
 
 		// The positions
-		enum { PCOLS = 7 };
+		enum {
+			PCOLS = 7
+		};
 		static const double pshare[PCOLS] = {.22, .10, .11, .08, .17, .10, .22};
 		double pw[PCOLS];
 		for(int c = 0; c < PCOLS; c++)
@@ -1219,7 +1227,9 @@ static void positional_summary(struct report *r)
 		g_strfreev(pcells);
 
 		// The criteria
-		enum { CCOLS = 4 };
+		enum {
+			CCOLS = 4
+		};
 		static const double cshare[CCOLS] = {.40, .17, .17, .26};
 		double cw[CCOLS];
 		for(int c = 0; c < CCOLS; c++)

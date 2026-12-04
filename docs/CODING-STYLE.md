@@ -143,6 +143,21 @@ then a block comment saying what the file is for, then the includes.
 - Every `malloc`, `g_malloc` or `g_strdup` has an owner that frees it.
   Say who owns what a function returns. On a failed path, free what was
   taken.
+- Running out of memory is fatal for what has a size fixed by the program
+  (structures, analysis buffers, copies of a snapshot): allocate it with
+  `tg_malloc()`, `tg_calloc()` or `tg_strdup()` from `tg.h`. They print a
+  message and abort, never return `NULL`, and what they return is freed with
+  `free()`. Where the size comes from a file, the user or a device (the
+  serializer, the lists of audio devices), use `malloc()` and check the
+  result, so that a damaged file is refused instead of ending the program.
+  Optional data (diagnostic traces) is allocated with `g_try_malloc()` and
+  the program goes on without it.
+- Do not use `alloca()` or variable length arrays for sizes that come from
+  outside. Use `g_strdup_printf()`, `g_build_filename()` and similar, and
+  free the result.
+- A function pointer is called with its own type. Do not cast
+  `gtk_widget_destroy` to `GtkCallback`: use `container_clear()` to empty a
+  container.
 - Use `size_t` for sizes and counts of memory, `int64_t`/`uint64_t` for
   sample positions and times, and `double` for physical quantities. Do not
   mix signed and unsigned in a comparison; cast on purpose.

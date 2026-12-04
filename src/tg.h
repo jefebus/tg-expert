@@ -75,7 +75,7 @@
 #define EVENTS_COUNT 10000
 #define EVENTS_MAX 100
 #define PAPERSTRIP_WINDOW_MS \
-	30.0 // paperstrip width at 1x zoom (nearest whole division of the beat)
+	30.0			      // paperstrip width at 1x zoom (nearest whole division of the beat)
 #define PAPERSTRIP_WINDOW_MS_CAL 10.0 // the same in calibration (of a second)
 #define PAPERSTRIP_MARGIN .2
 #define PAPERSTRIP_DOT_SIZE 2 // width and height of a beat dot in pixels
@@ -105,6 +105,38 @@
 #endif
 
 #define UNUSED(X) (void)(X)
+
+/* Allocation failure is fatal for the structures and buffers whose size is
+ * fixed by the program: there is nothing useful to do without memory, and
+ * the callers do not check. They never return NULL. What is freed with
+ * free(), as before. Where the size comes from a file or from the user, use
+ * malloc() and check it, so that a damaged file is refused instead of
+ * aborting the program (docs/CODING-STYLE.md). */
+G_GNUC_NORETURN static inline void tg_out_of_memory(size_t size)
+{
+	fprintf(stderr, "tg-expert: out of memory (%lu bytes)\n", (unsigned long)size);
+	abort();
+}
+
+static inline void *tg_malloc(size_t size)
+{
+	void *p = malloc(size ? size : 1);
+	if(!p) tg_out_of_memory(size);
+	return p;
+}
+
+static inline void *tg_calloc(size_t count, size_t size)
+{
+	void *p = calloc(count ? count : 1, size ? size : 1);
+	if(!p) tg_out_of_memory(count * size);
+	return p;
+}
+
+static inline char *tg_strdup(const char *s)
+{
+	size_t n = strlen(s) + 1;
+	return memcpy(tg_malloc(n), s, n);
+}
 
 /* algo.c */
 enum algorithm_parameter {
@@ -588,9 +620,9 @@ struct positional_criterion_value {
 struct positional_eval {
 	struct positional_position pos[POS_COUNT]; // by enum watch_position, POS_NONE = not set
 	int multi;				   // two or more named positions are used
-	int used, horizontal, vertical; // named positions used, of them horizontal and vertical
-	int source;	// single mode: the position evaluated, -1 = all the readings
-	double seconds; // single mode: time measured in the source
+	int used, horizontal, vertical;		   // named positions used, of them horizontal and vertical
+	int source;				   // single mode: the position evaluated, -1 = all the readings
+	double seconds;				   // single mode: time measured in the source
 	struct positional_criterion_value criteria[POSITIONAL_CRITERIA];
 	int amp_drop_available;
 	double amp_drop; // mean amplitude of horizontal minus vertical positions
@@ -618,7 +650,7 @@ int positional_evaluate(const struct trend *t, struct positional_eval *e);
 #define GUIDED_MAX_MINUTES 60
 #define GUIDED_DEFAULT_MINUTES 5
 #define GUIDED_SUGGESTED_SETTLING_S 30 // suggested when settling is off
-#define GUIDED_NO_SIGNAL_S 6 // no reading for this long: the measurement waits for the signal
+#define GUIDED_NO_SIGNAL_S 6	       // no reading for this long: the measurement waits for the signal
 enum guided_preset {
 	GUIDED_PRESET_2, // DU, CD
 	GUIDED_PRESET_3, // DU, CD, CL (workshop)
@@ -786,9 +818,9 @@ struct paperstrip_options {
 	double window_seconds; // time span shown vertically
 	double guide_rate;     // s/d of the rate guide lines, NAN = none (the report draws none;
 			       // unused when calibrating, where the guide follows cal)
-	uint64_t now; // timestamp (samples) of the newest row: the snapshot's own when saved
-	double font;  // text size (on screen from the window width, at least 12)
-	int legend;   // draw the legend under the strip
+	uint64_t now;	       // timestamp (samples) of the newest row: the snapshot's own when saved
+	double font;	       // text size (on screen from the window width, at least 12)
+	int legend;	       // draw the legend under the strip
 };
 
 extern const double paperstrip_zoom_levels[]; // ends with 0
@@ -911,7 +943,10 @@ struct project_metadata {
 };
 
 /* interface.c */
-enum csv_format { CSV_FORMAT_PORTABLE, CSV_FORMAT_LOCALIZED };
+enum csv_format {
+	CSV_FORMAT_PORTABLE,
+	CSV_FORMAT_LOCALIZED
+};
 
 struct main_window {
 	GtkApplication *app;
@@ -987,10 +1022,10 @@ struct main_window {
 	struct snapshot *last_live; // last usable live state of the current run, or NULL
 	gint64 last_live_us;	    // audio_clock_us() time it was copied
 	char *run_notes;	    // notes of the run being recorded (UTF-8, owned), or NULL
-	char *run_name; // name of the run being recorded (UTF-8, owned, the recording's file), or NULL
-	int run_last_snap;	// the highest snapshot number given in the run being recorded
-	int run_number_used;	// the highest run number given in the session, also of deleted runs
-	GtkWidget *delete_item; // File > Delete run or snapshot… (TG-35)
+	char *run_name;		    // name of the run being recorded (UTF-8, owned, the recording's file), or NULL
+	int run_last_snap;	    // the highest snapshot number given in the run being recorded
+	int run_number_used;	    // the highest run number given in the session, also of deleted runs
+	GtkWidget *delete_item;	    // File > Delete run or snapshot… (TG-35)
 	GtkWidget *lift_angle_item; // File > Correct lift angle…
 	GtkWidget *delete_button;   // the same, next to the name field of a run or snapshot tab
 	GtkWidget *recent_item;	    // File > Open recent (TG-36)
@@ -1028,11 +1063,11 @@ struct main_window {
 	gchar *pending_audio_file;	// recording to use as the input on the next audio restart
 	int pending_audio_file_channel; // its channel, or AUDIO_FILE_MIX
 	int pending_audio_file_cal;	// its calibration, 0.1 s/d
-	int device_cal; // the input device's cal, kept while a recording is the input
+	int device_cal;			// the input device's cal, kept while a recording is the input
 
 	/* Recording controls (TG-07), shown only while a recording is the input */
 	GtkWidget *open_recording_item; // File > Import recording…
-	GtkWidget *file_player; // the recording player window, shown while a recording is the input
+	GtkWidget *file_player;		// the recording player window, shown while a recording is the input
 	GtkWidget *file_name_label;
 	GtkWidget *file_play_button;
 	GtkWidget *file_restart_button;
@@ -1221,6 +1256,9 @@ GdkPixbuf *program_icon(int size);
  * extension), after asking before replacing a file; NULL if cancelled */
 char *choose_path_for_save(
 	struct main_window *w, const char *title, const char *suggestion, const char *extension);
+
+/* interface.c: destroys every child of container (to rebuild its contents) */
+void container_clear(GtkContainer *container);
 
 /* report.c: the PDF report (TG-16). The data is a copy taken when the export
  * starts, so that the report is coherent while the measurement goes on; the

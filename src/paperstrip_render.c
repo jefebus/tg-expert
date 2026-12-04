@@ -420,7 +420,8 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 	const double y_amp = font + 2;
 	const double y_ms = scale_rows == 2 ? 2 * font + 6 : font + 2;
 	// Equal divisions give ms values that are not round: fewer decimals for wider steps
-	const int ms_digits = ruler >= 10 ? 0 : ruler >= 1 ? 1 : 2;
+	const int ms_digits = ruler >= 10 ? 0 : ruler >= 1 ? 1
+							   : 2;
 #define MS_LABEL(t)                                          \
 	(snst->calibrate ? snprintf(s, sizeof(s), "%g", (t)) \
 			 : snprintf(s, sizeof(s), "%.*f", ms_digits, (t)))

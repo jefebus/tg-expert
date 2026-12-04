@@ -191,7 +191,8 @@ static void build(struct main_window *w, GtkWidget *box)
 	w->positional_trend = t;
 	w->positional_count = t ? t->count : -1;
 
-	const char *what = kind == 0 ? _("Real-time tab") : kind == 1 ? _("Run") : _("Snapshot");
+	const char *what = kind == 0 ? _("Real-time tab") : kind == 1 ? _("Run")
+								      : _("Snapshot");
 	if(name && *name)
 		add_text(box, "<big><b>%s: %s</b></big>", what, name);
 	else
@@ -235,7 +236,7 @@ void positional_window_update(struct main_window *w, int force)
 	const struct trend *t = interface_selected_trend(w, NULL, NULL);
 	if(!force && t == w->positional_trend && (t ? t->count : -1) == w->positional_count) return;
 	GtkWidget *box = w->positional_box;
-	gtk_container_foreach(GTK_CONTAINER(box), (GtkCallback)gtk_widget_destroy, NULL);
+	container_clear(GTK_CONTAINER(box));
 	build(w, box);
 	gtk_widget_show_all(box);
 }

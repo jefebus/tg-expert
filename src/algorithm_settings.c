@@ -20,7 +20,9 @@ enum {
 	GROUP_CALIBRATION,
 	GROUP_COUNT
 };
-enum { RESPONSE_RESET = 1 };
+enum {
+	RESPONSE_RESET = 1
+};
 
 struct parameter_info {
 	const char *key, *label;

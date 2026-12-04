@@ -45,33 +45,25 @@ void print_debug(char *format, ...)
 
 void error(char *format, ...)
 {
-	char s[100];
 	va_list args;
-
 	va_start(args, format);
-	int size = vsnprintf(s, 100, format, args);
+	char *t = g_strdup_vprintf(format, args);
 	va_end(args);
-
-	char *t;
-	if(size < 100) {
-		t = s;
-	} else {
-		t = alloca(size + 1);
-		va_start(args, format);
-		vsnprintf(t, size + 1, format, args);
-		va_end(args);
-	}
 
 	fprintf(stderr, "%s\n", t);
 
 #ifdef DEBUG
-	if(testing) return;
+	if(testing) {
+		g_free(t);
+		return;
+	}
 #endif
 
 	GtkWidget *dialog =
 		gtk_message_dialog_new(NULL, 0, GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, "%s", t);
 	gtk_dialog_run(GTK_DIALOG(dialog));
 	gtk_widget_destroy(dialog);
+	g_free(t);
 }
 
 static void refresh_results(struct main_window *w)
@@ -460,7 +452,8 @@ int request_audio_file(struct main_window *w, const char *path, int channel, int
 	g_free(w->pending_audio_file);
 	w->pending_audio_file = g_strdup(path);
 	w->pending_audio_file_channel = channel;
-	w->pending_audio_file_cal = cal < MIN_CAL ? MIN_CAL : cal > MAX_CAL ? MAX_CAL : cal;
+	w->pending_audio_file_cal = cal < MIN_CAL ? MIN_CAL : cal > MAX_CAL ? MAX_CAL
+									    : cal;
 	w->restart_audio = 1;
 	w->audio_message = NULL;
 	update_sensitivity(w);
@@ -887,7 +880,8 @@ struct trend *interface_selected_trend(struct main_window *w, int *kind, const c
 	GtkWidget *tab;
 	struct trend *trend = current_trend(w, &tab);
 	struct output_panel *op = tab ? g_object_get_data(G_OBJECT(tab), "op-pointer") : NULL;
-	if(kind) *kind = !op ? 0 : op->snst->saved_state ? 1 : 2;
+	if(kind) *kind = !op ? 0 : op->snst->saved_state ? 1
+							 : 2;
 	if(name) *name = op ? g_object_get_data(G_OBJECT(tab), "tab-name") : NULL;
 	return trend;
 }
@@ -1348,8 +1342,7 @@ static void handle_name_change(GtkEntry *e, struct main_window *w)
 	int p = gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook));
 	GtkWidget *panel = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), p);
 	if(!g_object_get_data(G_OBJECT(panel), "op-pointer")) return; // real-time tab
-	if(w->session_updating) return; // the entry is only showing the name
-	struct output_panel *op = g_object_get_data(G_OBJECT(panel), "op-pointer");
+	if(w->session_updating) return;				      // the entry is only showing the name
 	char *old = g_object_get_data(G_OBJECT(panel), "tab-name");
 	char *name = (char *)gtk_entry_get_text(e);
 	name = blank_string(name) ? NULL : strdup(name);
@@ -1489,14 +1482,9 @@ static void show_position(struct main_window *w, int pos)
 static GtkWidget *image_from_file(char *filename)
 {
 	char *dir = g_win32_get_package_installation_directory_of_module(NULL);
-	char *s;
-	if(dir) {
-		s = alloca(strlen(dir) + strlen(filename) + 2);
-		sprintf(s, "%s/%s", dir, filename);
-	} else {
-		s = filename;
-	}
+	char *s = dir ? g_build_filename(dir, filename, NULL) : g_strdup(filename);
 	GtkWidget *img = gtk_image_new_from_file(s);
+	g_free(s);
 	g_free(dir);
 	return img;
 }
@@ -1545,7 +1533,8 @@ static GtkWidget *make_tab_label(char *name, struct output_panel *panel_to_close
 	}
 
 	gtk_widget_show_all(hbox);
-	if(icon && panel_to_close->snst->saved_state) gtk_widget_hide(icon); // runs have no camera
+	// icon only exists with panel_to_close; runs have no camera
+	if(icon && panel_to_close && panel_to_close->snst->saved_state) gtk_widget_hide(icon);
 
 	return hbox;
 }
@@ -2853,12 +2842,26 @@ static void handle_open_recent(GtkMenuItem *item, struct main_window *w)
 	g_free(path);
 }
 
+/* gtk_widget_destroy() cannot be given to gtk_container_foreach() directly:
+ * its type is not that of a GtkCallback, and calling a function through a
+ * pointer of another type is undefined behaviour */
+static void destroy_child(GtkWidget *child, gpointer data)
+{
+	UNUSED(data);
+	gtk_widget_destroy(child);
+}
+
+void container_clear(GtkContainer *container)
+{
+	gtk_container_foreach(container, destroy_child, NULL);
+}
+
 /* The entries of File > Open recent, from the settings: the file name,
  * with the whole path as tooltip */
 static void recent_menu_update(struct main_window *w)
 {
 	if(!w->recent_menu) return;
-	gtk_container_foreach(GTK_CONTAINER(w->recent_menu), (GtkCallback)gtk_widget_destroy, NULL);
+	container_clear(GTK_CONTAINER(w->recent_menu));
 	gchar **list = session_recent_read(w->config_file, RECENT_SESSIONS_MAX);
 	int n = 0;
 	for(; list[n]; n++) {
@@ -4286,7 +4289,7 @@ static void start_interface(GApplication *app, void *p)
 
 	initialize_palette();
 
-	struct main_window *w = malloc(sizeof(struct main_window));
+	struct main_window *w = tg_malloc(sizeof(struct main_window));
 	w->app = GTK_APPLICATION(app);
 
 	w->zombie = 0;

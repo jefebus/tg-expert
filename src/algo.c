@@ -56,7 +56,8 @@ static int detected_event_cmp(const void *a, const void *b)
 {
 	int x = ((const struct detected_event *)a)->pos;
 	int y = ((const struct detected_event *)b)->pos;
-	return x < y ? -1 : x > y ? 1 : 0;
+	return x < y ? -1 : x > y ? 1
+				  : 0;
 }
 
 /**
@@ -218,18 +219,18 @@ static void trace_set_tic(struct processing_buffers *p)
 void setup_buffers(struct processing_buffers *b)
 {
 	b->samples = fftwf_malloc(2 * b->sample_count * sizeof(float));
-	b->samples_sc = malloc(2 * b->sample_count * sizeof(float));
-	b->waveform = malloc(2 * b->sample_rate * sizeof(float));
+	b->samples_sc = tg_malloc(2 * b->sample_count * sizeof(float));
+	b->waveform = tg_malloc(2 * b->sample_rate * sizeof(float));
 	b->smooth_waveform = NULL;
 	b->smooth_count = 0;
-	b->waveform_sc = malloc(2 * b->sample_rate * sizeof(float));
+	b->waveform_sc = tg_malloc(2 * b->sample_rate * sizeof(float));
 	b->fft = fftwf_malloc((b->sample_count + 1) * sizeof(fftwf_complex));
 	b->sc_fft = fftwf_malloc((b->sample_count + 1) * sizeof(fftwf_complex));
 	b->tic_wf = fftwf_malloc(b->sample_rate * sizeof(float));
 	b->slice_wf = fftwf_malloc(b->sample_rate * sizeof(float));
 	b->tic_fft = fftwf_malloc((b->sample_rate / 2 + 1) * sizeof(fftwf_complex));
 	b->slice_fft = fftwf_malloc((b->sample_rate / 2 + 1) * sizeof(fftwf_complex));
-	b->tic_c = malloc(2 * b->sample_count * sizeof(float));
+	b->tic_c = tg_malloc(2 * b->sample_count * sizeof(float));
 	b->plan_a = fftwf_plan_dft_r2c_1d(2 * b->sample_count, b->samples, b->fft, FFTW_ESTIMATE);
 	b->plan_b =
 		fftwf_plan_dft_c2r_1d(2 * b->sample_count, b->sc_fft, b->samples_sc, FFTW_ESTIMATE);
@@ -240,12 +241,12 @@ void setup_buffers(struct processing_buffers *b)
 	b->plan_e = fftwf_plan_dft_r2c_1d(b->sample_rate, b->tic_wf, b->tic_fft, FFTW_ESTIMATE);
 	b->plan_f = fftwf_plan_dft_r2c_1d(b->sample_rate, b->slice_wf, b->slice_fft, FFTW_ESTIMATE);
 	b->plan_g = fftwf_plan_dft_c2r_1d(b->sample_rate, b->slice_fft, b->slice_wf, FFTW_ESTIMATE);
-	b->hpf = malloc(sizeof(struct filter));
+	b->hpf = tg_malloc(sizeof(struct filter));
 	make_hp(b->hpf, algorithm_parameters[ALG_FILTER] / b->sample_rate);
-	b->lpf = malloc(sizeof(struct filter));
+	b->lpf = tg_malloc(sizeof(struct filter));
 	make_lp(b->lpf, algorithm_parameters[ALG_FILTER] / b->sample_rate);
-	b->events = malloc(EVENTS_MAX * sizeof(uint64_t));
-	b->events_tictoc = malloc(EVENTS_MAX * sizeof(unsigned char));
+	b->events = tg_malloc(EVENTS_MAX * sizeof(uint64_t));
+	b->events_tictoc = tg_malloc(EVENTS_MAX * sizeof(unsigned char));
 	b->ready = 0;
 	b->debug_size = b->sample_count;
 	b->debug = NULL;
@@ -292,9 +293,9 @@ void pb_destroy(struct processing_buffers *b)
 
 struct processing_buffers *pb_clone(struct processing_buffers *p)
 {
-	struct processing_buffers *new = malloc(sizeof(struct processing_buffers));
+	struct processing_buffers *new = tg_malloc(sizeof(struct processing_buffers));
 	new->sample_count = ceil(p->period);
-	new->waveform = malloc(new->sample_count * sizeof(float));
+	new->waveform = tg_malloc(new->sample_count * sizeof(float));
 	memcpy(new->waveform, p->waveform, new->sample_count * sizeof(float));
 	new->smooth_count = 0;
 	new->smooth_waveform = NULL;
@@ -308,19 +309,19 @@ struct processing_buffers *pb_clone(struct processing_buffers *p)
 			g_warning("Could not copy the smoothed waveform");
 	}
 	if(p->events) {
-		new->events = malloc(EVENTS_MAX * sizeof(uint64_t));
+		new->events = tg_malloc(EVENTS_MAX * sizeof(uint64_t));
 		memcpy(new->events, p->events, EVENTS_MAX * sizeof(uint64_t));
 	} else
 		new->events = NULL;
 	if(p->events_tictoc) {
-		new->events_tictoc = malloc(EVENTS_MAX * sizeof(unsigned char));
+		new->events_tictoc = tg_malloc(EVENTS_MAX * sizeof(unsigned char));
 		memcpy(new->events_tictoc, p->events_tictoc, EVENTS_MAX * sizeof(unsigned char));
 	} else
 		new->events_tictoc = NULL;
 
 	new->debug_size = p->debug_size;
 	if(p->debug) {
-		new->debug = malloc(new->debug_size * sizeof(float));
+		new->debug = tg_malloc(new->debug_size * sizeof(float));
 		memcpy(new->debug, p->debug, new->debug_size * sizeof(float));
 	} else
 		new->debug = NULL;
@@ -523,7 +524,8 @@ static void noise_suppressor(struct processing_buffers *p)
 
 	for(i = 0; i < p->sample_count; i++) {
 		int j = i - window / 2;
-		j = j < 0 ? 0 : j > p->sample_count - window ? p->sample_count - window : j;
+		j = j < 0 ? 0 : j > p->sample_count - window ? p->sample_count - window
+							     : j;
 		/* Remove samples exceeding the configured multiple of the reference level. */
 		if(b[j] > algorithm_parameters[ALG_NOISE_THRESHOLD] * k) p->samples[i] = 0;
 	}
@@ -1635,9 +1637,9 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 void setup_cal_data(struct calibration_data *cd)
 {
 	cd->size = (int)algorithm_parameters[ALG_CAL_COUNT];
-	cd->times = malloc(cd->size * sizeof(double));
-	cd->phases = malloc(cd->size * sizeof(double));
-	cd->events = malloc(cd->size * sizeof(uint64_t));
+	cd->times = tg_malloc(cd->size * sizeof(double));
+	cd->phases = tg_malloc(cd->size * sizeof(double));
+	cd->events = tg_malloc(cd->size * sizeof(uint64_t));
 }
 
 /**

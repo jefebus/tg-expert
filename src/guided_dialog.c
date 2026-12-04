@@ -451,7 +451,7 @@ static void build_cancelled(struct guided_ui *ui, GtkWidget *box)
 
 static void rebuild(struct guided_ui *ui)
 {
-	gtk_container_foreach(GTK_CONTAINER(ui->box), (GtkCallback)gtk_widget_destroy, NULL);
+	container_clear(GTK_CONTAINER(ui->box));
 	ui->preset_combo = ui->minutes_spin = ui->settling_spin = NULL;
 	ui->positions_label = ui->total_label = ui->run_label = ui->start_button = NULL;
 	ui->status_label = ui->progress = ui->signal_label = NULL;

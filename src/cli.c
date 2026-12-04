@@ -293,7 +293,7 @@ static int parse_options(int argc, char **argv, struct options *o)
 		return usage_error(
 			"invalid --lift-angle '%s': degrees from %d to %d", la, MIN_LA, MAX_LA);
 	double c = 0; // without --cal: 0 s/d
-	if(cal && (parse_double(cal, &c) || fabs(c * 10 - round(c * 10)) > 1e-6) ||
+	if((cal && (parse_double(cal, &c) || fabs(c * 10 - round(c * 10)) > 1e-6)) ||
 		round(c * 10) < MIN_CAL || round(c * 10) > MAX_CAL)
 		return usage_error("invalid --cal '%s': s/d from %.1f to %+.1f, in steps of 0.1",
 			cal, MIN_CAL / 10.0, MAX_CAL / 10.0);
@@ -749,6 +749,8 @@ int main(int argc, char **argv)
 #ifdef _WIN32
 	/* The command line in UTF-8, the file name encoding of GLib on Windows,
 	 * and UTF-8 on the console */
+	UNUSED(argc);
+	UNUSED(argv);
 	gchar **args = g_win32_get_command_line();
 	int n = g_strv_length(args);
 	if(_isatty(_fileno(stdout))) SetConsoleOutputCP(CP_UTF8);

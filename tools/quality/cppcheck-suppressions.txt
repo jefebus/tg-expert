@@ -4,3 +4,8 @@
 # GTK, GLib, PortAudio and FFTW headers are not given to cppcheck; it only
 # needs to know where our own are
 missingIncludeSystem
+
+# Third-party single-file libraries (dr_libs): downloaded by make at a fixed
+# commit, never edited here, so their findings are not ours to fix
+*:*dr_wav.h
+*:*dr_flac.h

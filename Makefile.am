@@ -395,23 +395,25 @@ format:
 format-check:
 	cd $(srcdir) && $(CLANG_FORMAT) --dry-run --Werror $(FORMAT_FILES)
 
-# make lint: compiler warnings (-Wall -Wextra) and cppcheck. They report and
-# do not fail, until the existing ones are cleaned up (phase 7 of the plan);
-# make lint LINTFLAGS=-Werror CPPCHECK_EXIT=1 makes them fail.
-LINTFLAGS =
+# make lint: compiler warnings (-Wall -Wextra) and cppcheck. Any finding makes
+# it fail; the code has none (phase 1b of the plan). To only list them:
+# make lint LINTFLAGS= CPPCHECK_EXIT=0
+LINTFLAGS = -Werror
 CPPCHECK = cppcheck
-CPPCHECK_EXIT = 0
+CPPCHECK_EXIT = 1
 LINT_CFILES = $(sort $(filter %.c,$(tg_expert_SOURCES) $(tg_expert_cli_SOURCES)))
 lint: lint-gcc lint-cppcheck
 lint-gcc: $(DR_LIBS)
-	@for f in $(LINT_CFILES); do \
+	@status=0; for f in $(LINT_CFILES); do \
 		$(CC) -fsyntax-only -Wall -Wextra $(LINTFLAGS) $(DEFS) $(tg_expert_dbg_CPPFLAGS) \
 			$(AM_CFLAGS) -I$(srcdir)/src $(srcdir)/$$f || \
-			{ echo "lint-gcc: $$f failed"; exit 1; }; \
-	done
+			{ echo "lint-gcc: $$f failed"; status=1; }; \
+	done; exit $$status
 lint-cppcheck:
 	$(CPPCHECK) --enable=warning,performance,portability --inline-suppr --quiet \
 		--suppressions-list=$(srcdir)/tools/quality/cppcheck-suppressions.txt \
+		--include=$(srcdir)/tools/quality/cppcheck-defs.h \
+		--template='{file}:{line}:{column}: {severity}: {message} [{id}]' \
 		--error-exitcode=$(CPPCHECK_EXIT) -I $(srcdir)/src \
 		$(addprefix $(srcdir)/,$(LINT_CFILES))
 .PHONY: metrics check-metrics coverage quality format format-check lint lint-gcc lint-cppcheck

@@ -16,6 +16,7 @@ src/audio.c:push_frames
 src/audio.c:start_audio_monitor
 src/audio.c:start_portaudio
 src/audio_file.c:wait_for_cycle
+src/audio_settings.c:audio_settings_open
 src/cli.c:option_value
 src/cli.c:parse_options
 src/cli.c:print_summary

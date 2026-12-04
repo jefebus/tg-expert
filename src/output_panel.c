@@ -1365,7 +1365,7 @@ void op_destroy(struct output_panel *op)
 
 struct output_panel *init_output_panel(struct computer *comp, struct snapshot *snst, int border)
 {
-	struct output_panel *op = malloc(sizeof(struct output_panel));
+	struct output_panel *op = tg_malloc(sizeof(struct output_panel));
 
 	op->computer = comp;
 	op->algorithm_diagnostics = 0;

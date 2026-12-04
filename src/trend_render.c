@@ -57,7 +57,11 @@ struct trend_column {
 	int gap_before; // no reading for a while before it: the line is broken
 };
 
-enum trend_series { TREND_SERIES_RATE, TREND_SERIES_AMPLITUDE, TREND_SERIES_BEAT_ERROR };
+enum trend_series {
+	TREND_SERIES_RATE,
+	TREND_SERIES_AMPLITUDE,
+	TREND_SERIES_BEAT_ERROR
+};
 
 /* Collapse the readings between t0 and t1 into columns of one unit (pixel or
  * point), at most max of them. Each column keeps its minimum and maximum, so

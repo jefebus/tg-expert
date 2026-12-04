@@ -35,7 +35,13 @@
 #define PANEL_DEFAULT_WIDTH 340 // px: until the user resizes it
 #define PANEL_UNCOVERED 120	// px of the tabs always left uncovered at the left
 
-enum project_entry { ENTRY_TITLE, ENTRY_REFERENCE, ENTRY_OWNER, ENTRY_DATE, ENTRY_COUNT };
+enum project_entry {
+	ENTRY_TITLE,
+	ENTRY_REFERENCE,
+	ENTRY_OWNER,
+	ENTRY_DATE,
+	ENTRY_COUNT
+};
 
 struct notes_panel {
 	struct main_window *w;

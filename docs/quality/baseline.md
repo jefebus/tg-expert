@@ -10,133 +10,134 @@ Comments = lines with any comment (includes trailing ones); ratio = comments / c
 
 | component | files | code | comments | blank | ratio | functions | CC mean | CC max | CC > 15 |
 |---|---|---|---|---|---|---|---|---|---|
-| core | 12 | 6039 | 1080 | 556 | 18 % | 294 | 7.2 | 104 | 29 |
-| render | 6 | 3088 | 439 | 246 | 14 % | 108 | 7.4 | 95 | 12 |
-| ui | 7 | 7260 | 798 | 757 | 11 % | 366 | 4.8 | 54 | 17 |
-| cli | 1 | 662 | 90 | 55 | 14 % | 23 | 7.7 | 46 | 3 |
-| shared | 1 | 960 | 405 | 122 | 42 % | 2 | 1.0 | 1 | 0 |
-| **total** | 27 | 18009 | 2812 | 1736 | 16 % | 793 | 6.1 | 104 | 61 |
+| core | 12 | 6094 | 1080 | 556 | 18 % | 294 | 7.2 | 104 | 29 |
+| render | 6 | 3077 | 439 | 245 | 14 % | 108 | 7.4 | 95 | 12 |
+| ui | 7 | 7207 | 798 | 757 | 11 % | 366 | 4.8 | 54 | 17 |
+| cli | 1 | 640 | 90 | 55 | 14 % | 23 | 7.7 | 46 | 3 |
+| shared | 1 | 995 | 405 | 122 | 41 % | 2 | 1.0 | 1 | 0 |
+| **total** | 27 | 18013 | 2812 | 1735 | 16 % | 793 | 6.1 | 104 | 61 |
 
-Tests: 18 files, 3363 lines of code, 328 of comments.
+Tests: 18 files, 3514 lines of code, 330 of comments.
 
 ## Files (src/), largest first
 
 | file | component | code | comments | ratio | functions | CC max |
 |---|---|---|---|---|---|---|
-| `src/interface.c` | ui | 3883 | 452 | 12 % | 187 | 45 |
-| `src/output_panel.c` | ui | 1465 | 109 | 7 % | 65 | 34 |
-| `src/algo.c` | core | 1253 | 551 | 44 % | 46 | 49 |
-| `src/report.c` | render | 1204 | 181 | 15 % | 50 | 32 |
-| `src/audio.c` | core | 1141 | 104 | 9 % | 54 | 65 |
-| `src/serializer.c` | core | 1072 | 52 | 5 % | 50 | 104 |
-| `src/tg.h` | shared | 960 | 405 | 42 % | 2 | 1 |
-| `src/cli.c` | cli | 662 | 90 | 14 % | 23 | 46 |
-| `src/computer.c` | core | 562 | 40 | 7 % | 20 | 29 |
-| `src/trend_render.c` | render | 489 | 75 | 15 % | 12 | 71 |
-| `src/algorithm_settings.c` | core | 469 | 14 | 3 % | 21 | 29 |
-| `src/guided_dialog.c` | ui | 464 | 61 | 13 % | 30 | 13 |
+| `src/interface.c` | ui | 3808 | 452 | 12 % | 187 | 45 |
+| `src/output_panel.c` | ui | 1477 | 109 | 7 % | 65 | 34 |
+| `src/algo.c` | core | 1261 | 551 | 44 % | 46 | 49 |
+| `src/report.c` | render | 1212 | 181 | 15 % | 50 | 32 |
+| `src/audio.c` | core | 1114 | 104 | 9 % | 54 | 65 |
+| `src/serializer.c` | core | 1066 | 52 | 5 % | 50 | 104 |
+| `src/tg.h` | shared | 995 | 405 | 41 % | 2 | 1 |
+| `src/cli.c` | cli | 640 | 90 | 14 % | 23 | 46 |
+| `src/algorithm_settings.c` | core | 591 | 14 | 2 % | 21 | 29 |
+| `src/computer.c` | core | 558 | 40 | 7 % | 20 | 29 |
+| `src/trend_render.c` | render | 506 | 75 | 15 % | 12 | 71 |
+| `src/guided_dialog.c` | ui | 468 | 61 | 13 % | 30 | 13 |
 | `src/audio_settings.c` | ui | 440 | 40 | 9 % | 26 | 10 |
-| `src/correlations.c` | render | 422 | 24 | 6 % | 18 | 20 |
-| `src/notes_panel.c` | ui | 421 | 65 | 15 % | 32 | 8 |
-| `src/audio_file.c` | core | 404 | 77 | 19 % | 24 | 18 |
+| `src/notes_panel.c` | ui | 412 | 65 | 16 % | 32 | 8 |
+| `src/correlations.c` | render | 405 | 24 | 6 % | 18 | 20 |
+| `src/audio_file.c` | core | 396 | 77 | 19 % | 24 | 18 |
 | `src/waveform_render.c` | render | 388 | 45 | 12 % | 13 | 64 |
-| `src/paperstrip_render.c` | render | 372 | 69 | 19 % | 8 | 95 |
-| `src/report_dialog.c` | ui | 345 | 55 | 16 % | 13 | 54 |
-| `src/trend.c` | core | 337 | 59 | 18 % | 15 | 46 |
-| `src/positional_dialog.c` | ui | 242 | 16 | 7 % | 13 | 13 |
-| `src/session.c` | core | 229 | 63 | 28 % | 16 | 14 |
-| `src/render.c` | render | 213 | 45 | 21 % | 7 | 11 |
-| `src/config.c` | core | 211 | 31 | 15 % | 15 | 11 |
-| `src/positional.c` | core | 155 | 32 | 21 % | 10 | 27 |
-| `src/guided.c` | core | 149 | 28 | 19 % | 17 | 14 |
-| `src/audio_clock.c` | core | 57 | 29 | 51 % | 6 | 3 |
+| `src/paperstrip_render.c` | render | 368 | 69 | 19 % | 8 | 95 |
+| `src/report_dialog.c` | ui | 354 | 55 | 16 % | 13 | 54 |
+| `src/trend.c` | core | 328 | 59 | 18 % | 15 | 46 |
+| `src/positional_dialog.c` | ui | 248 | 16 | 6 % | 13 | 13 |
+| `src/session.c` | core | 220 | 63 | 29 % | 16 | 14 |
+| `src/config.c` | core | 204 | 31 | 15 % | 15 | 11 |
+| `src/render.c` | render | 198 | 45 | 23 % | 7 | 11 |
+| `src/positional.c` | core | 162 | 32 | 20 % | 10 | 27 |
+| `src/guided.c` | core | 141 | 28 | 20 % | 17 | 14 |
+| `src/audio_clock.c` | core | 53 | 29 | 55 % | 6 | 3 |
 
-## Functions over some threshold (82 of 793)
+## Functions over some threshold (83 of 793)
 
 | function | location | CC | lines | params | callers | callees |
 |---|---|---|---|---|---|---|
-| `scan_snapshot` | `src/serializer.c:758` | 104 | 234 | 4 | 1 | 9 |
-| `render_paperstrip` | `src/paperstrip_render.c:136` | 95 | 344 | 6 | 2 | 6 |
-| `render_trend` | `src/trend_render.c:241` | 71 | 351 | 6 | 2 | 16 |
-| `start_portaudio` | `src/audio.c:445` | 65 | 220 | 2 | 1 | 3 |
-| `render_beat` | `src/waveform_render.c:156` | 64 | 202 | 6 | 1 | 8 |
-| `write_trend_csv` | `src/serializer.c:1063` | 55 | 59 | 4 | 1 | 1 |
-| `report_dialog_open` | `src/report_dialog.c:194` | 54 | 229 | 1 | 0 | 17 |
-| `compute_amplitude` | `src/algo.c:1400` | 49 | 209 | 2 | 1 | 7 |
-| `serialize_snapshot` | `src/serializer.c:656` | 47 | 94 | 4 | 1 | 10 |
-| `parse_options` | `src/cli.c:213` | 46 | 102 | 3 | 1 | 5 |
-| `trend_set_samples` | `src/trend.c:164` | 46 | 66 | 9 | 1 | 1 |
-| `start_interface` | `src/interface.c:4359` | 45 | 219 | 2 | 0 | 29 |
-| `trend_update` | `src/trend.c:324` | 39 | 99 | 3 | 2 | 4 |
-| `monitor_callback` | `src/audio.c:98` | 38 | 110 | 6 | 0 | 0 |
-| `push_frames` | `src/audio.c:261` | 35 | 91 | 5 | 2 | 1 |
-| `debug_signal_draw` | `src/output_panel.c:732` | 34 | 83 | 3 | 0 | 1 |
-| `run` | `src/cli.c:637` | 32 | 130 | 2 | 1 | 28 |
-| `runs_summary` | `src/report.c:1069` | 32 | 91 | 1 | 1 | 10 |
-| `refresh` | `src/interface.c:4245` | 31 | 103 | 1 | 1 | 24 |
-| `amplitude_fall_candidates` | `src/algo.c:1240` | 30 | 59 | 10 | 1 | 0 |
-| `estimate_calibration` | `src/algo.c:1705` | 30 | 59 | 2 | 2 | 0 |
-| `computer_terminated` | `src/interface.c:591` | 30 | 143 | 1 | 0 | 29 |
-| `update_sensitivity` | `src/interface.c:934` | 30 | 56 | 1 | 9 | 8 |
-| `scan_trend` | `src/serializer.c:576` | 30 | 79 | 2 | 1 | 7 |
-| `parameter_help` | `src/algorithm_settings.c:69` | 29 | 36 | 1 | 1 | 0 |
-| `start_audio_monitor` | `src/audio.c:839` | 29 | 77 | 3 | 2 | 3 |
-| `start_computer` | `src/computer.c:446` | 29 | 170 | 5 | 3 | 9 |
-| `handle_lift_angle` | `src/interface.c:2174` | 27 | 144 | 2 | 0 | 11 |
-| `session_open` | `src/interface.c:2938` | 27 | 83 | 2 | 3 | 18 |
-| `positional_evaluate` | `src/positional.c:123` | 27 | 83 | 2 | 3 | 4 |
-| `report_measurement` | `src/report.c:828` | 26 | 92 | 5 | 2 | 12 |
-| `eat_object` | `src/serializer.c:429` | 26 | 37 | 1 | 4 | 1 |
-| `algorithm_settings_open` | `src/algorithm_settings.c:354` | 25 | 157 | 1 | 0 | 12 |
-| `draw_results_table` | `src/output_panel.c:337` | 25 | 125 | 7 | 1 | 5 |
-| `read_file` | `src/serializer.c:1123` | 24 | 67 | 6 | 1 | 9 |
-| `compute_update` | `src/computer.c:140` | 23 | 51 | 2 | 1 | 4 |
-| `file_player_update` | `src/interface.c:3559` | 22 | 76 | 1 | 6 | 7 |
-| `output_draw_event` | `src/output_panel.c:463` | 22 | 120 | 3 | 0 | 9 |
-| `md_close` | `src/report.c:443` | 22 | 18 | 5 | 1 | 1 |
-| `render_correlation` | `src/correlations.c:215` | 20 | 97 | 6 | 2 | 12 |
-| `correlation_tooltip` | `src/correlations.c:335` | 20 | 54 | 6 | 0 | 10 |
-| `detection_status_message` | `src/output_panel.c:171` | 20 | 42 | 1 | 1 | 0 |
-| `list_audio_output_devices` | `src/audio.c:730` | 19 | 51 | 4 | 1 | 1 |
-| `amplitude_onset` | `src/algo.c:1323` | 18 | 40 | 8 | 1 | 0 |
-| `list_audio_input_devices` | `src/audio.c:666` | 18 | 55 | 4 | 1 | 1 |
-| `wait_for_cycle` | `src/audio_file.c:227` | 18 | 25 | 1 | 1 | 0 |
+| `scan_snapshot` | `src/serializer.c:769` | 104 | 230 | 4 | 1 | 9 |
+| `render_paperstrip` | `src/paperstrip_render.c:136` | 95 | 340 | 6 | 2 | 6 |
+| `render_trend` | `src/trend_render.c:235` | 71 | 373 | 6 | 2 | 16 |
+| `start_portaudio` | `src/audio.c:432` | 65 | 235 | 2 | 1 | 3 |
+| `render_beat` | `src/waveform_render.c:154` | 64 | 203 | 6 | 1 | 8 |
+| `write_trend_csv` | `src/serializer.c:1069` | 55 | 47 | 4 | 1 | 1 |
+| `report_dialog_open` | `src/report_dialog.c:199` | 54 | 233 | 1 | 0 | 17 |
+| `compute_amplitude` | `src/algo.c:1402` | 49 | 225 | 2 | 1 | 7 |
+| `serialize_snapshot` | `src/serializer.c:667` | 47 | 92 | 4 | 1 | 10 |
+| `parse_options` | `src/cli.c:213` | 46 | 101 | 3 | 1 | 5 |
+| `trend_set_samples` | `src/trend.c:162` | 46 | 64 | 9 | 1 | 1 |
+| `start_interface` | `src/interface.c:4282` | 45 | 220 | 2 | 0 | 29 |
+| `trend_update` | `src/trend.c:316` | 39 | 98 | 3 | 2 | 4 |
+| `monitor_callback` | `src/audio.c:92` | 38 | 108 | 6 | 0 | 0 |
+| `push_frames` | `src/audio.c:253` | 35 | 93 | 5 | 2 | 1 |
+| `debug_signal_draw` | `src/output_panel.c:722` | 34 | 86 | 3 | 0 | 1 |
+| `run` | `src/cli.c:624` | 32 | 122 | 2 | 1 | 28 |
+| `runs_summary` | `src/report.c:1072` | 32 | 100 | 1 | 1 | 10 |
+| `refresh` | `src/interface.c:4172` | 31 | 100 | 1 | 1 | 24 |
+| `amplitude_fall_candidates` | `src/algo.c:1238` | 30 | 62 | 10 | 1 | 0 |
+| `estimate_calibration` | `src/algo.c:1723` | 30 | 53 | 2 | 2 | 0 |
+| `computer_terminated` | `src/interface.c:588` | 30 | 147 | 1 | 0 | 29 |
+| `update_sensitivity` | `src/interface.c:921` | 30 | 57 | 1 | 9 | 8 |
+| `scan_trend` | `src/serializer.c:578` | 30 | 88 | 2 | 1 | 7 |
+| `parameter_help` | `src/algorithm_settings.c:100` | 29 | 90 | 1 | 1 | 0 |
+| `start_audio_monitor` | `src/audio.c:829` | 29 | 75 | 3 | 2 | 3 |
+| `start_computer` | `src/computer.c:449` | 29 | 165 | 5 | 3 | 9 |
+| `handle_lift_angle` | `src/interface.c:2130` | 27 | 146 | 2 | 0 | 11 |
+| `session_open` | `src/interface.c:2896` | 27 | 84 | 2 | 3 | 18 |
+| `positional_evaluate` | `src/positional.c:128` | 27 | 85 | 2 | 3 | 4 |
+| `report_measurement` | `src/report.c:831` | 26 | 92 | 5 | 2 | 12 |
+| `eat_object` | `src/serializer.c:431` | 26 | 36 | 1 | 4 | 1 |
+| `algorithm_settings_open` | `src/algorithm_settings.c:446` | 25 | 187 | 1 | 0 | 12 |
+| `draw_results_table` | `src/output_panel.c:338` | 25 | 129 | 7 | 1 | 5 |
+| `read_file` | `src/serializer.c:1117` | 24 | 67 | 6 | 1 | 9 |
+| `compute_update` | `src/computer.c:139` | 23 | 52 | 2 | 1 | 4 |
+| `file_player_update` | `src/interface.c:3480` | 22 | 76 | 1 | 6 | 7 |
+| `output_draw_event` | `src/output_panel.c:468` | 22 | 118 | 3 | 0 | 9 |
+| `md_close` | `src/report.c:445` | 22 | 18 | 5 | 1 | 1 |
+| `render_correlation` | `src/correlations.c:198` | 20 | 99 | 6 | 2 | 12 |
+| `correlation_tooltip` | `src/correlations.c:320` | 20 | 53 | 6 | 0 | 10 |
+| `detection_status_message` | `src/output_panel.c:183` | 20 | 40 | 1 | 1 | 0 |
+| `list_audio_output_devices` | `src/audio.c:728` | 19 | 47 | 4 | 1 | 1 |
+| `amplitude_onset` | `src/algo.c:1324` | 18 | 42 | 8 | 1 | 0 |
+| `list_audio_input_devices` | `src/audio.c:668` | 18 | 51 | 4 | 1 | 1 |
+| `wait_for_cycle` | `src/audio_file.c:221` | 18 | 22 | 1 | 1 | 0 |
 | `compute_results` | `src/computer.c:314` | 18 | 29 | 1 | 5 | 1 |
-| `tab_order_compare` | `src/interface.c:1622` | 18 | 13 | 2 | 0 | 0 |
-| `markdown` | `src/report.c:552` | 18 | 53 | 2 | 3 | 4 |
-| `positional_summary` | `src/report.c:1163` | 18 | 85 | 1 | 1 | 13 |
-| `print_summary` | `src/cli.c:447` | 17 | 58 | 7 | 1 | 3 |
-| `trend_set_tic_toc` | `src/trend.c:293` | 17 | 30 | 4 | 1 | 1 |
-| `waveform_path` | `src/waveform_render.c:63` | 17 | 35 | 7 | 2 | 1 |
-| `computing_thread` | `src/computer.c:344` | 16 | 71 | 1 | 0 | 6 |
-| `correlation_values` | `src/correlations.c:46` | 16 | 30 | 4 | 3 | 0 |
-| `csv_suggested_name` | `src/interface.c:3094` | 16 | 41 | 1 | 1 | 1 |
-| `recording_options_dialog` | `src/interface.c:3308` | 16 | 135 | 2 | 1 | 12 |
-| `update_detection_status` | `src/output_panel.c:214` | 16 | 36 | 1 | 2 | 1 |
-| `center_trace` | `src/output_panel.c:884` | 16 | 34 | 1 | 2 | 1 |
-| `parse_hex_double` | `src/serializer.c:81` | 16 | 31 | 2 | 1 | 1 |
-| `scan_project_metadata` | `src/serializer.c:512` | 16 | 29 | 2 | 1 | 6 |
-| `trend_columns` | `src/trend_render.c:70` | 15 | 30 | 8 | 1 | 0 |
-| `draw_ms_axis` | `src/waveform_render.c:102` | 14 | 51 | 7 | 1 | 4 |
-| `trend_draw_series` | `src/trend_render.c:105` | 12 | 46 | 11 | 1 | 1 |
-| `do_locate_events` | `src/algo.c:1122` | 11 | 39 | 7 | 1 | 1 |
-| `init_output_panel` | `src/output_panel.c:1373` | 10 | 334 | 3 | 2 | 8 |
-| `draw_row` | `src/report.c:1009` | 8 | 35 | 7 | 1 | 2 |
+| `tab_order_compare` | `src/interface.c:1597` | 18 | 13 | 2 | 0 | 0 |
+| `markdown` | `src/report.c:555` | 18 | 59 | 2 | 3 | 4 |
+| `positional_summary` | `src/report.c:1175` | 18 | 84 | 1 | 1 | 13 |
+| `print_summary` | `src/cli.c:443` | 17 | 55 | 7 | 1 | 3 |
+| `trend_set_tic_toc` | `src/trend.c:287` | 17 | 28 | 4 | 1 | 1 |
+| `waveform_path` | `src/waveform_render.c:63` | 17 | 33 | 7 | 2 | 1 |
+| `computing_thread` | `src/computer.c:344` | 16 | 75 | 1 | 0 | 6 |
+| `correlation_values` | `src/correlations.c:40` | 16 | 26 | 4 | 3 | 0 |
+| `csv_suggested_name` | `src/interface.c:3049` | 16 | 36 | 1 | 1 | 1 |
+| `recording_options_dialog` | `src/interface.c:3247` | 16 | 134 | 2 | 1 | 12 |
+| `update_detection_status` | `src/output_panel.c:224` | 16 | 32 | 1 | 2 | 1 |
+| `center_trace` | `src/output_panel.c:884` | 16 | 26 | 1 | 2 | 1 |
+| `parse_hex_double` | `src/serializer.c:83` | 16 | 32 | 2 | 1 | 1 |
+| `scan_project_metadata` | `src/serializer.c:514` | 16 | 29 | 2 | 1 | 6 |
+| `trend_columns` | `src/trend_render.c:66` | 15 | 31 | 8 | 1 | 0 |
+| `draw_ms_axis` | `src/waveform_render.c:100` | 14 | 51 | 7 | 1 | 4 |
+| `trend_draw_series` | `src/trend_render.c:102` | 12 | 46 | 11 | 1 | 1 |
+| `do_locate_events` | `src/algo.c:1119` | 11 | 40 | 7 | 1 | 1 |
+| `init_output_panel` | `src/output_panel.c:1366` | 10 | 352 | 3 | 2 | 8 |
+| `draw_row` | `src/report.c:1012` | 8 | 35 | 7 | 1 | 2 |
 | `option_value` | `src/cli.c:189` | 7 | 21 | 7 | 1 | 0 |
-| `choose_file_for_save_with_options` | `src/interface.c:1836` | 6 | 30 | 8 | 1 | 2 |
-| `notes_panel_new` | `src/notes_panel.c:298` | 5 | 131 | 1 | 1 | 8 |
-| `table` | `src/report.c:1047` | 5 | 19 | 7 | 2 | 4 |
-| `render_paperstrip_legend` | `src/paperstrip_render.c:110` | 4 | 25 | 7 | 1 | 1 |
-| `trend_draw_average` | `src/trend_render.c:166` | 4 | 19 | 10 | 1 | 3 |
-| `init_main_window` | `src/interface.c:3853` | 3 | 385 | 1 | 1 | 21 |
-| `legend_item` | `src/paperstrip_render.c:80` | 3 | 28 | 8 | 1 | 2 |
-| `heading_markup` | `src/report.c:393` | 2 | 13 | 7 | 2 | 4 |
+| `choose_file_for_save_with_options` | `src/interface.c:1810` | 6 | 24 | 8 | 1 | 2 |
+| `notes_panel_new` | `src/notes_panel.c:289` | 5 | 132 | 1 | 1 | 8 |
+| `table` | `src/report.c:1050` | 5 | 19 | 7 | 2 | 4 |
+| `render_paperstrip_legend` | `src/paperstrip_render.c:111` | 4 | 24 | 7 | 1 | 1 |
+| `trend_draw_average` | `src/trend_render.c:163` | 4 | 17 | 10 | 1 | 3 |
+| `audio_settings_open` | `src/audio_settings.c:395` | 3 | 101 | 1 | 1 | 3 |
+| `init_main_window` | `src/interface.c:3768` | 3 | 397 | 1 | 1 | 21 |
+| `legend_item` | `src/paperstrip_render.c:82` | 3 | 27 | 8 | 1 | 2 |
+| `heading_markup` | `src/report.c:394` | 2 | 13 | 7 | 2 | 4 |
 | `trend_message` | `src/trend_render.c:32` | 2 | 12 | 7 | 1 | 2 |
-| `trend_graph_title` | `src/trend_render.c:188` | 2 | 14 | 9 | 1 | 2 |
-| `legend_item` | `src/waveform_render.c:407` | 2 | 22 | 9 | 1 | 2 |
-| `text_block_col` | `src/report.c:368` | 1 | 11 | 10 | 2 | 3 |
-| `text_block` | `src/report.c:380` | 1 | 5 | 9 | 1 | 1 |
-| `trend_hline` | `src/trend_render.c:153` | 1 | 12 | 7 | 1 | 4 |
+| `trend_graph_title` | `src/trend_render.c:183` | 2 | 14 | 9 | 1 | 2 |
+| `legend_item` | `src/waveform_render.c:406` | 2 | 22 | 9 | 1 | 2 |
+| `text_block_col` | `src/report.c:369` | 1 | 11 | 10 | 2 | 3 |
+| `text_block` | `src/report.c:381` | 1 | 5 | 9 | 1 | 1 |
+| `trend_hline` | `src/trend_render.c:150` | 1 | 12 | 7 | 1 | 4 |
 
 ## Highest fan-in (most called)
 
@@ -192,7 +193,7 @@ Tests: 18 files, 3363 lines of code, 328 of comments.
 
 | function | location |
 |---|---|
-| `scan_int_array` | `src/serializer.c:404` |
+| `scan_int_array` | `src/serializer.c:406` |
 
 ## Library coupling per file
 
