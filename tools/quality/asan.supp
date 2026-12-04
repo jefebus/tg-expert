@@ -1,0 +1,10 @@
+# AddressSanitizer suppressions (tools/sanitize.sh). One per line, with the reason.
+
+# libcairo 1.18 (Ubuntu 24.04): cairo_show_text() copies the text with malloc()
+# without a terminating NUL, and the PDF backend reads it back with strndup()
+# when cairo_show_page() flushes the page (heap-buffer-overflow of one byte,
+# inside libcairo). It happens with any text drawn on a PDF surface; the code
+# of tg-expert only passes a NUL-terminated string to cairo_show_text().
+# Only the errors that an intercepted libc function reports when called from
+# libcairo are ignored; the rest of the program is still checked.
+interceptor_via_lib:libcairo.so.2
