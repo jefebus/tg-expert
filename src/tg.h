@@ -518,6 +518,8 @@ int trend_set_samples(struct trend *t, const float *tm, const float *rate, const
 /* The tic and toc amplitudes of the readings set by trend_set_samples() (from a file),
  * with their statistics. Returns 1, leaving them unavailable, if they do not fit. */
 int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int count);
+/* The amplitudes scaled to another lift angle (measured with the wrong one) */
+int trend_rescale_lift_angle(struct trend *t, double la);
 double trend_elapsed(const struct trend *t);
 double trend_stats_mean(const struct trend_stats *s);
 double trend_stats_sd(const struct trend_stats *s);
@@ -715,6 +717,7 @@ struct trend_render_options {
 void render_trend(cairo_t *c, double width, double height, const struct trend *t,
 	const struct trend_render_options *o, const struct render_theme *th);
 double render_trend_stats_height(const struct trend *t, double font);
+double render_trend_min_height(const struct trend *t, double font);
 
 /* waveform_render.c: the averaged waveforms of a snapshot */
 enum waveform_kind {
@@ -952,6 +955,7 @@ struct main_window {
 	int run_last_snap;	// the highest snapshot number given in the run being recorded
 	int run_number_used;	// the highest run number given in the session, also of deleted runs
 	GtkWidget *delete_item;	// File > Delete run or snapshot… (TG-35)
+	GtkWidget *lift_angle_item;	// File > Correct lift angle…
 	GtkWidget *delete_button;	// the same, next to the name field of a run or snapshot tab
 	GtkWidget *recent_item;	// File > Open recent (TG-36)
 	GtkWidget *recent_menu;	// its submenu, one entry per recent session
@@ -1170,7 +1174,8 @@ void session_recent_write(GKeyFile *kf, const gchar *const *list);
  * NULL if not recording or there is nothing to keep */
 struct snapshot *session_current_run(struct main_window *w);
 /* interface.c: the title of a run or snapshot as its tab shows it ("Run 2",
- * "2.3 name (DU)"); name is the one given by the user, or NULL. g_free(). */
+ * "2.3 name (DU)"; a run has no position in it); name is the one given by the
+ * user, or NULL. g_free(). */
 gchar *measurement_title(const struct snapshot *s, const char *name);
 
 /* interface.c: the program icon (ICON_NAME) at size x size, NULL if it cannot

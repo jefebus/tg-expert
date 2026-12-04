@@ -2561,3 +2561,60 @@ msgstr "La tendencia ha vuelto a empezar, porque cambió un ajuste de la medici�
 
 msgid "The run ended, because it was paused or another session was started or opened."
 msgstr "El tramo ha terminado, porque se pausó o se empezó o abrió otra sesión."
+
+#. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
+#. * was corrected; the numbers are lift angles in degrees
+#, c-format
+msgid "Lift angle corrected from %.0f° to %.0f°: amplitudes recalculated."
+msgstr "Ángulo de alzamiento corregido de %.0f° a %.0f°: amplitudes recalculadas."
+
+#. TRANSLATORS: Tools > Correct watch or lift angle; the numbers are beat rates
+#, c-format
+msgid "This watch is set to %d bph, but the measurement was taken at %d bph: only the lift angle can be corrected. Measure again with the right watch."
+msgstr "Este reloj tiene %d bph, pero la medición se tomó a %d bph: solo puede corregirse el ángulo de alzamiento. Mida de nuevo con el reloj correcto."
+
+#. TRANSLATORS: title of the dialog of Tools > Correct watch or lift angle
+msgid "Correct watch or lift angle"
+msgstr "Corregir el reloj o el ángulo de alzamiento"
+
+#. TRANSLATORS: button of Tools > Correct watch or lift angle
+msgid "_Apply"
+msgstr "_Aplicar"
+
+#. TRANSLATORS: Tools > Correct watch or lift angle; %s is the tab title
+#. * ("Run 2"), %d the beat rate, the other number the lift angle in degrees
+#, c-format
+msgid "%s was measured at %d bph with a lift angle of %.0f°."
+msgstr "%s se midió a %d bph con un ángulo de alzamiento de %.0f°."
+
+#. TRANSLATORS: Tools > Correct watch or lift angle: no saved watch, only the lift angle typed
+msgid "(lift angle only)"
+msgstr "(solo el ángulo de alzamiento)"
+
+#. TRANSLATORS: Tools > Correct watch or lift angle: the right lift angle, in degrees
+msgid "Correct lift angle (°)"
+msgstr "Ángulo de alzamiento correcto (°)"
+
+#. TRANSLATORS: Tools > Correct watch or lift angle: apply to the selected tab only
+msgid "Only this run or snapshot"
+msgstr "Solo este tramo o captura"
+
+#. TRANSLATORS: Tools > Correct watch or lift angle; %d is how many runs and
+#. * snapshots (2 or more), the other number their lift angle in degrees
+#, c-format
+msgid "All the %d runs and snapshots measured with %.0f°"
+msgstr "Los %d tramos y capturas medidos con %.0f°"
+
+#. TRANSLATORS: Tools > Correct watch or lift angle: the watch chosen also
+#. * becomes the watch of the session (in the project details and the report)
+msgid "Also make it the watch of the session"
+msgstr "Hacerlo también el reloj de la sesión"
+
+msgid "The amplitudes are recalculated for the new lift angle; rates and beat errors do not change. An amplitude that falls outside the accepted range becomes unavailable. A line is added to the notes. The file changes only when you save."
+msgstr "Las amplitudes se recalculan para el nuevo ángulo de alzamiento; la marcha y el error de batido no cambian. Una amplitud que quede fuera del rango aceptado deja de estar disponible. Se añade una línea a las notas. El archivo solo cambia al guardar."
+
+msgid "Correct watch or lift angle…"
+msgstr "Corregir el reloj o el ángulo de alzamiento…"
+
+msgid "Give the run or snapshot of the selected tab the watch or the lift angle it should have been measured with: its amplitudes are recalculated."
+msgstr "Asigna al tramo o la captura de la pestaña seleccionada el reloj o el ángulo de alzamiento con que debió medirse: sus amplitudes se recalculan."

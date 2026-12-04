@@ -104,7 +104,33 @@ int main(void)
 	assert(positional_evaluate(t, &e));
 	assert(e.multi && !e.criteria[POSITIONAL_H_V].available && !e.amp_drop_available);
 	assert(NEAR(e.criteria[POSITIONAL_LARGEST].value, 3));
+	trend_free(t);
 
+	/* A Trend measured with the wrong lift angle (trend_rescale_lift_angle): the
+	 * amplitudes scaled exactly, the rates and beat errors unchanged, an amplitude
+	 * out of the accepted range unavailable */
+	algorithm_parameters[ALG_AMP_MIN] = 135;
+	float tm[4] = {0, 2, 4, 6}, rate[4] = {3, 3, -2, -2}, amp[4] = {300, 300, 140, 280};
+	float be[4] = {0.1f, 0.1f, 0.2f, 0.2f}, tic[4] = {302, 298, 141, 282}, toc[4] = {298, 302, 139, 278};
+	int pos[4] = {POS_DU, POS_DU, POS_CU, POS_CU}, settling[4] = {0, 0, 0, 0};
+	t = trend_new();
+	t->bph = 28800;
+	t->la = 52;
+	t->cal = 0;
+	t->nominal_sr = 44100;
+	assert(!trend_set_samples(t, tm, rate, amp, be, pos, settling, 4, 8));
+	assert(!trend_set_tic_toc(t, tic, toc, 4));
+	assert(trend_rescale_lift_angle(t, 0));	// not a lift angle
+	assert(!trend_rescale_lift_angle(t, 49));
+	assert(t->la == 49);
+#define NEARF(a, b) (fabs((a) - (b)) < 1e-3)	// the readings are floats
+	assert(NEARF(t->samples[0].amp, 300.0 * 49 / 52) && NEARF(t->samples[0].tic_amp, 302.0 * 49 / 52));
+	assert(t->samples[2].amp == 0 && t->samples[2].tic_amp == 0);	// 140 * 49/52 < 135
+	assert(NEARF(trend_stats_mean(&t->pos_amp[POS_DU]), 300.0 * 49 / 52));
+	assert(t->pos_amp[POS_CU].n == 1 && NEARF(trend_stats_mean(&t->pos_amp[POS_CU]), 280.0 * 49 / 52));
+	assert(t->pos_tic_amp[POS_DU].n == 2 && t->tic_amp.n == 3);
+	assert(t->rate.n == 4 && NEARF(trend_stats_mean(&t->pos_rate[POS_CU]), -2));
+	assert(NEARF(trend_stats_mean(&t->be), 0.15));
 	trend_free(t);
 	return 0;
 }

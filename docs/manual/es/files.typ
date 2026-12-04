@@ -17,7 +17,7 @@ Antes de sustituir la sesión, o de cerrar el programa, con cambios sin guardar,
 El programa graba por *tramos*. Un tramo es un periodo de grabación continua: empieza con #ui[Grabar] y termina con #ui[Pausar], los dos en el botón situado junto a #ui[Capturar medición]. El título de la pestaña de tiempo real indica el estado: #ui[Tiempo real ● Tramo 2] mientras se graba, #ui[Tiempo real ❚❚ en pausa] cuando no.
 
 - Al iniciar el programa y con #ui[Nueva sesión] empieza a grabarse el tramo 1. Al abrir una sesión, queda en pausa.
-- #ui[Pausar] termina el tramo. Pasa a su propia pestaña, #ui[Tramo 1], #ui[Tramo 2]…, con sus páginas Tendencia y Correlaciones y la pestaña de tiempo real tal como estaba al final. Su medición se conserva tal cual: no puede cambiarse de posición. Puede eliminarse, con sus capturas (véase @delete). Puede ponérsele un nombre en el campo #ui[Tramo actual], que se muestra tras su número: #ui[Tramo 2 tras el ajuste].
+- #ui[Pausar] termina el tramo. Pasa a su propia pestaña, #ui[Tramo 1], #ui[Tramo 2]…, con sus páginas Tendencia y Correlaciones y la pestaña de tiempo real tal como estaba al final. Su medición se conserva tal cual: no puede cambiarse de posición. Su título no lleva posición, porque un tramo puede medirse en varias; su tendencia las muestra. Puede eliminarse, con sus capturas (véase @delete). Puede ponérsele un nombre en el campo #ui[Tramo actual], que se muestra tras su número: #ui[Tramo 2 tras el ajuste].
 - #ui[Grabar] empieza un tramo nuevo. Su tendencia empieza desde cero: los tramos son mediciones aparte y nunca se unen, aunque sean seguidos. Tras una pausa de más de 10 minutos, un aviso indica cuánto duró.
 - En pausa, la pestaña de tiempo real sigue analizando el sonido, para colocar el reloj y el micrófono, pero no se graba nada ni pueden hacerse capturas.
 
@@ -70,6 +70,15 @@ Abrir una sesión no cambia el reloj seleccionado en la barra superior, sus bph 
 
 == El reloj de una sesión
 El reloj de una sesión es el seleccionado en la barra superior. Si se elige otro reloj cuando la sesión ya tiene capturas o archivo, el programa pregunta si se inicia una #ui[Sesión nueva] para él o se #ui[Asocia] esta sesión con él. En ambos casos las capturas conservan sus nombres y sus propios bph y ángulo de alzamiento.
+
+== Corregir el reloj o el ángulo de alzamiento <lift-angle-correction>
+Si un tramo o una captura se midió con otro reloj seleccionado, o con un ángulo de alzamiento equivocado, seleccione su pestaña y elija #ui[Corregir el reloj o el ángulo de alzamiento…] en el menú #ui[Herramientas]. Elija el reloj guardado correcto, cuyo ángulo de alzamiento se usa entonces, o #ui[(solo el ángulo de alzamiento)] e introduzca el ángulo, y pulse #ui[Aplicar]. Si otros tramos y capturas de la sesión se midieron con el mismo ángulo, puede corregir solo este o todos. Con un reloj elegido, #ui[Hacerlo también el reloj de la sesión] (marcado por defecto) lo convierte en el reloj de los datos del proyecto y del informe.
+
+El reloj debe tener los bph de la medición (o #ui[auto]): no puede elegirse un reloj de otros bph, y con varias mediciones las de otros bph se dejan como están.
+
+La amplitud es proporcional al ángulo de alzamiento, así que las amplitudes del tramo o la captura y de su tendencia se recalculan de forma exacta, también las de cada posición y las de tic y toc. La marcha y el error de batido no dependen del ángulo de alzamiento y no cambian. Una amplitud que quede fuera del rango aceptado (de la amplitud mínima del algoritmo a 360°) deja de estar disponible; las amplitudes rechazadas al medir no pueden recuperarse. Una línea en las notas deja constancia de la corrección. El archivo solo cambia al guardar.
+
+Los bph no pueden corregirse: un tramo medido con bph equivocados debe medirse de nuevo. El tramo que se está grabando se corrige con el ángulo de alzamiento de la barra superior, lo que hace empezar de nuevo su tendencia.
 
 == Qué contiene un archivo
 Para cada tramo y captura:

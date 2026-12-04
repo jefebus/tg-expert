@@ -50,6 +50,7 @@ void format_duration(char *s, size_t n, double seconds) { snprintf(s, n, "%.0f s
 GtkWidget *op_create_trend_span_combo(struct output_panel *op) { UNUSED(op); return NULL; }
 GtkWidget *op_create_trend_be_combo(struct output_panel *op) { UNUSED(op); return NULL; }
 int algorithm_settings_custom(int light) { UNUSED(light); return 0; }	// used by trend.c
+double algorithm_parameters[ALG_COUNT];	// trend.c (trend_rescale_lift_angle)
 
 static struct trend *synthetic_trend(void)
 {

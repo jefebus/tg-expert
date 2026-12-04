@@ -208,7 +208,8 @@ double render_trend_stats_height(const struct trend *t, double font)
 	double y = font + 4;
 	y += line;		// column heads
 	int amp_rows = t && (t->tic_amp.n || t->toc_amp.n) ? 3 : 1;
-	y += (2 + amp_rows) * line;	// rate, amplitude row(s), beat error	y += line * 0.85;	// duration and coverage
+	y += (2 + amp_rows) * line;	// rate, amplitude row(s), beat error
+	y += line * 0.85;	// duration and coverage
 	y += line * 1.2;	// settings
 	int set_positions = 0, rows = 0;
 	for(int p = POS_NONE; p < POS_COUNT; p++) {
@@ -221,6 +222,17 @@ double render_trend_stats_height(const struct trend *t, double font)
 	else
 		y += line * 1.2;
 	return y;
+}
+
+#define TREND_GRAPHS_MIN_FONTS 11	// least room for the three graphs, in text sizes
+
+/* Height that the statistics and the graphs need with this text size, so that
+ * the screen can scroll instead of leaving the graphs out; 0 without readings */
+double render_trend_min_height(const struct trend *t, double font)
+{
+	if(!t || !t->count)
+		return 0;
+	return render_trend_stats_height(t, font) + TREND_GRAPHS_MIN_FONTS * font + font + 6;
 }
 
 /* The Trend page in a width x height area at the origin of c: the statistics
@@ -425,8 +437,8 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 	// Graphs share a time axis: rate, amplitude, then beat error
 	const double area_top = y;
 	const double area_bottom = height - (font + 6);
-	if(area_bottom - area_top < 11 * font)
-		goto done;	// not enough room
+	if(area_bottom - area_top < TREND_GRAPHS_MIN_FONTS * font)
+		goto done;	// not enough room (the screen scrolls, see render_trend_min_height)
 	const double gx = 3.5 * font, gw = width - gx - 8;
 	const double graph_height = (area_bottom - area_top) / 3;
 	const double split1 = area_top + graph_height;

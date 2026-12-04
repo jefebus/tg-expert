@@ -35,8 +35,9 @@ La barra de menús, en la parte superior de la ventana, tiene cuatro menús:
 / Ajustes: #ui[Ajustes de audio…] y #ui[Configuración del algoritmo…].
 / Herramientas: #ui[Iniciar calibración] (#ui[Detener calibración] durante la
   calibración), #ui[Panel de proyecto y notas], que muestra u oculta ese
-  panel, #ui[Evaluación por posiciones…] (véase @positional) y
-  #ui[Medición guiada…] (véase @guided).
+  panel, #ui[Evaluación por posiciones…] (véase @positional),
+  #ui[Medición guiada…] (véase @guided) y #ui[Corregir el reloj o el ángulo
+  de alzamiento…] (véase @lift-angle-correction).
 / Ayuda: #ui[Manual de usuario] y #ui[Acerca de tg-expert], con la versión,
   la licencia y un enlace al código fuente en GitHub.
 

@@ -228,6 +228,68 @@ int trend_set_samples(struct trend *t, const float *tm, const float *rate, const
 	return 0;
 }
 
+/* The statistics again from the readings, with the rules of trend_update():
+ * settled readings only, amplitudes where available */
+static void rebuild_stats(struct trend *t)
+{
+	memset(&t->rate, 0, sizeof(t->rate));
+	memset(&t->amp, 0, sizeof(t->amp));
+	memset(&t->be, 0, sizeof(t->be));
+	memset(&t->tic_amp, 0, sizeof(t->tic_amp));
+	memset(&t->toc_amp, 0, sizeof(t->toc_amp));
+	memset(t->pos_rate, 0, sizeof(t->pos_rate));
+	memset(t->pos_amp, 0, sizeof(t->pos_amp));
+	memset(t->pos_be, 0, sizeof(t->pos_be));
+	memset(t->pos_tic_amp, 0, sizeof(t->pos_tic_amp));
+	memset(t->pos_toc_amp, 0, sizeof(t->pos_toc_amp));
+	for(int i = 0; i < t->count; i++) {
+		const struct trend_sample *x = &t->samples[i];
+		if(x->settling) continue;
+		stats_add(&t->rate, x->rate);
+		stats_add(&t->be, x->be);
+		stats_add(&t->pos_rate[x->position], x->rate);
+		stats_add(&t->pos_be[x->position], x->be);
+		if(x->amp <= 0) continue;
+		stats_add(&t->amp, x->amp);
+		stats_add(&t->pos_amp[x->position], x->amp);
+		if(x->tic_amp > 0) {
+			stats_add(&t->tic_amp, x->tic_amp);
+			stats_add(&t->pos_tic_amp[x->position], x->tic_amp);
+		}
+		if(x->toc_amp > 0) {
+			stats_add(&t->toc_amp, x->toc_amp);
+			stats_add(&t->pos_toc_amp[x->position], x->toc_amp);
+		}
+	}
+}
+
+/* The readings were taken with the wrong lift angle (another watch chosen): the
+ * amplitude is proportional to the lift angle, so it is scaled exactly to the
+ * new one. As in compute_results(), an amplitude that falls outside the
+ * accepted range becomes unavailable. Rates and beat errors do not depend on
+ * the lift angle. Returns 1 if t has no usable lift angle or la is invalid. */
+int trend_rescale_lift_angle(struct trend *t, double la)
+{
+	if(!t || t->la <= 0 || la < MIN_LA || la > MAX_LA)
+		return 1;
+	double factor = la / t->la;
+	double min = algorithm_parameters[ALG_AMP_MIN];
+	for(int i = 0; i < t->count; i++) {
+		struct trend_sample *x = &t->samples[i];
+		x->amp *= factor;
+		x->tic_amp *= factor;
+		x->toc_amp *= factor;
+		if(x->amp > 0 && (x->amp < min || x->amp > 360))
+			x->amp = 0;
+		if(x->amp <= 0 || x->tic_amp < min || x->tic_amp > 360 ||
+				x->toc_amp < min || x->toc_amp > 360)
+			x->tic_amp = x->toc_amp = 0;
+	}
+	t->la = la;
+	rebuild_stats(t);
+	return 0;
+}
+
 int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int count)
 {
 	if(!t || !tic || !toc || count != t->count)

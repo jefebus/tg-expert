@@ -1024,6 +1024,18 @@ void format_duration(char *s, size_t n, double seconds)
 		snprintf(s, n, "%ld:%02ld", t / 60, t % 60);
 }
 
+/* The height the Trend area asks for, set after the draw: resizing while
+ * drawing is not allowed */
+static gboolean apply_trend_min_height(gpointer data)
+{
+	GtkWidget *widget = data;
+	if(!gtk_widget_in_destruction(widget))
+		gtk_widget_set_size_request(widget, 300,
+			GPOINTER_TO_INT(g_object_get_data(G_OBJECT(widget), "min-height")));
+	g_object_unref(widget);
+	return G_SOURCE_REMOVE;
+}
+
 static gboolean trend_draw_event(GtkWidget *widget, cairo_t *c, struct output_panel *op)
 {
 	GtkAllocation a;
@@ -1033,6 +1045,12 @@ static gboolean trend_draw_event(GtkWidget *widget, cairo_t *c, struct output_pa
 	int font = toplevel.width / 90;
 	if(font < 12)
 		font = 12;
+	// Room for the statistics and the graphs: the page scrolls if the window is smaller
+	int min_height = (int)ceil(render_trend_min_height(op->trend, font));
+	if(min_height != GPOINTER_TO_INT(g_object_get_data(G_OBJECT(widget), "min-height"))) {
+		g_object_set_data(G_OBJECT(widget), "min-height", GINT_TO_POINTER(min_height));
+		g_idle_add(apply_trend_min_height, g_object_ref(widget));
+	}
 	struct trend_render_options o = {
 		.sections = TREND_RENDER_STATS | TREND_RENDER_GRAPHS,
 		.span_s = op->trend_span_s,
@@ -1507,8 +1525,15 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_stack_add_titled(GTK_STACK(op->right_stack), trend_page, "trend", _("Trend"));
 	op->trend_drawing_area = gtk_drawing_area_new();
 	gtk_widget_set_size_request(op->trend_drawing_area, 300, 0);
+	/* When the statistics and the graphs do not fit (many positions, a small
+	 * window), the page scrolls instead of leaving the graphs out: the area
+	 * asks for the height it needs (trend_draw_event) */
+	GtkWidget *trend_scroll = gtk_scrolled_window_new(NULL, NULL);
+	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(trend_scroll),
+		GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+	gtk_container_add(GTK_CONTAINER(trend_scroll), op->trend_drawing_area);
 	gtk_box_pack_start(GTK_BOX(trend_page),
-		titled_frame(op->trend_drawing_area, _("Trend: rate, amplitude, and BE over time")), TRUE, TRUE, 0);
+		titled_frame(trend_scroll, _("Trend: rate, amplitude, and BE over time")), TRUE, TRUE, 0);
 	g_signal_connect(op->trend_drawing_area, "draw", G_CALLBACK(trend_draw_event), op);
 	gtk_widget_set_events(op->trend_drawing_area, GDK_EXPOSURE_MASK);
 

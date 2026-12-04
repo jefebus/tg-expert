@@ -16,6 +16,18 @@
   and the settling time chosen. The program sets each position and waits for
   you to start it, counts down its settling and its time of measurement, holds
   the run between positions, and shows the positional evaluation at the end.
+- Tools > Correct watch or lift angle… gives a run or snapshot measured with
+  the wrong watch the right one (of the same beat rate), or another lift angle,
+  and recalculates its amplitudes; also for all those measured with the same
+  lift angle, and optionally as the watch of the session.
+
+### Changed
+
+- The Trend page scrolls when its statistics and graphs do not fit, instead
+  of leaving the graphs out (with many positions in a small window).
+- Run tabs no longer show a position in their title, since a run can be
+  measured in several; snapshots still do. The position selector is locked
+  on run tabs.
 
 ### Compatibility
 

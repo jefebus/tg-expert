@@ -923,7 +923,9 @@ static void update_position_combo(struct main_window *w)
 	int p = gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook));
 	GtkWidget *panel = p >= 0 ? gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), p) : NULL;
 	struct output_panel *op = panel ? g_object_get_data(G_OBJECT(panel), "op-pointer") : NULL;
-	int locked = op ? GPOINTER_TO_INT(g_object_get_data(G_OBJECT(panel), "from-file")) :
+	// A run may have several positions (its Trend has them): it has none to edit
+	int locked = op ? op->snst->saved_state ||
+			GPOINTER_TO_INT(g_object_get_data(G_OBJECT(panel), "from-file")) :
 		guided_window_active(w);
 	gtk_widget_set_sensitive(w->snapshot_position_combo, !locked);
 }
@@ -1217,7 +1219,7 @@ static void handle_tab_changed(GtkNotebook *nbk, GtkWidget *panel, guint x, stru
 		w->session_updating++; // showing the name is not renaming
 		gtk_entry_set_text(GTK_ENTRY(w->snapshot_name_entry), tab_name ? tab_name : "");
 		w->session_updating--;
-		show_position(w, op->snst->position);
+		show_position(w, op->snst->saved_state ? POS_NONE : op->snst->position);
 		bph = op->snst->bph;
 		cal = op->snst->cal;
 		la = op->snst->la;
@@ -1321,8 +1323,8 @@ static gchar *run_title(int run)
 }
 
 /* Title of a run or snapshot, as its tab shows it: "Run 2" for a run, "2.3"
- * or "2.3 <name>" for the third snapshot of run 2, plus " (<position>)" when
- * a position is set. Snapshots of older files, without numbers, keep their
+ * or "2.3 <name>" for the third snapshot of run 2, plus " (<position>)" for a
+ * snapshot when a position is set. Snapshots of older files, without numbers, keep their
  * name ("Snapshot" if none). Free with g_free(). */
 gchar *measurement_title(const struct snapshot *s, const char *name)
 {
@@ -1341,7 +1343,9 @@ gchar *measurement_title(const struct snapshot *s, const char *name)
 	else
 		/* TRANSLATORS: default title of a snapshot tab, short (tab title) */
 		base = g_strdup(name ? name : _("Snapshot"));
-	int pos = s->position;
+	/* Only a snapshot has one position; a run may have been measured in several
+	 * (its Trend tells them apart), so its title has none */
+	int pos = s->saved_state ? POS_NONE : s->position;
 	if(pos > POS_NONE && pos < POS_COUNT) {
 		gchar *text = g_strdup_printf("%s (%s)", base, position_codes[pos]);
 		g_free(base);
@@ -2081,9 +2085,235 @@ static void delete_update(struct main_window *w)
 	int enabled = current_measurement_tab(w) != NULL;
 	if(w->delete_item)
 		set_menu_item_enabled(w, w->delete_item, enabled);
+	if(w->lift_angle_item)
+		set_menu_item_enabled(w, w->lift_angle_item, enabled);
 	if(w->delete_button)
 		gtk_widget_set_sensitive(w->delete_button,
 			enabled && !w->calibrate && !w->calibration_stop_pending);
+}
+
+/* ---- Correcting the lift angle of a run or snapshot ---- */
+
+/* A run or snapshot measured with the wrong lift angle (another watch chosen)
+ * gets the right one: its amplitudes are proportional to the lift angle and are
+ * recalculated, exactly; rates and beat errors do not change. The snapshot keeps
+ * its amplitude unitless (compute_results), its Trend in degrees (rescaled). */
+static void apply_lift_angle(struct output_panel *op, double la)
+{
+	struct snapshot *s = op->snst;
+	double old = s->la;
+	s->la = la;
+	compute_results(s);
+	if(op->trend)
+		trend_rescale_lift_angle(op->trend, la);
+	/* TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
+	 * was corrected; the numbers are lift angles in degrees */
+	gchar *line = g_strdup_printf(_("Lift angle corrected from %.0f\xC2\xB0 to %.0f\xC2\xB0: "
+		"amplitudes recalculated."), old, la);
+	gchar *notes = s->notes && *s->notes ? g_strdup_printf("%s\n%s", s->notes, line) :
+		g_strdup(line);
+	free(s->notes);
+	s->notes = strdup(notes);
+	g_free(notes);
+	g_free(line);
+	gtk_widget_queue_draw(op->panel);
+}
+
+static int same_lift_angle(double a, double b)
+{
+	return fabs(a - b) < 0.05;
+}
+
+/* The beat rate a measurement was taken at: the one set, or the one found */
+static int measured_bph(const struct snapshot *s)
+{
+	return s->bph ? s->bph : s->guessed_bph;
+}
+
+/* A saved watch fits a measurement if its bph is that of the measurement (or
+ * "guess"): only the lift angle can be corrected, a wrong bph cannot */
+static int watch_bph_fits(int watch_bph, const struct snapshot *s)
+{
+	return !watch_bph || !measured_bph(s) || watch_bph == measured_bph(s);
+}
+
+/* The dialog of Tools > Correct watch or lift angle */
+struct lift_dialog {
+	struct main_window *w;
+	const struct snapshot *s;	// of the selected tab
+	GtkWidget *dialog, *watch_combo, *spin, *warning, *session_check;
+	int watch_bph;			// of the watch chosen, -1 = none (lift angle only)
+};
+
+static void lift_dialog_changed(struct lift_dialog *ld)
+{
+	const char *name = gtk_combo_box_get_active_id(GTK_COMBO_BOX(ld->watch_combo));
+	int bph = -1;
+	double la = 0;
+	if(name && *name && !get_watch(ld->w, name, &bph, &la)) {
+		gtk_spin_button_set_value(GTK_SPIN_BUTTON(ld->spin), la);
+		gtk_widget_set_sensitive(ld->spin, FALSE);
+	} else {
+		bph = -1;
+		gtk_widget_set_sensitive(ld->spin, TRUE);
+	}
+	ld->watch_bph = bph;
+	int fits = bph < 0 || watch_bph_fits(bph, ld->s);
+	gchar *text = fits ? NULL :
+		/* TRANSLATORS: Tools > Correct watch or lift angle; the numbers are beat rates */
+		g_strdup_printf(_("This watch is set to %d bph, but the measurement was taken at %d bph: "
+			"only the lift angle can be corrected. Measure again with the right watch."),
+			bph, measured_bph(ld->s));
+	gtk_label_set_text(GTK_LABEL(ld->warning), text ? text : "");
+	gtk_widget_set_visible(ld->warning, text != NULL);
+	g_free(text);
+	gtk_widget_set_visible(ld->session_check, bph >= 0);
+	gtk_dialog_set_response_sensitive(GTK_DIALOG(ld->dialog), GTK_RESPONSE_ACCEPT, fits);
+}
+
+static void handle_lift_angle(GtkMenuItem *m, struct main_window *w)
+{
+	UNUSED(m);
+	GtkWidget *tab = current_measurement_tab(w);
+	struct output_panel *op = tab ? g_object_get_data(G_OBJECT(tab), "op-pointer") : NULL;
+	if(!op || w->calibrate || w->calibration_stop_pending)
+		return;
+	double old = op->snst->la;
+	// The other runs and snapshots measured with the same lift angle
+	int pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook)), same = 0;
+	for(int i = 0; i < pages; i++) {
+		GtkWidget *t = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
+		struct output_panel *o = g_object_get_data(G_OBJECT(t), "op-pointer");
+		if(o && same_lift_angle(o->snst->la, old))
+			same++;
+	}
+
+	struct lift_dialog ld = {.w = w, .s = op->snst, .watch_bph = -1};
+	GtkLabel *label = g_object_get_data(G_OBJECT(tab), "tab-label");
+	/* TRANSLATORS: title of the dialog of Tools > Correct watch or lift angle */
+	ld.dialog = gtk_dialog_new_with_buttons(_("Correct watch or lift angle"), GTK_WINDOW(w->window),
+		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+		_("_Cancel"), GTK_RESPONSE_CANCEL,
+		/* TRANSLATORS: button of Tools > Correct watch or lift angle */
+		_("_Apply"), GTK_RESPONSE_ACCEPT,
+		NULL);
+	gtk_dialog_set_default_response(GTK_DIALOG(ld.dialog), GTK_RESPONSE_ACCEPT);
+	GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+	gtk_container_set_border_width(GTK_CONTAINER(box), 12);
+	gtk_box_pack_start(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(ld.dialog))), box, TRUE, TRUE, 0);
+
+	/* TRANSLATORS: Tools > Correct watch or lift angle; %s is the tab title
+	 * ("Run 2"), %d the beat rate, the other number the lift angle in degrees */
+	gchar *text = g_strdup_printf(_("%s was measured at %d bph with a lift angle of %.0f\xC2\xB0."),
+		label ? gtk_label_get_text(label) : "", measured_bph(op->snst), old);
+	GtkWidget *l = gtk_label_new(text);
+	g_free(text);
+	gtk_label_set_xalign(GTK_LABEL(l), 0);
+	gtk_box_pack_start(GTK_BOX(box), l, FALSE, FALSE, 0);
+
+	GtkWidget *grid = gtk_grid_new();
+	gtk_grid_set_column_spacing(GTK_GRID(grid), 8);
+	gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
+	gtk_box_pack_start(GTK_BOX(box), grid, FALSE, FALSE, 0);
+	/* TRANSLATORS: Tools > Correct watch or lift angle: the saved watch it was measured on */
+	l = gtk_label_new(_("Watch"));
+	gtk_label_set_xalign(GTK_LABEL(l), 0);
+	gtk_grid_attach(GTK_GRID(grid), l, 0, 0, 1, 1);
+	ld.watch_combo = gtk_combo_box_text_new();
+	/* TRANSLATORS: Tools > Correct watch or lift angle: no saved watch, only the lift angle typed */
+	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(ld.watch_combo), "", _("(lift angle only)"));
+	gchar **names = list_watches(w);
+	for(int i = 0; names[i]; i++)
+		gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(ld.watch_combo), names[i], names[i]);
+	g_strfreev(names);
+	gtk_combo_box_set_active_id(GTK_COMBO_BOX(ld.watch_combo), "");
+	gtk_grid_attach(GTK_GRID(grid), ld.watch_combo, 1, 0, 1, 1);
+	/* TRANSLATORS: Tools > Correct watch or lift angle: the right lift angle, in degrees */
+	l = gtk_label_new(_("Correct lift angle (\xC2\xB0)"));
+	gtk_label_set_xalign(GTK_LABEL(l), 0);
+	gtk_grid_attach(GTK_GRID(grid), l, 0, 1, 1, 1);
+	ld.spin = gtk_spin_button_new_with_range(MIN_LA, MAX_LA, 1);
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(ld.spin), old);
+	gtk_entry_set_activates_default(GTK_ENTRY(ld.spin), TRUE);
+	gtk_grid_attach(GTK_GRID(grid), ld.spin, 1, 1, 1, 1);
+
+	ld.warning = gtk_label_new(NULL);
+	gtk_label_set_line_wrap(GTK_LABEL(ld.warning), TRUE);
+	gtk_label_set_max_width_chars(GTK_LABEL(ld.warning), 55);
+	gtk_label_set_xalign(GTK_LABEL(ld.warning), 0);
+	gtk_box_pack_start(GTK_BOX(box), ld.warning, FALSE, FALSE, 0);
+
+	GtkWidget *only = NULL, *all = NULL;
+	if(same > 1) {
+		/* TRANSLATORS: Tools > Correct watch or lift angle: apply to the selected tab only */
+		only = gtk_radio_button_new_with_label(NULL, _("Only this run or snapshot"));
+		/* TRANSLATORS: Tools > Correct watch or lift angle; %d is how many runs and
+		 * snapshots (2 or more), the other number their lift angle in degrees */
+		text = g_strdup_printf(_("All the %d runs and snapshots measured with %.0f\xC2\xB0"), same, old);
+		all = gtk_radio_button_new_with_label_from_widget(GTK_RADIO_BUTTON(only), text);
+		g_free(text);
+		gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(all), TRUE);
+		gtk_box_pack_start(GTK_BOX(box), only, FALSE, FALSE, 0);
+		gtk_box_pack_start(GTK_BOX(box), all, FALSE, FALSE, 0);
+	}
+	/* TRANSLATORS: Tools > Correct watch or lift angle: the watch chosen also
+	 * becomes the watch of the session (in the project details and the report) */
+	ld.session_check = gtk_check_button_new_with_label(_("Also make it the watch of the session"));
+	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ld.session_check), TRUE);
+	gtk_box_pack_start(GTK_BOX(box), ld.session_check, FALSE, FALSE, 0);
+
+	l = gtk_label_new(_("The amplitudes are recalculated for the new lift angle; rates and beat "
+		"errors do not change. An amplitude that falls outside the accepted range becomes "
+		"unavailable. A line is added to the notes. The file changes only when you save."));
+	gtk_label_set_line_wrap(GTK_LABEL(l), TRUE);
+	gtk_label_set_max_width_chars(GTK_LABEL(l), 55);
+	gtk_label_set_xalign(GTK_LABEL(l), 0);
+	gtk_box_pack_start(GTK_BOX(box), l, FALSE, FALSE, 0);
+	gtk_widget_show_all(ld.dialog);
+	g_signal_connect_swapped(ld.watch_combo, "changed", G_CALLBACK(lift_dialog_changed), &ld);
+	lift_dialog_changed(&ld);
+
+	int r = gtk_dialog_run(GTK_DIALOG(ld.dialog));
+	double la = gtk_spin_button_get_value(GTK_SPIN_BUTTON(ld.spin));
+	int every = all && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(all));
+	gchar *watch = ld.watch_bph >= 0 &&
+			gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(ld.session_check)) ?
+		g_strdup(gtk_combo_box_get_active_id(GTK_COMBO_BOX(ld.watch_combo))) : NULL;
+	int watch_bph = ld.watch_bph;
+	gtk_widget_destroy(ld.dialog);
+	// Tabs stay valid during the dialog, but it may have been closed meanwhile
+	if(r != GTK_RESPONSE_ACCEPT || current_measurement_tab(w) != tab) {
+		g_free(watch);
+		return;
+	}
+
+	int changed = 0;
+	if(!same_lift_angle(la, old)) {
+		pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
+		for(int i = 0; i < pages; i++) {
+			GtkWidget *t = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
+			struct output_panel *o = g_object_get_data(G_OBJECT(t), "op-pointer");
+			if(!o || (o != op && !(every && same_lift_angle(o->snst->la, old))))
+				continue;
+			// Those of another beat rate were measured on another watch
+			if(watch_bph >= 0 && !watch_bph_fits(watch_bph, o->snst))
+				continue;
+			apply_lift_angle(o, la);
+			changed = 1;
+		}
+		gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->la_spin_button), la);	// the tab's, shown
+	}
+	if(watch && g_strcmp0(watch, w->project.watch_label)) {
+		session_set_watch_label(w, watch);
+		changed = 1;
+	}
+	g_free(watch);
+	if(!changed)
+		return;
+	session_mark_changed(w);
+	notes_refresh_snapshot(w);
+	positional_window_update(w, 1);
+	gtk_widget_queue_draw(w->notebook);
 }
 
 /* Which tabs go when `tab` is deleted: itself and, for a run, its
@@ -3927,6 +4157,16 @@ static void init_main_window(struct main_window *w)
 	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), w->guided_item);
 	g_signal_connect_swapped(w->guided_item, "activate", G_CALLBACK(guided_window_open), w);
 
+	// A run or snapshot measured with the wrong watch: its watch and lift angle
+	// corrected, its amplitudes rescaled
+	w->lift_angle_item = gtk_menu_item_new_with_label(_("Correct watch or lift angle…"));
+	gtk_widget_set_tooltip_text(w->lift_angle_item,
+		_("Give the run or snapshot of the selected tab the watch or the lift angle it should "
+		  "have been measured with: its amplitudes are recalculated."));
+	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), w->lift_angle_item);
+	g_signal_connect(w->lift_angle_item, "activate", G_CALLBACK(handle_lift_angle), w);
+	set_menu_item_enabled(w, w->lift_angle_item, FALSE);
+
 	// Help: user manual and About
 	GtkWidget *manual_item = gtk_menu_item_new_with_label(_("User manual"));
 	gtk_widget_set_tooltip_text(manual_item, _("Open the user manual (PDF)."));
@@ -4217,6 +4457,7 @@ static void start_interface(GApplication* app, void *p)
 	w->run_last_snap = 0;
 	w->run_number_used = 0;
 	w->delete_item = NULL;
+	w->lift_angle_item = NULL;
 	w->delete_button = NULL;
 	w->recent_item = NULL;
 	w->recent_menu = NULL;

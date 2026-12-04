@@ -17,7 +17,7 @@ Before a session is replaced, or the program closed, with unsaved changes, the p
 The program records in *runs*. A run is a period of continuous recording: it starts with #ui[Record] and ends with #ui[Pause], both on the button next to #ui[Take Snapshot]. The title of the real-time tab shows the state: #ui[Real time ● Run 2] while recording, #ui[Real time ❚❚ paused] while not.
 
 - Starting the program and #ui[New session] start recording run 1. Opening a session leaves it paused.
-- #ui[Pause] ends the run. It goes to a tab of its own, #ui[Run 1], #ui[Run 2]…, with its Trend and Correlations pages and the real-time tab as it was at the end. Its measurement is kept as it is: it cannot be moved to another position. It can be deleted, with its snapshots (see @delete). It can be given a name in the #ui[Current run] field, shown after its number: #ui[Run 2 after adjustment].
+- #ui[Pause] ends the run. It goes to a tab of its own, #ui[Run 1], #ui[Run 2]…, with its Trend and Correlations pages and the real-time tab as it was at the end. Its measurement is kept as it is: it cannot be moved to another position. Its title has no position, since a run can be measured in several; its Trend shows them. It can be deleted, with its snapshots (see @delete). It can be given a name in the #ui[Current run] field, shown after its number: #ui[Run 2 after adjustment].
 - #ui[Record] starts a new run. Its Trend starts from zero: runs are separate measurements and are never joined, even when they follow each other. After a break of more than 10 minutes a notice says how long it was.
 - While paused, the real-time tab still analyses the sound, so that the watch and the microphone can be placed, but nothing is recorded and no snapshot can be taken.
 
@@ -70,6 +70,15 @@ Opening a session does not change the watch selected in the top bar, its bph or 
 
 == The watch of a session
 The watch of a session is the one selected in the top bar. Choosing another watch when the session already has snapshots or a file asks whether to start a #ui[New session] for it or to #ui[Associate] this session with it. The snapshots keep their names and their own bph and lift angle either way.
+
+== Correcting the watch or the lift angle <lift-angle-correction>
+If a run or snapshot was measured with the wrong watch selected, or with the wrong lift angle, select its tab and choose #ui[Correct watch or lift angle…] in the #ui[Tools] menu. Choose the right saved watch, whose lift angle is then used, or #ui[(lift angle only)] and type the lift angle, and press #ui[Apply]. When other runs and snapshots of the session were measured with the same lift angle, you can correct only this one or all of them. With a watch chosen, #ui[Also make it the watch of the session] (checked by default) makes it the watch in the project details and the report.
+
+The watch must have the beat rate of the measurement (or #ui[guess]): a watch of another beat rate cannot be chosen, and with several measurements those of another beat rate are left as they are.
+
+The amplitude is proportional to the lift angle, so the amplitudes of the run or snapshot and of its Trend are recalculated exactly, also those of each position and of tic and toc. Rates and beat errors do not depend on the lift angle and do not change. An amplitude that falls outside the accepted range (from the minimum amplitude of the algorithm to 360°) becomes unavailable; amplitudes that were refused when measuring cannot be recovered. A line in the notes records the correction. The file changes only when you save.
+
+The beat rate cannot be corrected: a run measured with the wrong bph has to be measured again. The run being recorded is corrected with the lift angle in the top bar, which starts its Trend over.
 
 == What a file contains
 For each run and snapshot:

@@ -17,7 +17,7 @@ Bevor eine Sitzung mit ungespeicherten Änderungen ersetzt oder das Programm bee
 Das Programm zeichnet in *Abschnitten* auf. Ein Abschnitt ist eine Zeit ununterbrochener Aufzeichnung: Er beginnt mit #ui[Aufzeichnen] und endet mit #ui[Pause], beides über die Schaltfläche neben #ui[Messung festhalten]. Der Titel des Echtzeit-Reiters zeigt den Zustand: #ui[Echtzeit ● Abschnitt 2] während der Aufzeichnung, #ui[Echtzeit ❚❚ pausiert] sonst.
 
 - Beim Programmstart und mit #ui[Neue Sitzung] beginnt die Aufzeichnung von Abschnitt 1. Eine geöffnete Sitzung ist pausiert.
-- #ui[Pause] beendet den Abschnitt. Er kommt in einen eigenen Reiter, #ui[Abschnitt 1], #ui[Abschnitt 2]…, mit seinen Seiten Verlauf und Korrelationen und dem Echtzeit-Reiter, wie er am Ende war. Seine Messung bleibt, wie sie ist: Er lässt sich keiner anderen Lage zuordnen. Er kann mit seinen Aufnahmen gelöscht werden (siehe @delete). Im Feld #ui[Aktueller Abschnitt] kann er einen Namen erhalten, der nach seiner Nummer steht: #ui[Abschnitt 2 nach dem Regulieren].
+- #ui[Pause] beendet den Abschnitt. Er kommt in einen eigenen Reiter, #ui[Abschnitt 1], #ui[Abschnitt 2]…, mit seinen Seiten Verlauf und Korrelationen und dem Echtzeit-Reiter, wie er am Ende war. Seine Messung bleibt, wie sie ist: Er lässt sich keiner anderen Lage zuordnen. Sein Titel enthält keine Lage, da ein Abschnitt in mehreren gemessen werden kann; sein Verlauf zeigt sie. Er kann mit seinen Aufnahmen gelöscht werden (siehe @delete). Im Feld #ui[Aktueller Abschnitt] kann er einen Namen erhalten, der nach seiner Nummer steht: #ui[Abschnitt 2 nach dem Regulieren].
 - #ui[Aufzeichnen] beginnt einen neuen Abschnitt. Sein Verlauf beginnt bei null: Abschnitte sind getrennte Messungen und werden nie zusammengeführt, auch wenn sie aufeinander folgen. Nach einer Pause von mehr als 10 Minuten zeigt ein Hinweis ihre Dauer.
 - In der Pause analysiert der Echtzeit-Reiter weiter den Klang, um Uhr und Mikrofon auszurichten, aber es wird nichts aufgezeichnet und keine Aufnahme gemacht.
 
@@ -70,6 +70,15 @@ Das Öffnen einer Sitzung ändert weder die in der oberen Leiste gewählte Uhr n
 
 == Die Uhr einer Sitzung
 Die Uhr einer Sitzung ist die in der oberen Leiste gewählte. Wird eine andere Uhr gewählt, wenn die Sitzung bereits Aufnahmen oder eine Datei hat, fragt das Programm, ob eine #ui[Neue Sitzung] für sie begonnen oder diese Sitzung mit ihr #ui[verknüpft] werden soll. In beiden Fällen behalten die Aufnahmen ihre Namen und ihre eigenen bph und Hebungswinkel.
+
+== Uhr oder Hebungswinkel korrigieren <lift-angle-correction>
+Wurde ein Abschnitt oder eine Aufnahme mit der falschen Uhr oder einem falschen Hebungswinkel gemessen, wählen Sie seinen Reiter und im Menü #ui[Werkzeuge] #ui[Uhr oder Hebungswinkel korrigieren…]. Wählen Sie die richtige gespeicherte Uhr, deren Hebungswinkel dann verwendet wird, oder #ui[(nur Hebungswinkel)] und geben Sie den Hebungswinkel ein, und drücken Sie #ui[Anwenden]. Wurden andere Abschnitte und Aufnahmen der Sitzung mit demselben Hebungswinkel gemessen, können Sie nur diesen oder alle korrigieren. Mit einer gewählten Uhr macht #ui[Auch zur Uhr der Sitzung machen] (standardmäßig gewählt) sie zur Uhr der Projektangaben und des Berichts.
+
+Die Uhr muss die bph der Messung haben (oder #ui[Schätzung]): eine Uhr mit anderen bph kann nicht gewählt werden, und bei mehreren Messungen bleiben die mit anderen bph unverändert.
+
+Die Amplitude ist proportional zum Hebungswinkel; die Amplituden des Abschnitts oder der Aufnahme und ihres Verlaufs werden daher exakt neu berechnet, auch die jeder Lage und die von Tick und Tack. Gangabweichung und Abfallfehler hängen nicht vom Hebungswinkel ab und ändern sich nicht. Eine Amplitude außerhalb des zulässigen Bereichs (von der Mindestamplitude des Algorithmus bis 360°) ist danach nicht verfügbar; beim Messen verworfene Amplituden lassen sich nicht zurückgewinnen. Eine Zeile in den Notizen hält die Korrektur fest. Die Datei ändert sich erst beim Speichern.
+
+Die bph lassen sich nicht korrigieren: ein mit falschen bph gemessener Abschnitt muss neu gemessen werden. Der laufende Abschnitt wird mit dem Hebungswinkel in der oberen Leiste korrigiert, wodurch sein Verlauf neu beginnt.
 
 == Inhalt einer Datei
 Für jeden Abschnitt und jede Aufnahme:
