@@ -434,6 +434,262 @@ static void test_snapshot_count(void)
 	free(text);
 }
 
+/* The text of a file with one snapshot named "n" (a copy of the first "from" replaced by "to") */
+static char *snapshot_text_with(const char *from, const char *to)
+{
+	struct snapshot *s = make_snapshot(NULL);
+	char *name = "n";
+	size_t size;
+	char *text = write_text(&s, &name, 1, NULL, &size);
+	char *at = strstr(text, from);
+	CHECK(at);
+	char *edited = g_strdup_printf("%.*s%s%s", (int)(at - text), text, to, at + strlen(from));
+	free(text);
+	snapshot_destroy(s);
+	return edited;
+}
+
+static void expect_file_rejected(char *text)
+{
+	FILE *f = file_from(text, strlen(text));
+	struct loaded l;
+	CHECK(load(f, &l, 0) != 0);
+	CHECK(l.count == 0);
+	loaded_free(&l);
+	fclose(f);
+	g_free(text);
+}
+
+/* Lengths and counts come from the file. They are bounded before they are used as
+ * sizes, and a repeated "name" is refused instead of being read into the first one's buffer */
+static void test_scan_lengths(void)
+{
+	/* Control: the unmodified text loads, so that the rest are refused for what they change */
+	char *text = snapshot_text_with("Lname;\nS1;", "Lname;\nS1;");
+	FILE *f = file_from(text, strlen(text));
+	struct loaded l;
+	CHECK(load(f, &l, 0) == 0 && l.count == 1 && same(l.names[0], "n"));
+	loaded_free(&l);
+	fclose(f);
+	g_free(text);
+
+	/* A string length of 2^64 - 1 makes length + 1 wrap to 0 */
+	expect_file_rejected(
+		snapshot_text_with("Lname;\nS1;n;\n", "Lname;\nS18446744073709551615;n;\n"));
+	/* The limit without a given one is 64 KiB */
+	expect_file_rejected(snapshot_text_with("Lname;\nS1;n;\n", "Lname;\nS65536;n;\n"));
+	/* A second, longer "name" */
+	expect_file_rejected(snapshot_text_with("Lname;\nS1;n;\n",
+		"Lname;\nS1;n;\nLname;\nS40;xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx;\n"));
+	/* Arrays of more than INT_MAX elements */
+	expect_file_rejected(snapshot_text_with("Lpb->waveform;\nA100;", "Lpb->waveform;\nA2147483648;"));
+	expect_file_rejected(
+		snapshot_text_with("Lpb->waveform;\nA100;", "Lpb->waveform;\nA18446744073709551615;"));
+}
+
+/* The values that read_file() refuses. write_file() does not check them, so each one is set
+ * in the snapshot before it is written */
+enum bad_value {
+	BAD_NOMINAL_SR,
+	BAD_BPH_LOW,
+	BAD_BPH_HIGH,
+	BAD_LA_LOW,
+	BAD_LA_HIGH,
+	BAD_CAL_LOW,
+	BAD_CAL_HIGH,
+	BAD_EVENTS_WP,
+	BAD_RATE_ONLY,
+	BAD_AUDIO_STATUS_LOW,
+	BAD_AUDIO_STATUS_HIGH,
+	BAD_CANDIDATE_BPH_LOW,
+	BAD_CANDIDATE_BPH_HIGH,
+	BAD_SAMPLE_RATE,
+	BAD_GUESSED_BPH_LOW,
+	BAD_GUESSED_BPH_HIGH,
+	BAD_RATE,
+	BAD_BE_LOW,
+	BAD_BE_HIGH,
+	BAD_AMP_LOW,
+	BAD_AMP_HIGH,
+	BAD_AMPS_WP,
+	BAD_COUNT
+};
+
+static void make_bad(struct snapshot *s, int kind)
+{
+	switch(kind) {
+	case BAD_NOMINAL_SR: s->nominal_sr = 0; break;
+	case BAD_BPH_LOW: s->bph = MIN_BPH - 1; break;
+	case BAD_BPH_HIGH: s->bph = MAX_BPH + 1; break;
+	case BAD_LA_LOW: s->la = MIN_LA - 1; break;
+	case BAD_LA_HIGH: s->la = MAX_LA + 1; break;
+	case BAD_CAL_LOW: s->cal = MIN_CAL - 1; break;
+	case BAD_CAL_HIGH: s->cal = MAX_CAL + 1; break;
+	case BAD_EVENTS_WP: /* the write position is outside the events */
+		s->events_count = 2;
+		s->events = calloc(2, sizeof(*s->events));
+		s->events_tictoc = calloc(2, sizeof(*s->events_tictoc));
+		s->events_wp = 2;
+		break;
+	case BAD_RATE_ONLY: s->rate_only = 2; break;
+	case BAD_AUDIO_STATUS_LOW: s->audio_status = AUDIO_STATUS_UNAVAILABLE - 1; break;
+	case BAD_AUDIO_STATUS_HIGH: s->audio_status = AUDIO_STATUS_OK + 1; break;
+	case BAD_CANDIDATE_BPH_LOW: s->candidate_bph = MIN_BPH - 1; break;
+	case BAD_CANDIDATE_BPH_HIGH: s->candidate_bph = MAX_BPH + 1; break;
+	case BAD_SAMPLE_RATE: s->sample_rate = 0; break;
+	case BAD_GUESSED_BPH_LOW: s->guessed_bph = MIN_BPH - 1; break;
+	case BAD_GUESSED_BPH_HIGH: s->guessed_bph = MAX_BPH + 1; break;
+	case BAD_RATE: s->rate = 10000; break;
+	case BAD_BE_LOW: s->be = -1; break;
+	case BAD_BE_HIGH: s->be = 100; break;
+	case BAD_AMP_LOW: s->amp = -1; break;
+	case BAD_AMP_HIGH: s->amp = 361; break;
+	case BAD_AMPS_WP: /* the same for the amplitudes */
+		s->amps_count = 2;
+		s->amps = calloc(2, sizeof(*s->amps));
+		s->amps_time = calloc(2, sizeof(*s->amps_time));
+		s->amps_wp = 2;
+		break;
+	}
+}
+
+static void test_refused_values(void)
+{
+	for(int kind = 0; kind < BAD_COUNT; kind++) {
+		struct snapshot *s = make_snapshot(NULL);
+		make_bad(s, kind);
+		char *name = "n";
+		size_t size;
+		char *text = write_text(&s, &name, 1, NULL, &size);
+		FILE *f = file_from(text, size);
+		struct loaded l;
+		if(load(f, &l, 0) == 0) {
+			fprintf(stderr, "bad value %d was accepted\n", kind);
+			abort();
+		}
+		CHECK(l.count == 0);
+		loaded_free(&l);
+		fclose(f);
+		free(text);
+		snapshot_destroy(s);
+	}
+}
+
+/* Values that are accepted but put right when the file is read */
+static void test_normalised_values(void)
+{
+	struct snapshot *s = make_snapshot(NULL);
+	s->signal = NSTEPS + 5;
+	s->trace_zoom = 0;
+	s->position = 99; /* a position of a later version */
+	s->bph = 0;	  /* no beat rate: guessed */
+	char *name = "n";
+	size_t size;
+	char *text = write_text(&s, &name, 1, NULL, &size);
+	FILE *f = file_from(text, size);
+	struct loaded l;
+	CHECK(load(f, &l, 0) == 0 && l.count == 1);
+	CHECK(l.s[0]->signal == NSTEPS);
+	CHECK(l.s[0]->trace_zoom == 1.0);
+	CHECK(l.s[0]->position == POS_NONE);
+	CHECK(l.s[0]->bph == 0);
+	loaded_free(&l);
+	fclose(f);
+	free(text);
+	snapshot_destroy(s);
+}
+
+static char *file_text(FILE *f)
+{
+	CHECK(fflush(f) == 0);
+	long n = ftell(f);
+	CHECK(n >= 0);
+	rewind(f);
+	char *text = malloc(n + 1);
+	CHECK(text && fread(text, 1, n, f) == (size_t)n);
+	text[n] = 0;
+	return text;
+}
+
+/* The CSV of t, whole */
+static char *csv_text(const struct trend *t, char separator, char decimal)
+{
+	FILE *f = tmpfile();
+	CHECK(f && write_trend_csv(f, t, separator, decimal) == 0);
+	char *text = file_text(f);
+	fclose(f);
+	return text;
+}
+
+/* Checks the BOM and the first heading, and that what follows the heading line is rows */
+static void check_csv(const struct trend *t, char separator, char decimal, const char *rows)
+{
+	char *text = csv_text(t, separator, decimal);
+	CHECK(!strncmp(text, "\xEF\xBB\xBF", 3)); /* so that spreadsheets read it as UTF-8 */
+	const char *first = _("Elapsed time (s)");
+	CHECK(!strncmp(text + 3, first, strlen(first)));
+	const char *end_of_heading = strstr(text, "\r\n");
+	CHECK(end_of_heading && !strcmp(end_of_heading + 2, rows));
+	free(text);
+}
+
+static void expect_csv_rejected(const struct trend *t, char separator, char decimal)
+{
+	FILE *f = tmpfile();
+	CHECK(f && write_trend_csv(f, t, separator, decimal) != 0);
+	fclose(f);
+}
+
+static void test_csv(void)
+{
+	struct trend_sample samples[] = {
+		{.t = 0, .rate = 1.5f, .amp = 250.4f, .be = 0.25f, .position = POS_DU, .settling = 1},
+		{.t = 2, .rate = -2.25f, .amp = 0, .be = 0.5f, .position = POS_NONE}};
+	struct trend t = {0};
+	t.samples = samples;
+	t.count = 2;
+	t.bph = 21600;
+	t.la = 52;
+	t.cal = -15;
+	t.nominal_sr = 48000;
+
+	/* Comma separator, decimal point; an amplitude of 0 is an empty field */
+	char *rows = g_strdup_printf("0.000,DU,1.500,250.400,0.250,%s,21600,52.000,-1.500,48000,%s\r\n"
+				     "2.000,,-2.250,,0.500,%s,21600,52.000,-1.500,48000,%s\r\n",
+		_("Settling"), _("Full"), _("Valid"), _("Full"));
+	check_csv(&t, ',', '.', rows);
+	g_free(rows);
+
+	/* Semicolon separator, decimal comma, light and custom algorithm */
+	t.is_light = 1;
+	t.algorithm_custom = 1;
+	rows = g_strdup_printf("0,000;DU;1,500;250,400;0,250;%s;21600;52,000;-1,500;48000;%s\r\n"
+			       "2,000;;-2,250;;0,500;%s;21600;52,000;-1,500;48000;%s\r\n",
+		_("Settling"), _("Light (custom)"), _("Valid"), _("Light (custom)"));
+	check_csv(&t, ';', ',', rows);
+	g_free(rows);
+
+	/* Without readings only the heading is written */
+	struct trend empty = {0};
+	check_csv(&empty, ',', '.', "");
+
+	/* The separator and the decimal mark go together; other characters are refused */
+	expect_csv_rejected(&t, ',', ',');
+	expect_csv_rejected(&t, ';', '.');
+	expect_csv_rejected(&t, '\t', '.');
+	expect_csv_rejected(NULL, ',', '.');
+	CHECK(write_trend_csv(NULL, &t, ',', '.') != 0);
+	struct trend no_samples = t;
+	no_samples.samples = NULL;
+	expect_csv_rejected(&no_samples, ';', ',');
+	/* A reading that cannot be written */
+	samples[0].position = 99;
+	expect_csv_rejected(&t, ';', ',');
+	samples[0].position = POS_DU;
+	samples[1].rate = NAN;
+	expect_csv_rejected(&t, ';', ',');
+}
+
 static void test_text_rules(void)
 {
 	/* UTF-8 only, and no NUL bytes inside */
@@ -688,6 +944,10 @@ int main(void)
 	test_dates();
 	test_limits();
 	test_snapshot_count();
+	test_scan_lengths();
+	test_refused_values();
+	test_normalised_values();
+	test_csv();
 	test_text_rules();
 	test_structure();
 	test_snapshot_notes_rules();
