@@ -79,6 +79,7 @@ void print_debug(char *format, ...)
 }
 #endif
 
+// GCOVR_EXCL_START: what algorithm_settings.c asks of the window, which the CLI does not have
 void request_algorithm_restart(struct main_window *w, int light)
 {
 	UNUSED(w);
@@ -89,6 +90,7 @@ void algorithm_dialog_state_changed(struct main_window *w)
 {
 	UNUSED(w);
 }
+// GCOVR_EXCL_STOP
 
 /* ---- Options ---- */
 

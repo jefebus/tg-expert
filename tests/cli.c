@@ -23,7 +23,10 @@
 
 #define RATE 44100
 
-static char *dir; // everything the test writes
+static char *dir;      // everything the test writes
+static char *ini_path; // its tg-expert.ini
+/* The settings of the test: one saved watch */
+#define INI_WATCH "[watch:Test watch]\nbph=21600\nlift_angle=52\n"
 
 static char *path_in(const char *name)
 {
@@ -41,30 +44,37 @@ static void put32(FILE *f, unsigned long v)
 	put16(f, (v >> 16) & 0xffff);
 }
 
-/* A mono 16-bit WAV file */
-static void write_wav(const char *path, const float *x, long n)
+/* A 16-bit WAV file with the same signal in every one of its channels */
+static void write_wav_channels(const char *path, const float *x, long n, int channels)
 {
 	FILE *f = g_fopen(path, "wb");
 	CHECK(f);
 	fwrite("RIFF", 1, 4, f);
-	put32(f, 36 + 2 * n);
+	put32(f, 36 + 2 * n * channels);
 	fwrite("WAVEfmt ", 1, 8, f);
 	put32(f, 16);
 	put16(f, 1); // PCM
-	put16(f, 1); // mono
+	put16(f, channels);
 	put32(f, RATE);
-	put32(f, RATE * 2);
-	put16(f, 2);
+	put32(f, RATE * 2 * channels);
+	put16(f, 2 * channels);
 	put16(f, 16);
 	fwrite("data", 1, 4, f);
-	put32(f, 2 * n);
+	put32(f, 2 * n * channels);
 	for(long i = 0; i < n; i++) {
 		double v = x[i] < -1 ? -1 : x[i] > 1 ? 1
 						     : x[i];
 		int s = (int)lrint(v * 32767);
-		put16(f, (unsigned)(s & 0xffff));
+		for(int c = 0; c < channels; c++)
+			put16(f, (unsigned)(s & 0xffff));
 	}
 	CHECK(!fclose(f));
+}
+
+/* A mono 16-bit WAV file */
+static void write_wav(const char *path, const float *x, long n)
+{
+	write_wav_channels(path, x, n, 1);
 }
 
 /* A watch at bph: every beat, three short decaying bursts (the unlocking,
@@ -92,6 +102,9 @@ static float *watch_signal(long n, int bph)
 	return x;
 }
 
+static int quiet = 1;	   // run_cli adds -q: no progress lines in the test log
+static char **capture_err; // if set, run_cli keeps the standard error of the run here (g_free)
+
 /* Run the program with args (NULL-terminated, without the program name);
  * its standard output is kept in *out (g_free) */
 static int run_cli(char **out, ...)
@@ -100,15 +113,34 @@ static int run_cli(char **out, ...)
 	int argc = 1;
 	va_list ap;
 	va_start(ap, out);
-	for(char *a; (a = va_arg(ap, char *)) && argc < 31;)
+	for(char *a; (a = va_arg(ap, char *)) && argc < 30;)
 		argv[argc++] = a;
 	va_end(ap);
 	char *path = path_in("stdout.txt");
 	fflush(stdout);
 	CHECK(freopen(path, "w", stdout));
-	argv[argc++] = "-q"; // no progress lines in the test log
+	if(quiet) argv[argc++] = "-q";
+	int saved_err = -1;
+	char *err_path = NULL;
+	if(capture_err) {
+		/* Only for the run that asks for it: the stream goes back to where it was */
+		err_path = path_in("stderr.txt");
+		fflush(stderr);
+		saved_err = dup(fileno(stderr));
+		CHECK(saved_err >= 0);
+		CHECK(freopen(err_path, "w", stderr));
+	}
 	int status = run(argc, argv);
 	fflush(stdout);
+	if(capture_err) {
+		fflush(stderr);
+		CHECK(dup2(saved_err, fileno(stderr)) >= 0);
+		close(saved_err);
+		clearerr(stderr);
+		CHECK(g_file_get_contents(err_path, capture_err, NULL, NULL));
+		g_remove(err_path);
+		g_free(err_path);
+	}
 	char *text = NULL;
 	CHECK(g_file_get_contents(path, &text, NULL, NULL));
 	g_free(path);
@@ -176,6 +208,107 @@ static void test_options(const char *wav)
 	CHECK(run_cli(NULL, "--watch", "Not saved", "-c", "0", wav, NULL) == EXIT_USAGE);
 }
 
+/* Other ways of giving the options, and the values that are refused */
+static void test_option_forms(const char *wav)
+{
+	char *out;
+	/* --name=value */
+	CHECK(run_cli(&out, "--bph=21600", "--lift-angle=52", "--cal=0", wav, NULL) == EXIT_OK);
+	CHECK(strstr(out, "Beat rate:    21600 bph") && strstr(out, "Lift angle:   52 deg"));
+	g_free(out);
+	CHECK(run_cli(NULL, "-h", NULL) == EXIT_OK);
+
+	/* From here on no "-q" is added after the options */
+	quiet = 0;
+	/* What follows "--" is the recording, also if it starts with a dash */
+	CHECK(run_cli(NULL, "-q", "-b", "21600", "-l", "52", "--", wav, NULL) == EXIT_OK);
+	/* An option at the end, without its value */
+	CHECK(run_cli(NULL, "-b", "21600", "-l", NULL) == EXIT_USAGE);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "--cal", NULL) == EXIT_USAGE);
+	/* --progress writes the progress on the error output; without it, only on a terminal */
+	CHECK(run_cli(NULL, "--progress", "-b", "21600", "-l", "52", wav, NULL) == EXIT_OK);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", wav, NULL) == EXIT_OK);
+	quiet = 1;
+
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "--channel", "x", wav, NULL) == EXIT_USAGE);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "--channel", "0", wav, NULL) == EXIT_USAGE);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "--tgj", "", wav, NULL) == EXIT_USAGE);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-s", "abc", wav, NULL) == EXIT_USAGE);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-s", "-1", wav, NULL) == EXIT_USAGE);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-c", "nan", wav, NULL) == EXIT_USAGE);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "abc", wav, NULL) == EXIT_USAGE);
+	CHECK(run_cli(&out, "-b", "21600", "-l", "52", "--channel", "mix", wav, NULL) == EXIT_OK);
+	g_free(out);
+}
+
+/* The settling time of tg-expert.ini: out of range counts as none, a valid one is used.
+ * The file is read at each run, so it is rewritten between them */
+static void test_ini_settling(const char *wav)
+{
+	char *out;
+	CHECK(g_file_set_contents(ini_path, "[tg]\nsettling_seconds=-5\n" INI_WATCH, -1, NULL));
+	CHECK(run_cli(&out, "-b", "21600", "-l", "52", "-c", "0", wav, NULL) == EXIT_OK);
+	CHECK(strstr(out, "Settling:     none (tg-expert.ini)"));
+	g_free(out);
+
+	CHECK(g_file_set_contents(ini_path, "[tg]\nsettling_seconds=5\n" INI_WATCH, -1, NULL));
+	CHECK(run_cli(&out, "-b", "21600", "-l", "52", "-c", "0", wav, NULL) == EXIT_OK);
+	CHECK(strstr(out, "Settling:     5 s from the start (tg-expert.ini)"));
+	g_free(out);
+
+	CHECK(g_file_set_contents(ini_path, INI_WATCH, -1, NULL));
+}
+
+/* --diagnose: how the analysis cycles ended, on the error output */
+static void test_diagnose(void)
+{
+	long n = 20L * RATE;
+	float *x = watch_signal(n, 21600);
+	char *wav = path_in("diagnose.wav");
+	write_wav(wav, x, n);
+	free(x);
+
+	char *out, *err = NULL;
+	capture_err = &err;
+	CHECK(run_cli(&out, "-b", "21600", "-l", "52", "-c", "0", "--diagnose", wav, NULL) ==
+		EXIT_OK);
+	capture_err = NULL;
+	CHECK(err);
+	unsigned long long cycles = 0;
+	const char *at = strstr(err, "Diagnosis: ");
+	CHECK(at && sscanf(at, "Diagnosis: %llu analysis cycles", &cycles) == 1);
+	CHECK(cycles >= 5); // one per Trend interval (2 s) of the 20 s recording
+	CHECK(strstr(err, "Cycles with a rate but no amplitude:"));
+	CHECK(strstr(out, "Rate (s/d)")); // the summary is still on the standard output
+	g_free(err);
+	g_free(out);
+	g_remove(wav);
+	g_free(wav);
+}
+
+/* A recording with more than one channel: all mixed, or one of them */
+static void test_channels(void)
+{
+	long n = 20L * RATE;
+	float *x = watch_signal(n, 21600);
+	char *wav = path_in("stereo.wav");
+	write_wav_channels(wav, x, n, 2);
+	free(x);
+
+	char *out;
+	CHECK(run_cli(&out, "-b", "21600", "-l", "52", "-c", "0", wav, NULL) == EXIT_OK);
+	CHECK(strstr(out, "44100 Hz, 2 channels, all mixed"));
+	g_free(out);
+	CHECK(run_cli(&out, "-b", "21600", "-l", "52", "-c", "0", "--channel", "2", wav, NULL) ==
+		EXIT_OK);
+	CHECK(strstr(out, "44100 Hz, 2 channels, channel 2"));
+	g_free(out);
+	CHECK(run_cli(NULL, "-b", "21600", "-l", "52", "-c", "0", "--channel", "3", wav, NULL) ==
+		EXIT_USAGE);
+	g_remove(wav);
+	g_free(wav);
+}
+
 static void test_bad_input(void)
 {
 	char *missing = path_in("missing.wav");
@@ -199,6 +332,10 @@ static void test_silence(void)
 	double v;
 	CHECK(!row_value(out, "Rate (s/d)", 0, &v));
 	CHECK(strstr(out, "no data"));
+	g_free(out);
+	/* With the beat rate to guess and no signal, nothing is detected */
+	CHECK(run_cli(&out, "-b", "guess", "-l", "52", "-c", "0", wav, NULL) == EXIT_OK);
+	CHECK(strstr(out, "Beat rate:    guess (not detected)"));
 	g_free(out);
 	/* Nothing to save */
 	char *tgj = path_in("silence.tgj");
@@ -310,7 +447,8 @@ int main(void)
 	// Settings of its own, with one saved watch; read once, before anything else
 	g_setenv("XDG_CONFIG_HOME", dir, TRUE);
 	char *ini = path_in(CONFIG_FILE_NAME);
-	CHECK(g_file_set_contents(ini, "[watch:Test watch]\nbph=21600\nlift_angle=52\n", -1, NULL));
+	ini_path = ini;
+	CHECK(g_file_set_contents(ini, INI_WATCH, -1, NULL));
 
 	long n = 10L * RATE;
 	float *x = watch_signal(n, 21600);
@@ -319,8 +457,12 @@ int main(void)
 	free(x);
 
 	test_options(wav);
+	test_option_forms(wav);
+	test_ini_settling(wav);
 	test_bad_input();
 	test_silence();
+	test_diagnose();
+	test_channels();
 	test_watch();
 
 	g_remove(wav);

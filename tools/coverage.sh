@@ -8,11 +8,25 @@
 #
 # Needs: gcc, the build dependencies, gcovr, and git. On Linux without a
 # display, run it under xvfb: RUN_PREFIX="xvfb-run -a" tools/coverage.sh
+# Variables: GCOVR and GCOV (see below), RUN_PREFIX, COVERAGE_UPDATE=1.
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=${COVERAGE_DIR:-$root/build-cov}
 jobs=${JOBS:-$(nproc 2>/dev/null || echo 2)}
+
+# gcovr makes the report: GCOVR is the command to use, GCOV the gcov that goes with
+# the compiler that built the code (they differ when gcovr comes from another MSYS2
+# environment). Say so before the build, not after it.
+gcovr=${GCOVR:-gcovr}
+if ! command -v "$gcovr" >/dev/null 2>&1; then
+	echo "coverage.sh: '$gcovr' is not installed." >&2
+	echo "  Ubuntu: sudo apt-get install gcovr" >&2
+	echo "  MSYS2 (there is no gcovr for MINGW64, only for UCRT64):" >&2
+	echo "    pacman -S mingw-w64-ucrt-x86_64-gcovr" >&2
+	echo "    GCOVR=/ucrt64/bin/gcovr GCOV=/mingw64/bin/gcov make coverage" >&2
+	exit 2
+fi
 
 rm -rf "$work"
 mkdir -p "$work"
@@ -22,7 +36,9 @@ mkdir -p "$work"
 
 cd "$work"
 ./autogen.sh
-./configure CFLAGS="-O0 -g --coverage" LDFLAGS="--coverage"
+# -fprofile-update=atomic: the program has threads, and with the default (non-atomic)
+# counters a race can leave a negative count, which gcovr refuses (gcc bug 68080)
+./configure CFLAGS="-O0 -g --coverage -fprofile-update=atomic" LDFLAGS="--coverage"
 # configure compiles its test programs with --coverage too, and leaves their
 # .gcno here (a-conftest.gcno, without the source): gcovr stops on them
 find . -maxdepth 1 -name '*conftest*' -delete
@@ -33,7 +49,10 @@ status=0
 ${RUN_PREFIX:-} make test-run || status=$?
 
 mkdir -p coverage
-gcovr --root . --filter 'src/' --exclude 'src/dr_.*' \
+# GCOV is empty or the gcov to use, and is meant to be split into words
+# shellcheck disable=SC2086
+"$gcovr" ${GCOV:+--gcov-executable "$GCOV"} --root . --filter 'src/' --exclude 'src/dr_.*' \
+	--gcov-ignore-parse-errors=negative_hits.warn_once_per_file \
 	--exclude-unreachable-branches --print-summary \
 	--txt coverage/summary.txt \
 	--json-summary coverage/summary.json \

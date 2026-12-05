@@ -26,6 +26,7 @@
  * below. */
 #include <assert.h>
 #include <cairo-pdf.h>
+#include <glib/gstdio.h>
 #include "../src/tg.h"
 
 #define CHECK(X)                                                        \
@@ -207,8 +208,417 @@ static struct snapshot *preview_snapshot(
 	return c;
 }
 
+/* ---- Cases that the preview pages do not reach ----
+ *
+ * Drawn on an image instead of the PDF and checked by their pixels: whether
+ * something was drawn (a pixel that differs from the one at the top left
+ * corner, the background), where, and whether two drawings differ. */
+
+#define EDGE_W 360
+#define EDGE_H 240
+
+static cairo_t *edge_begin(cairo_surface_t **surface, int width, int height)
+{
+	*surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
+	CHECK(cairo_surface_status(*surface) == CAIRO_STATUS_SUCCESS);
+	cairo_t *cr = cairo_create(*surface);
+	CHECK(cairo_status(cr) == CAIRO_STATUS_SUCCESS);
+	return cr;
+}
+
+/* The pixels that differ from the one at the top left corner; box, if given, gets the
+ * bounding box of them (left, top, right, bottom) */
+static int edge_drawn(cairo_surface_t *surface, int box[4])
+{
+	cairo_surface_flush(surface);
+	const int width = cairo_image_surface_get_width(surface);
+	const int height = cairo_image_surface_get_height(surface);
+	const int stride = cairo_image_surface_get_stride(surface) / 4;
+	const uint32_t *p = (const uint32_t *)cairo_image_surface_get_data(surface);
+	int n = 0;
+	int left = width, top = height, right = -1, bottom = -1;
+	for(int y = 0; y < height; y++) {
+		for(int x = 0; x < width; x++) {
+			if(p[y * stride + x] == p[0]) continue;
+			n++;
+			if(x < left) left = x;
+			if(x > right) right = x;
+			if(y < top) top = y;
+			if(y > bottom) bottom = y;
+		}
+	}
+	if(box) {
+		box[0] = left;
+		box[1] = top;
+		box[2] = right;
+		box[3] = bottom;
+	}
+	return n;
+}
+
+static int edge_same(cairo_surface_t *a, cairo_surface_t *b)
+{
+	cairo_surface_flush(a);
+	cairo_surface_flush(b);
+	const int width = cairo_image_surface_get_width(a);
+	const int height = cairo_image_surface_get_height(a);
+	if(width != cairo_image_surface_get_width(b) || height != cairo_image_surface_get_height(b))
+		return 0;
+	const unsigned char *pa = cairo_image_surface_get_data(a);
+	const unsigned char *pb = cairo_image_surface_get_data(b);
+	const int stride = cairo_image_surface_get_stride(a);
+	for(int y = 0; y < height; y++) {
+		if(memcmp(pa + y * stride, pb + y * stride, width * 4)) return 0;
+	}
+	return 1;
+}
+
+/* Something was drawn in each of the n images, and no two are the same; they are freed */
+static void edge_check_all(cairo_surface_t **s, int n)
+{
+	for(int i = 0; i < n; i++) {
+		if(edge_drawn(s[i], NULL) <= 0) {
+			fprintf(stderr, "drawing %d is empty\n", i);
+			abort();
+		}
+	}
+	for(int i = 0; i < n; i++) {
+		for(int j = i + 1; j < n; j++) {
+			if(edge_same(s[i], s[j])) {
+				fprintf(stderr, "drawings %d and %d are the same\n", i, j);
+				abort();
+			}
+		}
+	}
+	for(int i = 0; i < n; i++)
+		cairo_surface_destroy(s[i]);
+}
+
+/* A Trend of count readings, as when a file is loaded. positions: 0 none set, 1 one,
+ * 2 three; amplitude 0 leaves the amplitude unavailable */
+static struct trend *edge_trend(int count, int positions, int amplitude)
+{
+	static float tm[120], rate[120], amp[120], be[120];
+	static int position[120], settling[120];
+	CHECK(count > 0 && count <= 120);
+	for(int i = 0; i < count; i++) {
+		tm[i] = i * TREND_INTERVAL_S;
+		rate[i] = 3 + 2 * sin(i / 5.0);
+		amp[i] = amplitude ? 250 + 10 * sin(i / 7.0) : 0;
+		be[i] = 0.3f;
+		if(positions == 0)
+			position[i] = POS_NONE;
+		else if(positions == 1)
+			position[i] = POS_DU;
+		else
+			position[i] = POS_DU + i * 3 / count;
+		settling[i] = 0;
+	}
+	struct trend *t = calloc(1, sizeof(*t));
+	CHECK(t);
+	t->bph = 21600;
+	t->la = 52;
+	t->nominal_sr = 44100;
+	CHECK(trend_set_samples(t, tm, rate, amp, be, position, settling, count,
+		      count * TREND_INTERVAL_S) == 0);
+	return t;
+}
+
+/* The text of the amplitude of a snapshot, with and without tic and toc */
+static void edge_amplitude_text(void)
+{
+	struct snapshot s = {0};
+	char text[64];
+	snapshot_amp_string(text, sizeof(text), &s);
+	CHECK(!strcmp(text, "---"));
+	s.amp = 280;
+	snapshot_amp_string(text, sizeof(text), &s);
+	CHECK(!strcmp(text, "280\xC2\xB0"));
+	s.tic_amp = 282;
+	s.toc_amp = 278;
+	snapshot_amp_string(text, sizeof(text), &s);
+	CHECK(!strcmp(text, "280\xC2\xB0 (282/278)"));
+	s.toc_amp = 0;
+	snapshot_amp_string(text, sizeof(text), &s);
+	CHECK(!strcmp(text, "280\xC2\xB0 (282/\xE2\x80\x94)"));
+	s.tic_amp = 0;
+	s.toc_amp = 278;
+	snapshot_amp_string(text, sizeof(text), &s);
+	CHECK(!strcmp(text, "280\xC2\xB0 (\xE2\x80\x94/278)"));
+	s.amp = -1; // not available
+	snapshot_amp_string(text, sizeof(text), &s);
+	CHECK(!strcmp(text, "---"));
+}
+
+/* The themes, the symbols of the positions and their legend */
+static void edge_symbols(void)
+{
+	CHECK(render_theme_get(RENDER_THEME_COUNT) == render_theme_get(RENDER_SCREEN));
+	CHECK(render_theme_get(-1) == render_theme_get(RENDER_SCREEN));
+
+	/* In monochrome the positions stay apart by their shape, and one that does not
+	 * exist is drawn as "not set" */
+	const struct render_theme *mono = render_theme_get(RENDER_DOC_MONO);
+	cairo_surface_t *s[POS_COUNT];
+	for(int pos = POS_NONE; pos < POS_COUNT; pos++) {
+		cairo_t *cr = edge_begin(&s[pos], 40, 40);
+		render_position_symbol(cr, mono, pos, 20, 20, 8);
+		cairo_destroy(cr);
+	}
+	cairo_surface_t *beyond, *below;
+	cairo_t *cr = edge_begin(&beyond, 40, 40);
+	render_position_symbol(cr, mono, 99, 20, 20, 8);
+	cairo_destroy(cr);
+	cr = edge_begin(&below, 40, 40);
+	render_position_symbol(cr, mono, -1, 20, 20, 8);
+	cairo_destroy(cr);
+	CHECK(edge_same(beyond, s[POS_NONE]) && edge_same(below, s[POS_NONE]));
+	cairo_surface_destroy(beyond);
+	cairo_surface_destroy(below);
+	edge_check_all(s, POS_COUNT);
+
+	/* The legend: the positions of the mask only, each one wider than none */
+	cairo_surface_t *surface;
+	cr = edge_begin(&surface, EDGE_W, EDGE_H);
+	const struct render_theme *th = render_theme_get(RENDER_SCREEN);
+	double all = render_position_legend(cr, th, 10, 20, 10, 0);
+	double two = render_position_legend(cr, th, 10, 20, 10, (1u << POS_DU) | (1u << POS_DD));
+	double one = render_position_legend(cr, th, 10, 20, 10, 1u << POS_NONE);
+	CHECK(all > two && two > one && one > 10);
+	cairo_destroy(cr);
+	cairo_surface_destroy(surface);
+}
+
+/* A message centred in its area, on every theme; one that does not fit is wrapped */
+static void edge_message(void)
+{
+	int single_height = 0;
+	for(int id = 0; id < RENDER_THEME_COUNT; id++) {
+		cairo_surface_t *surface;
+		cairo_t *cr = edge_begin(&surface, 200, 100);
+		render_message(cr, render_theme_get(id), 200, 100, "No data");
+		cairo_destroy(cr);
+		int box[4];
+		CHECK(edge_drawn(surface, box) > 30);
+		CHECK(abs((box[0] + box[2]) / 2 - 100) <= 12);
+		CHECK(abs((box[1] + box[3]) / 2 - 50) <= 12);
+		if(id == RENDER_SCREEN) single_height = box[3] - box[1];
+		cairo_surface_destroy(surface);
+	}
+	cairo_surface_t *surface;
+	cairo_t *cr = edge_begin(&surface, 120, 100);
+	render_message(cr, render_theme_get(RENDER_SCREEN), 120, 100,
+		"A message that is longer than the width of the area, so it takes more lines");
+	cairo_destroy(cr);
+	int box[4];
+	CHECK(edge_drawn(surface, box) > 30);
+	CHECK(box[0] >= 0 && box[2] < 120);
+	CHECK(box[3] - box[1] > single_height);
+	cairo_surface_destroy(surface);
+}
+
+/* A scatter plot says why it has no points */
+static void edge_correlation_messages(void)
+{
+	const struct render_theme *th = render_theme_get(RENDER_SCREEN);
+	struct trend_sample samples[3] = {
+		{.t = 0, .rate = 1, .amp = 250, .be = 0.2f, .position = POS_DU},
+		{.t = 2, .rate = 2, .amp = 252, .be = 0.2f, .position = POS_DU},
+		{.t = 4, .rate = 3, .amp = 254, .be = 0.2f, .position = POS_DU}};
+	struct trend with_samples = {0};
+	with_samples.samples = samples;
+	with_samples.count = 3;
+	struct trend empty = {0};
+
+	/* Too small for a graph: only the background */
+	cairo_surface_t *surface;
+	struct correlation_options o = {
+		.kind = CORRELATION_AMP_RATE, .position = -1, .t0 = 0, .t1 = 60, .font = 10};
+	cairo_t *cr = edge_begin(&surface, 80, 80);
+	render_correlation(cr, 80, 80, &with_samples, &o, th);
+	cairo_destroy(cr);
+	CHECK(edge_drawn(surface, NULL) == 0);
+	cairo_surface_destroy(surface);
+
+	const struct {
+		const struct trend *t;
+		double t0, t1;
+		int position;
+	} cases[4] = {
+		{NULL, 0, 60, -1},		 // no statistics saved
+		{&empty, 0, 60, -1},		 // nothing was recorded
+		{&with_samples, 1000, 2000, -1}, // none in the time range
+		{&with_samples, 0, 60, POS_CR},	 // none in the position
+	};
+	cairo_surface_t *s[4];
+	for(int i = 0; i < 4; i++) {
+		o.t0 = cases[i].t0;
+		o.t1 = cases[i].t1;
+		o.position = cases[i].position;
+		cr = edge_begin(&s[i], EDGE_W, EDGE_H);
+		render_correlation(cr, EDGE_W, EDGE_H, cases[i].t, &o, th);
+		cairo_destroy(cr);
+	}
+	edge_check_all(s, 4);
+}
+
+/* The Trend page without readings says why, and with them it adapts to what there is */
+static void edge_trend_page(void)
+{
+	const struct render_theme *th = render_theme_get(RENDER_SCREEN);
+	struct trend_render_options o = {
+		.sections = TREND_RENDER_STATS | TREND_RENDER_GRAPHS, .font = 12};
+	cairo_surface_t *s[5];
+	cairo_t *cr;
+
+	struct trend empty = {0};
+	struct trend frozen = {0};
+	frozen.frozen = 1;
+	const struct {
+		const struct trend *t;
+		int paused, calibrating;
+	} messages[5] = {
+		{NULL, 0, 0},	 // the snapshot was saved without a Trend
+		{&empty, 1, 0},	 // paused
+		{&empty, 0, 1},	 // calibrating
+		{&frozen, 0, 0}, // a copy that has no readings
+		{&empty, 0, 0},	 // waiting for a signal
+	};
+	for(int i = 0; i < 5; i++) {
+		o.paused = messages[i].paused;
+		o.calibrating = messages[i].calibrating;
+		cr = edge_begin(&s[i], EDGE_W, EDGE_H);
+		render_trend(cr, EDGE_W, EDGE_H, messages[i].t, &o, th);
+		cairo_destroy(cr);
+	}
+	edge_check_all(s, 5);
+
+	/* The height that the page needs */
+	struct trend *plain = edge_trend(60, 0, 1);
+	struct trend *several = edge_trend(60, 2, 1);
+	CHECK(render_trend_min_height(NULL, 12) == 0);
+	CHECK(render_trend_min_height(&empty, 12) == 0);
+	CHECK(render_trend_min_height(plain, 12) > 0);
+	CHECK(render_trend_min_height(plain, 16) > render_trend_min_height(plain, 12));
+	CHECK(render_trend_stats_height(several, 12) > render_trend_stats_height(plain, 12));
+
+	/* With readings: no position set, one, several without amplitude, the 100 h limit,
+	 * tic and toc, a fixed span and scales, graphs only and statistics only */
+	struct trend *one = edge_trend(60, 1, 1);
+	struct trend *no_amp = edge_trend(60, 2, 0);
+	struct trend *full = edge_trend(60, 0, 1);
+	full->full = 1;
+	const struct {
+		const struct trend *t;
+		int sections, span_s, rate_range, be_range;
+		double tic, toc;
+	} variants[8] = {
+		{plain, TREND_RENDER_STATS | TREND_RENDER_GRAPHS, 0, 0, 0, 0, 0},
+		{one, TREND_RENDER_STATS | TREND_RENDER_GRAPHS, 0, 0, 0, 0, 0},
+		{no_amp, TREND_RENDER_STATS | TREND_RENDER_GRAPHS, 0, 0, 0, 0, 0},
+		{full, TREND_RENDER_STATS | TREND_RENDER_GRAPHS, 0, 0, 0, 0, 0},
+		{plain, TREND_RENDER_STATS | TREND_RENDER_GRAPHS, 0, 0, 0, 250, 255},
+		{plain, TREND_RENDER_STATS | TREND_RENDER_GRAPHS, 60, 10, 2, 0, 0},
+		{plain, TREND_RENDER_GRAPHS, 0, 0, 0, 0, 0},
+		{plain, TREND_RENDER_STATS, 0, 0, 0, 0, 0},
+	};
+	cairo_surface_t *v[8];
+	for(int i = 0; i < 8; i++) {
+		struct trend_render_options vo = {.sections = variants[i].sections,
+			.span_s = variants[i].span_s,
+			.rate_range = variants[i].rate_range,
+			.be_range = variants[i].be_range,
+			.font = 8,
+			.now_tic_amp = variants[i].tic,
+			.now_toc_amp = variants[i].toc};
+		cr = edge_begin(&v[i], 420, 420);
+		render_trend(cr, 420, 420, variants[i].t, &vo, th);
+		cairo_destroy(cr);
+	}
+	edge_check_all(v, 8);
+	trend_free(plain);
+	trend_free(several);
+	trend_free(one);
+	trend_free(no_amp);
+	trend_free(full);
+}
+
+/* The paper strip with the rate guide, other tick labels, in calibration and where it cannot
+ * be drawn */
+static void edge_paperstrip(void)
+{
+	const struct render_theme *th = render_theme_get(RENDER_SCREEN);
+	struct snapshot *base = synthetic_snapshot();
+	struct paperstrip_options o = {.tick_seconds = 10,
+		.window_seconds = 60,
+		.guide_rate = NAN,
+		.now = base->timestamp,
+		.font = 8,
+		.legend = 1};
+	struct snapshot calibration = *base;
+	calibration.calibrate = 1;
+	calibration.cal = 100;
+	struct snapshot unusable = *base;
+	unusable.sample_rate = 0;
+	unusable.nominal_sr = 0;
+
+	cairo_surface_t *s[5];
+	cairo_t *cr = edge_begin(&s[0], 200, 400);
+	render_paperstrip(cr, 200, 400, base, &o, th);
+	cairo_destroy(cr);
+
+	o.guide_rate = 8; // a rate guide, and its entry in the legend
+	cr = edge_begin(&s[1], 200, 400);
+	render_paperstrip(cr, 200, 400, base, &o, th);
+	cairo_destroy(cr);
+
+	o.guide_rate = NAN;
+	o.tick_seconds = 5; // labels with the hundredths of a second
+	cr = edge_begin(&s[2], 200, 400);
+	render_paperstrip(cr, 200, 400, base, &o, th);
+	cairo_destroy(cr);
+
+	o.tick_seconds = 10;
+	o.legend = 0;
+	cr = edge_begin(&s[3], 200, 400);
+	render_paperstrip(cr, 200, 400, base, &o, th);
+	cairo_destroy(cr);
+
+	o.legend = 1; // calibration: one row of scales, its own ruler and legend
+	cr = edge_begin(&s[4], 200, 400);
+	render_paperstrip(cr, 200, 400, &calibration, &o, th);
+	cairo_destroy(cr);
+	edge_check_all(s, 5);
+
+	/* Without a sample rate there is no sweep, and with no width no strip */
+	cairo_surface_t *none;
+	cr = edge_begin(&none, 200, 400);
+	render_paperstrip(cr, 200, 400, &unusable, &o, th);
+	cairo_destroy(cr);
+	CHECK(edge_drawn(none, NULL) == 0);
+	cairo_surface_destroy(none);
+	cr = edge_begin(&none, 200, 400);
+	render_paperstrip(cr, 0, 400, base, &o, th);
+	cairo_destroy(cr);
+	CHECK(edge_drawn(none, NULL) == 0);
+	cairo_surface_destroy(none);
+}
+
+static void edge_cases(void)
+{
+	edge_amplitude_text();
+	edge_symbols();
+	edge_message();
+	edge_correlation_messages();
+	edge_trend_page();
+	edge_paperstrip();
+}
+
+static int report_preview(int argc, char **argv, struct trend *t, int variant);
+
 int main(int argc, char **argv)
 {
+	edge_cases();
 	const char *path = argc > 1 ? argv[1] : "render-preview.pdf";
 	const double page_w = 595, page_h = 842; // A4 in points
 	cairo_surface_t *surface = cairo_pdf_surface_create(path, page_w, page_h);
@@ -307,9 +717,17 @@ int main(int argc, char **argv)
 	CHECK(cairo_surface_status(surface) == CAIRO_STATUS_SUCCESS);
 	cairo_surface_destroy(surface);
 	printf("%s written\n", path);
+	CHECK(report_preview(argc, argv, t, 0) == 0);
+	CHECK(report_preview(argc, argv, t, 1) == 0);
+	trend_free(t);
+	return 0;
+}
 
-	// The whole report, as File > Export report writes it, with Markdown
-	// notes (including syntax that is not supported, shown as written)
+/* The whole report, as File > Export report writes it, with Markdown notes (including syntax
+ * that is not supported, shown as written). Variant 1 is the same without the program icon, so
+ * that the report draws its own logo; its file is deleted. */
+static int report_preview(int argc, char **argv, struct trend *t, int variant)
+{
 	struct report_data d;
 	memset(&d, 0, sizeof(d));
 	project_metadata_init(&d.project);
@@ -349,6 +767,7 @@ int main(int argc, char **argv)
 			"icons/256x256/apps/tg-timer.png not found: the report uses the drawn logo\n");
 	else if(d.theme == RENDER_DOC_MONO) // as the export dialog does
 		gdk_pixbuf_saturate_and_pixelate(d.logo, d.logo, 0, FALSE);
+	if(variant) g_clear_object(&d.logo); // the report then draws its own logo
 	d.summary = 1;
 	// Run 1, closed, with two snapshots: its final state is left out, as the
 	// dialog does by default for a run with snapshots
@@ -393,10 +812,10 @@ int main(int argc, char **argv)
 	d.other_count = 1;
 	d.others[0] = (struct report_measurement){
 		preview_snapshot(POS_NONE, 0, 0, 0, 0), g_strdup("Omega 565"), NEGATIVE_SPAN};
-	const char *report_path = "report-preview.pdf";
+	const char *report_path = variant ? "report-no-logo-preview.pdf" : "report-preview.pdf";
 	CHECK(report_write_pdf(report_path, &d) == 0);
 	printf("%s written\n", report_path);
+	if(variant) g_remove(report_path);
 	report_data_free(&d); // the copies: see snapshot_destroy() above
-	trend_free(t);
 	return 0;
 }

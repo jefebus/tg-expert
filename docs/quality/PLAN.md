@@ -324,6 +324,19 @@ The minimums are one point below the measurement, to absorb differences between 
 | 3 | Phase 4 splits `audio.c` into analysis and capture, `algorithm_settings.c` and `interface.c` into logic and GTK | measure the capture adapter apart; `core` (without it) ≥ 90 |
 | 4 | Raise the minimums to what each step reached, one point under | |
 
+**Order by file** (value of each test against its cost; tests that read untrusted files first):
+
+| # | File | Uncovered | Work | Status |
+|---|---|---|---|---|
+| 1 | `serializer.c` | 114 | refused values of a `.tgj` (22 cases), values put right on reading, `write_trend_csv()` (both formats, empty, refusals), lengths and counts from the file | **done**: 84 % to 90 % (743 of 819 lines). What is left is mostly the failure of `fprintf` on write, and a few branches of `scan_trend()` |
+| 2 | `cli.c` | 67 | `--name=value`, `--`, a missing value, `--progress`, `--diagnose` (with its output captured), invalid channel, stereo (all mixed, one channel, one that does not exist), `guess` without detection, an `.ini` with a settling time out of range or valid; the two stubs of the window excluded from the count | written in `tests/cli.c`, not run. Not covered on purpose: `main()` (the test calls `run()`), the wait loop of `cycle_trigger()` and the two failures after a successful probe (`audio_file_open()`, `start_computer()`) |
+| 3 | `render.c`, `trend_render.c`, `paperstrip_render.c`, `report.c`, `correlations.c` | ~170 | In `tests/render_preview.c`, drawn on images and checked by their pixels: amplitude text, position symbols (apart by shape in monochrome), legends, centred and wrapped messages, the "no data" messages of the scatter plots and of the Trend page, Trend variants (positions, no amplitude, 100 h limit, tic and toc, fixed span), paper strip (guide, other tick labels, calibration, cannot be drawn), and the report written a second time with the logo it draws itself | written, not run. Left out: the GTK callbacks of `correlations.c` (tooltip, drawing on a widget), which are interface; and about 15 lines of `report.c` that are edge cases of the text layout |
+| 4 | `config.c` | 51 | list, add and delete watches, save on change (a minimal `struct main_window` and a temporary `.ini`) | |
+| 5 | `audio_file.c` | 83 | `audio_file_open()`, pause, position, read errors (needs a short FLAC fixture) | |
+| 6 | `computer.c` | 95 | calibration path, end of the computing thread | |
+| 7 | `audio.c` | 566 | `push_frames()` (light, stereo, listening); the rest is hardware and waits for phase 4 | |
+| 8 | the dialogs | ~1100 | smoke test under `xvfb` | |
+
 Notes:
 
 - `tg_out_of_memory()` is excluded from the count (`GCOVR_EXCL_START`); it cannot run without exhausting memory.
