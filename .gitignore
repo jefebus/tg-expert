@@ -41,6 +41,7 @@ tg-expert-cli
 # test programs built by "make test" (on Linux, without .exe)
 /tests/*
 !/tests/*.c
+!/tests/*.h
 # the corpus regression (tests/corpus): its script and table, not its output
 !/tests/corpus/
 /tests/corpus/downloads/
