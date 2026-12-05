@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-11-30 18:16+0100\n"
+"POT-Creation-Date: 2026-12-06 00:40+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -15,109 +15,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-
-msgid "Audio and envelope cutoff (Hz)"
-msgstr "Frecuencia de corte del audio y la envolvente (Hz)"
-
-msgid "Noise energy window (ms)"
-msgstr "Ventana de energía del ruido (ms)"
-
-msgid "Noise reference segment length (ms)"
-msgstr "Longitud del segmento de referencia del ruido (ms)"
-
-msgid "Noise rejection threshold (× reference)"
-msgstr "Umbral de rechazo de ruido (× referencia)"
-
-msgid "FFT edge taper (ms)"
-msgstr "Atenuación de bordes FFT (ms)"
-
-msgid "Maximum peak lobes"
-msgstr "Lóbulos máximos del pico"
-
-msgid "Period search half-width (± ms)"
-msgstr "Semiancho de búsqueda del período (± ms)"
-
-msgid "Minimum shorter-period peak (%)"
-msgstr "Pico mínimo de período más corto (%)"
-
-msgid "Double-trigger check threshold (%)"
-msgstr "Umbral de comprobación de doble detección (%)"
-
-msgid "Period refinement half-width (± ms)"
-msgstr "Semiancho de ajuste del período (± ms)"
-
-msgid "Opposite-beat search half-width (± ms)"
-msgstr "Semiancho de búsqueda del batido opuesto (± ms)"
-
-msgid "Tic/toc alignment smoothing (ms)"
-msgstr "Suavizado de alineación tic/toc (ms)"
-
-msgid "Trace event search half-width (± ms)"
-msgstr "Semiancho de búsqueda de eventos de la traza (± ms)"
-
-msgid "High samples discarded per phase bin (%)"
-msgstr "Muestras altas descartadas por intervalo de fase (%)"
-
-msgid "Amplitude smoothing window (ms)"
-msgstr "Ventana de suavizado de amplitud (ms)"
-
-msgid "Amplitude smoothing strength (%)"
-msgstr "Intensidad del suavizado de amplitud (%)"
-
-#, no-c-format
-msgid "Final pulse group threshold (% of peak)"
-msgstr "Umbral del grupo de impulsos final (% del pico)"
-
-#, no-c-format
-msgid "Starting lift-pulse threshold (% of peak)"
-msgstr "Umbral inicial del impulso de elevación (% del pico)"
-
-msgid "Lift-pulse background multiplier (×)"
-msgstr "Multiplicador del fondo del impulso de elevación (×)"
-
-#, no-c-format
-msgid "Lift-pulse threshold ceiling (% of peak)"
-msgstr "Límite del umbral del impulso de elevación (% del pico)"
-
-msgid "Amplitude threshold multiplier"
-msgstr "Multiplicador del umbral de amplitud"
-
-msgid "Minimum accepted balance amplitude (°)"
-msgstr "Amplitud mínima aceptada del volante (°)"
-
-msgid "Maximum tic/toc amplitude difference (°)"
-msgstr "Diferencia máxima de amplitud tic/toc (°)"
-
-msgid "Silence after an isolated onset sound (ms)"
-msgstr "Silencio tras un sonido de arranque aislado (ms)"
-
-#, no-c-format
-msgid "Shortest lift-pulse onset sound (% of shortest lift)"
-msgstr "Sonido de arranque más corto (% del alzamiento más corto)"
-
-msgid "Maximum period multiplier"
-msgstr "Multiplicador máximo del período"
-
-msgid "Period instability fraction"
-msgstr "Fracción de inestabilidad del período"
-
-msgid "Observation count"
-msgstr "Número de observaciones"
-
-msgid "Calibration edge threshold (%)"
-msgstr "Umbral de flanco de calibración (%)"
-
-msgid "Minimum observation interval (s)"
-msgstr "Intervalo mínimo entre observaciones (s)"
-
-msgid "Fit acceptance precision (s/day)"
-msgstr "Precisión de aceptación del ajuste (s/día)"
-
-msgid "Lower position in folded second (%)"
-msgstr "Posición inferior en el segundo plegado (%)"
-
-msgid "Upper position in folded second (%)"
-msgstr "Posición superior en el segundo plegado (%)"
 
 msgid ""
 "Sets the cutoff for both the raw-audio high-pass and the tick-envelope low-"
@@ -235,30 +132,55 @@ msgstr ""
 "ventana mayor puede reducir ondulaciones, pero también unir elementos "
 "acústicos cercanos."
 
-#, no-c-format
+#, fuzzy, c-format
 msgid ""
 "Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
 "waveform; 100% uses the full smoothing. Higher values can reduce ripples but "
-"may also merge nearby acoustic features, such as a short unlocking sound with "
-"the impulse after it."
+"may also merge nearby acoustic features, such as a short unlocking sound "
+"with the impulse after it."
 msgstr ""
 "Controla el suavizado antes de buscar impulsos de elevación. Con 0% se usa "
 "la onda sin suavizar; 100% es el suavizado completo. Valores mayores pueden "
-"reducir ondulaciones, pero también unir elementos acústicos cercanos, como un "
-"sonido de desbloqueo corto con el impulso que le sigue."
+"reducir ondulaciones, pero también unir elementos acústicos cercanos, como "
+"un sonido de desbloqueo corto con el impulso que le sigue."
 
 msgid ""
 "Bounds each pulse group near a beat at this percentage of its peak; groups "
-"weaker than this percentage of the strongest one are ignored. The tic and toc "
-"groups giving the most consistent amplitude are used, and the first local "
-"maximum of each is the amplitude endpoint. If no group can be separated, "
-"amplitude is unavailable."
+"weaker than this percentage of the strongest one are ignored. The tic and "
+"toc groups giving the most consistent amplitude are used, and the first "
+"local maximum of each is the amplitude endpoint. If no group can be "
+"separated, amplitude is unavailable."
 msgstr ""
-"Delimita cada grupo de impulsos cercano a un batido con este porcentaje de su "
-"pico; los grupos más débiles que este porcentaje del más fuerte se ignoran. Se "
-"usan los grupos del tic y del toc que dan la amplitud más coherente, y el "
-"primer máximo local de cada uno es el extremo de la amplitud. Si no se puede "
-"separar ningún grupo, la amplitud no está disponible."
+"Delimita cada grupo de impulsos cercano a un batido con este porcentaje de "
+"su pico; los grupos más débiles que este porcentaje del más fuerte se "
+"ignoran. Se usan los grupos del tic y del toc que dan la amplitud más "
+"coherente, y el primer máximo local de cada uno es el extremo de la "
+"amplitud. Si no se puede separar ningún grupo, la amplitud no está "
+"disponible."
+
+msgid ""
+"A sound that falls back to the background level for this long before the "
+"beat is a separate sound, not the start of the lift. Unlocking and impulse "
+"are one continuous sound; a longer value accepts more of an early sound as "
+"part of it."
+msgstr ""
+"Un sonido que vuelve al nivel de fondo durante este tiempo antes del batido "
+"es un sonido aparte, no el inicio del alzamiento. El desbloqueo y el impulso "
+"son un sonido continuo; un valor mayor acepta más de un sonido temprano como "
+"parte de él."
+
+#, fuzzy, c-format
+msgid ""
+"A sound shorter than this percentage of the shortest possible lift time (the "
+"one of a 360° amplitude), followed by a silence, is skipped as noise before "
+"the beat, and the lift onset is searched after it. 0% turns this off. Higher "
+"values skip longer sounds, which can skip a weak but real unlocking."
+msgstr ""
+"Un sonido más corto que este porcentaje del alzamiento más corto posible (el "
+"de una amplitud de 360°), seguido de un silencio, se salta como ruido antes "
+"del batido, y el arranque del alzamiento se busca después. Con 0% se "
+"desactiva. Valores mayores saltan sonidos más largos, lo que puede saltar un "
+"desbloqueo débil pero real."
 
 msgid ""
 "Sets the starting signal threshold relative to the strongest point in the "
@@ -303,30 +225,6 @@ msgstr ""
 "precisión."
 
 msgid ""
-"A sound that falls back to the background level for this long before the "
-"beat is a separate sound, not the start of the lift. Unlocking and impulse "
-"are one continuous sound; a longer value accepts more of an early sound as "
-"part of it."
-msgstr ""
-"Un sonido que vuelve al nivel de fondo durante este tiempo antes del batido "
-"es un sonido aparte, no el inicio del alzamiento. El desbloqueo y el impulso "
-"son un sonido continuo; un valor mayor acepta más de un sonido temprano como "
-"parte de él."
-
-#, no-c-format
-msgid ""
-"A sound shorter than this percentage of the shortest possible lift time (the "
-"one of a 360° amplitude), followed by a silence, is skipped as noise before "
-"the beat, and the lift onset is searched after it. 0% turns this off. Higher "
-"values skip longer sounds, which can skip a weak but real unlocking."
-msgstr ""
-"Un sonido más corto que este porcentaje del alzamiento más corto posible (el "
-"de una amplitud de 360°), seguido de un silencio, se salta como ruido antes "
-"del batido, y el arranque del alzamiento se busca después. Con 0% se "
-"desactiva. Valores mayores saltan sonidos más largos, lo que puede saltar un "
-"desbloqueo débil pero real."
-
-msgid ""
 "Number of accepted reference-pulse observations used for the calibration fit."
 msgstr ""
 "Número de observaciones aceptadas del impulso de referencia usadas para el "
@@ -361,27 +259,6 @@ msgid "Upper position within the folded second for the reference pulse peak."
 msgstr ""
 "Posición superior dentro del segundo plegado para el pico del impulso de "
 "referencia."
-
-#, c-format
-msgid "Invalid algorithm setting: %s. Using its default."
-msgstr "Ajuste de algoritmo no válido: %s. Se usará el valor predeterminado."
-
-msgid ""
-"Algorithm window settings are incompatible with supported sample rates. "
-"Using defaults for the affected windows."
-msgstr ""
-"Los ajustes de las ventanas no son compatibles con las frecuencias de "
-"muestreo admitidas. Se usarán los valores predeterminados de las ventanas "
-"afectadas."
-
-msgid "Algorithm window settings are incompatible with supported sample rates."
-msgstr ""
-"Los ajustes de las ventanas no son compatibles con las frecuencias de "
-"muestreo admitidas."
-
-#, c-format
-msgid "Could not save algorithm settings: %s"
-msgstr "No se pudieron guardar los ajustes del algoritmo: %s"
 
 msgid "Signal conditioning"
 msgstr "Acondicionamiento de señal"
@@ -483,6 +360,130 @@ msgstr ""
 "%s\n"
 "Valor predeterminado: %.*f"
 
+msgid "Audio and envelope cutoff (Hz)"
+msgstr "Frecuencia de corte del audio y la envolvente (Hz)"
+
+msgid "Noise energy window (ms)"
+msgstr "Ventana de energía del ruido (ms)"
+
+msgid "Noise reference segment length (ms)"
+msgstr "Longitud del segmento de referencia del ruido (ms)"
+
+msgid "Noise rejection threshold (× reference)"
+msgstr "Umbral de rechazo de ruido (× referencia)"
+
+msgid "FFT edge taper (ms)"
+msgstr "Atenuación de bordes FFT (ms)"
+
+msgid "Maximum peak lobes"
+msgstr "Lóbulos máximos del pico"
+
+msgid "Period search half-width (± ms)"
+msgstr "Semiancho de búsqueda del período (± ms)"
+
+msgid "Minimum shorter-period peak (%)"
+msgstr "Pico mínimo de período más corto (%)"
+
+msgid "Double-trigger check threshold (%)"
+msgstr "Umbral de comprobación de doble detección (%)"
+
+msgid "Period refinement half-width (± ms)"
+msgstr "Semiancho de ajuste del período (± ms)"
+
+msgid "Opposite-beat search half-width (± ms)"
+msgstr "Semiancho de búsqueda del batido opuesto (± ms)"
+
+msgid "Tic/toc alignment smoothing (ms)"
+msgstr "Suavizado de alineación tic/toc (ms)"
+
+msgid "Trace event search half-width (± ms)"
+msgstr "Semiancho de búsqueda de eventos de la traza (± ms)"
+
+msgid "High samples discarded per phase bin (%)"
+msgstr "Muestras altas descartadas por intervalo de fase (%)"
+
+msgid "Amplitude smoothing window (ms)"
+msgstr "Ventana de suavizado de amplitud (ms)"
+
+msgid "Amplitude smoothing strength (%)"
+msgstr "Intensidad del suavizado de amplitud (%)"
+
+#, no-c-format
+msgid "Final pulse group threshold (% of peak)"
+msgstr "Umbral del grupo de impulsos final (% del pico)"
+
+#, no-c-format
+msgid "Starting lift-pulse threshold (% of peak)"
+msgstr "Umbral inicial del impulso de elevación (% del pico)"
+
+msgid "Lift-pulse background multiplier (×)"
+msgstr "Multiplicador del fondo del impulso de elevación (×)"
+
+#, no-c-format
+msgid "Lift-pulse threshold ceiling (% of peak)"
+msgstr "Límite del umbral del impulso de elevación (% del pico)"
+
+msgid "Amplitude threshold multiplier"
+msgstr "Multiplicador del umbral de amplitud"
+
+msgid "Minimum accepted balance amplitude (°)"
+msgstr "Amplitud mínima aceptada del volante (°)"
+
+msgid "Maximum tic/toc amplitude difference (°)"
+msgstr "Diferencia máxima de amplitud tic/toc (°)"
+
+msgid "Silence after an isolated onset sound (ms)"
+msgstr "Silencio tras un sonido de arranque aislado (ms)"
+
+#, no-c-format
+msgid "Shortest lift-pulse onset sound (% of shortest lift)"
+msgstr "Sonido de arranque más corto (% del alzamiento más corto)"
+
+msgid "Maximum period multiplier"
+msgstr "Multiplicador máximo del período"
+
+msgid "Period instability fraction"
+msgstr "Fracción de inestabilidad del período"
+
+msgid "Observation count"
+msgstr "Número de observaciones"
+
+msgid "Calibration edge threshold (%)"
+msgstr "Umbral de flanco de calibración (%)"
+
+msgid "Minimum observation interval (s)"
+msgstr "Intervalo mínimo entre observaciones (s)"
+
+msgid "Fit acceptance precision (s/day)"
+msgstr "Precisión de aceptación del ajuste (s/día)"
+
+msgid "Lower position in folded second (%)"
+msgstr "Posición inferior en el segundo plegado (%)"
+
+msgid "Upper position in folded second (%)"
+msgstr "Posición superior en el segundo plegado (%)"
+
+#, c-format
+msgid "Invalid algorithm setting: %s. Using its default."
+msgstr "Ajuste de algoritmo no válido: %s. Se usará el valor predeterminado."
+
+msgid ""
+"Algorithm window settings are incompatible with supported sample rates. "
+"Using defaults for the affected windows."
+msgstr ""
+"Los ajustes de las ventanas no son compatibles con las frecuencias de "
+"muestreo admitidas. Se usarán los valores predeterminados de las ventanas "
+"afectadas."
+
+msgid "Algorithm window settings are incompatible with supported sample rates."
+msgstr ""
+"Los ajustes de las ventanas no son compatibles con las frecuencias de "
+"muestreo admitidas."
+
+#, c-format
+msgid "Could not save algorithm settings: %s"
+msgstr "No se pudieron guardar los ajustes del algoritmo: %s"
+
 msgid "Failed to setup audio mutex"
 msgstr "No se pudo configurar el mutex de audio"
 
@@ -577,12 +578,6 @@ msgstr "No se pudo iniciar el archivo de audio: %s"
 msgid "Opening audio input…"
 msgstr "Abriendo la entrada de audio…"
 
-#. TRANSLATORS: first line of the notes of a run made from
-#. a WAV or FLAC file; %s is the file name
-#, c-format
-msgid "Created from recording: %s"
-msgstr "Creado a partir del archivo de audio: %s"
-
 #, c-format
 msgid "Recording: %s · %s"
 msgstr "Archivo de audio: %s · %s"
@@ -590,7 +585,6 @@ msgstr "Archivo de audio: %s · %s"
 msgid "No audio input"
 msgstr "Sin entrada de audio"
 
-#. TRANSLATORS: %s is the name of the audio input device that the system uses by default
 #, c-format
 msgid "%s (default)"
 msgstr "%s (predeterminado)"
@@ -784,54 +778,200 @@ msgstr "Mostrar"
 msgid "B.E."
 msgstr "B.E."
 
+#. TRANSLATORS: guided measurement: preset of two positions (dial up, crown down)
+msgid "2 positions"
+msgstr "2 posiciones"
+
+#. TRANSLATORS: guided measurement: preset of three positions, as usual in a workshop
+msgid "3 positions (workshop)"
+msgstr "3 posiciones (taller)"
+
+#. TRANSLATORS: guided measurement: the five positions of the COSC chronometer test
+msgid "5 positions (COSC, ISO 3159)"
+msgstr "5 posiciones (COSC, ISO 3159)"
+
+#. TRANSLATORS: guided measurement: all six positions
+msgid "6 positions"
+msgstr "6 posiciones"
+
+#, c-format
+msgid "Guided measurement: %s, %d min per position, settling %s"
+msgstr "Medición guiada: %s, %d min por posición, estabilización %s"
+
+msgid ""
+"Not available with an imported recording: the positions are those of a real "
+"watch."
+msgstr ""
+"No disponible con una grabación importada: las posiciones son las de un "
+"reloj real."
+
+msgid "Not available while calibrating."
+msgstr "No disponible durante la calibración."
+
+#, c-format
+msgid "About %s in all, plus the time to turn the watch."
+msgstr "Unos %s en total, más el tiempo de girar el reloj."
+
+msgid "A new run starts when the measurement starts."
+msgstr "Al iniciar la medición empieza un tramo nuevo."
+
+msgid "The run in progress is empty: the measurement is recorded in it."
+msgstr "El tramo en curso está vacío: la medición se graba en él."
+
+msgid ""
+"The run in progress has readings, snapshots or notes: it is closed into its "
+"tab and the measurement is recorded in a new run."
+msgstr ""
+"El tramo en curso tiene lecturas, capturas o notas: se cierra en su pestaña "
+"y la medición se graba en un tramo nuevo."
+
+#. TRANSLATORS: title of the window of Tools > Guided measurement
+msgid "Guided measurement"
+msgstr "Medición guiada"
+
+msgid ""
+"The program sets each position of the sequence in turn. Place the watch and "
+"start the position: after its settling, it is measured for the time chosen. "
+"All the positions are recorded in one run."
+msgstr ""
+"El programa indica por turno cada posición de la secuencia. Coloque el reloj "
+"e inicie la posición: tras su estabilización, se mide durante el tiempo "
+"elegido. Todas las posiciones se graban en un solo tramo."
+
+#. TRANSLATORS: guided measurement: label of the preset sequence of positions
+msgid "Positions"
+msgstr "Posiciones"
+
+#. TRANSLATORS: guided measurement: minutes measured in each position
+msgid "Time per position (min)"
+msgstr "Tiempo por posición (min)"
+
+msgid ""
+"Time measured in each position, settling not included. At least 2 minutes, "
+"so that each position counts in the positional evaluation."
+msgstr ""
+"Tiempo medido en cada posición, sin contar la estabilización. Al menos 2 "
+"minutos, para que cada posición cuente en la evaluación por posiciones."
+
+msgid "Settling time (s)"
+msgstr "Tiempo de estabilización (s)"
+
+msgid ""
+"Seconds left out after each position is started, while the rate settles. It "
+"is the settling time of the Trend page, and is changed there too."
+msgstr ""
+"Segundos que se descartan tras iniciar cada posición, mientras la marcha se "
+"estabiliza. Es el tiempo de estabilización de la página Tendencia, y también "
+"cambia allí."
+
+#, c-format
+msgid ""
+"Settling is off. After the watch is turned, its rate takes a while to "
+"settle: %d s are suggested."
+msgstr ""
+"La estabilización está desactivada. Tras girar el reloj, la marcha tarda en "
+"estabilizarse: se sugieren %d s."
+
+#. TRANSLATORS: button of the Import recording dialog
+msgid "_Cancel"
+msgstr "_Cancelar"
+
+#. TRANSLATORS: guided measurement: button that starts the sequence
+msgid "_Start"
+msgstr "_Iniciar"
+
+msgid "Stop the guided measurement?"
+msgstr "¿Detener la medición guiada?"
+
+msgid ""
+"The positions already measured are kept in the run, which is closed into its "
+"tab."
+msgstr ""
+"Las posiciones ya medidas se conservan en el tramo, que se cierra en su "
+"pestaña."
+
+#. TRANSLATORS: guided measurement: go on measuring
+msgid "_Continue"
+msgstr "_Continuar"
+
+#. TRANSLATORS: guided measurement: stop it before the end
+msgid "_Stop"
+msgstr "_Detener"
+
+#. TRANSLATORS: guided measurement: step of the sequence, "Position 2 of 5"
+#, c-format
+msgid "Position %d of %d"
+msgstr "Posición %d de %d"
+
+msgid "Place the watch in this position, then start measuring."
+msgstr "Coloque el reloj en esta posición y después inicie la medición."
+
+msgid ""
+"The previous position is measured. Turn the watch to this position, then "
+"start measuring."
+msgstr ""
+"La posición anterior está medida. Gire el reloj a esta posición y después "
+"inicie la medición."
+
+msgid "The run is on hold: nothing is recorded until you start the position."
+msgstr ""
+"El tramo está en espera: no se graba nada hasta que inicie la posición."
+
+msgid "_Stop…"
+msgstr "_Detener…"
+
+msgid "Start _measuring now"
+msgstr "Iniciar la _medición ahora"
+
+#. TRANSLATORS: guided measurement; %s is the time left, "0:25"
+#, c-format
+msgid "Settling: %s left"
+msgstr "Estabilizando: quedan %s"
+
+#. TRANSLATORS: guided measurement: the first %s is the time left, the second
+#. * the time measured so far
+#, c-format
+msgid "Measuring: %s left (%s measured)"
+msgstr "Midiendo: quedan %s (%s medidos)"
+
+msgid "No signal: the measurement waits for it."
+msgstr "Sin señal: la medición la espera."
+
+msgid "Leave the watch undisturbed."
+msgstr "No toque el reloj."
+
+msgid "All the positions are measured"
+msgstr "Todas las posiciones están medidas"
+
+msgid ""
+"Close the window to keep the run in its tab, with the evaluation in the PDF "
+"report."
+msgstr ""
+"Cierre la ventana para conservar el tramo en su pestaña, con la evaluación "
+"en el informe PDF."
+
+msgid "The guided measurement stopped"
+msgstr "La medición guiada se ha detenido"
+
+msgid ""
+"The Trend started over, because a setting of the measurement changed or "
+"Reset was pressed: the positions measured are lost. The run goes on "
+"recording."
+msgstr ""
+"La tendencia ha vuelto a empezar, porque cambió un ajuste de la medición o "
+"se pulsó Reiniciar: las posiciones medidas se han perdido. El tramo sigue "
+"grabando."
+
+msgid ""
+"The run ended, because it was paused or another session was started or "
+"opened."
+msgstr ""
+"El tramo ha terminado, porque se pausó o se empezó o abrió otra sesión."
+
 #. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
 #. * The program reads the entry back as a number and treats any non-numeric text as "guess".
 msgid "guess"
 msgstr "auto"
-
-#. TRANSLATORS: entry of the saved watches list meaning that no watch is selected
-msgid "(none)"
-msgstr "(ninguno)"
-
-msgid "Save watch"
-msgstr "Guardar reloj"
-
-msgid "_Cancel"
-msgstr "_Cancelar"
-
-msgid "_Save"
-msgstr "_Guardar"
-
-#. TRANSLATORS: "bph guess" is the text shown for automatic beat rate detection; it replaces %s in the next message
-msgid "bph guess"
-msgstr "bph automático"
-
-#, c-format
-msgid "Save the current settings (%s, lift angle %g deg) as:"
-msgstr "Guardar los ajustes actuales (%s, ángulo de alzamiento %g deg) como:"
-
-msgid "Watch name"
-msgstr "Nombre del reloj"
-
-#, c-format
-msgid "Please enter a name of up to %d characters, without '[' or ']'."
-msgstr "Introduzca un nombre de hasta %d caracteres, sin «[» ni «]»."
-
-#, c-format
-msgid ""
-"A watch named \"%s\" already exists.\n"
-"Replace it with the current settings?"
-msgstr ""
-"Ya existe un reloj llamado \"%s\".\n"
-"¿Reemplazarlo con los ajustes actuales?"
-
-#, c-format
-msgid ""
-"Delete the saved watch \"%s\"?\n"
-"The current bph and lift angle are kept."
-msgstr ""
-"¿Eliminar el reloj guardado \"%s\"?\n"
-"Se conservan los bph y el ángulo de alzamiento actuales."
 
 msgid "No audio input could be opened."
 msgstr "No se pudo abrir ninguna entrada de audio."
@@ -876,9 +1016,6 @@ msgstr ""
 "Use auriculares para la escucha en directo. Los altavoces pueden realimentar "
 "el micrófono; TG-Expert no puede detectar si hay auriculares conectados."
 
-msgid "_Continue"
-msgstr "_Continuar"
-
 msgid "Live listening could not be started."
 msgstr "No se pudo iniciar la escucha en directo."
 
@@ -921,224 +1058,28 @@ msgstr "_Conservar la calibración anterior"
 msgid "_Apply estimate"
 msgstr "_Aplicar estimación"
 
-#. TRANSLATORS: the run being recorded, in the notes panel; %s is "Run 2"
-#, c-format
-msgid "%s (in progress)"
-msgstr "%s (en curso)"
+msgid "The saved input was not found; using the default input."
+msgstr "No se encontró la entrada guardada; se usa la entrada predeterminada."
 
-msgid ""
-"Paused: no run is being recorded. Select a run or snapshot tab to write its "
-"notes, or press Record."
+msgid "The saved rate is not available; using the default rate."
 msgstr ""
-"En pausa: no se está grabando ningún tramo. Seleccione una pestaña de tramo "
-"o de captura para escribir sus notas, o pulse Grabar."
+"La frecuencia guardada no está disponible; se usa la frecuencia "
+"predeterminada."
 
-#. TRANSLATORS: label of the name field on a run tab
-msgid "Current run:"
-msgstr "Tramo actual:"
+msgid "Error starting computation thread"
+msgstr "Error al iniciar el hilo de cálculo"
 
-msgid "Current snapshot:"
-msgstr "Captura actual:"
+msgid "The recording cannot be opened now."
+msgstr "El archivo de audio no se puede abrir ahora."
 
-msgid "(not set)"
-msgstr "(sin definir)"
-
-#. TRANSLATORS: watch position. Translate the words, keep the code (DU) unchanged
-msgid "Dial up (DU)"
-msgstr "Esfera arriba (DU)"
-
-#. TRANSLATORS: watch position. Translate the words, keep the code (DD) unchanged
-msgid "Dial down (DD)"
-msgstr "Esfera abajo (DD)"
-
-#. TRANSLATORS: watch position. Translate the words, keep the code (CU) unchanged
-msgid "Crown up (CU)"
-msgstr "Corona arriba (CU)"
-
-#. TRANSLATORS: watch position. Translate the words, keep the code (CD) unchanged
-msgid "Crown down (CD)"
-msgstr "Corona abajo (CD)"
-
-#. TRANSLATORS: watch position. Translate the words, keep the code (CL) unchanged
-msgid "Crown left (CL)"
-msgstr "Corona izquierda (CL)"
-
-#. TRANSLATORS: watch position. Translate the words, keep the code (CR) unchanged
-msgid "Crown right (CR)"
-msgstr "Corona derecha (CR)"
-
-#. TRANSLATORS: title of a run (a period of continuous recording, from
-#. * Record to Pause), with its number. Short (tab title)
-#, c-format
-msgid "Run %d"
-msgstr "Tramo %d"
-
-#. TRANSLATORS: PDF report, heads of the table of the runs. Short
-msgid "Run"
-msgstr "Tramo"
-
-#. TRANSLATORS: default title of a snapshot tab, short (tab title)
-#. TRANSLATORS: tab titles, short. "Real time" is the live measurement tab, "Snapshot" a kept measurement
-msgid "Snapshot"
-msgstr "Captura"
-
-#, c-format
-msgid "Could not open the manual (%s): %s"
-msgstr "No se pudo abrir el manual (%s): %s"
-
-msgid "unknown error"
-msgstr "error desconocido"
-
-msgid "Real time"
-msgstr "Tiempo real"
-
-msgid "All files"
-msgstr "Todos los archivos"
-
-msgid "Error opening file\n"
-msgstr "Error al abrir el archivo\n"
-
-#, c-format
-msgid "File %s already exists. Do you want to replace it?"
-msgstr "El archivo %s ya existe. ¿Desea reemplazarlo?"
-
-#. TRANSLATORS: button: stop recording the current run. Short
-#. TRANSLATORS: button of the recording player: stop playing the recording for now
-msgid "Pause"
-msgstr "Pausar"
-
-#. TRANSLATORS: button: start recording a new run. Short
-msgid "Record"
-msgstr "Grabar"
-
-msgid ""
-"Stop recording.\n"
-"The run ends and is\n"
-"kept in its own tab."
-msgstr ""
-"Detiene la grabación.\n"
-"El tramo termina y se\n"
-"conserva en su pestaña."
-
-msgid ""
-"Start recording a\n"
-"new run. Its Trend\n"
-"starts from zero."
-msgstr ""
-"Empieza a grabar un\n"
-"tramo nuevo. Su tendencia\n"
-"empieza desde cero."
-
-msgid "paused"
-msgstr "en pausa"
-
-#. TRANSLATORS: notice when a new run starts; %s is a duration such as 3:10:00
-#, c-format
-msgid ""
-"The last run ended %s ago. The new run is a separate measurement: its Trend "
-"starts from zero."
-msgstr ""
-"El último tramo terminó hace %s. El tramo nuevo es una medición aparte: su "
-"tendencia empieza desde cero."
-
-msgid ""
-"The session could not be saved. The previous file, if any, was not changed."
-msgstr ""
-"No se pudo guardar la sesión. El archivo anterior, si existía, no se ha "
-"modificado."
-
-msgid "Save session"
-msgstr "Guardar sesión"
-
-msgid "Save the changes to the current session?"
-msgstr "¿Guardar los cambios de la sesión actual?"
-
-msgid "If you do not save them, they will be lost."
-msgstr "Si no los guarda, se perderán."
-
-msgid "_Discard"
-msgstr "_Descartar"
-
-#, c-format
-msgid ""
-"The watch \"%s\" of this session is not among the saved watches. Nothing was "
-"added or changed."
-msgstr ""
-"El reloj \"%s\" de esta sesión no está entre los relojes guardados. No se ha "
-"añadido ni cambiado nada."
-
-#, c-format
-msgid ""
-"The saved watch \"%s\" has other settings (%s, lift angle %g°) than the last "
-"measurement of this session (%s, lift angle %g°). Nothing was changed."
-msgstr ""
-"El reloj guardado \"%s\" tiene otros ajustes (%s, ángulo de alzamiento %g°) "
-"que la última medición de esta sesión (%s, ángulo de alzamiento %g°). No se "
-"ha cambiado nada."
-
-#, c-format
-msgid "This session was measured with the watch \"%s\"."
-msgstr "Esta sesión se midió con el reloj \"%s\"."
-
-#, c-format
-msgid "Error reading file: %s"
-msgstr "Error al leer el archivo: %s"
-
-#, c-format
-msgid "Use the watch \"%s\" for this session?"
-msgstr "¿Usar el reloj \"%s\" en esta sesión?"
-
-msgid "Remove the watch from this session?"
-msgstr "¿Quitar el reloj de esta sesión?"
-
-msgid ""
-"The session already has measurements. Start a new session for the other "
-"watch, or associate this session with it. The measurements keep their own "
-"settings and names."
-msgstr ""
-"La sesión ya tiene mediciones. Inicie una sesión nueva para el otro reloj o "
-"asocie esta sesión con él. Las mediciones conservan sus propios ajustes y "
-"nombres."
-
-msgid "_New session"
-msgstr "Sesión _nueva"
-
-msgid "_Associate"
-msgstr "_Asociar"
-
-msgid "Could not create the export filename."
-msgstr "No se pudo crear el nombre del archivo de exportación."
-
-msgid "CSV format"
-msgstr "Formato CSV"
-
-msgid "Portable CSV (comma, decimal point)"
-msgstr "CSV portable (coma, punto decimal)"
-
-msgid "Localized CSV (semicolon, decimal comma)"
-msgstr "CSV localizado (punto y coma, coma decimal)"
-
-msgid "Export Trend as CSV"
-msgstr "Exportar tendencia como CSV"
-
-msgid "Invalid CSV format."
-msgstr "Formato CSV no válido."
-
-msgid "Error writing file"
-msgstr "Error al escribir el archivo"
-
-msgid "Open session"
-msgstr "Abrir sesión"
-
-msgid "Open"
-msgstr "Abrir"
+msgid "Only the first file was opened: a session is one file."
+msgstr "Solo se ha abierto el primer archivo: una sesión es un único archivo."
 
 #. TRANSLATORS: a WAV or FLAC file used as the audio input: it is imported,
 #. * it is not a session file that is opened
 msgid "Import recording"
 msgstr "Importar archivo de audio"
 
-#. TRANSLATORS: button of the Import recording dialog
 msgid "_Import"
 msgstr "_Importar"
 
@@ -1169,6 +1110,7 @@ msgstr "Canal"
 msgid "Saved watches (bph and lift angle)"
 msgstr "Relojes guardados (bph y ángulo de alzamiento)"
 
+#. TRANSLATORS: Tools > Correct watch or lift angle: the saved watch it was measured on
 #. TRANSLATORS: label of the watch of the session on the project page
 msgid "Watch"
 msgstr "Reloj"
@@ -1197,12 +1139,17 @@ msgstr ""
 "usa mientras el archivo de audio es la entrada; el dispositivo de entrada "
 "conserva la suya."
 
-msgid "The recording cannot be opened now."
-msgstr "El archivo de audio no se puede abrir ahora."
-
 #. TRANSLATORS: file type in the file chooser
 msgid "Recordings (WAV, FLAC)"
 msgstr "Archivos de audio (WAV, FLAC)"
+
+msgid "All files"
+msgstr "Todos los archivos"
+
+#. TRANSLATORS: button of the recording player: stop playing the recording for now
+#. TRANSLATORS: button: stop recording the current run. Short
+msgid "Pause"
+msgstr "Pausar"
 
 msgid ""
 "Pause the playback of the recording.\n"
@@ -1269,6 +1216,13 @@ msgid ""
 msgstr ""
 "Cerrar el archivo de audio y\n"
 "volver al dispositivo de entrada."
+
+#, c-format
+msgid "Could not open the manual (%s): %s"
+msgstr "No se pudo abrir el manual (%s): %s"
+
+msgid "unknown error"
+msgstr "error desconocido"
 
 msgid ""
 "Timegrapher for mechanical watches, using a microphone and the computer's "
@@ -1342,6 +1296,16 @@ msgstr ""
 "\n"
 "Atajo: Ctrl+Espacio"
 
+msgid "Current snapshot:"
+msgstr "Captura actual:"
+
+msgid ""
+"Delete this run or snapshot from the session.\n"
+"A run is deleted with its snapshots."
+msgstr ""
+"Eliminar este tramo o captura de la sesión.\n"
+"Un tramo se elimina con sus capturas."
+
 msgid "_File"
 msgstr "_Archivo"
 
@@ -1360,6 +1324,9 @@ msgstr "Nueva sesión"
 msgid "Open session…"
 msgstr "Abrir sesión…"
 
+msgid "Open recent"
+msgstr "Abrir reciente"
+
 msgid "Import recording…"
 msgstr "Importar archivo de audio…"
 
@@ -1369,6 +1336,16 @@ msgstr ""
 
 msgid "Save as…"
 msgstr "Guardar como…"
+
+msgid "Delete run or snapshot…"
+msgstr "Eliminar tramo o captura…"
+
+msgid ""
+"Delete the run or snapshot of the selected tab. A run is deleted with its "
+"snapshots."
+msgstr ""
+"Elimina el tramo o la captura de la pestaña seleccionada. Un tramo se "
+"elimina con sus capturas."
 
 msgid "Export data…"
 msgstr "Exportar datos…"
@@ -1417,6 +1394,36 @@ msgstr ""
 msgid "Project and notes panel"
 msgstr "Panel de proyecto y notas"
 
+msgid "Positional evaluation…"
+msgstr "Evaluación por posiciones…"
+
+msgid ""
+"Check the rates of the positions in the Trend of the selected tab against "
+"the COSC chronometer criteria, for orientation."
+msgstr ""
+"Compara las marchas de las posiciones en la tendencia de la pestaña "
+"seleccionada con los criterios de cronómetro COSC, como orientación."
+
+msgid "Guided measurement…"
+msgstr "Medición guiada…"
+
+msgid ""
+"Measure the watch in a sequence of positions, one after the other, with the "
+"settling and the time chosen, in one run."
+msgstr ""
+"Mide el reloj en una secuencia de posiciones, una tras otra, con la "
+"estabilización y el tiempo elegidos, en un solo tramo."
+
+msgid "Correct watch or lift angle…"
+msgstr "Corregir el reloj o el ángulo de alzamiento…"
+
+msgid ""
+"Give the run or snapshot of the selected tab the watch or the lift angle it "
+"should have been measured with: its amplitudes are recalculated."
+msgstr ""
+"Asigna al tramo o la captura de la pestaña seleccionada el reloj o el ángulo "
+"de alzamiento con que debió medirse: sus amplitudes se recalculan."
+
 msgid "User manual"
 msgstr "Manual de usuario"
 
@@ -1432,19 +1439,301 @@ msgstr ""
 "Selecciona el reloj y aplica sus bph y su ángulo de alzamiento a las nuevas "
 "mediciones."
 
-msgid "The saved input was not found; using the default input."
-msgstr "No se encontró la entrada guardada; se usa la entrada predeterminada."
-
-msgid "The saved rate is not available; using the default rate."
+#. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
+#. * was corrected; the numbers are lift angles in degrees
+#, c-format
+msgid "Lift angle corrected from %.0f° to %.0f°: amplitudes recalculated."
 msgstr ""
-"La frecuencia guardada no está disponible; se usa la frecuencia "
-"predeterminada."
+"Ángulo de alzamiento corregido de %.0f° a %.0f°: amplitudes recalculadas."
 
-msgid "Error starting computation thread"
-msgstr "Error al iniciar el hilo de cálculo"
+#, c-format
+msgid ""
+"This watch is set to %d bph, but the measurement was taken at %d bph: only "
+"the lift angle can be corrected. Measure again with the right watch."
+msgstr ""
+"Este reloj tiene %d bph, pero la medición se tomó a %d bph: solo puede "
+"corregirse el ángulo de alzamiento. Mida de nuevo con el reloj correcto."
 
-msgid "Only the first file was opened: a session is one file."
-msgstr "Solo se ha abierto el primer archivo: una sesión es un único archivo."
+#. TRANSLATORS: title of the dialog of Tools > Correct watch or lift angle
+msgid "Correct watch or lift angle"
+msgstr "Corregir el reloj o el ángulo de alzamiento"
+
+#. TRANSLATORS: button of Tools > Correct watch or lift angle
+msgid "_Apply"
+msgstr "_Aplicar"
+
+#, c-format
+msgid "%s was measured at %d bph with a lift angle of %.0f°."
+msgstr "%s se midió a %d bph con un ángulo de alzamiento de %.0f°."
+
+#. TRANSLATORS: Tools > Correct watch or lift angle: no saved watch, only the lift angle typed
+msgid "(lift angle only)"
+msgstr "(solo el ángulo de alzamiento)"
+
+#. TRANSLATORS: Tools > Correct watch or lift angle: the right lift angle, in degrees
+msgid "Correct lift angle (°)"
+msgstr "Ángulo de alzamiento correcto (°)"
+
+#. TRANSLATORS: Tools > Correct watch or lift angle: apply to the selected tab only
+msgid "Only this run or snapshot"
+msgstr "Solo este tramo o captura"
+
+#, c-format
+msgid "All the %d runs and snapshots measured with %.0f°"
+msgstr "Los %d tramos y capturas medidos con %.0f°"
+
+msgid "Also make it the watch of the session"
+msgstr "Hacerlo también el reloj de la sesión"
+
+msgid ""
+"The amplitudes are recalculated for the new lift angle; rates and beat "
+"errors do not change. An amplitude that falls outside the accepted range "
+"becomes unavailable. A line is added to the notes. The file changes only "
+"when you save."
+msgstr ""
+"Las amplitudes se recalculan para el nuevo ángulo de alzamiento; la marcha y "
+"el error de batido no cambian. Una amplitud que quede fuera del rango "
+"aceptado deja de estar disponible. Se añade una línea a las notas. El "
+"archivo solo cambia al guardar."
+
+#. TRANSLATORS: question before deleting a run; %s is its title, "Run 2 name"
+#, c-format
+msgid "Delete the run \"%s\"?"
+msgstr "¿Eliminar el tramo «%s»?"
+
+#. TRANSLATORS: question before deleting a snapshot; %s is its title, "2.3 name (DU)"
+#, c-format
+msgid "Delete the snapshot \"%s\"?"
+msgstr "¿Eliminar la captura «%s»?"
+
+msgid "The session file is not changed until it is saved."
+msgstr "El archivo de la sesión no cambia hasta que se guarde."
+
+msgid "It has no snapshots."
+msgstr "No tiene capturas."
+
+msgid "Its snapshot is deleted with it."
+msgstr "Su captura se elimina con él."
+
+#. TRANSLATORS: before deleting a run; %d is the number of its snapshots, 2 or more
+#, c-format
+msgid "Its %d snapshots are deleted with it."
+msgstr "Sus %d capturas se eliminan con él."
+
+#. TRANSLATORS: button of the question before deleting a run or snapshot
+#. TRANSLATORS: button of the question before deleting readings of the Trend
+msgid "_Delete"
+msgstr "_Eliminar"
+
+#. TRANSLATORS: button: start recording a new run. Short
+msgid "Record"
+msgstr "Grabar"
+
+msgid ""
+"Stop recording.\n"
+"The run ends and is\n"
+"kept in its own tab."
+msgstr ""
+"Detiene la grabación.\n"
+"El tramo termina y se\n"
+"conserva en su pestaña."
+
+msgid ""
+"Start recording a\n"
+"new run. Its Trend\n"
+"starts from zero."
+msgstr ""
+"Empieza a grabar un\n"
+"tramo nuevo. Su tendencia\n"
+"empieza desde cero."
+
+msgid "Real time"
+msgstr "Tiempo real"
+
+msgid "paused"
+msgstr "en pausa"
+
+#, c-format
+msgid ""
+"The last run ended %s ago. The new run is a separate measurement: its Trend "
+"starts from zero."
+msgstr ""
+"El último tramo terminó hace %s. El tramo nuevo es una medición aparte: su "
+"tendencia empieza desde cero."
+
+msgid "Error opening file\n"
+msgstr "Error al abrir el archivo\n"
+
+#, c-format
+msgid "File %s already exists. Do you want to replace it?"
+msgstr "El archivo %s ya existe. ¿Desea reemplazarlo?"
+
+msgid ""
+"The session could not be saved. The previous file, if any, was not changed."
+msgstr ""
+"No se pudo guardar la sesión. El archivo anterior, si existía, no se ha "
+"modificado."
+
+msgid "Save session"
+msgstr "Guardar sesión"
+
+msgid "Save the changes to the current session?"
+msgstr "¿Guardar los cambios de la sesión actual?"
+
+msgid "If you do not save them, they will be lost."
+msgstr "Si no los guarda, se perderán."
+
+msgid "_Discard"
+msgstr "_Descartar"
+
+msgid "_Save"
+msgstr "_Guardar"
+
+#, c-format
+msgid ""
+"The watch \"%s\" of this session is not among the saved watches. Nothing was "
+"added or changed."
+msgstr ""
+"El reloj \"%s\" de esta sesión no está entre los relojes guardados. No se ha "
+"añadido ni cambiado nada."
+
+#. TRANSLATORS: "bph guess" is the text shown for automatic beat rate detection; it replaces %s in the next message
+msgid "bph guess"
+msgstr "bph automático"
+
+#, c-format
+msgid ""
+"The saved watch \"%s\" has other settings (%s, lift angle %g°) than the last "
+"measurement of this session (%s, lift angle %g°). Nothing was changed."
+msgstr ""
+"El reloj guardado \"%s\" tiene otros ajustes (%s, ángulo de alzamiento %g°) "
+"que la última medición de esta sesión (%s, ángulo de alzamiento %g°). No se "
+"ha cambiado nada."
+
+#, c-format
+msgid "This session was measured with the watch \"%s\"."
+msgstr "Esta sesión se midió con el reloj \"%s\"."
+
+msgid ""
+"The session file cannot be found. It may have been moved, renamed or "
+"deleted, or be on a drive that is not connected."
+msgstr ""
+"No se encuentra el archivo de la sesión. Puede que se haya movido, cambiado "
+"de nombre o eliminado, o que esté en una unidad que no está conectada."
+
+#, c-format
+msgid "Error reading file: %s"
+msgstr "Error al leer el archivo: %s"
+
+#, c-format
+msgid "Use the watch \"%s\" for this session?"
+msgstr "¿Usar el reloj \"%s\" en esta sesión?"
+
+msgid "Remove the watch from this session?"
+msgstr "¿Quitar el reloj de esta sesión?"
+
+msgid ""
+"The session already has measurements. Start a new session for the other "
+"watch, or associate this session with it. The measurements keep their own "
+"settings and names."
+msgstr ""
+"La sesión ya tiene mediciones. Inicie una sesión nueva para el otro reloj o "
+"asocie esta sesión con él. Las mediciones conservan sus propios ajustes y "
+"nombres."
+
+msgid "_New session"
+msgstr "Sesión _nueva"
+
+msgid "_Associate"
+msgstr "_Asociar"
+
+msgid "Could not create the export filename."
+msgstr "No se pudo crear el nombre del archivo de exportación."
+
+msgid "CSV format"
+msgstr "Formato CSV"
+
+msgid "Portable CSV (comma, decimal point)"
+msgstr "CSV portable (coma, punto decimal)"
+
+msgid "Localized CSV (semicolon, decimal comma)"
+msgstr "CSV localizado (punto y coma, coma decimal)"
+
+msgid "Export Trend as CSV"
+msgstr "Exportar tendencia como CSV"
+
+msgid "Invalid CSV format."
+msgstr "Formato CSV no válido."
+
+msgid "Error writing file"
+msgstr "Error al escribir el archivo"
+
+msgid "Open session"
+msgstr "Abrir sesión"
+
+msgid "Open"
+msgstr "Abrir"
+
+#. TRANSLATORS: the run being recorded, in the notes panel; %s is "Run 2"
+#, c-format
+msgid "%s (in progress)"
+msgstr "%s (en curso)"
+
+msgid ""
+"Paused: no run is being recorded. Select a run or snapshot tab to write its "
+"notes, or press Record."
+msgstr ""
+"En pausa: no se está grabando ningún tramo. Seleccione una pestaña de tramo "
+"o de captura para escribir sus notas, o pulse Grabar."
+
+#. TRANSLATORS: label of the name field on a run tab
+msgid "Current run:"
+msgstr "Tramo actual:"
+
+#. TRANSLATORS: tab titles, short. "Real time" is the live measurement tab, "Snapshot" a kept measurement
+#. TRANSLATORS: default title of a snapshot tab, short (tab title)
+msgid "Snapshot"
+msgstr "Captura"
+
+msgid "Save watch"
+msgstr "Guardar reloj"
+
+#, c-format
+msgid "Save the current settings (%s, lift angle %g deg) as:"
+msgstr "Guardar los ajustes actuales (%s, ángulo de alzamiento %g deg) como:"
+
+msgid "Watch name"
+msgstr "Nombre del reloj"
+
+#, c-format
+msgid "Please enter a name of up to %d characters, without '[' or ']'."
+msgstr "Introduzca un nombre de hasta %d caracteres, sin «[» ni «]»."
+
+#, c-format
+msgid ""
+"A watch named \"%s\" already exists.\n"
+"Replace it with the current settings?"
+msgstr ""
+"Ya existe un reloj llamado \"%s\".\n"
+"¿Reemplazarlo con los ajustes actuales?"
+
+#, c-format
+msgid ""
+"Delete the saved watch \"%s\"?\n"
+"The current bph and lift angle are kept."
+msgstr ""
+"¿Eliminar el reloj guardado \"%s\"?\n"
+"Se conservan los bph y el ángulo de alzamiento actuales."
+
+#. TRANSLATORS: title of a run (a period of continuous recording, from
+#. * Record to Pause), with its number. Short (tab title)
+#, c-format
+msgid "Run %d"
+msgstr "Tramo %d"
+
+#. TRANSLATORS: PDF report, heads of the table of the runs. Short
+msgid "Run"
+msgstr "Tramo"
 
 msgid ""
 "Date of the last service: a year, a month or a day (YYYY, YYYY-MM or YYYY-MM-"
@@ -1495,10 +1784,11 @@ msgstr "El reloj de la sesión: el elegido en la lista de relojes guardados."
 msgid "General notes"
 msgstr "Notas generales"
 
-#. TRANSLATORS: page of the notes panel with the notes of the selected
-#. * run or snapshot. Short
 msgid "Measurement"
 msgstr "Medición"
+
+msgid "(none)"
+msgstr "(ninguno)"
 
 msgid "Select a run or snapshot tab to write its notes."
 msgstr "Seleccione una pestaña de tramo o de captura para escribir sus notas."
@@ -1609,6 +1899,50 @@ msgstr "Diagrama de marcha: temporización del batido en el tiempo"
 #. TRANSLATORS: title of the paper strip panel while calibrating
 msgid "Paper strip: reference ticks"
 msgstr "Diagrama de marcha: tics de referencia"
+
+#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs, a time without readings (a silence); the %s are times since the start such as 1:05:30
+#, c-format
+msgid "Selected %s to %s: no readings"
+msgstr "Seleccionado de %s a %s: sin lecturas"
+
+#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs; the %s are times since the start such as 1:05:30
+#, c-format
+msgid "Selected %s to %s: 1 reading"
+msgstr "Seleccionado de %s a %s: 1 lectura"
+
+#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs; the %s are times since the start such as 1:05:30, %d is 2 or more
+#, c-format
+msgid "Selected %s to %s: %d readings"
+msgstr "Seleccionado de %s a %s: %d lecturas"
+
+msgid "Drag across the graphs to select a range"
+msgstr "Arrastre sobre las gráficas para seleccionar un intervalo"
+
+#. TRANSLATORS: question before deleting a range of the Trend without readings (a silence)
+msgid "Delete this range of the Trend, which has no readings?"
+msgstr "¿Borrar este intervalo de la tendencia, que no tiene lecturas?"
+
+#. TRANSLATORS: question before deleting readings of the Trend
+msgid "Delete 1 reading of the Trend?"
+msgstr "¿Borrar 1 lectura de la tendencia?"
+
+#. TRANSLATORS: question before deleting readings of the Trend; %d is 2 or more
+#, c-format
+msgid "Delete %d readings of the Trend?"
+msgstr "¿Borrar %d lecturas de la tendencia?"
+
+#. TRANSLATORS: before deleting a range of the Trend; the %s are times since the start such as 1:05:30
+#, c-format
+msgid ""
+"From %s to %s since the start. The range is cut out: the readings after it "
+"move back so that the two parts meet, the recording gets shorter by that "
+"time, and the statistics are computed again. This cannot be undone; the "
+"session file is not changed until it is saved."
+msgstr ""
+"De %s a %s desde el inicio. El intervalo se recorta: las lecturas "
+"posteriores se desplazan hacia atrás para que las dos partes se junten, el "
+"registro se acorta en ese tiempo y las estadísticas se calculan de nuevo. No "
+"se puede deshacer; el archivo de la sesión no cambia hasta que se guarde."
 
 #, c-format
 msgid "Settling: %d s remaining"
@@ -1736,6 +2070,28 @@ msgstr "Tendencia"
 msgid "Trend: rate, amplitude, and BE over time"
 msgstr "Tendencia: marcha, amplitud y B.E. a lo largo del tiempo"
 
+msgid ""
+"Drag over the graphs, in either direction, to select a time range.\n"
+"A click or Esc cancels the selection."
+msgstr ""
+"Arrastre sobre las gráficas, en cualquier sentido, para seleccionar un "
+"intervalo.\n"
+"Un clic o Esc cancela la selección."
+
+#. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
+msgid "Delete selected range"
+msgstr "Borrar intervalo seleccionado"
+
+msgid ""
+"Cut the selected range out of the session, after asking: its readings,\n"
+"or a time without signal. The readings after it move back so that\n"
+"the two parts meet, and the statistics are computed again."
+msgstr ""
+"Recortar de la sesión el intervalo seleccionado, tras preguntar: sus "
+"lecturas,\n"
+"o un tiempo sin señal. Las lecturas posteriores se desplazan hacia atrás\n"
+"para que las dos partes se junten, y las estadísticas se calculan de nuevo."
+
 #. TRANSLATORS: Trend page button: start the statistics over. Short, shown in a narrow button
 msgid "Reset"
 msgstr "Reiniciar"
@@ -1757,16 +2113,11 @@ msgstr "Marcha"
 msgid "Auto"
 msgstr "Auto"
 
-#. TRANSLATORS: Trend page rate range; translate the unit s/d as in the other Trend page texts
 msgid "±10 s/d"
 msgstr "±10 s/día"
 
-#. TRANSLATORS: Trend page rate range; translate the unit s/d as in the other Trend page texts
 msgid "±50 s/d"
 msgstr "±50 s/día"
-
-msgid "Settling time (s)"
-msgstr "Tiempo de estabilización (s)"
 
 msgid ""
 "Seconds to wait at startup and after a position change; 0 disables settling."
@@ -1869,8 +2220,167 @@ msgstr "toc"
 msgid "amplitude"
 msgstr "amplitud"
 
+#. TRANSLATORS: legend of the paper strip: dashed guide line showing the rate. Short, shown in a narrow row
 msgid "rate guide"
 msgstr "guía de marcha"
+
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), the mean of the positions
+msgid "Average daily rate"
+msgstr "Marcha diaria media"
+
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159)
+msgid "Difference horizontal − vertical"
+msgstr "Diferencia horizontal − vertical"
+
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), "largest variation in rates"
+msgid "Largest difference between positions"
+msgstr "Mayor diferencia entre posiciones"
+
+msgid "within"
+msgstr "dentro"
+
+#. TRANSLATORS: positional evaluation: the value is outside the COSC limit
+msgid "outside"
+msgstr "fuera"
+
+msgid "needs two or more positions"
+msgstr "requiere dos o más posiciones"
+
+msgid "needs a horizontal and a vertical position"
+msgstr "requiere una posición horizontal y una vertical"
+
+#. TRANSLATORS: positional evaluation: readings taken with no watch position set
+msgid "Not set"
+msgstr "Sin definir"
+
+#. TRANSLATORS: positional evaluation: the position was measured too briefly to count
+msgid "too short"
+msgstr "demasiado breve"
+
+#. TRANSLATORS: positional evaluation: readings without a position are not counted
+msgid "not counted"
+msgstr "no se cuenta"
+
+#. TRANSLATORS: positional evaluation: the rate varies much in this position
+msgid "unsteady rate"
+msgstr "marcha inestable"
+
+msgid ""
+"For orientation only, not a certification. ISO 3159 tests a bare movement "
+"for 15 days, in five positions and at three temperatures, with daily rates; "
+"here the rates are those of the timegrapher, and the mean and greatest "
+"variation of rates, the thermal variation and the rate resumption cannot be "
+"evaluated."
+msgstr ""
+"Solo como orientación, no es una certificación. La ISO 3159 ensaya un "
+"movimiento sin caja durante 15 días, en cinco posiciones y a tres "
+"temperaturas, con marchas diarias; aquí las marchas son las del "
+"cronocomparador, y no se pueden evaluar la variación media ni la mayor "
+"variación de las marchas, la variación térmica ni la recuperación de la "
+"marcha."
+
+msgid "Time"
+msgstr "Tiempo"
+
+msgid "Ampl. (°)"
+msgstr "Ampl. (°)"
+
+msgid "B.E. (ms)"
+msgstr "B.E. (ms)"
+
+#. TRANSLATORS: positional evaluation: heading of the table of COSC criteria
+msgid "COSC criteria (ISO 3159, movements over 20 mm)"
+msgstr "Criterios COSC (ISO 3159, movimientos de más de 20 mm)"
+
+msgid "Criterion"
+msgstr "Criterio"
+
+msgid "Value"
+msgstr "Valor"
+
+msgid "Limit"
+msgstr "Límite"
+
+msgid "Result"
+msgstr "Resultado"
+
+#. TRANSLATORS: positional evaluation: indicators that the standard does not limit
+msgid "Other indicators (not in the standard)"
+msgstr "Otros indicadores (no están en la norma)"
+
+msgid "Amplitude drop, horizontal to vertical"
+msgstr "Caída de amplitud de horizontal a vertical"
+
+msgid "Largest beat error of the positions"
+msgstr "Mayor error de batido de las posiciones"
+
+#, c-format
+msgid "Measured only %s: the result is not reliable."
+msgstr "Solo se ha medido %s: el resultado no es fiable."
+
+#, c-format
+msgid ""
+"ISO 3159 measures both horizontal positions and three vertical ones; %d "
+"horizontal and %d vertical are counted here."
+msgstr ""
+"La ISO 3159 mide las dos posiciones horizontales y tres verticales; aquí se "
+"cuentan %d horizontales y %d verticales."
+
+#, c-format
+msgid "Positions measured less than %s are not counted."
+msgstr "No se cuentan las posiciones medidas menos de %s."
+
+#, c-format
+msgid ""
+"The rate varies by more than %.0f s/d (σ) in some positions: their means are "
+"less reliable."
+msgstr ""
+"La marcha varía más de %.0f s/d (σ) en algunas posiciones: sus medias son "
+"menos fiables."
+
+msgid "Real-time tab"
+msgstr "Pestaña de tiempo real"
+
+msgid "A snapshot has no Trend: select the real-time tab or a run."
+msgstr ""
+"Una captura no tiene tendencia: seleccione la pestaña de tiempo real o un "
+"tramo."
+
+msgid ""
+"No readings yet: the Trend records one every 2 s while the signal is good, "
+"outside the settling time."
+msgstr ""
+"Aún no hay lecturas: la tendencia registra una cada 2 s mientras la señal es "
+"buena, fuera del tiempo de estabilización."
+
+#, c-format
+msgid ""
+"%d positions counted (%d horizontal, %d vertical), each measured at least %d "
+"min."
+msgstr ""
+"%d posiciones contadas (%d horizontales, %d verticales), cada una medida al "
+"menos %d min."
+
+#, c-format
+msgid ""
+"One position counted, %s: only the average daily rate can be evaluated. "
+"Measure more positions for the other criteria."
+msgstr ""
+"Una posición contada, %s: solo se puede evaluar la marcha diaria media. Mida "
+"más posiciones para los demás criterios."
+
+msgid ""
+"No watch position set: all the readings are evaluated, and only the average "
+"daily rate. Set the position during the measurement for the other criteria."
+msgstr ""
+"No se ha indicado la posición del reloj: se evalúan todas las lecturas, y "
+"solo la marcha diaria media. Indique la posición durante la medición para "
+"los demás criterios."
+
+#. TRANSLATORS: title of the window of Tools > Positional evaluation
+#. TRANSLATORS: PDF report: heading of the positional evaluation on the first page
+msgid "Positional evaluation"
+msgstr "Evaluación por posiciones"
 
 #. TRANSLATORS: legend of the graphs: readings taken while no watch
 #. * position was set. Short
@@ -1891,7 +2401,6 @@ msgstr ""
 msgid "Generated with %s %s · %s"
 msgstr "Generado con %s %s · %s"
 
-#. TRANSLATORS: footer of every page of the PDF report, at the right
 #, c-format
 msgid "page %d of %d"
 msgstr "página %d de %d"
@@ -1938,7 +2447,6 @@ msgstr "Fecha y hora: %s"
 msgid "Position: %s"
 msgstr "Posición: %s"
 
-#. TRANSLATORS: PDF report, under the readings of a snapshot
 msgid ""
 "The reading was not current when this was taken: there was no valid signal."
 msgstr ""
@@ -1950,9 +2458,6 @@ msgstr "Tramos"
 
 msgid "Period"
 msgstr "Periodo"
-
-msgid "Positions"
-msgstr "Posiciones"
 
 msgid "Mean rate"
 msgstr "Marcha media"
@@ -1966,8 +2471,6 @@ msgstr "B.E. medio"
 msgid "Snapshots"
 msgstr "Capturas"
 
-#. TRANSLATORS: PDF report, under the table of the runs, after a dot
-#. * that marks a run in the table
 msgid "The run being recorded when the report was exported."
 msgstr "El tramo que se estaba grabando al exportar el informe."
 
@@ -2015,8 +2518,6 @@ msgstr "Estado final"
 msgid "There is no measurement with a waveform in this run."
 msgstr "Este tramo no tiene ninguna medición con forma de onda."
 
-#. TRANSLATORS: PDF report: heading of the last state of a run; %s is
-#. * "Run 2" or "Run 3 (in progress)"
 #, c-format
 msgid "%s: state when exporting"
 msgstr "%s: estado al exportar"
@@ -2039,7 +2540,6 @@ msgstr "Contenido"
 msgid "There are no runs in the session."
 msgstr "La sesión no tiene tramos."
 
-#. TRANSLATORS: Export report dialog; unchecked by default
 msgid "Current state: the real-time tab, frozen when exporting"
 msgstr "Estado actual: la pestaña de tiempo real, congelada al exportar"
 
@@ -2134,6 +2634,12 @@ msgstr "Estabilización"
 msgid "Valid"
 msgstr "Válido"
 
+#. TRANSLATORS: first line of the notes of a run made from
+#. * a WAV or FLAC file; %s is the file name
+#, c-format
+msgid "Created from recording: %s"
+msgstr "Creado a partir del archivo de audio: %s"
+
 msgid "This snapshot was saved without them."
 msgstr "Esta captura se guardó sin ellas."
 
@@ -2181,11 +2687,18 @@ msgstr "Marcha s/día"
 msgid "Ampl. °"
 msgstr "Ampl. °"
 
+#. TRANSLATORS: Trend page row: tic amplitude in degrees. Keep the degree sign. Short, shown in a narrow column
+msgid "  tic °"
+msgstr ""
+
+#. TRANSLATORS: Trend page row: toc amplitude in degrees. Keep the degree sign. Short, shown in a narrow column
+msgid "  toc °"
+msgstr ""
+
 #. TRANSLATORS: Trend page row: beat error in milliseconds (ms). Short, shown in a narrow column
 msgid "Beat err. ms"
 msgstr "Err. bat. ms"
 
-#. TRANSLATORS: Trend page. %s is a duration such as 2:15:03, the number is a percentage
 #, c-format
 msgid "%s since the start, %.0f %% with signal (100 h limit reached)"
 msgstr "%s desde el inicio, %.0f %% con señal (límite de 100 h alcanzado)"
@@ -2230,6 +2743,10 @@ msgstr ""
 msgid "Rate (s/d), dashed: average %+.1f"
 msgstr "Marcha (s/día), línea discontinua: media %+.1f"
 
+#, fuzzy, c-format
+msgid "Amplitude (°), dashed: average %.1f (%.1f/%.1f)"
+msgstr "Amplitud (°), línea discontinua: media %.1f"
+
 #, c-format
 msgid "Amplitude (°), dashed: average %.1f"
 msgstr "Amplitud (°), línea discontinua: media %.1f"
@@ -2237,6 +2754,33 @@ msgstr "Amplitud (°), línea discontinua: media %.1f"
 #, c-format
 msgid "Beat error (ms), dashed: average %.2f"
 msgstr "Error de batido (ms), línea discontinua: media %.2f"
+
+msgid "(not set)"
+msgstr "(sin definir)"
+
+#. TRANSLATORS: watch position. Translate the words, keep the code (DU) unchanged
+msgid "Dial up (DU)"
+msgstr "Esfera arriba (DU)"
+
+#. TRANSLATORS: watch position. Translate the words, keep the code (DD) unchanged
+msgid "Dial down (DD)"
+msgstr "Esfera abajo (DD)"
+
+#. TRANSLATORS: watch position. Translate the words, keep the code (CU) unchanged
+msgid "Crown up (CU)"
+msgstr "Corona arriba (CU)"
+
+#. TRANSLATORS: watch position. Translate the words, keep the code (CD) unchanged
+msgid "Crown down (CD)"
+msgstr "Corona abajo (CD)"
+
+#. TRANSLATORS: watch position. Translate the words, keep the code (CL) unchanged
+msgid "Crown left (CL)"
+msgstr "Corona izquierda (CL)"
+
+#. TRANSLATORS: watch position. Translate the words, keep the code (CR) unchanged
+msgid "Crown right (CR)"
+msgstr "Corona derecha (CR)"
 
 #. TRANSLATORS: legend of the waveform graphs: the sound of a whole period (tic and toc). Short
 msgid "full period"
@@ -2246,441 +2790,5 @@ msgstr "periodo completo"
 msgid "lift pulse"
 msgstr "impulso de elevación"
 
-#. TRANSLATORS: legend of the waveform graphs: the amplitude scale in degrees at the top. Short
 msgid "amplitude scale (deg)"
 msgstr "escala de amplitud (grados)"
-
-#. TRANSLATORS: question before deleting a run; %s is its title, "Run 2 name"
-#, c-format
-msgid "Delete the run \"%s\"?"
-msgstr "¿Eliminar el tramo «%s»?"
-
-#. TRANSLATORS: question before deleting a snapshot; %s is its title, "2.3 name (DU)"
-#, c-format
-msgid "Delete the snapshot \"%s\"?"
-msgstr "¿Eliminar la captura «%s»?"
-
-msgid "The session file is not changed until it is saved."
-msgstr "El archivo de la sesión no cambia hasta que se guarde."
-
-msgid "It has no snapshots."
-msgstr "No tiene capturas."
-
-msgid "Its snapshot is deleted with it."
-msgstr "Su captura se elimina con él."
-
-#. TRANSLATORS: before deleting a run; %d is the number of its snapshots, 2 or more
-#, c-format
-msgid "Its %d snapshots are deleted with it."
-msgstr "Sus %d capturas se eliminan con él."
-
-#. TRANSLATORS: button of the question before deleting a run or snapshot
-msgid "_Delete"
-msgstr "_Eliminar"
-
-msgid ""
-"Delete this run or snapshot from the session.\n"
-"A run is deleted with its snapshots."
-msgstr ""
-"Eliminar este tramo o captura de la sesión.\n"
-"Un tramo se elimina con sus capturas."
-
-msgid "Delete run or snapshot…"
-msgstr "Eliminar tramo o captura…"
-
-msgid "Delete the run or snapshot of the selected tab. A run is deleted with its snapshots."
-msgstr "Elimina el tramo o la captura de la pestaña seleccionada. Un tramo se elimina con sus capturas."
-
-msgid "Open recent"
-msgstr "Abrir reciente"
-
-msgid "The session file cannot be found. It may have been moved, renamed or deleted, or be on a drive that is not connected."
-msgstr "No se encuentra el archivo de la sesión. Puede que se haya movido, cambiado de nombre o eliminado, o que esté en una unidad que no está conectada."
-
-msgid "Positional evaluation…"
-msgstr "Evaluación por posiciones…"
-
-msgid "Check the rates of the positions in the Trend of the selected tab against the COSC chronometer criteria, for orientation."
-msgstr "Compara las marchas de las posiciones en la tendencia de la pestaña seleccionada con los criterios de cronómetro COSC, como orientación."
-
-#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), the mean of the positions
-msgid "Average daily rate"
-msgstr "Marcha diaria media"
-
-#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159)
-msgid "Difference horizontal − vertical"
-msgstr "Diferencia horizontal − vertical"
-
-#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), "largest variation in rates"
-msgid "Largest difference between positions"
-msgstr "Mayor diferencia entre posiciones"
-
-#. TRANSLATORS: positional evaluation: the value is within the COSC limit
-msgid "within"
-msgstr "dentro"
-
-#. TRANSLATORS: positional evaluation: the value is outside the COSC limit
-msgid "outside"
-msgstr "fuera"
-
-msgid "needs two or more positions"
-msgstr "requiere dos o más posiciones"
-
-msgid "needs a horizontal and a vertical position"
-msgstr "requiere una posición horizontal y una vertical"
-
-#. TRANSLATORS: positional evaluation: readings taken with no watch position set
-msgid "Not set"
-msgstr "Sin definir"
-
-#. TRANSLATORS: positional evaluation: the position was measured too briefly to count
-msgid "too short"
-msgstr "demasiado breve"
-
-#. TRANSLATORS: positional evaluation: readings without a position are not counted
-msgid "not counted"
-msgstr "no se cuenta"
-
-#. TRANSLATORS: positional evaluation: the rate varies much in this position
-msgid "unsteady rate"
-msgstr "marcha inestable"
-
-msgid "For orientation only, not a certification. ISO 3159 tests a bare movement for 15 days, in five positions and at three temperatures, with daily rates; here the rates are those of the timegrapher, and the mean and greatest variation of rates, the thermal variation and the rate resumption cannot be evaluated."
-msgstr "Solo como orientación, no es una certificación. La ISO 3159 ensaya un movimiento sin caja durante 15 días, en cinco posiciones y a tres temperaturas, con marchas diarias; aquí las marchas son las del cronocomparador, y no se pueden evaluar la variación media ni la mayor variación de las marchas, la variación térmica ni la recuperación de la marcha."
-
-msgid "Time"
-msgstr "Tiempo"
-
-msgid "Ampl. (°)"
-msgstr "Ampl. (°)"
-
-msgid "B.E. (ms)"
-msgstr "B.E. (ms)"
-
-#. TRANSLATORS: positional evaluation: heading of the table of COSC criteria
-msgid "COSC criteria (ISO 3159, movements over 20 mm)"
-msgstr "Criterios COSC (ISO 3159, movimientos de más de 20 mm)"
-
-msgid "Criterion"
-msgstr "Criterio"
-
-msgid "Value"
-msgstr "Valor"
-
-msgid "Limit"
-msgstr "Límite"
-
-msgid "Result"
-msgstr "Resultado"
-
-#. TRANSLATORS: positional evaluation: indicators that the standard does not limit
-msgid "Other indicators (not in the standard)"
-msgstr "Otros indicadores (no están en la norma)"
-
-msgid "Amplitude drop, horizontal to vertical"
-msgstr "Caída de amplitud de horizontal a vertical"
-
-msgid "Largest beat error of the positions"
-msgstr "Mayor error de batido de las posiciones"
-
-#, c-format
-msgid "Measured only %s: the result is not reliable."
-msgstr "Solo se ha medido %s: el resultado no es fiable."
-
-#, c-format
-msgid "ISO 3159 measures both horizontal positions and three vertical ones; %d horizontal and %d vertical are counted here."
-msgstr "La ISO 3159 mide las dos posiciones horizontales y tres verticales; aquí se cuentan %d horizontales y %d verticales."
-
-#, c-format
-msgid "Positions measured less than %s are not counted."
-msgstr "No se cuentan las posiciones medidas menos de %s."
-
-#, c-format
-msgid "The rate varies by more than %.0f s/d (σ) in some positions: their means are less reliable."
-msgstr "La marcha varía más de %.0f s/d (σ) en algunas posiciones: sus medias son menos fiables."
-
-msgid "Real-time tab"
-msgstr "Pestaña de tiempo real"
-
-msgid "A snapshot has no Trend: select the real-time tab or a run."
-msgstr "Una captura no tiene tendencia: seleccione la pestaña de tiempo real o un tramo."
-
-msgid "No readings yet: the Trend records one every 2 s while the signal is good, outside the settling time."
-msgstr "Aún no hay lecturas: la tendencia registra una cada 2 s mientras la señal es buena, fuera del tiempo de estabilización."
-
-#, c-format
-msgid "%d positions counted (%d horizontal, %d vertical), each measured at least %d min."
-msgstr "%d posiciones contadas (%d horizontales, %d verticales), cada una medida al menos %d min."
-
-#, c-format
-msgid "One position counted, %s: only the average daily rate can be evaluated. Measure more positions for the other criteria."
-msgstr "Una posición contada, %s: solo se puede evaluar la marcha diaria media. Mida más posiciones para los demás criterios."
-
-msgid "No watch position set: all the readings are evaluated, and only the average daily rate. Set the position during the measurement for the other criteria."
-msgstr "No se ha indicado la posición del reloj: se evalúan todas las lecturas, y solo la marcha diaria media. Indique la posición durante la medición para los demás criterios."
-
-#. TRANSLATORS: title of the window of Tools > Positional evaluation
-#. TRANSLATORS: PDF report: heading of the positional evaluation on the first page
-msgid "Positional evaluation"
-msgstr "Evaluación por posiciones"
-
-#. TRANSLATORS: guided measurement: preset of two positions (dial up, crown down)
-msgid "2 positions"
-msgstr "2 posiciones"
-
-#. TRANSLATORS: guided measurement: preset of three positions, as usual in a workshop
-msgid "3 positions (workshop)"
-msgstr "3 posiciones (taller)"
-
-#. TRANSLATORS: guided measurement: the five positions of the COSC chronometer test
-msgid "5 positions (COSC, ISO 3159)"
-msgstr "5 posiciones (COSC, ISO 3159)"
-
-#. TRANSLATORS: guided measurement: all six positions
-msgid "6 positions"
-msgstr "6 posiciones"
-
-#. TRANSLATORS: first line of the notes of a run made with the guided
-#. * measurement; the first %s is the preset ("5 positions (COSC, ISO 3159)"),
-#. * %d the minutes measured in each position, the last %s the settling time
-#, c-format
-msgid "Guided measurement: %s, %d min per position, settling %s"
-msgstr "Medición guiada: %s, %d min por posición, estabilización %s"
-
-msgid "Guided measurement…"
-msgstr "Medición guiada…"
-
-msgid "Measure the watch in a sequence of positions, one after the other, with the settling and the time chosen, in one run."
-msgstr "Mide el reloj en una secuencia de posiciones, una tras otra, con la estabilización y el tiempo elegidos, en un solo tramo."
-
-#. TRANSLATORS: guided measurement: %s is a duration such as 0:27:30; the time
-#. * the watch is turned between positions is not counted
-#, c-format
-msgid "About %s in all, plus the time to turn the watch."
-msgstr "Unos %s en total, más el tiempo de girar el reloj."
-
-msgid "Not available with an imported recording: the positions are those of a real watch."
-msgstr "No disponible con una grabación importada: las posiciones son las de un reloj real."
-
-msgid "Not available while calibrating."
-msgstr "No disponible durante la calibración."
-
-msgid "A new run starts when the measurement starts."
-msgstr "Al iniciar la medición empieza un tramo nuevo."
-
-msgid "The run in progress is empty: the measurement is recorded in it."
-msgstr "El tramo en curso está vacío: la medición se graba en él."
-
-msgid "The run in progress has readings, snapshots or notes: it is closed into its tab and the measurement is recorded in a new run."
-msgstr "El tramo en curso tiene lecturas, capturas o notas: se cierra en su pestaña y la medición se graba en un tramo nuevo."
-
-#. TRANSLATORS: title of the window of Tools > Guided measurement
-msgid "Guided measurement"
-msgstr "Medición guiada"
-
-msgid "The program sets each position of the sequence in turn. Place the watch and start the position: after its settling, it is measured for the time chosen. All the positions are recorded in one run."
-msgstr "El programa indica por turno cada posición de la secuencia. Coloque el reloj e inicie la posición: tras su estabilización, se mide durante el tiempo elegido. Todas las posiciones se graban en un solo tramo."
-
-#. TRANSLATORS: guided measurement: minutes measured in each position
-msgid "Time per position (min)"
-msgstr "Tiempo por posición (min)"
-
-msgid "Time measured in each position, settling not included. At least 2 minutes, so that each position counts in the positional evaluation."
-msgstr "Tiempo medido en cada posición, sin contar la estabilización. Al menos 2 minutos, para que cada posición cuente en la evaluación por posiciones."
-
-msgid "Seconds left out after each position is started, while the rate settles. It is the settling time of the Trend page, and is changed there too."
-msgstr "Segundos que se descartan tras iniciar cada posición, mientras la marcha se estabiliza. Es el tiempo de estabilización de la página Tendencia, y también cambia allí."
-
-#. TRANSLATORS: guided measurement; %d is a number of seconds
-#, c-format
-msgid "Settling is off. After the watch is turned, its rate takes a while to settle: %d s are suggested."
-msgstr "La estabilización está desactivada. Tras girar el reloj, la marcha tarda en estabilizarse: se sugieren %d s."
-
-#. TRANSLATORS: guided measurement: button that starts the sequence
-msgid "_Start"
-msgstr "_Iniciar"
-
-msgid "Stop the guided measurement?"
-msgstr "¿Detener la medición guiada?"
-
-msgid "The positions already measured are kept in the run, which is closed into its tab."
-msgstr "Las posiciones ya medidas se conservan en el tramo, que se cierra en su pestaña."
-
-#. TRANSLATORS: guided measurement: stop it before the end
-msgid "_Stop"
-msgstr "_Detener"
-
-#. TRANSLATORS: guided measurement: step of the sequence, "Position 2 of 5"
-#, c-format
-msgid "Position %d of %d"
-msgstr "Posición %d de %d"
-
-msgid "Place the watch in this position, then start measuring."
-msgstr "Coloque el reloj en esta posición y después inicie la medición."
-
-msgid "The previous position is measured. Turn the watch to this position, then start measuring."
-msgstr "La posición anterior está medida. Gire el reloj a esta posición y después inicie la medición."
-
-msgid "The run is on hold: nothing is recorded until you start the position."
-msgstr "El tramo está en espera: no se graba nada hasta que inicie la posición."
-
-msgid "_Stop…"
-msgstr "_Detener…"
-
-msgid "Start _measuring now"
-msgstr "Iniciar la _medición ahora"
-
-#. TRANSLATORS: guided measurement; %s is the time left, "0:25"
-#, c-format
-msgid "Settling: %s left"
-msgstr "Estabilizando: quedan %s"
-
-#. TRANSLATORS: guided measurement: the first %s is the time left, the second
-#. * the time measured so far
-#, c-format
-msgid "Measuring: %s left (%s measured)"
-msgstr "Midiendo: quedan %s (%s medidos)"
-
-msgid "No signal: the measurement waits for it."
-msgstr "Sin señal: la medición la espera."
-
-msgid "Leave the watch undisturbed."
-msgstr "No toque el reloj."
-
-msgid "All the positions are measured"
-msgstr "Todas las posiciones están medidas"
-
-msgid "Close the window to keep the run in its tab, with the evaluation in the PDF report."
-msgstr "Cierre la ventana para conservar el tramo en su pestaña, con la evaluación en el informe PDF."
-
-msgid "The guided measurement stopped"
-msgstr "La medición guiada se ha detenido"
-
-msgid "The Trend started over, because a setting of the measurement changed or Reset was pressed: the positions measured are lost. The run goes on recording."
-msgstr "La tendencia ha vuelto a empezar, porque cambió un ajuste de la medición o se pulsó Reiniciar: las posiciones medidas se han perdido. El tramo sigue grabando."
-
-msgid "The run ended, because it was paused or another session was started or opened."
-msgstr "El tramo ha terminado, porque se pausó o se empezó o abrió otra sesión."
-
-#. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
-#. * was corrected; the numbers are lift angles in degrees
-#, c-format
-msgid "Lift angle corrected from %.0f° to %.0f°: amplitudes recalculated."
-msgstr "Ángulo de alzamiento corregido de %.0f° a %.0f°: amplitudes recalculadas."
-
-#. TRANSLATORS: Tools > Correct watch or lift angle; the numbers are beat rates
-#, c-format
-msgid "This watch is set to %d bph, but the measurement was taken at %d bph: only the lift angle can be corrected. Measure again with the right watch."
-msgstr "Este reloj tiene %d bph, pero la medición se tomó a %d bph: solo puede corregirse el ángulo de alzamiento. Mida de nuevo con el reloj correcto."
-
-#. TRANSLATORS: title of the dialog of Tools > Correct watch or lift angle
-msgid "Correct watch or lift angle"
-msgstr "Corregir el reloj o el ángulo de alzamiento"
-
-#. TRANSLATORS: button of Tools > Correct watch or lift angle
-msgid "_Apply"
-msgstr "_Aplicar"
-
-#. TRANSLATORS: Tools > Correct watch or lift angle; %s is the tab title
-#. * ("Run 2"), %d the beat rate, the other number the lift angle in degrees
-#, c-format
-msgid "%s was measured at %d bph with a lift angle of %.0f°."
-msgstr "%s se midió a %d bph con un ángulo de alzamiento de %.0f°."
-
-#. TRANSLATORS: Tools > Correct watch or lift angle: no saved watch, only the lift angle typed
-msgid "(lift angle only)"
-msgstr "(solo el ángulo de alzamiento)"
-
-#. TRANSLATORS: Tools > Correct watch or lift angle: the right lift angle, in degrees
-msgid "Correct lift angle (°)"
-msgstr "Ángulo de alzamiento correcto (°)"
-
-#. TRANSLATORS: Tools > Correct watch or lift angle: apply to the selected tab only
-msgid "Only this run or snapshot"
-msgstr "Solo este tramo o captura"
-
-#. TRANSLATORS: Tools > Correct watch or lift angle; %d is how many runs and
-#. * snapshots (2 or more), the other number their lift angle in degrees
-#, c-format
-msgid "All the %d runs and snapshots measured with %.0f°"
-msgstr "Los %d tramos y capturas medidos con %.0f°"
-
-#. TRANSLATORS: Tools > Correct watch or lift angle: the watch chosen also
-#. * becomes the watch of the session (in the project details and the report)
-msgid "Also make it the watch of the session"
-msgstr "Hacerlo también el reloj de la sesión"
-
-msgid "The amplitudes are recalculated for the new lift angle; rates and beat errors do not change. An amplitude that falls outside the accepted range becomes unavailable. A line is added to the notes. The file changes only when you save."
-msgstr "Las amplitudes se recalculan para el nuevo ángulo de alzamiento; la marcha y el error de batido no cambian. Una amplitud que quede fuera del rango aceptado deja de estar disponible. Se añade una línea a las notas. El archivo solo cambia al guardar."
-
-msgid "Correct watch or lift angle…"
-msgstr "Corregir el reloj o el ángulo de alzamiento…"
-
-msgid "Give the run or snapshot of the selected tab the watch or the lift angle it should have been measured with: its amplitudes are recalculated."
-msgstr "Asigna al tramo o la captura de la pestaña seleccionada el reloj o el ángulo de alzamiento con que debió medirse: sus amplitudes se recalculan."
-
-#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs, a time without readings (a silence); the %s are times since the start such as 1:05:30
-#, c-format
-msgid "Selected %s to %s: no readings"
-msgstr "Seleccionado de %s a %s: sin lecturas"
-
-#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs; the %s are times since the start such as 1:05:30
-#, c-format
-msgid "Selected %s to %s: 1 reading"
-msgstr "Seleccionado de %s a %s: 1 lectura"
-
-#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs; the %s are times since the start such as 1:05:30, %d is 2 or more
-#, c-format
-msgid "Selected %s to %s: %d readings"
-msgstr "Seleccionado de %s a %s: %d lecturas"
-
-msgid "Drag across the graphs to select a range"
-msgstr "Arrastre sobre las gráficas para seleccionar un intervalo"
-
-#. TRANSLATORS: question before deleting a range of the Trend without readings (a silence)
-msgid "Delete this range of the Trend, which has no readings?"
-msgstr "¿Borrar este intervalo de la tendencia, que no tiene lecturas?"
-
-#. TRANSLATORS: question before deleting readings of the Trend
-msgid "Delete 1 reading of the Trend?"
-msgstr "¿Borrar 1 lectura de la tendencia?"
-
-#. TRANSLATORS: question before deleting readings of the Trend; %d is 2 or more
-#, c-format
-msgid "Delete %d readings of the Trend?"
-msgstr "¿Borrar %d lecturas de la tendencia?"
-
-#. TRANSLATORS: before deleting a range of the Trend; the %s are times since the start such as 1:05:30
-#, c-format
-msgid ""
-"From %s to %s since the start. The range is cut out: the readings after it "
-"move back so that the two parts meet, the recording gets shorter by that "
-"time, and the statistics are computed again. This cannot be undone; the "
-"session file is not changed until it is saved."
-msgstr ""
-"De %s a %s desde el inicio. El intervalo se recorta: las lecturas "
-"posteriores se desplazan hacia atrás para que las dos partes se junten, el "
-"registro se acorta en ese tiempo y las estadísticas se calculan de nuevo. "
-"No se puede deshacer; el archivo de la sesión no cambia hasta que se guarde."
-
-msgid ""
-"Drag over the graphs, in either direction, to select a time range.\n"
-"A click or Esc cancels the selection."
-msgstr ""
-"Arrastre sobre las gráficas, en cualquier sentido, para seleccionar un "
-"intervalo.\n"
-"Un clic o Esc cancela la selección."
-
-#. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
-msgid "Delete selected range"
-msgstr "Borrar intervalo seleccionado"
-
-msgid ""
-"Cut the selected range out of the session, after asking: its readings,\n"
-"or a time without signal. The readings after it move back so that\n"
-"the two parts meet, and the statistics are computed again."
-msgstr ""
-"Recortar de la sesión el intervalo seleccionado, tras preguntar: sus "
-"lecturas,\n"
-"o un tiempo sin señal. Las lecturas posteriores se desplazan hacia atrás\n"
-"para que las dos partes se junten, y las estadísticas se calculan de nuevo."

@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: tg-expert 0.12.1\n"
+"Project-Id-Version: tg-expert 0.13.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-11-30 18:16+0100\n"
+"POT-Creation-Date: 2026-12-06 00:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,257 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+msgid ""
+"Sets the cutoff for both the raw-audio high-pass and the tick-envelope low-"
+"pass. Raising it rejects more low-frequency vibration but preserves finer "
+"detail in the envelope."
+msgstr ""
+
+msgid ""
+"Mutes audio where the windowed energy exceeds this multiple of the reference "
+"level. Higher values mute less; use a higher value if strong, genuine ticks "
+"are being removed. Full mode only."
+msgstr ""
+
+msgid ""
+"Sets how much audio is combined into each local energy measurement. A longer "
+"window spreads the influence of a short impact over more time. Full mode "
+"only."
+msgstr ""
+
+msgid ""
+"Takes the highest local energy in each segment, then uses the median of "
+"those peaks as the reference. Longer segments mean fewer reference "
+"measurements per analysis block. Full mode only."
+msgstr ""
+
+msgid ""
+"With manual BPH, searches this far on either side of the expected tic-to-tic "
+"interval. Widen it if a clock gains or loses enough to put the true period "
+"outside the window. This setting also affects automatic BPH checks."
+msgstr ""
+
+msgid ""
+"After finding the initial period, searches this far around each predicted "
+"correlation peak. Widen only if the correct peak falls outside the window; a "
+"wider search can pick a neighboring peak."
+msgstr ""
+
+msgid ""
+"A shorter candidate period must exceed this percentage of the original "
+"correlation peak to be accepted. Higher values make Auto less willing to "
+"choose the shorter period."
+msgstr ""
+
+msgid ""
+"Compares the correlation near 1.5 times the candidate period with the peak "
+"at the candidate period. A value below this threshold triggers a check for a "
+"doubled period. Raising the threshold makes that check more likely."
+msgstr ""
+
+msgid ""
+"Looks for the opposite beat near halfway through the measured cycle. Widen "
+"it if tic and toc are genuinely uneven; a steady gain or loss is not a "
+"reason to widen it."
+msgstr ""
+
+msgid ""
+"Smooths the combined tic/toc envelope before choosing its timing reference. "
+"More smoothing reduces fine detail but can shift the point used for "
+"alignment."
+msgstr ""
+
+msgid ""
+"When combining repeated cycles into one waveform, discards the highest "
+"values at each phase position before averaging. Higher values reject more "
+"isolated spikes, but unusual loud beats contribute less to the result."
+msgstr ""
+
+msgid ""
+"Searches this far around each predicted tick for a trace dot. A wider window "
+"may recover missing dots or pick another peak from the same tick. It does "
+"not widen the initial rate search."
+msgstr ""
+
+msgid ""
+"Sets the smoothing window used before looking for lift pulses. A wider "
+"window can reduce ripples but can also merge nearby acoustic features."
+msgstr ""
+
+#, c-format
+msgid ""
+"Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
+"waveform; 100% uses the full smoothing. Higher values can reduce ripples but "
+"may also merge nearby acoustic features, such as a short unlocking sound "
+"with the impulse after it."
+msgstr ""
+
+msgid ""
+"Bounds each pulse group near a beat at this percentage of its peak; groups "
+"weaker than this percentage of the strongest one are ignored. The tic and "
+"toc groups giving the most consistent amplitude are used, and the first "
+"local maximum of each is the amplitude endpoint. If no group can be "
+"separated, amplitude is unavailable."
+msgstr ""
+
+msgid ""
+"A sound that falls back to the background level for this long before the "
+"beat is a separate sound, not the start of the lift. Unlocking and impulse "
+"are one continuous sound; a longer value accepts more of an early sound as "
+"part of it."
+msgstr ""
+
+#, c-format
+msgid ""
+"A sound shorter than this percentage of the shortest possible lift time (the "
+"one of a 360° amplitude), followed by a silence, is skipped as noise before "
+"the beat, and the lift onset is searched after it. 0% turns this off. Higher "
+"values skip longer sounds, which can skip a weak but real unlocking."
+msgstr ""
+
+msgid ""
+"Sets the starting signal threshold relative to the strongest point in the "
+"smoothed waveform. The background-based threshold takes precedence if it is "
+"higher."
+msgstr ""
+
+msgid ""
+"Sets a threshold from the estimated background level. Raising it makes weak "
+"features less likely to be accepted as lift pulses."
+msgstr ""
+
+msgid ""
+"Stops the search when the trial signal threshold reaches this percentage of "
+"the waveform peak. Raising it allows the detector to try higher thresholds; "
+"it does not raise the maximum balance amplitude."
+msgstr ""
+
+msgid ""
+"Rejects a result if either the tic or toc amplitude estimate does not exceed "
+"this value. Lowering it can admit a weaker swing, but it does not improve "
+"pulse detection."
+msgstr ""
+
+msgid ""
+"Accepts a pulse pair only if the two inferred amplitudes differ by less than "
+"this value. Raising it permits more disagreement; it does not make the "
+"estimates more accurate."
+msgstr ""
+
+msgid ""
+"Number of accepted reference-pulse observations used for the calibration fit."
+msgstr ""
+
+msgid ""
+"Rising-edge threshold as a percentage of the difference between the "
+"background and the folded pulse peak."
+msgstr ""
+
+msgid "Minimum time in seconds between accepted calibration observations."
+msgstr ""
+
+msgid ""
+"Accepts the calibration fit only when its estimated uncertainty is below "
+"this value in seconds per day."
+msgstr ""
+
+msgid ""
+"Lower position within the folded second for the reference pulse peak and "
+"rising edge."
+msgstr ""
+
+msgid "Upper position within the folded second for the reference pulse peak."
+msgstr ""
+
+msgid "Signal conditioning"
+msgstr ""
+
+msgid "Noise suppression"
+msgstr ""
+
+msgid "Period detection"
+msgstr ""
+
+msgid "Automatic BPH"
+msgstr ""
+
+msgid "Beat separation"
+msgstr ""
+
+msgid "Waveform folding"
+msgstr ""
+
+msgid "Trace tracking"
+msgstr ""
+
+msgid "Amplitude detection"
+msgstr ""
+
+msgid "Calibration service details"
+msgstr ""
+
+msgid "Algorithm configuration"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Reset to defaults"
+msgstr ""
+
+msgid "Apply"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid ""
+"Warning: changing Advanced or Expert parameters can produce incorrect "
+"measurements. Applying changes restarts the measurement and clears the live "
+"Trend."
+msgstr ""
+
+msgid "Highlighted parameters differ from their defaults."
+msgstr ""
+
+msgid "Light algorithm"
+msgstr ""
+
+msgid ""
+"Light reduces CPU load by processing half the audio samples, using shorter "
+"analysis windows and skipping noise suppression. Results update faster but "
+"are less stable and more sensitive to noise."
+msgstr ""
+
+msgid "Default: Full"
+msgstr ""
+
+msgid "Basic"
+msgstr ""
+
+msgid "Calibration"
+msgstr ""
+
+msgid "Advanced"
+msgstr ""
+
+msgid "Show Expert settings"
+msgstr ""
+
+msgid "Edit calibration settings (Expert)"
+msgstr ""
+
+msgid ""
+"When Light mode is applied, these settings are inactive; their values are "
+"retained."
+msgstr ""
+
+#, c-format
+msgid ""
+"%s\n"
+"Default: %.*f"
+msgstr ""
 
 msgid "Audio and envelope cutoff (Hz)"
 msgstr ""
@@ -120,168 +371,6 @@ msgstr ""
 msgid "Upper position in folded second (%)"
 msgstr ""
 
-msgid ""
-"Sets the cutoff for both the raw-audio high-pass and the tick-envelope low-"
-"pass. Raising it rejects more low-frequency vibration but preserves finer "
-"detail in the envelope."
-msgstr ""
-
-msgid ""
-"Mutes audio where the windowed energy exceeds this multiple of the reference "
-"level. Higher values mute less; use a higher value if strong, genuine ticks "
-"are being removed. Full mode only."
-msgstr ""
-
-msgid ""
-"Sets how much audio is combined into each local energy measurement. A longer "
-"window spreads the influence of a short impact over more time. Full mode "
-"only."
-msgstr ""
-
-msgid ""
-"Takes the highest local energy in each segment, then uses the median of "
-"those peaks as the reference. Longer segments mean fewer reference "
-"measurements per analysis block. Full mode only."
-msgstr ""
-
-msgid ""
-"With manual BPH, searches this far on either side of the expected tic-to-tic "
-"interval. Widen it if a clock gains or loses enough to put the true period "
-"outside the window. This setting also affects automatic BPH checks."
-msgstr ""
-
-msgid ""
-"After finding the initial period, searches this far around each predicted "
-"correlation peak. Widen only if the correct peak falls outside the window; a "
-"wider search can pick a neighboring peak."
-msgstr ""
-
-msgid ""
-"A shorter candidate period must exceed this percentage of the original "
-"correlation peak to be accepted. Higher values make Auto less willing to "
-"choose the shorter period."
-msgstr ""
-
-msgid ""
-"Compares the correlation near 1.5 times the candidate period with the peak "
-"at the candidate period. A value below this threshold triggers a check for a "
-"doubled period. Raising the threshold makes that check more likely."
-msgstr ""
-
-msgid ""
-"Looks for the opposite beat near halfway through the measured cycle. Widen "
-"it if tic and toc are genuinely uneven; a steady gain or loss is not a "
-"reason to widen it."
-msgstr ""
-
-msgid ""
-"Smooths the combined tic/toc envelope before choosing its timing reference. "
-"More smoothing reduces fine detail but can shift the point used for "
-"alignment."
-msgstr ""
-
-msgid ""
-"When combining repeated cycles into one waveform, discards the highest "
-"values at each phase position before averaging. Higher values reject more "
-"isolated spikes, but unusual loud beats contribute less to the result."
-msgstr ""
-
-msgid ""
-"Searches this far around each predicted tick for a trace dot. A wider window "
-"may recover missing dots or pick another peak from the same tick. It does "
-"not widen the initial rate search."
-msgstr ""
-
-msgid ""
-"Sets the smoothing window used before looking for lift pulses. A wider "
-"window can reduce ripples but can also merge nearby acoustic features."
-msgstr ""
-
-#, no-c-format
-msgid ""
-"Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
-"waveform; 100% uses the full smoothing. Higher values can reduce ripples but "
-"may also merge nearby acoustic features, such as a short unlocking sound with "
-"the impulse after it."
-msgstr ""
-
-msgid ""
-"Bounds each pulse group near a beat at this percentage of its peak; groups "
-"weaker than this percentage of the strongest one are ignored. The tic and toc "
-"groups giving the most consistent amplitude are used, and the first local "
-"maximum of each is the amplitude endpoint. If no group can be separated, "
-"amplitude is unavailable."
-msgstr ""
-
-msgid ""
-"Sets the starting signal threshold relative to the strongest point in the "
-"smoothed waveform. The background-based threshold takes precedence if it is "
-"higher."
-msgstr ""
-
-msgid ""
-"Sets a threshold from the estimated background level. Raising it makes weak "
-"features less likely to be accepted as lift pulses."
-msgstr ""
-
-msgid ""
-"Stops the search when the trial signal threshold reaches this percentage of "
-"the waveform peak. Raising it allows the detector to try higher thresholds; "
-"it does not raise the maximum balance amplitude."
-msgstr ""
-
-msgid ""
-"Rejects a result if either the tic or toc amplitude estimate does not exceed "
-"this value. Lowering it can admit a weaker swing, but it does not improve "
-"pulse detection."
-msgstr ""
-
-msgid ""
-"Accepts a pulse pair only if the two inferred amplitudes differ by less than "
-"this value. Raising it permits more disagreement; it does not make the "
-"estimates more accurate."
-msgstr ""
-
-msgid ""
-"A sound that falls back to the background level for this long before the "
-"beat is a separate sound, not the start of the lift. Unlocking and impulse "
-"are one continuous sound; a longer value accepts more of an early sound as "
-"part of it."
-msgstr ""
-
-#, no-c-format
-msgid ""
-"A sound shorter than this percentage of the shortest possible lift time (the "
-"one of a 360° amplitude), followed by a silence, is skipped as noise before "
-"the beat, and the lift onset is searched after it. 0% turns this off. Higher "
-"values skip longer sounds, which can skip a weak but real unlocking."
-msgstr ""
-
-msgid ""
-"Number of accepted reference-pulse observations used for the calibration fit."
-msgstr ""
-
-msgid ""
-"Rising-edge threshold as a percentage of the difference between the "
-"background and the folded pulse peak."
-msgstr ""
-
-msgid "Minimum time in seconds between accepted calibration observations."
-msgstr ""
-
-msgid ""
-"Accepts the calibration fit only when its estimated uncertainty is below "
-"this value in seconds per day."
-msgstr ""
-
-msgid ""
-"Lower position within the folded second for the reference pulse peak and "
-"rising edge."
-msgstr ""
-
-msgid "Upper position within the folded second for the reference pulse peak."
-msgstr ""
-
 #, c-format
 msgid "Invalid algorithm setting: %s. Using its default."
 msgstr ""
@@ -296,95 +385,6 @@ msgstr ""
 
 #, c-format
 msgid "Could not save algorithm settings: %s"
-msgstr ""
-
-msgid "Signal conditioning"
-msgstr ""
-
-msgid "Noise suppression"
-msgstr ""
-
-msgid "Period detection"
-msgstr ""
-
-msgid "Automatic BPH"
-msgstr ""
-
-msgid "Beat separation"
-msgstr ""
-
-msgid "Waveform folding"
-msgstr ""
-
-msgid "Trace tracking"
-msgstr ""
-
-msgid "Amplitude detection"
-msgstr ""
-
-msgid "Calibration service details"
-msgstr ""
-
-msgid "Algorithm configuration"
-msgstr ""
-
-msgid "Cancel"
-msgstr ""
-
-msgid "Reset to defaults"
-msgstr ""
-
-msgid "Apply"
-msgstr ""
-
-msgid "Save"
-msgstr ""
-
-msgid ""
-"Warning: changing Advanced or Expert parameters can produce incorrect "
-"measurements. Applying changes restarts the measurement and clears the live "
-"Trend."
-msgstr ""
-
-msgid "Highlighted parameters differ from their defaults."
-msgstr ""
-
-msgid "Light algorithm"
-msgstr ""
-
-msgid ""
-"Light reduces CPU load by processing half the audio samples, using shorter "
-"analysis windows and skipping noise suppression. Results update faster but "
-"are less stable and more sensitive to noise."
-msgstr ""
-
-msgid "Default: Full"
-msgstr ""
-
-msgid "Basic"
-msgstr ""
-
-msgid "Calibration"
-msgstr ""
-
-msgid "Advanced"
-msgstr ""
-
-msgid "Show Expert settings"
-msgstr ""
-
-msgid "Edit calibration settings (Expert)"
-msgstr ""
-
-msgid ""
-"When Light mode is applied, these settings are inactive; their values are "
-"retained."
-msgstr ""
-
-#, c-format
-msgid ""
-"%s\n"
-"Default: %.*f"
 msgstr ""
 
 msgid "Failed to setup audio mutex"
@@ -468,12 +468,6 @@ msgstr ""
 msgid "Opening audio input…"
 msgstr ""
 
-#. TRANSLATORS: first line of the notes of a run made from
-#. a WAV or FLAC file; %s is the file name
-#, c-format
-msgid "Created from recording: %s"
-msgstr ""
-
 #, c-format
 msgid "Recording: %s · %s"
 msgstr ""
@@ -481,7 +475,6 @@ msgstr ""
 msgid "No audio input"
 msgstr ""
 
-#. TRANSLATORS: %s is the name of the audio input device that the system uses by default
 #, c-format
 msgid "%s (default)"
 msgstr ""
@@ -648,49 +641,174 @@ msgstr ""
 msgid "B.E."
 msgstr ""
 
-#. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
-#. * The program reads the entry back as a number and treats any non-numeric text as "guess".
-msgid "guess"
+#. TRANSLATORS: guided measurement: preset of two positions (dial up, crown down)
+msgid "2 positions"
 msgstr ""
 
-#. TRANSLATORS: entry of the saved watches list meaning that no watch is selected
-msgid "(none)"
+#. TRANSLATORS: guided measurement: preset of three positions, as usual in a workshop
+msgid "3 positions (workshop)"
 msgstr ""
 
-msgid "Save watch"
+#. TRANSLATORS: guided measurement: the five positions of the COSC chronometer test
+msgid "5 positions (COSC, ISO 3159)"
 msgstr ""
 
+#. TRANSLATORS: guided measurement: all six positions
+msgid "6 positions"
+msgstr ""
+
+#, c-format
+msgid "Guided measurement: %s, %d min per position, settling %s"
+msgstr ""
+
+msgid ""
+"Not available with an imported recording: the positions are those of a real "
+"watch."
+msgstr ""
+
+msgid "Not available while calibrating."
+msgstr ""
+
+#, c-format
+msgid "About %s in all, plus the time to turn the watch."
+msgstr ""
+
+msgid "A new run starts when the measurement starts."
+msgstr ""
+
+msgid "The run in progress is empty: the measurement is recorded in it."
+msgstr ""
+
+msgid ""
+"The run in progress has readings, snapshots or notes: it is closed into its "
+"tab and the measurement is recorded in a new run."
+msgstr ""
+
+#. TRANSLATORS: title of the window of Tools > Guided measurement
+msgid "Guided measurement"
+msgstr ""
+
+msgid ""
+"The program sets each position of the sequence in turn. Place the watch and "
+"start the position: after its settling, it is measured for the time chosen. "
+"All the positions are recorded in one run."
+msgstr ""
+
+#. TRANSLATORS: guided measurement: label of the preset sequence of positions
+msgid "Positions"
+msgstr ""
+
+#. TRANSLATORS: guided measurement: minutes measured in each position
+msgid "Time per position (min)"
+msgstr ""
+
+msgid ""
+"Time measured in each position, settling not included. At least 2 minutes, "
+"so that each position counts in the positional evaluation."
+msgstr ""
+
+msgid "Settling time (s)"
+msgstr ""
+
+msgid ""
+"Seconds left out after each position is started, while the rate settles. It "
+"is the settling time of the Trend page, and is changed there too."
+msgstr ""
+
+#, c-format
+msgid ""
+"Settling is off. After the watch is turned, its rate takes a while to "
+"settle: %d s are suggested."
+msgstr ""
+
+#. TRANSLATORS: button of the Import recording dialog
 msgid "_Cancel"
 msgstr ""
 
-msgid "_Save"
+#. TRANSLATORS: guided measurement: button that starts the sequence
+msgid "_Start"
 msgstr ""
 
-#. TRANSLATORS: "bph guess" is the text shown for automatic beat rate detection; it replaces %s in the next message
-msgid "bph guess"
+msgid "Stop the guided measurement?"
 msgstr ""
 
-#, c-format
-msgid "Save the current settings (%s, lift angle %g deg) as:"
-msgstr ""
-
-msgid "Watch name"
-msgstr ""
-
-#, c-format
-msgid "Please enter a name of up to %d characters, without '[' or ']'."
-msgstr ""
-
-#, c-format
 msgid ""
-"A watch named \"%s\" already exists.\n"
-"Replace it with the current settings?"
+"The positions already measured are kept in the run, which is closed into its "
+"tab."
 msgstr ""
 
+#. TRANSLATORS: guided measurement: go on measuring
+msgid "_Continue"
+msgstr ""
+
+#. TRANSLATORS: guided measurement: stop it before the end
+msgid "_Stop"
+msgstr ""
+
+#. TRANSLATORS: guided measurement: step of the sequence, "Position 2 of 5"
 #, c-format
+msgid "Position %d of %d"
+msgstr ""
+
+msgid "Place the watch in this position, then start measuring."
+msgstr ""
+
 msgid ""
-"Delete the saved watch \"%s\"?\n"
-"The current bph and lift angle are kept."
+"The previous position is measured. Turn the watch to this position, then "
+"start measuring."
+msgstr ""
+
+msgid "The run is on hold: nothing is recorded until you start the position."
+msgstr ""
+
+msgid "_Stop…"
+msgstr ""
+
+msgid "Start _measuring now"
+msgstr ""
+
+#. TRANSLATORS: guided measurement; %s is the time left, "0:25"
+#, c-format
+msgid "Settling: %s left"
+msgstr ""
+
+#. TRANSLATORS: guided measurement: the first %s is the time left, the second
+#. * the time measured so far
+#, c-format
+msgid "Measuring: %s left (%s measured)"
+msgstr ""
+
+msgid "No signal: the measurement waits for it."
+msgstr ""
+
+msgid "Leave the watch undisturbed."
+msgstr ""
+
+msgid "All the positions are measured"
+msgstr ""
+
+msgid ""
+"Close the window to keep the run in its tab, with the evaluation in the PDF "
+"report."
+msgstr ""
+
+msgid "The guided measurement stopped"
+msgstr ""
+
+msgid ""
+"The Trend started over, because a setting of the measurement changed or "
+"Reset was pressed: the positions measured are lost. The run goes on "
+"recording."
+msgstr ""
+
+msgid ""
+"The run ended, because it was paused or another session was started or "
+"opened."
+msgstr ""
+
+#. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
+#. * The program reads the entry back as a number and treats any non-numeric text as "guess".
+msgid "guess"
 msgstr ""
 
 msgid "No audio input could be opened."
@@ -730,9 +848,6 @@ msgid ""
 "microphone; TG-Expert cannot detect whether headphones are connected."
 msgstr ""
 
-msgid "_Continue"
-msgstr ""
-
 msgid "Live listening could not be started."
 msgstr ""
 
@@ -764,196 +879,19 @@ msgstr ""
 msgid "_Apply estimate"
 msgstr ""
 
-#. TRANSLATORS: the run being recorded, in the notes panel; %s is "Run 2"
-#, c-format
-msgid "%s (in progress)"
+msgid "The saved input was not found; using the default input."
 msgstr ""
 
-msgid ""
-"Paused: no run is being recorded. Select a run or snapshot tab to write its "
-"notes, or press Record."
+msgid "The saved rate is not available; using the default rate."
 msgstr ""
 
-#. TRANSLATORS: label of the name field on a run tab
-msgid "Current run:"
+msgid "Error starting computation thread"
 msgstr ""
 
-msgid "Current snapshot:"
+msgid "The recording cannot be opened now."
 msgstr ""
 
-msgid "(not set)"
-msgstr ""
-
-#. TRANSLATORS: watch position. Translate the words, keep the code (DU) unchanged
-msgid "Dial up (DU)"
-msgstr ""
-
-#. TRANSLATORS: watch position. Translate the words, keep the code (DD) unchanged
-msgid "Dial down (DD)"
-msgstr ""
-
-#. TRANSLATORS: watch position. Translate the words, keep the code (CU) unchanged
-msgid "Crown up (CU)"
-msgstr ""
-
-#. TRANSLATORS: watch position. Translate the words, keep the code (CD) unchanged
-msgid "Crown down (CD)"
-msgstr ""
-
-#. TRANSLATORS: watch position. Translate the words, keep the code (CL) unchanged
-msgid "Crown left (CL)"
-msgstr ""
-
-#. TRANSLATORS: watch position. Translate the words, keep the code (CR) unchanged
-msgid "Crown right (CR)"
-msgstr ""
-
-#. TRANSLATORS: title of a run (a period of continuous recording, from
-#. * Record to Pause), with its number. Short (tab title)
-#, c-format
-msgid "Run %d"
-msgstr ""
-
-#. TRANSLATORS: PDF report, heads of the table of the runs. Short
-msgid "Run"
-msgstr ""
-
-#. TRANSLATORS: default title of a snapshot tab, short (tab title)
-#. TRANSLATORS: tab titles, short. "Real time" is the live measurement tab, "Snapshot" a kept measurement
-msgid "Snapshot"
-msgstr ""
-
-#, c-format
-msgid "Could not open the manual (%s): %s"
-msgstr ""
-
-msgid "unknown error"
-msgstr ""
-
-msgid "Real time"
-msgstr ""
-
-msgid "All files"
-msgstr ""
-
-msgid "Error opening file\n"
-msgstr ""
-
-#, c-format
-msgid "File %s already exists. Do you want to replace it?"
-msgstr ""
-
-#. TRANSLATORS: button: stop recording the current run. Short
-#. TRANSLATORS: button of the recording player: stop playing the recording for now
-msgid "Pause"
-msgstr ""
-
-#. TRANSLATORS: button: start recording a new run. Short
-msgid "Record"
-msgstr ""
-
-msgid ""
-"Stop recording.\n"
-"The run ends and is\n"
-"kept in its own tab."
-msgstr ""
-
-msgid ""
-"Start recording a\n"
-"new run. Its Trend\n"
-"starts from zero."
-msgstr ""
-
-msgid "paused"
-msgstr ""
-
-#. TRANSLATORS: notice when a new run starts; %s is a duration such as 3:10:00
-#, c-format
-msgid ""
-"The last run ended %s ago. The new run is a separate measurement: its Trend "
-"starts from zero."
-msgstr ""
-
-msgid ""
-"The session could not be saved. The previous file, if any, was not changed."
-msgstr ""
-
-msgid "Save session"
-msgstr ""
-
-msgid "Save the changes to the current session?"
-msgstr ""
-
-msgid "If you do not save them, they will be lost."
-msgstr ""
-
-msgid "_Discard"
-msgstr ""
-
-#, c-format
-msgid ""
-"The watch \"%s\" of this session is not among the saved watches. Nothing was "
-"added or changed."
-msgstr ""
-
-#, c-format
-msgid ""
-"The saved watch \"%s\" has other settings (%s, lift angle %g°) than the last "
-"measurement of this session (%s, lift angle %g°). Nothing was changed."
-msgstr ""
-
-#, c-format
-msgid "This session was measured with the watch \"%s\"."
-msgstr ""
-
-#, c-format
-msgid "Error reading file: %s"
-msgstr ""
-
-#, c-format
-msgid "Use the watch \"%s\" for this session?"
-msgstr ""
-
-msgid "Remove the watch from this session?"
-msgstr ""
-
-msgid ""
-"The session already has measurements. Start a new session for the other "
-"watch, or associate this session with it. The measurements keep their own "
-"settings and names."
-msgstr ""
-
-msgid "_New session"
-msgstr ""
-
-msgid "_Associate"
-msgstr ""
-
-msgid "Could not create the export filename."
-msgstr ""
-
-msgid "CSV format"
-msgstr ""
-
-msgid "Portable CSV (comma, decimal point)"
-msgstr ""
-
-msgid "Localized CSV (semicolon, decimal comma)"
-msgstr ""
-
-msgid "Export Trend as CSV"
-msgstr ""
-
-msgid "Invalid CSV format."
-msgstr ""
-
-msgid "Error writing file"
-msgstr ""
-
-msgid "Open session"
-msgstr ""
-
-msgid "Open"
+msgid "Only the first file was opened: a session is one file."
 msgstr ""
 
 #. TRANSLATORS: a WAV or FLAC file used as the audio input: it is imported,
@@ -961,7 +899,6 @@ msgstr ""
 msgid "Import recording"
 msgstr ""
 
-#. TRANSLATORS: button of the Import recording dialog
 msgid "_Import"
 msgstr ""
 
@@ -990,6 +927,7 @@ msgstr ""
 msgid "Saved watches (bph and lift angle)"
 msgstr ""
 
+#. TRANSLATORS: Tools > Correct watch or lift angle: the saved watch it was measured on
 #. TRANSLATORS: label of the watch of the session on the project page
 msgid "Watch"
 msgstr ""
@@ -1013,11 +951,16 @@ msgid ""
 "while the recording is the input; the input device keeps its own."
 msgstr ""
 
-msgid "The recording cannot be opened now."
-msgstr ""
-
 #. TRANSLATORS: file type in the file chooser
 msgid "Recordings (WAV, FLAC)"
+msgstr ""
+
+msgid "All files"
+msgstr ""
+
+#. TRANSLATORS: button of the recording player: stop playing the recording for now
+#. TRANSLATORS: button: stop recording the current run. Short
+msgid "Pause"
 msgstr ""
 
 msgid ""
@@ -1071,6 +1014,13 @@ msgid ""
 "back to the input device."
 msgstr ""
 
+#, c-format
+msgid "Could not open the manual (%s): %s"
+msgstr ""
+
+msgid "unknown error"
+msgstr ""
+
 msgid ""
 "Timegrapher for mechanical watches, using a microphone and the computer's "
 "sound card."
@@ -1122,6 +1072,14 @@ msgid ""
 "Shortcut: Ctrl+Space"
 msgstr ""
 
+msgid "Current snapshot:"
+msgstr ""
+
+msgid ""
+"Delete this run or snapshot from the session.\n"
+"A run is deleted with its snapshots."
+msgstr ""
+
 msgid "_File"
 msgstr ""
 
@@ -1140,6 +1098,9 @@ msgstr ""
 msgid "Open session…"
 msgstr ""
 
+msgid "Open recent"
+msgstr ""
+
 msgid "Import recording…"
 msgstr ""
 
@@ -1147,6 +1108,14 @@ msgid "Analyze a WAV or FLAC recording instead of the live input."
 msgstr ""
 
 msgid "Save as…"
+msgstr ""
+
+msgid "Delete run or snapshot…"
+msgstr ""
+
+msgid ""
+"Delete the run or snapshot of the selected tab. A run is deleted with its "
+"snapshots."
 msgstr ""
 
 msgid "Export data…"
@@ -1186,6 +1155,30 @@ msgstr ""
 msgid "Project and notes panel"
 msgstr ""
 
+msgid "Positional evaluation…"
+msgstr ""
+
+msgid ""
+"Check the rates of the positions in the Trend of the selected tab against "
+"the COSC chronometer criteria, for orientation."
+msgstr ""
+
+msgid "Guided measurement…"
+msgstr ""
+
+msgid ""
+"Measure the watch in a sequence of positions, one after the other, with the "
+"settling and the time chosen, in one run."
+msgstr ""
+
+msgid "Correct watch or lift angle…"
+msgstr ""
+
+msgid ""
+"Give the run or snapshot of the selected tab the watch or the lift angle it "
+"should have been measured with: its amplitudes are recalculated."
+msgstr ""
+
 msgid "User manual"
 msgstr ""
 
@@ -1199,16 +1192,267 @@ msgid ""
 "Selects the watch and applies its bph and lift angle to new measurements."
 msgstr ""
 
-msgid "The saved input was not found; using the default input."
+#. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
+#. * was corrected; the numbers are lift angles in degrees
+#, c-format
+msgid "Lift angle corrected from %.0f° to %.0f°: amplitudes recalculated."
 msgstr ""
 
-msgid "The saved rate is not available; using the default rate."
+#, c-format
+msgid ""
+"This watch is set to %d bph, but the measurement was taken at %d bph: only "
+"the lift angle can be corrected. Measure again with the right watch."
 msgstr ""
 
-msgid "Error starting computation thread"
+#. TRANSLATORS: title of the dialog of Tools > Correct watch or lift angle
+msgid "Correct watch or lift angle"
 msgstr ""
 
-msgid "Only the first file was opened: a session is one file."
+#. TRANSLATORS: button of Tools > Correct watch or lift angle
+msgid "_Apply"
+msgstr ""
+
+#, c-format
+msgid "%s was measured at %d bph with a lift angle of %.0f°."
+msgstr ""
+
+#. TRANSLATORS: Tools > Correct watch or lift angle: no saved watch, only the lift angle typed
+msgid "(lift angle only)"
+msgstr ""
+
+#. TRANSLATORS: Tools > Correct watch or lift angle: the right lift angle, in degrees
+msgid "Correct lift angle (°)"
+msgstr ""
+
+#. TRANSLATORS: Tools > Correct watch or lift angle: apply to the selected tab only
+msgid "Only this run or snapshot"
+msgstr ""
+
+#, c-format
+msgid "All the %d runs and snapshots measured with %.0f°"
+msgstr ""
+
+msgid "Also make it the watch of the session"
+msgstr ""
+
+msgid ""
+"The amplitudes are recalculated for the new lift angle; rates and beat "
+"errors do not change. An amplitude that falls outside the accepted range "
+"becomes unavailable. A line is added to the notes. The file changes only "
+"when you save."
+msgstr ""
+
+#. TRANSLATORS: question before deleting a run; %s is its title, "Run 2 name"
+#, c-format
+msgid "Delete the run \"%s\"?"
+msgstr ""
+
+#. TRANSLATORS: question before deleting a snapshot; %s is its title, "2.3 name (DU)"
+#, c-format
+msgid "Delete the snapshot \"%s\"?"
+msgstr ""
+
+msgid "The session file is not changed until it is saved."
+msgstr ""
+
+msgid "It has no snapshots."
+msgstr ""
+
+msgid "Its snapshot is deleted with it."
+msgstr ""
+
+#. TRANSLATORS: before deleting a run; %d is the number of its snapshots, 2 or more
+#, c-format
+msgid "Its %d snapshots are deleted with it."
+msgstr ""
+
+#. TRANSLATORS: button of the question before deleting a run or snapshot
+#. TRANSLATORS: button of the question before deleting readings of the Trend
+msgid "_Delete"
+msgstr ""
+
+#. TRANSLATORS: button: start recording a new run. Short
+msgid "Record"
+msgstr ""
+
+msgid ""
+"Stop recording.\n"
+"The run ends and is\n"
+"kept in its own tab."
+msgstr ""
+
+msgid ""
+"Start recording a\n"
+"new run. Its Trend\n"
+"starts from zero."
+msgstr ""
+
+msgid "Real time"
+msgstr ""
+
+msgid "paused"
+msgstr ""
+
+#, c-format
+msgid ""
+"The last run ended %s ago. The new run is a separate measurement: its Trend "
+"starts from zero."
+msgstr ""
+
+msgid "Error opening file\n"
+msgstr ""
+
+#, c-format
+msgid "File %s already exists. Do you want to replace it?"
+msgstr ""
+
+msgid ""
+"The session could not be saved. The previous file, if any, was not changed."
+msgstr ""
+
+msgid "Save session"
+msgstr ""
+
+msgid "Save the changes to the current session?"
+msgstr ""
+
+msgid "If you do not save them, they will be lost."
+msgstr ""
+
+msgid "_Discard"
+msgstr ""
+
+msgid "_Save"
+msgstr ""
+
+#, c-format
+msgid ""
+"The watch \"%s\" of this session is not among the saved watches. Nothing was "
+"added or changed."
+msgstr ""
+
+#. TRANSLATORS: "bph guess" is the text shown for automatic beat rate detection; it replaces %s in the next message
+msgid "bph guess"
+msgstr ""
+
+#, c-format
+msgid ""
+"The saved watch \"%s\" has other settings (%s, lift angle %g°) than the last "
+"measurement of this session (%s, lift angle %g°). Nothing was changed."
+msgstr ""
+
+#, c-format
+msgid "This session was measured with the watch \"%s\"."
+msgstr ""
+
+msgid ""
+"The session file cannot be found. It may have been moved, renamed or "
+"deleted, or be on a drive that is not connected."
+msgstr ""
+
+#, c-format
+msgid "Error reading file: %s"
+msgstr ""
+
+#, c-format
+msgid "Use the watch \"%s\" for this session?"
+msgstr ""
+
+msgid "Remove the watch from this session?"
+msgstr ""
+
+msgid ""
+"The session already has measurements. Start a new session for the other "
+"watch, or associate this session with it. The measurements keep their own "
+"settings and names."
+msgstr ""
+
+msgid "_New session"
+msgstr ""
+
+msgid "_Associate"
+msgstr ""
+
+msgid "Could not create the export filename."
+msgstr ""
+
+msgid "CSV format"
+msgstr ""
+
+msgid "Portable CSV (comma, decimal point)"
+msgstr ""
+
+msgid "Localized CSV (semicolon, decimal comma)"
+msgstr ""
+
+msgid "Export Trend as CSV"
+msgstr ""
+
+msgid "Invalid CSV format."
+msgstr ""
+
+msgid "Error writing file"
+msgstr ""
+
+msgid "Open session"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+#. TRANSLATORS: the run being recorded, in the notes panel; %s is "Run 2"
+#, c-format
+msgid "%s (in progress)"
+msgstr ""
+
+msgid ""
+"Paused: no run is being recorded. Select a run or snapshot tab to write its "
+"notes, or press Record."
+msgstr ""
+
+#. TRANSLATORS: label of the name field on a run tab
+msgid "Current run:"
+msgstr ""
+
+#. TRANSLATORS: tab titles, short. "Real time" is the live measurement tab, "Snapshot" a kept measurement
+#. TRANSLATORS: default title of a snapshot tab, short (tab title)
+msgid "Snapshot"
+msgstr ""
+
+msgid "Save watch"
+msgstr ""
+
+#, c-format
+msgid "Save the current settings (%s, lift angle %g deg) as:"
+msgstr ""
+
+msgid "Watch name"
+msgstr ""
+
+#, c-format
+msgid "Please enter a name of up to %d characters, without '[' or ']'."
+msgstr ""
+
+#, c-format
+msgid ""
+"A watch named \"%s\" already exists.\n"
+"Replace it with the current settings?"
+msgstr ""
+
+#, c-format
+msgid ""
+"Delete the saved watch \"%s\"?\n"
+"The current bph and lift angle are kept."
+msgstr ""
+
+#. TRANSLATORS: title of a run (a period of continuous recording, from
+#. * Record to Pause), with its number. Short (tab title)
+#, c-format
+msgid "Run %d"
+msgstr ""
+
+#. TRANSLATORS: PDF report, heads of the table of the runs. Short
+msgid "Run"
 msgstr ""
 
 msgid ""
@@ -1256,9 +1500,10 @@ msgstr ""
 msgid "General notes"
 msgstr ""
 
-#. TRANSLATORS: page of the notes panel with the notes of the selected
-#. * run or snapshot. Short
 msgid "Measurement"
+msgstr ""
+
+msgid "(none)"
 msgstr ""
 
 msgid "Select a run or snapshot tab to write its notes."
@@ -1356,6 +1601,46 @@ msgstr ""
 msgid "Paper strip: reference ticks"
 msgstr ""
 
+#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs, a time without readings (a silence); the %s are times since the start such as 1:05:30
+#, c-format
+msgid "Selected %s to %s: no readings"
+msgstr ""
+
+#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs; the %s are times since the start such as 1:05:30
+#, c-format
+msgid "Selected %s to %s: 1 reading"
+msgstr ""
+
+#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs; the %s are times since the start such as 1:05:30, %d is 2 or more
+#, c-format
+msgid "Selected %s to %s: %d readings"
+msgstr ""
+
+msgid "Drag across the graphs to select a range"
+msgstr ""
+
+#. TRANSLATORS: question before deleting a range of the Trend without readings (a silence)
+msgid "Delete this range of the Trend, which has no readings?"
+msgstr ""
+
+#. TRANSLATORS: question before deleting readings of the Trend
+msgid "Delete 1 reading of the Trend?"
+msgstr ""
+
+#. TRANSLATORS: question before deleting readings of the Trend; %d is 2 or more
+#, c-format
+msgid "Delete %d readings of the Trend?"
+msgstr ""
+
+#. TRANSLATORS: before deleting a range of the Trend; the %s are times since the start such as 1:05:30
+#, c-format
+msgid ""
+"From %s to %s since the start. The range is cut out: the readings after it "
+"move back so that the two parts meet, the recording gets shorter by that "
+"time, and the statistics are computed again. This cannot be undone; the "
+"session file is not changed until it is saved."
+msgstr ""
+
 #, c-format
 msgid "Settling: %d s remaining"
 msgstr ""
@@ -1450,6 +1735,21 @@ msgstr ""
 msgid "Trend: rate, amplitude, and BE over time"
 msgstr ""
 
+msgid ""
+"Drag over the graphs, in either direction, to select a time range.\n"
+"A click or Esc cancels the selection."
+msgstr ""
+
+#. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
+msgid "Delete selected range"
+msgstr ""
+
+msgid ""
+"Cut the selected range out of the session, after asking: its readings,\n"
+"or a time without signal. The readings after it move back so that\n"
+"the two parts meet, and the statistics are computed again."
+msgstr ""
+
 #. TRANSLATORS: Trend page button: start the statistics over. Short, shown in a narrow button
 msgid "Reset"
 msgstr ""
@@ -1468,15 +1768,10 @@ msgstr ""
 msgid "Auto"
 msgstr ""
 
-#. TRANSLATORS: Trend page rate range; translate the unit s/d as in the other Trend page texts
 msgid "±10 s/d"
 msgstr ""
 
-#. TRANSLATORS: Trend page rate range; translate the unit s/d as in the other Trend page texts
 msgid "±50 s/d"
-msgstr ""
-
-msgid "Settling time (s)"
 msgstr ""
 
 msgid ""
@@ -1577,7 +1872,145 @@ msgstr ""
 msgid "amplitude"
 msgstr ""
 
+#. TRANSLATORS: legend of the paper strip: dashed guide line showing the rate. Short, shown in a narrow row
 msgid "rate guide"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), the mean of the positions
+msgid "Average daily rate"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159)
+msgid "Difference horizontal − vertical"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), "largest variation in rates"
+msgid "Largest difference between positions"
+msgstr ""
+
+msgid "within"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: the value is outside the COSC limit
+msgid "outside"
+msgstr ""
+
+msgid "needs two or more positions"
+msgstr ""
+
+msgid "needs a horizontal and a vertical position"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: readings taken with no watch position set
+msgid "Not set"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: the position was measured too briefly to count
+msgid "too short"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: readings without a position are not counted
+msgid "not counted"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: the rate varies much in this position
+msgid "unsteady rate"
+msgstr ""
+
+msgid ""
+"For orientation only, not a certification. ISO 3159 tests a bare movement "
+"for 15 days, in five positions and at three temperatures, with daily rates; "
+"here the rates are those of the timegrapher, and the mean and greatest "
+"variation of rates, the thermal variation and the rate resumption cannot be "
+"evaluated."
+msgstr ""
+
+msgid "Time"
+msgstr ""
+
+msgid "Ampl. (°)"
+msgstr ""
+
+msgid "B.E. (ms)"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: heading of the table of COSC criteria
+msgid "COSC criteria (ISO 3159, movements over 20 mm)"
+msgstr ""
+
+msgid "Criterion"
+msgstr ""
+
+msgid "Value"
+msgstr ""
+
+msgid "Limit"
+msgstr ""
+
+msgid "Result"
+msgstr ""
+
+#. TRANSLATORS: positional evaluation: indicators that the standard does not limit
+msgid "Other indicators (not in the standard)"
+msgstr ""
+
+msgid "Amplitude drop, horizontal to vertical"
+msgstr ""
+
+msgid "Largest beat error of the positions"
+msgstr ""
+
+#, c-format
+msgid "Measured only %s: the result is not reliable."
+msgstr ""
+
+#, c-format
+msgid ""
+"ISO 3159 measures both horizontal positions and three vertical ones; %d "
+"horizontal and %d vertical are counted here."
+msgstr ""
+
+#, c-format
+msgid "Positions measured less than %s are not counted."
+msgstr ""
+
+#, c-format
+msgid ""
+"The rate varies by more than %.0f s/d (σ) in some positions: their means are "
+"less reliable."
+msgstr ""
+
+msgid "Real-time tab"
+msgstr ""
+
+msgid "A snapshot has no Trend: select the real-time tab or a run."
+msgstr ""
+
+msgid ""
+"No readings yet: the Trend records one every 2 s while the signal is good, "
+"outside the settling time."
+msgstr ""
+
+#, c-format
+msgid ""
+"%d positions counted (%d horizontal, %d vertical), each measured at least %d "
+"min."
+msgstr ""
+
+#, c-format
+msgid ""
+"One position counted, %s: only the average daily rate can be evaluated. "
+"Measure more positions for the other criteria."
+msgstr ""
+
+msgid ""
+"No watch position set: all the readings are evaluated, and only the average "
+"daily rate. Set the position during the measurement for the other criteria."
+msgstr ""
+
+#. TRANSLATORS: title of the window of Tools > Positional evaluation
+#. TRANSLATORS: PDF report: heading of the positional evaluation on the first page
+msgid "Positional evaluation"
 msgstr ""
 
 #. TRANSLATORS: legend of the graphs: readings taken while no watch
@@ -1597,7 +2030,6 @@ msgstr ""
 msgid "Generated with %s %s · %s"
 msgstr ""
 
-#. TRANSLATORS: footer of every page of the PDF report, at the right
 #, c-format
 msgid "page %d of %d"
 msgstr ""
@@ -1644,7 +2076,6 @@ msgstr ""
 msgid "Position: %s"
 msgstr ""
 
-#. TRANSLATORS: PDF report, under the readings of a snapshot
 msgid ""
 "The reading was not current when this was taken: there was no valid signal."
 msgstr ""
@@ -1654,9 +2085,6 @@ msgid "Runs"
 msgstr ""
 
 msgid "Period"
-msgstr ""
-
-msgid "Positions"
 msgstr ""
 
 msgid "Mean rate"
@@ -1671,8 +2099,6 @@ msgstr ""
 msgid "Snapshots"
 msgstr ""
 
-#. TRANSLATORS: PDF report, under the table of the runs, after a dot
-#. * that marks a run in the table
 msgid "The run being recorded when the report was exported."
 msgstr ""
 
@@ -1717,8 +2143,6 @@ msgstr ""
 msgid "There is no measurement with a waveform in this run."
 msgstr ""
 
-#. TRANSLATORS: PDF report: heading of the last state of a run; %s is
-#. * "Run 2" or "Run 3 (in progress)"
 #, c-format
 msgid "%s: state when exporting"
 msgstr ""
@@ -1741,7 +2165,6 @@ msgstr ""
 msgid "There are no runs in the session."
 msgstr ""
 
-#. TRANSLATORS: Export report dialog; unchecked by default
 msgid "Current state: the real-time tab, frozen when exporting"
 msgstr ""
 
@@ -1830,6 +2253,12 @@ msgstr ""
 msgid "Valid"
 msgstr ""
 
+#. TRANSLATORS: first line of the notes of a run made from
+#. * a WAV or FLAC file; %s is the file name
+#, c-format
+msgid "Created from recording: %s"
+msgstr ""
+
 msgid "This snapshot was saved without them."
 msgstr ""
 
@@ -1877,11 +2306,18 @@ msgstr ""
 msgid "Ampl. °"
 msgstr ""
 
+#. TRANSLATORS: Trend page row: tic amplitude in degrees. Keep the degree sign. Short, shown in a narrow column
+msgid "  tic °"
+msgstr ""
+
+#. TRANSLATORS: Trend page row: toc amplitude in degrees. Keep the degree sign. Short, shown in a narrow column
+msgid "  toc °"
+msgstr ""
+
 #. TRANSLATORS: Trend page row: beat error in milliseconds (ms). Short, shown in a narrow column
 msgid "Beat err. ms"
 msgstr ""
 
-#. TRANSLATORS: Trend page. %s is a duration such as 2:15:03, the number is a percentage
 #, c-format
 msgid "%s since the start, %.0f %% with signal (100 h limit reached)"
 msgstr ""
@@ -1926,11 +2362,42 @@ msgid "Rate (s/d), dashed: average %+.1f"
 msgstr ""
 
 #, c-format
+msgid "Amplitude (°), dashed: average %.1f (%.1f/%.1f)"
+msgstr ""
+
+#, c-format
 msgid "Amplitude (°), dashed: average %.1f"
 msgstr ""
 
 #, c-format
 msgid "Beat error (ms), dashed: average %.2f"
+msgstr ""
+
+msgid "(not set)"
+msgstr ""
+
+#. TRANSLATORS: watch position. Translate the words, keep the code (DU) unchanged
+msgid "Dial up (DU)"
+msgstr ""
+
+#. TRANSLATORS: watch position. Translate the words, keep the code (DD) unchanged
+msgid "Dial down (DD)"
+msgstr ""
+
+#. TRANSLATORS: watch position. Translate the words, keep the code (CU) unchanged
+msgid "Crown up (CU)"
+msgstr ""
+
+#. TRANSLATORS: watch position. Translate the words, keep the code (CD) unchanged
+msgid "Crown down (CD)"
+msgstr ""
+
+#. TRANSLATORS: watch position. Translate the words, keep the code (CL) unchanged
+msgid "Crown left (CL)"
+msgstr ""
+
+#. TRANSLATORS: watch position. Translate the words, keep the code (CR) unchanged
+msgid "Crown right (CR)"
 msgstr ""
 
 #. TRANSLATORS: legend of the waveform graphs: the sound of a whole period (tic and toc). Short
@@ -1941,373 +2408,5 @@ msgstr ""
 msgid "lift pulse"
 msgstr ""
 
-#. TRANSLATORS: legend of the waveform graphs: the amplitude scale in degrees at the top. Short
 msgid "amplitude scale (deg)"
-msgstr ""
-
-#. TRANSLATORS: question before deleting a run; %s is its title, "Run 2 name"
-#, c-format
-msgid "Delete the run \"%s\"?"
-msgstr ""
-
-#. TRANSLATORS: question before deleting a snapshot; %s is its title, "2.3 name (DU)"
-#, c-format
-msgid "Delete the snapshot \"%s\"?"
-msgstr ""
-
-msgid "The session file is not changed until it is saved."
-msgstr ""
-
-msgid "It has no snapshots."
-msgstr ""
-
-msgid "Its snapshot is deleted with it."
-msgstr ""
-
-#. TRANSLATORS: before deleting a run; %d is the number of its snapshots, 2 or more
-#, c-format
-msgid "Its %d snapshots are deleted with it."
-msgstr ""
-
-#. TRANSLATORS: button of the question before deleting a run or snapshot
-msgid "_Delete"
-msgstr ""
-
-msgid ""
-"Delete this run or snapshot from the session.\n"
-"A run is deleted with its snapshots."
-msgstr ""
-
-msgid "Delete run or snapshot…"
-msgstr ""
-
-msgid "Delete the run or snapshot of the selected tab. A run is deleted with its snapshots."
-msgstr ""
-
-msgid "Open recent"
-msgstr ""
-
-msgid "The session file cannot be found. It may have been moved, renamed or deleted, or be on a drive that is not connected."
-msgstr ""
-
-msgid "Positional evaluation…"
-msgstr ""
-
-msgid "Check the rates of the positions in the Trend of the selected tab against the COSC chronometer criteria, for orientation."
-msgstr ""
-
-#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), the mean of the positions
-msgid "Average daily rate"
-msgstr ""
-
-#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159)
-msgid "Difference horizontal − vertical"
-msgstr ""
-
-#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), "largest variation in rates"
-msgid "Largest difference between positions"
-msgstr ""
-
-#. TRANSLATORS: positional evaluation: the value is within the COSC limit
-msgid "within"
-msgstr ""
-
-#. TRANSLATORS: positional evaluation: the value is outside the COSC limit
-msgid "outside"
-msgstr ""
-
-msgid "needs two or more positions"
-msgstr ""
-
-msgid "needs a horizontal and a vertical position"
-msgstr ""
-
-#. TRANSLATORS: positional evaluation: readings taken with no watch position set
-msgid "Not set"
-msgstr ""
-
-#. TRANSLATORS: positional evaluation: the position was measured too briefly to count
-msgid "too short"
-msgstr ""
-
-#. TRANSLATORS: positional evaluation: readings without a position are not counted
-msgid "not counted"
-msgstr ""
-
-#. TRANSLATORS: positional evaluation: the rate varies much in this position
-msgid "unsteady rate"
-msgstr ""
-
-msgid "For orientation only, not a certification. ISO 3159 tests a bare movement for 15 days, in five positions and at three temperatures, with daily rates; here the rates are those of the timegrapher, and the mean and greatest variation of rates, the thermal variation and the rate resumption cannot be evaluated."
-msgstr ""
-
-msgid "Time"
-msgstr ""
-
-msgid "Ampl. (°)"
-msgstr ""
-
-msgid "B.E. (ms)"
-msgstr ""
-
-#. TRANSLATORS: positional evaluation: heading of the table of COSC criteria
-msgid "COSC criteria (ISO 3159, movements over 20 mm)"
-msgstr ""
-
-msgid "Criterion"
-msgstr ""
-
-msgid "Value"
-msgstr ""
-
-msgid "Limit"
-msgstr ""
-
-msgid "Result"
-msgstr ""
-
-#. TRANSLATORS: positional evaluation: indicators that the standard does not limit
-msgid "Other indicators (not in the standard)"
-msgstr ""
-
-msgid "Amplitude drop, horizontal to vertical"
-msgstr ""
-
-msgid "Largest beat error of the positions"
-msgstr ""
-
-#, c-format
-msgid "Measured only %s: the result is not reliable."
-msgstr ""
-
-#, c-format
-msgid "ISO 3159 measures both horizontal positions and three vertical ones; %d horizontal and %d vertical are counted here."
-msgstr ""
-
-#, c-format
-msgid "Positions measured less than %s are not counted."
-msgstr ""
-
-#, c-format
-msgid "The rate varies by more than %.0f s/d (σ) in some positions: their means are less reliable."
-msgstr ""
-
-msgid "Real-time tab"
-msgstr ""
-
-msgid "A snapshot has no Trend: select the real-time tab or a run."
-msgstr ""
-
-msgid "No readings yet: the Trend records one every 2 s while the signal is good, outside the settling time."
-msgstr ""
-
-#, c-format
-msgid "%d positions counted (%d horizontal, %d vertical), each measured at least %d min."
-msgstr ""
-
-#, c-format
-msgid "One position counted, %s: only the average daily rate can be evaluated. Measure more positions for the other criteria."
-msgstr ""
-
-msgid "No watch position set: all the readings are evaluated, and only the average daily rate. Set the position during the measurement for the other criteria."
-msgstr ""
-
-#. TRANSLATORS: title of the window of Tools > Positional evaluation
-#. TRANSLATORS: PDF report: heading of the positional evaluation on the first page
-msgid "Positional evaluation"
-msgstr ""
-
-#. TRANSLATORS: guided measurement: preset of two positions (dial up, crown down)
-msgid "2 positions"
-msgstr ""
-
-#. TRANSLATORS: guided measurement: preset of three positions, as usual in a workshop
-msgid "3 positions (workshop)"
-msgstr ""
-
-#. TRANSLATORS: guided measurement: the five positions of the COSC chronometer test
-msgid "5 positions (COSC, ISO 3159)"
-msgstr ""
-
-#. TRANSLATORS: guided measurement: all six positions
-msgid "6 positions"
-msgstr ""
-
-#. TRANSLATORS: first line of the notes of a run made with the guided
-#. * measurement; the first %s is the preset ("5 positions (COSC, ISO 3159)"),
-#. * %d the minutes measured in each position, the last %s the settling time
-#, c-format
-msgid "Guided measurement: %s, %d min per position, settling %s"
-msgstr ""
-
-msgid "Guided measurement…"
-msgstr ""
-
-msgid "Measure the watch in a sequence of positions, one after the other, with the settling and the time chosen, in one run."
-msgstr ""
-
-#. TRANSLATORS: guided measurement: %s is a duration such as 0:27:30; the time
-#. * the watch is turned between positions is not counted
-#, c-format
-msgid "About %s in all, plus the time to turn the watch."
-msgstr ""
-
-msgid "Not available with an imported recording: the positions are those of a real watch."
-msgstr ""
-
-msgid "Not available while calibrating."
-msgstr ""
-
-msgid "A new run starts when the measurement starts."
-msgstr ""
-
-msgid "The run in progress is empty: the measurement is recorded in it."
-msgstr ""
-
-msgid "The run in progress has readings, snapshots or notes: it is closed into its tab and the measurement is recorded in a new run."
-msgstr ""
-
-#. TRANSLATORS: title of the window of Tools > Guided measurement
-msgid "Guided measurement"
-msgstr ""
-
-msgid "The program sets each position of the sequence in turn. Place the watch and start the position: after its settling, it is measured for the time chosen. All the positions are recorded in one run."
-msgstr ""
-
-#. TRANSLATORS: guided measurement: minutes measured in each position
-msgid "Time per position (min)"
-msgstr ""
-
-msgid "Time measured in each position, settling not included. At least 2 minutes, so that each position counts in the positional evaluation."
-msgstr ""
-
-msgid "Seconds left out after each position is started, while the rate settles. It is the settling time of the Trend page, and is changed there too."
-msgstr ""
-
-#. TRANSLATORS: guided measurement; %d is a number of seconds
-#, c-format
-msgid "Settling is off. After the watch is turned, its rate takes a while to settle: %d s are suggested."
-msgstr ""
-
-#. TRANSLATORS: guided measurement: button that starts the sequence
-msgid "_Start"
-msgstr ""
-
-msgid "Stop the guided measurement?"
-msgstr ""
-
-msgid "The positions already measured are kept in the run, which is closed into its tab."
-msgstr ""
-
-#. TRANSLATORS: guided measurement: stop it before the end
-msgid "_Stop"
-msgstr ""
-
-#. TRANSLATORS: guided measurement: step of the sequence, "Position 2 of 5"
-#, c-format
-msgid "Position %d of %d"
-msgstr ""
-
-msgid "Place the watch in this position, then start measuring."
-msgstr ""
-
-msgid "The previous position is measured. Turn the watch to this position, then start measuring."
-msgstr ""
-
-msgid "The run is on hold: nothing is recorded until you start the position."
-msgstr ""
-
-msgid "_Stop…"
-msgstr ""
-
-msgid "Start _measuring now"
-msgstr ""
-
-#. TRANSLATORS: guided measurement; %s is the time left, "0:25"
-#, c-format
-msgid "Settling: %s left"
-msgstr ""
-
-#. TRANSLATORS: guided measurement: the first %s is the time left, the second
-#. * the time measured so far
-#, c-format
-msgid "Measuring: %s left (%s measured)"
-msgstr ""
-
-msgid "No signal: the measurement waits for it."
-msgstr ""
-
-msgid "Leave the watch undisturbed."
-msgstr ""
-
-msgid "All the positions are measured"
-msgstr ""
-
-msgid "Close the window to keep the run in its tab, with the evaluation in the PDF report."
-msgstr ""
-
-msgid "The guided measurement stopped"
-msgstr ""
-
-msgid "The Trend started over, because a setting of the measurement changed or Reset was pressed: the positions measured are lost. The run goes on recording."
-msgstr ""
-
-msgid "The run ended, because it was paused or another session was started or opened."
-msgstr ""
-
-#. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
-#. * was corrected; the numbers are lift angles in degrees
-#, c-format
-msgid "Lift angle corrected from %.0f° to %.0f°: amplitudes recalculated."
-msgstr ""
-
-#. TRANSLATORS: Tools > Correct watch or lift angle; the numbers are beat rates
-#, c-format
-msgid "This watch is set to %d bph, but the measurement was taken at %d bph: only the lift angle can be corrected. Measure again with the right watch."
-msgstr ""
-
-#. TRANSLATORS: title of the dialog of Tools > Correct watch or lift angle
-msgid "Correct watch or lift angle"
-msgstr ""
-
-#. TRANSLATORS: button of Tools > Correct watch or lift angle
-msgid "_Apply"
-msgstr ""
-
-#. TRANSLATORS: Tools > Correct watch or lift angle; %s is the tab title
-#. * ("Run 2"), %d the beat rate, the other number the lift angle in degrees
-#, c-format
-msgid "%s was measured at %d bph with a lift angle of %.0f°."
-msgstr ""
-
-#. TRANSLATORS: Tools > Correct watch or lift angle: no saved watch, only the lift angle typed
-msgid "(lift angle only)"
-msgstr ""
-
-#. TRANSLATORS: Tools > Correct watch or lift angle: the right lift angle, in degrees
-msgid "Correct lift angle (°)"
-msgstr ""
-
-#. TRANSLATORS: Tools > Correct watch or lift angle: apply to the selected tab only
-msgid "Only this run or snapshot"
-msgstr ""
-
-#. TRANSLATORS: Tools > Correct watch or lift angle; %d is how many runs and
-#. * snapshots (2 or more), the other number their lift angle in degrees
-#, c-format
-msgid "All the %d runs and snapshots measured with %.0f°"
-msgstr ""
-
-#. TRANSLATORS: Tools > Correct watch or lift angle: the watch chosen also
-#. * becomes the watch of the session (in the project details and the report)
-msgid "Also make it the watch of the session"
-msgstr ""
-
-msgid "The amplitudes are recalculated for the new lift angle; rates and beat errors do not change. An amplitude that falls outside the accepted range becomes unavailable. A line is added to the notes. The file changes only when you save."
-msgstr ""
-
-msgid "Correct watch or lift angle…"
-msgstr ""
-
-msgid "Give the run or snapshot of the selected tab the watch or the lift angle it should have been measured with: its amplitudes are recalculated."
 msgstr ""
