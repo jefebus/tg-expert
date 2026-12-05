@@ -193,13 +193,24 @@ static int serialize_string(FILE *f, const char *s)
 	return 0 > fprintf(f, "%s;\n", s);
 }
 
+/* The most bytes of a string read by scan_string() when its caller gives no limit: the
+ * names of tabs and runs are a few words */
+#define SCAN_STRING_MAX (1 << 16)
+
+/* Reads a string of at most max_l - 1 bytes (SCAN_STRING_MAX if max_l is 0) into *s, which is
+ * allocated if it is NULL and must be big enough if it is not. The length comes from the file,
+ * so it is bounded before it is used as a size (l + 1 would wrap at 2^64 - 1). If it fails
+ * what was allocated is left in *s, for the caller to free. */
 static int scan_string(FILE *f, char **s, uint64_t max_l, uint64_t *len)
 {
 	uint64_t l;
 	int n = 0;
 	if(1 != fscanf(f, " S%" SCNu64 ";%n", &l, &n) || !n) return 1;
-	if(max_l && l >= max_l) return 1;
-	if(!*s) *s = malloc(l + 1);
+	if(l >= (max_l ? max_l : SCAN_STRING_MAX)) return 1;
+	if(!*s) {
+		*s = malloc(l + 1);
+		if(!*s) return 1;
+	}
 	if(l + 1 != fread(*s, 1, l + 1, f)) return 1;
 	if((*s)[l] != ';') return 1;
 	(*s)[l] = 0;
@@ -348,8 +359,11 @@ static int scan_uint64_t_array(FILE *f, uint64_t **a, uint64_t max_l, uint64_t *
 	uint64_t l, i;
 	int n = 0;
 	if(1 != fscanf(f, " A%" SCNu64 ";%n", &l, &n) || !n) return 1;
-	if(max_l && l > max_l) return 1;
-	if(!*a) *a = malloc(l * sizeof(uint64_t));
+	if(l > (max_l ? max_l : INT_MAX)) return 1;
+	if(!*a) {
+		*a = malloc((l ? l : 1) * sizeof(uint64_t));
+		if(!*a) return 1;
+	}
 	for(i = 0; i < l; i++)
 		if(scan_uint64_t(f, *a + i)) return 1;
 	if(len) *len = l;
@@ -370,8 +384,11 @@ static int scan_bool_array(FILE *f, unsigned char **a, uint64_t max_l, uint64_t 
 	uint64_t l, i;
 	int n = 0;
 	if(1 != fscanf(f, " A%" SCNu64 ";%n", &l, &n) || !n) return 1;
-	if(max_l && l > max_l) return 1;
-	if(!*a) *a = malloc(l * sizeof(**a));
+	if(l > (max_l ? max_l : INT_MAX)) return 1;
+	if(!*a) {
+		*a = malloc((l ? l : 1) * sizeof(**a));
+		if(!*a) return 1;
+	}
 	for(i = 0; i < l; i++) {
 		int j;
 		if(scan_int(f, &j)) return 1;
@@ -395,8 +412,11 @@ static int scan_float_array(FILE *f, float **a, uint64_t max_l, uint64_t *len)
 	uint64_t l, i;
 	int n = 0;
 	if(1 != fscanf(f, " A%" SCNu64 ";%n", &l, &n) || !n) return 1;
-	if(max_l && l > max_l) return 1;
-	if(!*a) *a = malloc(l * sizeof(float));
+	if(l > (max_l ? max_l : INT_MAX)) return 1;
+	if(!*a) {
+		*a = malloc((l ? l : 1) * sizeof(float));
+		if(!*a) return 1;
+	}
 	for(i = 0; i < l; i++)
 		if(scan_float(f, *a + i)) return 1;
 	if(len) *len = l;
@@ -408,9 +428,11 @@ static int scan_int_array(FILE *f, int **a, uint64_t max_l, uint64_t *len)
 	uint64_t l, i;
 	int n = 0;
 	if(1 != fscanf(f, " A%" SCNu64 ";%n", &l, &n) || !n) return 1;
-	if(max_l && l > max_l) return 1;
-	if(!*a) *a = malloc((l ? l : 1) * sizeof(**a));
-	if(!*a) return 1;
+	if(l > (max_l ? max_l : INT_MAX)) return 1;
+	if(!*a) {
+		*a = malloc((l ? l : 1) * sizeof(**a));
+		if(!*a) return 1;
+	}
 	for(i = 0; i < l; i++)
 		if(scan_int(f, *a + i)) return 1;
 	if(len) *len = l;
@@ -777,10 +799,10 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 	if(scan_label(f, l)) return 1;
 	if(strcmp("realtime-snapshot", l)) return eat_object(f);
 
-	*s = malloc(sizeof(struct snapshot));
+	*s = tg_malloc(sizeof(struct snapshot));
 	memset(*s, 0, sizeof(struct snapshot));
 	(*s)->audio_status = AUDIO_STATUS_UNAVAILABLE;
-	(*s)->pb = malloc(sizeof(struct processing_buffers));
+	(*s)->pb = tg_malloc(sizeof(struct processing_buffers));
 	memset((*s)->pb, 0, sizeof(struct processing_buffers));
 	*name = NULL;
 	char *run_name = NULL; // the name a user gave a run
@@ -795,7 +817,8 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 
 		if(!strcmp("name", l)) {
 			debug("serializer: scanning name\n");
-			if(scan_string(f, name, 0, NULL)) goto error;
+			/* A second "name" would be read into the buffer of the first */
+			if(*name || scan_string(f, name, 0, NULL)) goto error;
 			continue;
 		}
 		if(!strcmp("run_name", l)) {
@@ -952,8 +975,10 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 		goto error;
 	debug("serializer: checking events_tictoc\n");
 	if((*s)->events_tictoc && (*s)->events_count && !(*s)->events) goto error;
-	if(!(*s)->events_tictoc && (*s)->events_count)
+	if(!(*s)->events_tictoc && (*s)->events_count) {
 		(*s)->events_tictoc = calloc((*s)->events_count, sizeof(*(*s)->events_tictoc));
+		if(!(*s)->events_tictoc) goto error;
+	}
 	debug("serializer: checking sample_rate\n");
 	if((*s)->sample_rate <= 0) goto error;
 	debug("serializer: checking guessed_bph\n");
