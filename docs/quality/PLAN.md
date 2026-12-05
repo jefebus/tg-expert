@@ -334,7 +334,7 @@ The minimums are one point below the measurement, to absorb differences between 
 | 4 | `config.c` | 51 | list, add and delete watches, save on change (a minimal `struct main_window` and a temporary `.ini`) | |
 | 5 | `audio_file.c` | 83 | `audio_file_open()`, pause, position, read errors (needs a short FLAC fixture) | |
 | 6 | `computer.c` | 95 | calibration path, end of the computing thread | |
-| 7 | `audio.c` | 566 | `push_frames()` (light, stereo, listening); the rest is hardware and waits for phase 4 | |
+| 7 | `audio.c` | 566 | New `tests/audio_push.c` (includes `audio.c`, no sound card): `push_frames()` in every mode (mono, stereo, past the end of the buffer, silence, light with its odd/even state, level), the copy that is heard (mean of channels, full ring), both device callbacks (`paudio_callback()`, `monitor_callback()` with its gain ramp, clipping, underrun, stop and the clock-drift correction), and the functions that only keep a setting. The light algorithm also goes through the CLI (`light_algorithm=1` in the `.ini`) | written, not run. What stays low until phase 4 is the PortAudio layer (`start_portaudio()`, lists of devices and APIs, the monitor stream), which needs a fake PortAudio: it becomes the adapter test once `audio.c` is split |
 | 8 | the dialogs | ~1100 | smoke test under `xvfb` | |
 
 Notes:

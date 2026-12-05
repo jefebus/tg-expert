@@ -259,6 +259,17 @@ static void test_ini_settling(const char *wav)
 	CHECK(g_file_set_contents(ini_path, INI_WATCH, -1, NULL));
 }
 
+/* The light algorithm of tg-expert.ini: the recording goes in every other frame */
+static void test_ini_light(const char *wav)
+{
+	char *out;
+	CHECK(g_file_set_contents(ini_path, "[tg]\nlight_algorithm=1\n" INI_WATCH, -1, NULL));
+	CHECK(run_cli(&out, "-b", "21600", "-l", "52", "-c", "0", wav, NULL) == EXIT_OK);
+	CHECK(strstr(out, "Algorithm:    light, "));
+	g_free(out);
+	CHECK(g_file_set_contents(ini_path, INI_WATCH, -1, NULL));
+}
+
 /* --diagnose: how the analysis cycles ended, on the error output */
 static void test_diagnose(void)
 {
@@ -459,6 +470,7 @@ int main(void)
 	test_options(wav);
 	test_option_forms(wav);
 	test_ini_settling(wav);
+	test_ini_light(wav);
 	test_bad_input();
 	test_silence();
 	test_diagnose();

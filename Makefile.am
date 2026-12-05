@@ -274,7 +274,8 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/trend_be_ranges \
 		  tests/trend_readings \
 		  tests/positional \
-		  tests/guided
+		  tests/guided \
+		  tests/audio_push
 
 tests_algorithm_settings_SOURCES = tests/algorithm_settings.c
 tests_algorithm_trace_SOURCES = tests/algorithm_trace.c src/render.c src/waveform_render.c
@@ -317,6 +318,9 @@ tests_positional_SOURCES = tests/positional.c tests/stubs.c \
 		  src/algorithm_settings.c src/audio_clock.c src/positional.c src/trend.c
 tests_guided_SOURCES = tests/guided.c tests/stubs.c tests/stubs_output.c \
 		  src/algorithm_settings.c src/audio_clock.c src/guided.c src/positional.c src/trend.c
+# Includes src/audio.c (to reach its static functions), so it is not linked again
+tests_audio_push_SOURCES = tests/audio_push.c tests/stubs.c \
+		  src/algo.c src/algorithm_settings.c src/audio_clock.c
 tests_trend_readings_SOURCES = tests/trend_readings.c tests/stubs.c \
 		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
 		  src/computer.c src/trend.c
@@ -338,7 +342,8 @@ TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/trend_be_ranges$(EXEEXT) \
 	   tests/trend_readings$(EXEEXT) \
 	   tests/positional$(EXEEXT) \
-	   tests/guided$(EXEEXT)
+	   tests/guided$(EXEEXT) \
+	   tests/audio_push$(EXEEXT)
 # Not "..._PROGRAMS": automake would take it for programs to install
 TEST_BUILD = $(TEST_RUN) tests/render_preview$(EXEEXT)
 MOSTLYCLEANFILES += render-preview.pdf report-preview.pdf
