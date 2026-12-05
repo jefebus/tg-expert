@@ -4,10 +4,10 @@
  * of a deleted run is not given again, and that a session saved after
  * deleting reopens without snapshots of missing runs. Built like
  * tests/serializer_metadata.c: it includes computer.c and is linked with the
- * serializer and src/session.c. */
+ * serializer and src/core/session.c. */
 #include <assert.h>
 
-#include "../src/computer.c"
+#include "../src/core/computer.c"
 
 #define CHECK(X)                                                        \
 	do {                                                            \

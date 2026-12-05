@@ -1,6 +1,6 @@
 #include <assert.h>
 
-#include "../src/correlations.c"
+#include "../src/ui/render/correlations.c"
 
 int main(void)
 {

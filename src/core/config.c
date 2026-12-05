@@ -269,6 +269,27 @@ void delete_watch(struct main_window *w, const char *name)
 	save_config(w);
 }
 
+gchar *watch_remembered(struct main_window *w)
+{
+	return g_key_file_get_string(w->config_file, "tg", "watch", NULL);
+}
+
+void watch_remember(struct main_window *w, const char *name)
+{
+	if(name)
+		g_key_file_set_string(w->config_file, "tg", "watch", name);
+	else
+		g_key_file_remove_key(w->config_file, "tg", "watch", NULL);
+}
+
+int watch_matches(struct main_window *w, const char *name, int bph, double la)
+{
+	int b;
+	double l;
+	if(!name || get_watch(w, name, &b, &l)) return 0;
+	return b == bph && fabs(l - la) < 0.05;
+}
+
 void close_config(struct main_window *w)
 {
 	g_key_file_free(w->config_file);

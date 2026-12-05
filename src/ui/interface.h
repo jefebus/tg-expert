@@ -180,7 +180,6 @@ struct main_window {
 
 extern int preset_bph[];
 
-void error(char *format, ...);
 void request_algorithm_restart(struct main_window *w, int light);
 void algorithm_dialog_state_changed(struct main_window *w);
 void request_audio_restart(struct main_window *w, int api, int device, int rate);
@@ -205,11 +204,6 @@ void session_mark_changed(struct main_window *w);
 /* The run being recorded as a run entry (a copy with its notes),
  * NULL if not recording or there is nothing to keep */
 struct snapshot *session_current_run(struct main_window *w);
-/* The title of a run or snapshot as its tab shows it ("Run 2",
- * "2.3 name (DU)"; a run has no position in it); name is the one given by the
- * user, or NULL. g_free(). */
-gchar *measurement_title(const struct snapshot *s, const char *name);
-
 /* The program icon (ICON_NAME) at size x size, NULL if it cannot
  * be found. Free with g_object_unref(). */
 GdkPixbuf *program_icon(int size);

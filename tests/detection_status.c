@@ -5,7 +5,7 @@
 static char drawn_text[1024];
 static void capture_text(cairo_t *cr, const char *text);
 #define cairo_show_text capture_text
-#include "../src/output_panel.c"
+#include "../src/ui/output_panel.c"
 #undef cairo_show_text
 
 #ifdef DEBUG

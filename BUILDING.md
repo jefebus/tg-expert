@@ -101,36 +101,42 @@ them as `tests/<name>` and `make test-run` runs them from the build folder.
 They print nothing when they pass, and `line N: ...` or an assertion when a
 check fails. `tests/render_preview` writes `render-preview.pdf` and
 `report-preview.pdf` in the folder it runs in. `tests/detection_status`
-opens GTK, so it needs a desktop session. `tests/stubs.c` provides the few
-functions of `interface.c` that the analysis code calls, and
-`tests/stubs_output.c` those of `output_panel.c` that `correlations.c` calls.
+opens GTK, so it needs a desktop session. The tests link the real files of
+`src/core` (`error.c`, `watch_position.c`, `format.c`); the only stub left is
+`tests/stubs_output.c`, the two combo boxes of `output_panel.c` that
+`correlations.c` calls. `tests/audio_device` runs `src/core/audio.c` on a fake
+PortAudio (`tests/pa_fake.c`), so it needs no sound card.
 
-A single test can also be built by hand, for example:
+The sources are in `src/core` (the analysis, no widgets), `src/cli`, `src/ui`
+(the window) and `src/ui/render` (drawing from the data alone); `src/tg.h`
+includes all the headers. A file includes `"x.h"` whatever the folder of `x.h`,
+which needs these options:
 
 ```sh
-# Project metadata, notes, "Saved state" and date of snapshots in .tgj files
-gcc -g -DPROGRAM_NAME='"tg-expert"' -DVERSION='"test"' -o serializer_metadata \
-    tests/serializer_metadata.c tests/stubs.c \
-    src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
-    src/serializer.c src/trend.c \
-    $(pkg-config --cflags --libs gtk+-3.0 portaudio-2.0 fftw3f) -lm -lpthread
-./serializer_metadata
+INC="-Isrc -Isrc/core -Isrc/cli -Isrc/ui -Isrc/ui/render"
+```
 
-# Proposed file names and safe replacement of a file
-gcc -g -DPROGRAM_NAME='"tg-expert"' -DVERSION='"test"' -o session_file \
+A single test can also be built by hand, for example the project metadata
+and notes in .tgj files, or the proposed file names and the safe replacement of
+a file (see the list of sources of each test in `Makefile.am`, `tests_<name>_SOURCES`):
+
+```sh
+gcc -g $INC -DPROGRAM_NAME='"tg-expert"' -DVERSION='"test"' -o session_file \
     tests/session_file.c $(pkg-config --cflags --libs gtk+-3.0)
 ./session_file
 
 # The graphs in the three themes and a PDF report of synthetic data:
 # writes render-preview.pdf and report-preview.pdf (add "mono" as a second
 # argument for a monochrome report)
-gcc -g -DPROGRAM_NAME='"tg-expert"' -DVERSION='"test"' -o render_preview \
-    tests/render_preview.c src/render.c src/correlations.c \
-    src/trend.c src/trend_render.c src/waveform_render.c src/paperstrip_render.c \
-    src/report.c src/session.c src/serializer.c \
+gcc -g $INC -DPROGRAM_NAME='"tg-expert"' -DVERSION='"test"' -o render_preview \
+    tests/render_preview.c src/core/audio_clock.c src/core/format.c \
+    src/core/positional.c src/core/serializer.c src/core/session.c src/core/trend.c \
+    src/core/watch_position.c src/ui/render/*.c \
     $(pkg-config --cflags --libs gtk+-3.0 cairo-pdf pangocairo) -lm
 ./render_preview render-preview.pdf
 ```
+
+(`src/ui/render/*.c` has `report.c` too, which `render_preview` needs.)
 
 Write the `-D` options as above, each in its own quotes: kept in a shell
 variable, the space in `"tg-expert"` splits them.

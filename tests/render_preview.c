@@ -17,9 +17,9 @@
  *   ./render_preview render-preview.pdf mono
  *
  * Build (MSYS2 or Linux), from the source tree:
- *   gcc -o render_preview tests/render_preview.c src/render.c src/correlations.c \
- *       src/trend.c src/trend_render.c src/waveform_render.c src/paperstrip_render.c \
- *       src/report.c src/session.c src/serializer.c \
+ *   gcc -o render_preview tests/render_preview.c src/ui/render/render.c src/ui/render/correlations.c \
+ *       src/core/trend.c src/ui/render/trend_render.c src/ui/render/waveform_render.c src/ui/render/paperstrip_render.c \
+ *       src/ui/render/report.c src/core/session.c src/core/serializer.c \
  *       -DPROGRAM_NAME='"tg-expert"' -DVERSION='"preview"' \
  *       $(pkg-config --cflags --libs gtk+-3.0 cairo-pdf pangocairo) -lm
  * The few functions of the rest of the program that these need are stubbed
@@ -37,18 +37,7 @@
 		}                                                       \
 	} while(0)
 
-/* Stubs: only used by the GTK page and the tooltips, not by the renderers */
-const char *watch_position_code(int pos)
-{
-	static const char *codes[POS_COUNT] = {NULL, "DU", "DD", "CU", "CD", "CL", "CR"};
-	return pos > POS_NONE && pos < POS_COUNT ? codes[pos] : NULL;
-}
-const char *watch_position_label(int pos)
-{
-	static const char *labels[POS_COUNT] = {"(not set)", "Dial up (DU)", "Dial down (DD)",
-		"Crown up (CU)", "Crown down (CD)", "Crown left (CL)", "Crown right (CR)"};
-	return pos >= POS_NONE && pos < POS_COUNT ? labels[pos] : labels[0];
-}
+/* Stubs: only used by the GTK page, not by the renderers */
 /* The report frees its copies with snapshot_destroy(); here they are
  * shallow copies of the static synthetic snapshot (preview_snapshot()):
  * only the struct and its notes are their own */
@@ -56,10 +45,6 @@ void snapshot_destroy(struct snapshot *s)
 {
 	free(s->notes);
 	free(s);
-}
-void format_duration(char *s, size_t n, double seconds)
-{
-	snprintf(s, n, "%.0f s", seconds);
 }
 GtkWidget *op_create_trend_span_combo(struct output_panel *op)
 {

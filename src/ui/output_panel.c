@@ -1004,15 +1004,6 @@ static void handle_right(GtkButton *b, struct output_panel *op)
 
 /* ---- Trend page: long-term statistics recorded by trend.c ---- */
 
-void format_duration(char *s, size_t n, double seconds)
-{
-	long t = seconds > 0 ? (long)seconds : 0;
-	if(t >= 3600)
-		snprintf(s, n, "%ld:%02ld:%02ld", t / 3600, t / 60 % 60, t % 60);
-	else
-		snprintf(s, n, "%ld:%02ld", t / 60, t % 60);
-}
-
 /* The height the Trend area asks for, set after the draw: resizing while
  * drawing is not allowed */
 static gboolean apply_trend_min_height(gpointer data)

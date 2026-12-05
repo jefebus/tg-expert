@@ -1,12 +1,12 @@
 /* TG-30: proposed session filename and safe replacement of the destination.
  *
- * Build: it includes src/session.c and only needs GLib (and the GTK headers
+ * Build: it includes src/core/session.c and only needs GLib (and the GTK headers
  * pulled in by tg.h), e.g. in MSYS2:
  *   gcc -o session_file tests/session_file.c $(pkg-config --cflags --libs gtk+-3.0) */
 #include <assert.h>
 #include <glib/gstdio.h>
 
-#include "../src/session.c"
+#include "../src/core/session.c"
 
 #define CHECK(X)                                                        \
 	do {                                                            \
@@ -271,10 +271,80 @@ static void test_recent(void)
 	g_free(dir);
 }
 
+/* What the window decides about the state of the session */
+static void test_state(void)
+{
+	CHECK(!session_text_set(NULL) && !session_text_set("") && session_text_set(" "));
+
+	/* Something besides the live display: a file, tabs, or any text of the project */
+	struct project_metadata m = {0};
+	CHECK(!session_has_content(&m, NULL, 0));
+	CHECK(session_has_content(&m, "session.tgj", 0));
+	CHECK(session_has_content(&m, NULL, 1));
+	m.owner = "Ana";
+	CHECK(session_has_content(&m, NULL, 0));
+	m.owner = ""; // empty is not set
+	CHECK(!session_has_content(&m, NULL, 0));
+	m.owner = NULL;
+	m.notes = "note";
+	CHECK(session_has_content(&m, NULL, 0));
+	m.notes = NULL;
+
+	/* The live Trend changed: other readings, or another one that started later */
+	struct trend t = {.count = 5, .start_us = 100};
+	CHECK(!session_trend_changed(NULL, 0, 0));
+	CHECK(!session_trend_changed(&t, 5, 100));
+	CHECK(session_trend_changed(&t, 4, 100));
+	CHECK(session_trend_changed(&t, 5, 200));
+	t.count = 0;
+	CHECK(!session_trend_changed(&t, 0, 200)); // empty: when it started does not count
+
+	/* The title of the window */
+	char *s = session_window_title(&m, NULL, 0);
+	CHECK(!strcmp(s, PROGRAM_NAME " " VERSION));
+	g_free(s);
+	s = session_window_title(&m, NULL, 1);
+	CHECK(!strcmp(s, PROGRAM_NAME " " VERSION " *"));
+	g_free(s);
+	s = session_window_title(&m, "/some/dir/watch.tgj", 0);
+	CHECK(!strcmp(s, PROGRAM_NAME " " VERSION " \xE2\x80\x94 watch.tgj"));
+	g_free(s);
+	m.title = "Omega 2500";
+	s = session_window_title(&m, NULL, 0);
+	CHECK(!strcmp(s, PROGRAM_NAME " " VERSION " \xE2\x80\x94 Omega 2500"));
+	g_free(s);
+	s = session_window_title(&m, "watch.tgj", 1);
+	CHECK(!strcmp(s, PROGRAM_NAME " " VERSION " \xE2\x80\x94 Omega 2500 (watch.tgj) *"));
+	g_free(s);
+
+	/* The end of the last run, and a long pause before the next one */
+	struct snapshot run1 = {.saved_state = 1, .wall_time = 1000};
+	struct snapshot run2 = {.saved_state = 1, .wall_time = 3000};
+	struct snapshot snap = {.wall_time = 9000}; // a snapshot is not a run
+	const struct snapshot *list[] = {&run1, NULL, &snap, &run2};
+	CHECK(session_last_run_end(list, 4) == 3000);
+	CHECK(session_last_run_end(list, 0) == 0);
+	CHECK(!session_gap_is_long(0, 5000));	 // no run before
+	CHECK(!session_gap_is_long(3000, 3600)); // ten minutes exactly
+	CHECK(session_gap_is_long(3000, 3601));
+
+	/* A note goes first in the notes of a run */
+	char *n = session_note_prepend("origin", NULL);
+	CHECK(!strcmp(n, "origin"));
+	free(n);
+	n = session_note_prepend("origin", "");
+	CHECK(!strcmp(n, "origin"));
+	free(n);
+	n = session_note_prepend("origin", "my notes\nsecond line");
+	CHECK(!strcmp(n, "origin\nmy notes\nsecond line"));
+	free(n);
+}
+
 int main(void)
 {
 	test_names();
 	test_safe_write();
 	test_recent();
+	test_state();
 	return 0;
 }

@@ -16,19 +16,14 @@
     51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 
-/* algorithm_settings.c: the algorithm parameters, their storage in the
- * settings file and their dialog */
+/* format.c: text of values shared by the window, the report and the CLI */
 
-#ifndef TG_EXPERT_ALGORITHM_SETTINGS_H_INCLUDED
-#define TG_EXPERT_ALGORITHM_SETTINGS_H_INCLUDED
+#ifndef TG_EXPERT_FORMAT_H_INCLUDED
+#define TG_EXPERT_FORMAT_H_INCLUDED
 
-#include <glib.h>
+#include <stddef.h>
 
-struct main_window;
-
-void algorithm_settings_load(struct main_window *w);
-void algorithm_settings_open(struct main_window *w);
-int algorithm_settings_custom(int light);
-void algorithm_settings_prune_defaults(GKeyFile *config);
+/* "m:ss", or "h:mm:ss" from one hour, of a duration in seconds (negative is 0) */
+void format_duration(char *s, size_t n, double seconds);
 
 #endif

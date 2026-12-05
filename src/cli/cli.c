@@ -52,18 +52,10 @@ enum {
 	EXIT_OUTPUT = 4 // an output file could not be written
 };
 
-/* ---- What interface.c gives the rest of the program ---- */
-
-int preset_bph[] = PRESET_BPH; // used by computer.c
-
-void error(char *format, ...)
+/* What the core's error() does here: a line on stderr (see main) */
+static void print_error(const char *message)
 {
-	va_list args;
-	va_start(args, format);
-	fprintf(stderr, CLI_NAME ": ");
-	vfprintf(stderr, format, args);
-	va_end(args);
-	fputc('\n', stderr);
+	fprintf(stderr, CLI_NAME ": %s\n", message);
 }
 
 #ifdef DEBUG
@@ -78,19 +70,6 @@ void print_debug(char *format, ...)
 	va_end(args);
 }
 #endif
-
-// GCOVR_EXCL_START: what algorithm_settings.c asks of the window, which the CLI does not have
-void request_algorithm_restart(struct main_window *w, int light)
-{
-	UNUSED(w);
-	UNUSED(light);
-}
-
-void algorithm_dialog_state_changed(struct main_window *w)
-{
-	UNUSED(w);
-}
-// GCOVR_EXCL_STOP
 
 /* ---- Options ---- */
 
@@ -748,6 +727,7 @@ end_config:
 
 int main(int argc, char **argv)
 {
+	error_set_handler(print_error);
 #ifdef _WIN32
 	/* The command line in UTF-8, the file name encoding of GLib on Windows,
 	 * and UTF-8 on the console */

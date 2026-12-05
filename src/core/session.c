@@ -307,3 +307,57 @@ gchar *session_recording_note(const char *path)
 	g_free(base);
 	return note;
 }
+
+/* ---- The state of the session, decided without widgets ---- */
+
+int session_text_set(const char *s)
+{
+	return s && *s;
+}
+
+int session_has_content(const struct project_metadata *m, const char *path, int tab_count)
+{
+	return path || tab_count || session_text_set(m->title) ||
+		session_text_set(m->project_reference) || session_text_set(m->owner) ||
+		session_text_set(m->last_service_date) || session_text_set(m->notes);
+}
+
+int session_trend_changed(const struct trend *t, int saved_count, gint64 saved_start_us)
+{
+	if(!t) return 0;
+	return t->count != saved_count || (t->count && t->start_us != saved_start_us);
+}
+
+gchar *session_window_title(const struct project_metadata *m, const char *path, int dirty)
+{
+	const char *title = session_text_set(m->title) ? m->title : NULL;
+	gchar *file = path ? g_path_get_basename(path) : NULL;
+	GString *s = g_string_new(PROGRAM_NAME " " VERSION);
+	if(title || file) g_string_append(s, " \xE2\x80\x94 ");
+	if(title) g_string_append(s, title);
+	if(file) g_string_append_printf(s, title ? " (%s)" : "%s", file);
+	if(dirty) g_string_append(s, " *");
+	g_free(file);
+	return g_string_free(s, FALSE);
+}
+
+int64_t session_last_run_end(const struct snapshot *const *s, int n)
+{
+	int64_t end = 0;
+	for(int i = 0; i < n; i++)
+		if(s[i] && s[i]->saved_state && s[i]->wall_time > end) end = s[i]->wall_time;
+	return end;
+}
+
+int session_gap_is_long(int64_t previous_end, int64_t start)
+{
+	return previous_end > 0 && start - previous_end > 600;
+}
+
+char *session_note_prepend(const char *note, const char *notes)
+{
+	gchar *t = notes && *notes ? g_strdup_printf("%s\n%s", note, notes) : g_strdup(note);
+	char *s = strdup(t);
+	g_free(t);
+	return s;
+}

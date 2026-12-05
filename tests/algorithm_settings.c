@@ -1,6 +1,12 @@
 #include <assert.h>
 
-#include "../src/algorithm_settings.c"
+#include "../src/core/algorithm_settings.c"
+#include "../src/ui/algorithm_dialog.c"
+
+/* The names the settings table and its functions had before they were shared */
+#define parameters algorithm_parameter_info
+#define sample_windows_valid algorithm_windows_valid
+#define set_algorithm_values algorithm_settings_set_values
 
 static int errors;
 static int dialog_changes;

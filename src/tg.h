@@ -40,6 +40,7 @@
 /* No dependencies */
 #include "tg_config.h"
 #include "debug.h"
+#include "format.h"
 #include "tg_alloc.h"
 
 /* Core: analysis, measurement data, no widgets */
@@ -50,6 +51,7 @@
 #include "watch_position.h"
 #include "computer.h"
 #include "trend.h"
+#include "measurement.h"
 #include "positional.h"
 #include "guided.h"
 #include "serializer.h"

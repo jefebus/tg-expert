@@ -20,6 +20,9 @@
 #include "tg.h"
 #include <time.h>
 
+/* The beat rates offered, ended by 0; also the rows of the combo box of the window */
+int preset_bph[] = PRESET_BPH;
+
 static int count_events_buffer(const uint64_t *events, int wp, int nevents)
 {
 	int i, cnt = 0;

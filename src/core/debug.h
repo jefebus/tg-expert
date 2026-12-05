@@ -21,6 +21,12 @@
 #ifndef TG_EXPERT_DEBUG_H_INCLUDED
 #define TG_EXPERT_DEBUG_H_INCLUDED
 
+/* Report an error (printf format). The core only formats it; the program
+ * decides what to do with it by registering a handler (error.c). Without
+ * one, the message goes to stderr. */
+void error(char *format, ...);
+void error_set_handler(void (*handler)(const char *message));
+
 #ifdef DEBUG
 #define debug(...) print_debug(__VA_ARGS__)
 #else

@@ -28,8 +28,6 @@
 int testing = 0;
 #endif
 
-int preset_bph[] = PRESET_BPH;
-
 static guint kick_computer(struct main_window *w);
 guint save_on_change_timer(struct main_window *w);
 static void remove_runtime_timers(struct main_window *w);
@@ -43,27 +41,20 @@ void print_debug(char *format, ...)
 	va_end(args);
 }
 
-void error(char *format, ...)
+/* What the core's error() does in the window: a line on stderr and a dialog
+ * (registered in main with error_set_handler()) */
+static void show_error_dialog(const char *message)
 {
-	va_list args;
-	va_start(args, format);
-	char *t = g_strdup_vprintf(format, args);
-	va_end(args);
-
-	fprintf(stderr, "%s\n", t);
+	fprintf(stderr, "%s\n", message);
 
 #ifdef DEBUG
-	if(testing) {
-		g_free(t);
-		return;
-	}
+	if(testing) return;
 #endif
 
 	GtkWidget *dialog =
-		gtk_message_dialog_new(NULL, 0, GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, "%s", t);
+		gtk_message_dialog_new(NULL, 0, GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, "%s", message);
 	gtk_dialog_run(GTK_DIALOG(dialog));
 	gtk_widget_destroy(dialog);
-	g_free(t);
 }
 
 static void refresh_results(struct main_window *w)
@@ -80,7 +71,6 @@ static void show_position(struct main_window *w, int pos);
 static int session_watch_change_allowed(struct main_window *w, const char *name);
 static int session_confirm_discard(struct main_window *w);
 static void notes_refresh_snapshot(struct main_window *w);
-static gchar *run_title(int run);
 static void delete_update(struct main_window *w);
 static void session_remember(struct main_window *w, const char *path);
 
@@ -192,27 +182,7 @@ static void watch_select(struct main_window *w, const char *name)
 	watch_update_buttons(w);
 }
 
-/* The last watch the user picked, kept in [tg] so it survives restarts */
-static gchar *watch_remembered(struct main_window *w)
-{
-	return g_key_file_get_string(w->config_file, "tg", "watch", NULL);
-}
-
-static void watch_remember(struct main_window *w, const char *name)
-{
-	if(name)
-		g_key_file_set_string(w->config_file, "tg", "watch", name);
-	else
-		g_key_file_remove_key(w->config_file, "tg", "watch", NULL);
-}
-
-static int watch_matches(struct main_window *w, const char *name, int bph, double la)
-{
-	int b;
-	double l;
-	if(!name || get_watch(w, name, &b, &l)) return 0;
-	return b == bph && fabs(l - la) < 0.05;
-}
+/* The remembered watch and the matching of a watch are in config.c */
 
 /* Rebuild the combo box from the config file and select `name` */
 static void watch_populate(struct main_window *w, const char *name)
@@ -1156,7 +1126,7 @@ static void notes_refresh_snapshot(struct main_window *w)
 	} else if(w->recording) {
 		// The real-time tab: the notes of the run being recorded, which go
 		// with it to its tab on Pause and into the file on Save
-		gchar *run = run_title(w->run_number);
+		gchar *run = measurement_run_title(w->run_number);
 		/* TRANSLATORS: the run being recorded, in the notes panel; %s is "Run 2" */
 		gchar *title = g_strdup_printf(_("%s (in progress)"), run);
 		notes_panel_show_measurement(w->notes, &w->run_notes, title, NULL);
@@ -1252,75 +1222,9 @@ static void handle_close_tab(GtkButton *b, struct output_panel *p)
 
 /* ---- Watch position of snapshots ---- */
 
-static const char *position_codes[POS_COUNT] = {NULL, "DU", "DD", "CU", "CD", "CL", "CR"};
+/* The names and codes of the positions are in watch_position.c */
 
-/* Short code of a position (DU, DD, ...), NULL if not set */
-const char *watch_position_code(int pos)
-{
-	return pos > POS_NONE && pos < POS_COUNT ? position_codes[pos] : NULL;
-}
-
-/* The position names are in a combo box and in the tab titles. The codes in
- * parentheses are the same in every language, see the comments below. */
-static const char *position_labels[POS_COUNT] = {N_("(not set)"),
-	/* TRANSLATORS: watch position. Translate the words, keep the code (DU) unchanged */
-	N_("Dial up (DU)"),
-	/* TRANSLATORS: watch position. Translate the words, keep the code (DD) unchanged */
-	N_("Dial down (DD)"),
-	/* TRANSLATORS: watch position. Translate the words, keep the code (CU) unchanged */
-	N_("Crown up (CU)"),
-	/* TRANSLATORS: watch position. Translate the words, keep the code (CD) unchanged */
-	N_("Crown down (CD)"),
-	/* TRANSLATORS: watch position. Translate the words, keep the code (CL) unchanged */
-	N_("Crown left (CL)"),
-	/* TRANSLATORS: watch position. Translate the words, keep the code (CR) unchanged */
-	N_("Crown right (CR)")};
-
-const char *watch_position_label(int pos)
-{
-	if(pos < POS_NONE || pos >= POS_COUNT) pos = POS_NONE;
-	return _(position_labels[pos]);
-}
-
-/* "Run 2", or "Run" when the number is not known. Free with g_free(). */
-static gchar *run_title(int run)
-{
-	/* TRANSLATORS: title of a run (a period of continuous recording, from
-	 * Record to Pause), with its number. Short (tab title) */
-	return run > 0 ? g_strdup_printf(_("Run %d"), run) : g_strdup(_("Run"));
-}
-
-/* Title of a run or snapshot, as its tab shows it: "Run 2" for a run, "2.3"
- * or "2.3 <name>" for the third snapshot of run 2, plus " (<position>)" for a
- * snapshot when a position is set. Snapshots of older files, without numbers, keep their
- * name ("Snapshot" if none). Free with g_free(). */
-gchar *measurement_title(const struct snapshot *s, const char *name)
-{
-	gchar *base;
-	if(s->saved_state) {
-		// A run is titled by its number, then the name given to it
-		base = run_title(s->run);
-		if(name) {
-			gchar *t = g_strdup_printf("%s %s", base, name);
-			g_free(base);
-			base = t;
-		}
-	} else if(s->run > 0 && s->snap > 0)
-		base = name ? g_strdup_printf("%d.%d %s", s->run, s->snap, name)
-			    : g_strdup_printf("%d.%d", s->run, s->snap);
-	else
-		/* TRANSLATORS: default title of a snapshot tab, short (tab title) */
-		base = g_strdup(name ? name : _("Snapshot"));
-	/* Only a snapshot has one position; a run may have been measured in several
-	 * (its Trend tells them apart), so its title has none */
-	int pos = s->saved_state ? POS_NONE : s->position;
-	if(pos > POS_NONE && pos < POS_COUNT) {
-		gchar *text = g_strdup_printf("%s (%s)", base, position_codes[pos]);
-		g_free(base);
-		return text;
-	}
-	return base;
-}
+/* The titles of runs and snapshots are made by measurement.c */
 
 static void update_tab_label(GtkWidget *panel)
 {
@@ -1332,7 +1236,7 @@ static void update_tab_label(GtkWidget *panel)
 	gtk_label_set_text(label, text);
 	g_free(text);
 	// A snapshot says which run it was taken in
-	gchar *tip = !op->snst->saved_state && op->snst->run > 0 ? run_title(op->snst->run) : NULL;
+	gchar *tip = !op->snst->saved_state && op->snst->run > 0 ? measurement_run_title(op->snst->run) : NULL;
 	gtk_widget_set_tooltip_text(GTK_WIDGET(label), tip);
 	g_free(tip);
 }
@@ -1586,15 +1490,7 @@ struct tab_order {
 static int tab_order_compare(const void *pa, const void *pb)
 {
 	const struct tab_order *a = pa, *b = pb;
-	int ra = a->s->run > 0 ? a->s->run : -1, rb = b->s->run > 0 ? b->s->run : -1;
-	if(ra != rb) return ra > rb ? -1 : 1;
-	if(ra > 0 && a->s->saved_state != b->s->saved_state)
-		return a->s->saved_state ? -1 : 1; // the run before its snapshots
-	if(ra > 0 && a->s->snap != b->s->snap && a->s->snap > 0 && b->s->snap > 0)
-		return a->s->snap > b->s->snap ? -1 : 1;
-	if(ra > 0 && a->s->wall_time != b->s->wall_time && a->s->wall_time && b->s->wall_time)
-		return a->s->wall_time > b->s->wall_time ? -1 : 1;
-	return a->index - b->index; // otherwise as they were
+	return measurement_order_compare(a->s, a->index, b->s, b->index);
 }
 
 static void tabs_reorder(struct main_window *w)
@@ -1622,17 +1518,18 @@ static void tabs_reorder(struct main_window *w)
  * it. Closing or deleting a snapshot does not renumber the others. */
 static int next_snap_number(struct main_window *w, int run)
 {
-	int max = 0, pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
+	int pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
+	const struct snapshot **taken = g_new0(const struct snapshot *, pages + 1);
 	for(int i = 0; i < pages; i++) {
 		GtkWidget *tab = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
 		struct output_panel *op = g_object_get_data(G_OBJECT(tab), "op-pointer");
-		if(op && !op->snst->saved_state && op->snst->run == run && op->snst->snap > max)
-			max = op->snst->snap;
+		taken[i] = op ? op->snst : NULL;
 	}
-	if(run == w->run_number && w->run_last_snap > max)
-		max = w->run_last_snap; // also the closed ones
-	w->run_last_snap = max + 1;
-	return max + 1;
+	int next = measurement_next_snap(
+		taken, pages, run, run == w->run_number ? w->run_last_snap : 0);
+	g_free(taken);
+	w->run_last_snap = next;
+	return next;
 }
 
 static void handle_snapshot(GtkButton *b, struct main_window *w)
@@ -1866,27 +1763,19 @@ static int session_snapshot_count(struct main_window *w)
 	return n;
 }
 
-static int text_set(const char *s)
-{
-	return s && *s;
-}
+#define text_set session_text_set
 
 /* The session holds something besides the live display: then new live
  * readings are changes too. Just watching the live display is not. */
 static int session_in_use(struct main_window *w)
 {
-	const struct project_metadata *m = &w->project;
-	return w->session_path || session_snapshot_count(w) || text_set(m->title) ||
-		text_set(m->project_reference) || text_set(m->owner) ||
-		text_set(m->last_service_date) || text_set(m->notes);
+	return session_has_content(&w->project, w->session_path, session_snapshot_count(w));
 }
 
 static int live_trend_changed(struct main_window *w)
 {
-	const struct trend *t = w->active_panel ? w->active_panel->trend : NULL;
-	if(!t) return 0;
-	return t->count != w->saved_trend_count ||
-		(t->count && t->start_us != w->saved_trend_start_us);
+	return session_trend_changed(w->active_panel ? w->active_panel->trend : NULL,
+		w->saved_trend_count, w->saved_trend_start_us);
 }
 
 static int session_is_modified(struct main_window *w)
@@ -1894,22 +1783,15 @@ static int session_is_modified(struct main_window *w)
 	return w->session_dirty || (session_in_use(w) && live_trend_changed(w));
 }
 
-/* "tg-expert <version> — <project> (<file>) *", * with unsaved changes */
+/* The title of the window: program, project, file, and * with unsaved changes */
 static void session_update_title(struct main_window *w)
 {
 	if(w->zombie || !w->window) return;
 	int dirty = session_is_modified(w);
 	w->title_dirty_shown = dirty;
-	const char *title = text_set(w->project.title) ? w->project.title : NULL;
-	gchar *file = w->session_path ? g_path_get_basename(w->session_path) : NULL;
-	GString *s = g_string_new(PROGRAM_NAME " " VERSION);
-	if(title || file) g_string_append(s, " \xE2\x80\x94 ");
-	if(title) g_string_append(s, title);
-	if(file) g_string_append_printf(s, title ? " (%s)" : "%s", file);
-	if(dirty) g_string_append(s, " *");
-	gtk_window_set_title(GTK_WINDOW(w->window), s->str);
-	g_string_free(s, TRUE);
-	g_free(file);
+	gchar *title = session_window_title(&w->project, w->session_path, dirty);
+	gtk_window_set_title(GTK_WINDOW(w->window), title);
+	g_free(title);
 }
 
 void session_mark_changed(struct main_window *w)
@@ -2061,24 +1943,6 @@ static void apply_lift_angle(struct output_panel *op, double la)
 	gtk_widget_queue_draw(op->panel);
 }
 
-static int same_lift_angle(double a, double b)
-{
-	return fabs(a - b) < 0.05;
-}
-
-/* The beat rate a measurement was taken at: the one set, or the one found */
-static int measured_bph(const struct snapshot *s)
-{
-	return s->bph ? s->bph : s->guessed_bph;
-}
-
-/* A saved watch fits a measurement if its bph is that of the measurement (or
- * "guess"): only the lift angle can be corrected, a wrong bph cannot */
-static int watch_bph_fits(int watch_bph, const struct snapshot *s)
-{
-	return !watch_bph || !measured_bph(s) || watch_bph == measured_bph(s);
-}
-
 /* The dialog of Tools > Correct watch or lift angle */
 struct lift_dialog {
 	struct main_window *w;
@@ -2100,7 +1964,7 @@ static void lift_dialog_changed(struct lift_dialog *ld)
 		gtk_widget_set_sensitive(ld->spin, TRUE);
 	}
 	ld->watch_bph = bph;
-	int fits = bph < 0 || watch_bph_fits(bph, ld->s);
+	int fits = bph < 0 || measurement_watch_fits(bph, ld->s);
 	gchar *text = fits
 		? NULL
 		:
@@ -2108,7 +1972,7 @@ static void lift_dialog_changed(struct lift_dialog *ld)
 		g_strdup_printf(
 			_("This watch is set to %d bph, but the measurement was taken at %d bph: "
 			  "only the lift angle can be corrected. Measure again with the right watch."),
-			bph, measured_bph(ld->s));
+			bph, measurement_bph(ld->s));
 	gtk_label_set_text(GTK_LABEL(ld->warning), text ? text : "");
 	gtk_widget_set_visible(ld->warning, text != NULL);
 	g_free(text);
@@ -2128,7 +1992,7 @@ static void handle_lift_angle(GtkMenuItem *m, struct main_window *w)
 	for(int i = 0; i < pages; i++) {
 		GtkWidget *t = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
 		struct output_panel *o = g_object_get_data(G_OBJECT(t), "op-pointer");
-		if(o && same_lift_angle(o->snst->la, old)) same++;
+		if(o && measurement_same_lift_angle(o->snst->la, old)) same++;
 	}
 
 	struct lift_dialog ld = {.w = w, .s = op->snst, .watch_bph = -1};
@@ -2149,7 +2013,7 @@ static void handle_lift_angle(GtkMenuItem *m, struct main_window *w)
 	 * ("Run 2"), %d the beat rate, the other number the lift angle in degrees */
 	gchar *text =
 		g_strdup_printf(_("%s was measured at %d bph with a lift angle of %.0f\xC2\xB0."),
-			label ? gtk_label_get_text(label) : "", measured_bph(op->snst), old);
+			label ? gtk_label_get_text(label) : "", measurement_bph(op->snst), old);
 	GtkWidget *l = gtk_label_new(text);
 	g_free(text);
 	gtk_label_set_xalign(GTK_LABEL(l), 0);
@@ -2236,15 +2100,15 @@ static void handle_lift_angle(GtkMenuItem *m, struct main_window *w)
 	}
 
 	int changed = 0;
-	if(!same_lift_angle(la, old)) {
+	if(!measurement_same_lift_angle(la, old)) {
 		pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
 		for(int i = 0; i < pages; i++) {
 			GtkWidget *t = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
 			struct output_panel *o = g_object_get_data(G_OBJECT(t), "op-pointer");
-			if(!o || (o != op && !(every && same_lift_angle(o->snst->la, old))))
+			if(!o || (o != op && !(every && measurement_same_lift_angle(o->snst->la, old))))
 				continue;
 			// Those of another beat rate were measured on another watch
-			if(watch_bph >= 0 && !watch_bph_fits(watch_bph, o->snst)) continue;
+			if(watch_bph >= 0 && !measurement_watch_fits(watch_bph, o->snst)) continue;
 			apply_lift_angle(o, la);
 			changed = 1;
 		}
@@ -2367,14 +2231,12 @@ static void handle_delete(GtkWidget *widget, struct main_window *w)
 /* When the last closed run ended, 0 if unknown */
 static int64_t last_run_end(struct main_window *w)
 {
-	int64_t end = 0;
-	int pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
-	for(int i = 0; i < pages; i++) {
-		GtkWidget *tab = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
-		struct output_panel *op = g_object_get_data(G_OBJECT(tab), "op-pointer");
-		if(op && op->snst->saved_state && op->snst->wall_time > end)
-			end = op->snst->wall_time;
-	}
+	GtkWidget **tabs;
+	const struct snapshot **snaps;
+	int n = session_tabs(w, &tabs, &snaps);
+	int64_t end = session_last_run_end(snaps, n);
+	g_free(tabs);
+	g_free(snaps);
 	return end;
 }
 
@@ -2403,7 +2265,7 @@ static void record_update(struct main_window *w)
 	if(w->live_tab_label) {
 		/* TRANSLATORS: title of the real-time tab: "Real time ● Run 2" while
 		 * recording, "Real time ❚❚ paused" while not */
-		gchar *run = run_title(w->run_number);
+		gchar *run = measurement_run_title(w->run_number);
 		gchar *text = w->recording
 			? g_strdup_printf("%s \xE2\x97\x8F %s", _("Real time"), run)
 			: g_strdup_printf(
@@ -2431,12 +2293,9 @@ static void run_name_from_recording(struct main_window *w)
 	gchar *origin = session_recording_note(info->path);
 	// Notes kept from before (see run_start_new) may already say it
 	if(!w->run_notes || !g_str_has_prefix(w->run_notes, origin)) {
-		gchar *notes = w->run_notes && *w->run_notes
-			? g_strdup_printf("%s\n%s", origin, w->run_notes)
-			: g_strdup(origin);
+		char *notes = session_note_prepend(origin, w->run_notes);
 		free(w->run_notes);
-		w->run_notes = strdup(notes);
-		g_free(notes);
+		w->run_notes = notes;
 	}
 	g_free(origin);
 }
@@ -2513,7 +2372,7 @@ static void handle_record(GtkButton *b, struct main_window *w)
 	int64_t end = last_run_end(w);
 	run_start_new(w, next_run_number(w));
 	int64_t gap = w->run_start - end;
-	if(end > 0 && gap > 600 && w->session_bar) {
+	if(session_gap_is_long(end, w->run_start) && w->session_bar) {
 		char d[32];
 		format_duration(d, sizeof(d), (double)gap);
 		/* TRANSLATORS: notice when a new run starts; %s is a duration such as 3:10:00 */
@@ -2539,12 +2398,9 @@ int interface_guided_prepare_run(struct main_window *w, const char *note)
 		run_start_new(w, next_run_number(w));
 	}
 	if(note && *note) {
-		gchar *notes = w->run_notes && *w->run_notes
-			? g_strdup_printf("%s\n%s", note, w->run_notes)
-			: g_strdup(note);
+		char *notes = session_note_prepend(note, w->run_notes);
 		free(w->run_notes);
-		w->run_notes = strdup(notes);
-		g_free(notes);
+		w->run_notes = notes;
 		notes_refresh_snapshot(w);
 		session_mark_changed(w);
 	}
@@ -3899,7 +3755,7 @@ static void init_main_window(struct main_window *w)
 	int pos;
 	for(pos = POS_NONE; pos < POS_COUNT; pos++)
 		gtk_combo_box_text_append_text(
-			GTK_COMBO_BOX_TEXT(w->snapshot_position_combo), _(position_labels[pos]));
+			GTK_COMBO_BOX_TEXT(w->snapshot_position_combo), watch_position_label(pos));
 	gtk_combo_box_set_active(GTK_COMBO_BOX(w->snapshot_position_combo), w->live_position);
 	gtk_widget_set_tooltip_text(w->snapshot_position_combo,
 		_("Position of the watch.\n"
@@ -4598,6 +4454,7 @@ static void setup_translations(void)
 int main(int argc, char **argv)
 {
 	setup_translations();
+	error_set_handler(show_error_dialog);
 
 #ifdef DEBUG
 	if(argc > 1 && !strcmp("test", argv[1])) {

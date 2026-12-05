@@ -40,7 +40,9 @@ THIRD_PARTY = {"dr_wav.h", "dr_flac.h"}
 # Component of every file of src/ (phase 4 moves them into directories)
 CORE = {"algo", "algorithm_settings", "audio", "audio_clock", "audio_file",
         "computer", "config", "trend", "session", "serializer", "positional",
-        "guided"}
+        "guided", "debug", "tg_config", "tg_alloc", "watch_position",
+        "config_file", "error", "format", "audio_analysis", "audio_buffer",
+        "audio_input", "measurement"}
 CLI = {"cli"}
 RENDER = {"render", "correlations", "paperstrip_render", "waveform_render",
           "trend_render", "report"}
@@ -274,10 +276,13 @@ def collect(root, include_tests):
         base = os.path.join(root, sub)
         if not os.path.isdir(base):
             continue
-        for name in sorted(os.listdir(base)):
-            if name in THIRD_PARTY or not name.endswith((".c", ".h")):
-                continue
-            files.append(os.path.join(sub, name))
+        # src/ has a folder per component (core, cli, ui, ui/render)
+        for folder, dirs, names in os.walk(base):
+            dirs.sort()
+            for name in sorted(names):
+                if name in THIRD_PARTY or not name.endswith((".c", ".h")):
+                    continue
+                files.append(os.path.relpath(os.path.join(folder, name), root))
     return files
 
 

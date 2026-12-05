@@ -5,11 +5,15 @@
  * that only keep a setting.
  *
  * It includes audio.c to reach what is static, and is linked like
- * tests/calibration_fallback.c, without audio.c. PortAudio is never initialized:
+ * tests/calibration_fallback.c, without audio.c but with audio_input.c and
+ * audio_analysis.c. PortAudio is never initialized:
  * audio_set_console_mode() keeps it off. */
 #include <assert.h>
 
-#include "../src/audio.c"
+#include "../src/core/audio.c"
+
+/* The frames go in through the input (audio_input.c), which is linked apart */
+#define push_frames audio_input_push_frames
 
 #define CHECK(X)                                                        \
 	do {                                                            \

@@ -9,65 +9,75 @@ MOSTLYCLEANFILES = $(EXTRA_PROGRAMS)
 # One header per module (docs/quality/PLAN.md, phase 3); src/tg.h includes them all.
 # make check-headers compiles each one on its own.
 TG_HDRS = src/tg.h \
-	  src/algo.h \
-	  src/algorithm_settings.h \
-	  src/audio.h \
-	  src/audio_clock.h \
-	  src/audio_file.h \
-	  src/audio_settings.h \
-	  src/computer.h \
-	  src/config_file.h \
-	  src/correlations.h \
-	  src/debug.h \
-	  src/guided.h \
-	  src/guided_dialog.h \
-	  src/interface.h \
-	  src/notes_panel.h \
-	  src/output_panel.h \
-	  src/paperstrip_render.h \
-	  src/positional.h \
-	  src/positional_dialog.h \
-	  src/render.h \
-	  src/report.h \
-	  src/report_dialog.h \
-	  src/serializer.h \
-	  src/session.h \
-	  src/tg_alloc.h \
-	  src/tg_config.h \
-	  src/trend.h \
-	  src/trend_render.h \
-	  src/watch_position.h \
-	  src/waveform_render.h
+	  src/core/algo.h \
+	  src/core/algorithm_settings.h \
+	  src/core/audio.h \
+	  src/core/audio_buffer.h \
+	  src/core/audio_clock.h \
+	  src/core/audio_file.h \
+	  src/ui/audio_settings.h \
+	  src/core/computer.h \
+	  src/core/config_file.h \
+	  src/ui/render/correlations.h \
+	  src/core/debug.h \
+	  src/core/format.h \
+	  src/core/guided.h \
+	  src/ui/guided_dialog.h \
+	  src/ui/interface.h \
+	  src/core/measurement.h \
+	  src/ui/notes_panel.h \
+	  src/ui/output_panel.h \
+	  src/ui/render/paperstrip_render.h \
+	  src/core/positional.h \
+	  src/ui/positional_dialog.h \
+	  src/ui/render/render.h \
+	  src/ui/render/report.h \
+	  src/ui/report_dialog.h \
+	  src/core/serializer.h \
+	  src/core/session.h \
+	  src/core/tg_alloc.h \
+	  src/core/tg_config.h \
+	  src/core/trend.h \
+	  src/ui/render/trend_render.h \
+	  src/core/watch_position.h \
+	  src/ui/render/waveform_render.h
 
-tg_expert_SOURCES = src/algo.c \
-		   src/algorithm_settings.c \
-		   src/audio.c \
-		   src/audio_clock.c \
-		   src/audio_file.c \
-		   src/audio_settings.c \
-		   src/computer.c \
-		   src/config.c \
-		   src/correlations.c \
-		   src/guided.c \
-		   src/guided_dialog.c \
-		   src/interface.c \
-		   src/notes_panel.c \
-		   src/output_panel.c \
-		   src/paperstrip_render.c \
-		   src/positional.c \
-		   src/positional_dialog.c \
-		   src/render.c \
-		   src/report.c \
-		   src/report_dialog.c \
-		   src/serializer.c \
-		   src/session.c \
-		   src/trend.c \
-		   src/trend_render.c \
-		   src/waveform_render.c \
+tg_expert_SOURCES = src/core/algo.c \
+		   src/ui/algorithm_dialog.c \
+		   src/core/algorithm_settings.c \
+		   src/core/audio.c \
+		   src/core/audio_analysis.c \
+		   src/core/audio_input.c \
+		   src/core/audio_clock.c \
+		   src/core/audio_file.c \
+		   src/ui/audio_settings.c \
+		   src/core/computer.c \
+		   src/core/config.c \
+		   src/ui/render/correlations.c \
+		   src/core/guided.c \
+		   src/ui/guided_dialog.c \
+		   src/ui/interface.c \
+		   src/ui/notes_panel.c \
+		   src/ui/output_panel.c \
+		   src/ui/render/paperstrip_render.c \
+		   src/core/positional.c \
+		   src/ui/positional_dialog.c \
+		   src/ui/render/render.c \
+		   src/ui/render/report.c \
+		   src/ui/report_dialog.c \
+		   src/core/serializer.c \
+		   src/core/session.c \
+		   src/core/trend.c \
+		   src/ui/render/trend_render.c \
+		   src/ui/render/waveform_render.c \
+		   src/core/watch_position.c \
+		   src/core/measurement.c \
+		   src/core/error.c \
+		   src/core/format.c \
 		   $(TG_HDRS)
 
 # dr_wav and dr_flac (mackron/dr_libs, public domain or MIT-0) read WAV and
-# FLAC recordings in src/audio_file.c. They are not kept in the repository:
+# FLAC recordings in src/core/audio_file.c. They are not kept in the repository:
 # make downloads them once into src/, at a fixed commit so that their
 # interface does not change, and checks their SHA-256. To update them, change
 # the commit and the checksums together. If curl cannot verify the
@@ -101,17 +111,20 @@ $(srcdir)/src/dr_flac.h:
 
 # tg-expert-cli (TG-38): a recording analysed from the command line, with the
 # engine of the program and without its window (no interface, no audio device)
-tg_expert_cli_SOURCES = src/cli.c \
-		       src/algo.c \
-		       src/algorithm_settings.c \
-		       src/audio.c \
-		       src/audio_clock.c \
-		       src/audio_file.c \
-		       src/computer.c \
-		       src/config.c \
-		       src/serializer.c \
-		       src/session.c \
-		       src/trend.c \
+tg_expert_cli_SOURCES = src/cli/cli.c \
+		       src/core/algo.c \
+		       src/core/algorithm_settings.c \
+		       src/core/audio.c \
+		       src/core/audio_analysis.c \
+		       src/core/audio_input.c \
+		       src/core/audio_clock.c \
+		       src/core/audio_file.c \
+		       src/core/computer.c \
+		       src/core/config.c \
+		       src/core/serializer.c \
+		       src/core/session.c \
+		       src/core/trend.c \
+		       src/core/error.c \
 		       $(TG_HDRS)
 
 # make tg-expert-cli-dbg: the same with the debug messages of the analysis
@@ -133,7 +146,12 @@ LIBS = $(GTK_LIBS) \
        -lpthread \
        -lm
 
-AM_CPPFLAGS = -DPROGRAM_NAME=\"tg-expert\" -DVERSION=\"$(PACKAGE_VERSION)\" \
+# Where the headers are (src/tg.h includes them all): a file includes "x.h" whatever
+# the folder of x.h. The sources are in src/core (the analysis, no widgets), src/cli,
+# src/ui (the window) and src/ui/render (drawing, from the data alone).
+SRC_INCLUDES = -I$(srcdir)/src -I$(srcdir)/src/core -I$(srcdir)/src/cli -I$(srcdir)/src/ui \
+	       -I$(srcdir)/src/ui/render
+AM_CPPFLAGS = $(SRC_INCLUDES) -DPROGRAM_NAME=\"tg-expert\" -DVERSION=\"$(PACKAGE_VERSION)\" \
 	      -DDOCDIR=\"$(docdir)\" -DLOCALEDIR=\"$(localedir)\"
 tg_expert_dbg_CPPFLAGS = $(AM_CPPFLAGS) -DDEBUG
 
@@ -288,8 +306,8 @@ EXTRA_DIST = autogen.sh \
 # and the debug build; "make test-run" also runs them all, then the built-in
 # tests of the debug build ("tg-expert-dbg test"), and fails if any fails.
 # Some include the source file they test (#include "../src/x.c"), so that
-# file is not linked again; tests/stubs.c and tests/stubs_output.c stand in
-# for the parts of interface.c and output_panel.c they do not link.
+# file is not linked again. The window is not linked by any test: tests/stubs_output.c
+# stands in for the two combo boxes of the output panel that correlations.c calls.
 EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/algorithm_trace \
 		  tests/algorithm_trace_release \
@@ -308,56 +326,75 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/trend_readings \
 		  tests/positional \
 		  tests/guided \
-		  tests/audio_push
+		  tests/audio_push \
+		  tests/audio_device \
+		  tests/measurement \
+		  tests/config
 
+# What most tests link: the real error() and the names of the positions
+TEST_COMMON = src/core/error.c src/core/watch_position.c
+# The input of the audio and its analysis, without a sound card
+TEST_AUDIO = src/core/algo.c src/core/algorithm_settings.c src/core/audio.c \
+	     src/core/audio_analysis.c src/core/audio_input.c src/core/audio_clock.c
+
+# Includes src/core/algorithm_settings.c and src/ui/algorithm_dialog.c, with
+# their own error(), request_algorithm_restart() and algorithm_dialog_state_changed()
 tests_algorithm_settings_SOURCES = tests/algorithm_settings.c
-tests_algorithm_trace_SOURCES = tests/algorithm_trace.c src/render.c src/waveform_render.c
+tests_algorithm_trace_SOURCES = tests/algorithm_trace.c src/ui/render/render.c \
+		  src/ui/render/waveform_render.c
 tests_algorithm_trace_CPPFLAGS = $(AM_CPPFLAGS) -DDEBUG
 tests_algorithm_trace_release_SOURCES = $(tests_algorithm_trace_SOURCES)
 tests_algorithm_trim_SOURCES = tests/algorithm_trim.c
-tests_calibration_fallback_SOURCES = tests/calibration_fallback.c tests/stubs.c \
-		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c
-tests_correlations_SOURCES = tests/correlations.c tests/stubs.c tests/stubs_output.c \
-		  src/algorithm_settings.c src/audio_clock.c src/render.c src/trend.c
-tests_detection_status_SOURCES = tests/detection_status.c tests/stubs.c \
-		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c src/computer.c \
-		  src/correlations.c src/paperstrip_render.c src/render.c src/trend.c \
-		  src/trend_render.c src/waveform_render.c
+tests_calibration_fallback_SOURCES = tests/calibration_fallback.c $(TEST_COMMON) $(TEST_AUDIO)
+# The output panel (two combos of the window) is the only thing stubbed
+tests_correlations_SOURCES = tests/correlations.c tests/stubs_output.c $(TEST_COMMON) \
+		  src/core/algorithm_settings.c src/core/audio_clock.c src/core/format.c \
+		  src/ui/render/render.c src/core/trend.c
+# Includes src/ui/output_panel.c
+tests_detection_status_SOURCES = tests/detection_status.c $(TEST_COMMON) $(TEST_AUDIO) \
+		  src/core/computer.c src/ui/render/correlations.c src/core/format.c \
+		  src/ui/render/paperstrip_render.c src/ui/render/render.c src/core/trend.c \
+		  src/ui/render/trend_render.c src/ui/render/waveform_render.c
 tests_detection_status_debug_SOURCES = $(tests_detection_status_SOURCES)
 tests_detection_status_debug_CPPFLAGS = $(AM_CPPFLAGS) -DDEBUG
-tests_rate_only_SOURCES = tests/rate_only.c tests/stubs.c \
-		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
-		  src/serializer.c src/trend.c
-tests_render_preview_SOURCES = tests/render_preview.c \
-		  src/audio_clock.c src/correlations.c src/paperstrip_render.c src/positional.c src/render.c \
-		  src/report.c src/serializer.c src/session.c src/trend.c src/trend_render.c \
-		  src/waveform_render.c
-tests_serializer_metadata_SOURCES = tests/serializer_metadata.c tests/stubs.c \
-		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
-		  src/serializer.c src/trend.c
-tests_session_delete_SOURCES = tests/session_delete.c tests/stubs.c \
-		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
-		  src/serializer.c src/session.c src/trend.c
+tests_rate_only_SOURCES = tests/rate_only.c $(TEST_COMMON) $(TEST_AUDIO) \
+		  src/core/serializer.c src/core/trend.c
+tests_render_preview_SOURCES = tests/render_preview.c src/core/audio_clock.c \
+		  src/ui/render/correlations.c src/core/format.c src/ui/render/paperstrip_render.c \
+		  src/core/positional.c src/ui/render/render.c src/ui/render/report.c \
+		  src/core/serializer.c src/core/session.c src/core/trend.c \
+		  src/ui/render/trend_render.c src/ui/render/waveform_render.c \
+		  src/core/watch_position.c
+tests_serializer_metadata_SOURCES = tests/serializer_metadata.c $(TEST_COMMON) $(TEST_AUDIO) \
+		  src/core/serializer.c src/core/trend.c
+tests_session_delete_SOURCES = tests/session_delete.c $(TEST_COMMON) $(TEST_AUDIO) \
+		  src/core/serializer.c src/core/session.c src/core/trend.c
 tests_session_file_SOURCES = tests/session_file.c
-# Includes src/cli.c; links what tg-expert-cli links, without stubs.c (cli.c
-# has its own error() and preset_bph)
-tests_cli_SOURCES = tests/cli.c \
-		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
-		  src/audio_file.c src/computer.c src/config.c src/serializer.c src/session.c \
-		  src/trend.c
-tests_trend_be_ranges_SOURCES = tests/trend_be_ranges.c tests/stubs.c \
-		  src/algorithm_settings.c src/audio_clock.c src/trend.c
-tests_positional_SOURCES = tests/positional.c tests/stubs.c \
-		  src/algorithm_settings.c src/audio_clock.c src/positional.c src/trend.c
-tests_guided_SOURCES = tests/guided.c tests/stubs.c tests/stubs_output.c \
-		  src/algorithm_settings.c src/audio_clock.c src/guided.c src/positional.c src/trend.c
-# Includes src/audio.c (to reach its static functions), so it is not linked again
-tests_audio_push_SOURCES = tests/audio_push.c tests/stubs.c \
-		  src/algo.c src/algorithm_settings.c src/audio_clock.c
-tests_trend_readings_SOURCES = tests/trend_readings.c tests/stubs.c \
-		  src/algo.c src/algorithm_settings.c src/audio.c src/audio_clock.c \
-		  src/computer.c src/trend.c
-
+# Includes src/cli/cli.c; links what tg-expert-cli links
+tests_cli_SOURCES = tests/cli.c $(TEST_AUDIO) \
+		  src/core/audio_file.c src/core/computer.c src/core/config.c src/core/error.c \
+		  src/core/serializer.c src/core/session.c src/core/trend.c
+tests_trend_be_ranges_SOURCES = tests/trend_be_ranges.c $(TEST_COMMON) \
+		  src/core/algorithm_settings.c src/core/audio_clock.c src/core/trend.c
+tests_positional_SOURCES = tests/positional.c $(TEST_COMMON) \
+		  src/core/algorithm_settings.c src/core/audio_clock.c src/core/positional.c \
+		  src/core/trend.c
+tests_guided_SOURCES = tests/guided.c tests/stubs_output.c $(TEST_COMMON) \
+		  src/core/algorithm_settings.c src/core/audio_clock.c src/core/format.c \
+		  src/core/guided.c src/core/positional.c src/core/trend.c
+# Includes src/core/audio.c (to reach its static functions), so it is not linked again
+tests_audio_push_SOURCES = tests/audio_push.c $(TEST_COMMON) \
+		  src/core/algo.c src/core/algorithm_settings.c src/core/audio_analysis.c \
+		  src/core/audio_input.c src/core/audio_clock.c
+tests_measurement_SOURCES = tests/measurement.c src/core/measurement.c src/core/watch_position.c
+# config.c needs the algorithm settings; the test defines error() and audio_file_is_open()
+tests_config_SOURCES = tests/config.c src/core/config.c src/core/algorithm_settings.c
+# The PortAudio side of audio.c on a fake PortAudio (tests/pa_fake.c), which
+# replaces the library's functions: audio.c is linked, not included
+tests_audio_device_SOURCES = tests/audio_device.c tests/pa_fake.c tests/pa_fake.h \
+		  $(TEST_COMMON) $(TEST_AUDIO)
+tests_trend_readings_SOURCES = tests/trend_readings.c $(TEST_COMMON) $(TEST_AUDIO) \
+		  src/core/computer.c src/core/trend.c
 # Run without arguments; render_preview is run apart, it writes two PDFs
 TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/algorithm_trace$(EXEEXT) \
@@ -376,7 +413,10 @@ TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/trend_readings$(EXEEXT) \
 	   tests/positional$(EXEEXT) \
 	   tests/guided$(EXEEXT) \
-	   tests/audio_push$(EXEEXT)
+	   tests/audio_push$(EXEEXT) \
+	   tests/audio_device$(EXEEXT) \
+	   tests/measurement$(EXEEXT) \
+	   tests/config$(EXEEXT)
 # Not "..._PROGRAMS": automake would take it for programs to install
 TEST_BUILD = $(TEST_RUN) tests/render_preview$(EXEEXT)
 MOSTLYCLEANFILES += render-preview.pdf report-preview.pdf
@@ -457,7 +497,7 @@ lint-cppcheck:
 		--suppressions-list=$(srcdir)/tools/quality/cppcheck-suppressions.txt \
 		--include=$(srcdir)/tools/quality/cppcheck-defs.h \
 		--template='{file}:{line}:{column}: {severity}: {message} [{id}]' \
-		--error-exitcode=$(CPPCHECK_EXIT) -I $(srcdir)/src \
+		--error-exitcode=$(CPPCHECK_EXIT) $(SRC_INCLUDES) \
 		$(addprefix $(srcdir)/,$(LINT_CFILES))
 # make check-headers: every header compiles on its own (includes what it uses)
 check-headers: $(DR_LIBS)

@@ -1,7 +1,7 @@
 #include <assert.h>
 #include <math.h>
 
-#include "../src/computer.c"
+#include "../src/core/computer.c"
 
 extern float pa_buffers[PA_BUFF_SIZE];
 extern int write_pointer;

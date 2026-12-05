@@ -1,7 +1,7 @@
 #include <assert.h>
 #include <math.h>
 
-#include "../src/algo.c"
+#include "../src/core/algo.c"
 
 double algorithm_parameters[ALG_COUNT];
 

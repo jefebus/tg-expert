@@ -111,8 +111,6 @@ void op_set_algorithm_diagnostics(struct output_panel *op, int enabled);
 
 GtkWidget *op_create_trend_span_combo(struct output_panel *op);
 GtkWidget *op_create_trend_be_combo(struct output_panel *op);
-void format_duration(char *s, size_t n, double seconds);
-
 /* correlations.c: the Correlations page of the panel */
 GtkWidget *correlations_create_page(struct output_panel *op);
 void correlations_queue_draw(struct output_panel *op);

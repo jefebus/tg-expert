@@ -1,6 +1,6 @@
 /* TG-38: tg-expert-cli, the analysis of a recording from the command line.
  *
- * It includes src/cli.c (its main() renamed) and runs it on WAV files it
+ * It includes src/cli/cli.c (its main() renamed) and runs it on WAV files it
  * writes itself: options, a missing and an invalid file, a silent
  * recording (no data), a synthetic watch (results, with the rate it was
  * made with), a saved watch and the TGJ export. The settings come from an
@@ -10,7 +10,7 @@
 #include <glib/gstdio.h>
 
 #define main cli_main
-#include "../src/cli.c"
+#include "../src/cli/cli.c"
 #undef main
 
 #define CHECK(X)                                                        \

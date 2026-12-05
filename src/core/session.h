@@ -25,6 +25,8 @@
 #include <glib.h>
 
 #include "computer.h"
+#include "serializer.h"
+#include "trend.h"
 
 char *session_sanitize_filename_part(const char *text);
 char *session_suggest_filename(const char *date, const char *name);
@@ -44,5 +46,22 @@ gchar **session_recent_read(GKeyFile *kf, int max);
 void session_recent_write(GKeyFile *kf, const gchar *const *list);
 
 int session_write_file_safely(const char *path, int (*writer)(FILE *f, void *data), void *data);
+
+/* What the window decides about the state of the session, without widgets */
+/* A text is set: not NULL and not empty */
+int session_text_set(const char *s);
+/* The session holds something besides the live display (a file, snapshots or runs, or
+ * some text of the project): then new live readings are changes too */
+int session_has_content(const struct project_metadata *m, const char *path, int tab_count);
+/* The live Trend has readings the session does not have as saved (or is another one) */
+int session_trend_changed(const struct trend *t, int saved_count, gint64 saved_start_us);
+/* "tg-expert <version> — <project> (<file>) *", * with unsaved changes. g_free(). */
+gchar *session_window_title(const struct project_metadata *m, const char *path, int dirty);
+/* When the last run ended (seconds since 1970 UTC), 0 if unknown */
+int64_t session_last_run_end(const struct snapshot *const *s, int n);
+/* A pause of more than 10 minutes between the end of a run and the start of the next */
+int session_gap_is_long(int64_t previous_end, int64_t start);
+/* note as the first line of notes (which may be NULL or empty); malloc()ed, for free() */
+char *session_note_prepend(const char *note, const char *notes);
 
 #endif

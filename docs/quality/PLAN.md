@@ -1,6 +1,108 @@
 # tg-expert software quality plan
 
-Status: draft under review. Date: 2026-12-04.
+Status: in progress, paused after phase 4. Date: 2026-12-04. Branch: `quality/phase-0-baseline`.
+
+## 0. Where we are
+
+| Phase | What | State |
+|---|---|---|
+| 0 | Baseline: `tools/metrics.py`, thresholds, exception list | done |
+| 1 | Coding guide, `.clang-format`, `make format`, the formatting commit | done |
+| 1b | `make lint` clean (gcc `-Werror`, cppcheck) | done |
+| 2 | ASan/UBSan, Valgrind, coverage in `quality.yml` | done; the CI jobs still do not block |
+| 2b | Coverage by file (serializer, cli, render, audio) | partly done, see 0.2 |
+| 3 | One header per module, `make check-headers` | done; glib is still in the core headers |
+| 4 | Core, drawing and UI separated, in folders | done, see 0.1 |
+| 5 | Comments and Doxygen | not started |
+| 6 | Three components (lib, cli, ui) | not started |
+| 7 | Gates in CI | not started |
+
+Everything above was compiled, linted and run on MSYS2 (`make test-run`) except what
+section 0.2 lists. The tables of phases 0 to 2 below say "written, not run": that was
+true when they were written; they are kept as the record of what each phase built.
+
+**The layout now** (phase 4):
+
+| Folder | What | Notes |
+|---|---|---|
+| `src/core` | analysis, measurement data, files, settings, session logic | no widgets, but it still uses glib types and `struct main_window` in `config.c`, `algorithm_settings.c` and `session.c` |
+| `src/core/audio.c` | the PortAudio adapter | still in the core; it goes out with the lib (phase 6) |
+| `src/cli` | `cli.c` | links the core only |
+| `src/ui` | the window, its dialogs, the output panel | `interface.c` is still about 4000 lines |
+| `src/ui/render` | drawing from the data alone, the PDF report | uses cairo, not GTK widgets, except `correlations.c` |
+| `src/tg.h` | umbrella header | every `.c` still includes it |
+
+**What phase 4 built:** `error()` with a handler, `format_duration()` and
+`watch_position_*` in the core; `algorithm_settings.c` split (settings in the core,
+dialog in the UI); `audio.c` split in three (`audio_analysis.c`, `audio_input.c`, and
+the PortAudio adapter `audio.c`); the logic of runs, snapshots, sessions and watches
+taken out of `interface.c` (`measurement.c`, `session.c`, `config.c`); the tests link the
+real files and `tests/stubs.c` is gone. New tests: `audio_push`, `audio_device` (on a
+fake PortAudio), `measurement`, `config`, and `test_state()` in `session_file`.
+
+### 0.1 What is left, by phase
+
+**Phase 4, loose ends**
+
+1. Split `interface.c` by responsibility, as files of the UI: `interface_session.c`
+   (`session_*`, save, open, recent files), `interface_watch.c` (`watch_*`),
+   `interface_record.c` (`record_update`, `run_*`), `interface_file_player.c`
+   (`file_*`, the recording player), `interface_menu.c` (`init_main_window`). Mechanical;
+   the functions are `static` and share `struct main_window`, so each file needs a small
+   internal header (`interface_internal.h`) for what crosses.
+2. Complexity: the 83 functions of `tools/quality/complexity-exceptions.txt` are still
+   there. Start with `scan_snapshot` (CC 104), `render_paperstrip` (95), `render_trend`
+   (71), `start_portaudio` (65) and `render_beat` (64). The list may only shrink.
+3. Tests that `#include` the `.c` of what they test (`algo`, `audio`, `computer`,
+   `session`, `cli`, `correlations`, `output_panel`, `algorithm_settings`): make the
+   functions they reach `extern` with a prefix, or test through the public interface.
+4. The `testing` flag and `print_debug()` are defined twice (`interface.c`, `cli.c`) in
+   the debug build; one definition in `debug.c`.
+5. `src/core/audio.c` to its own folder (`src/capture`) when phase 6 starts.
+
+**Phase 3, loose end:** remove glib from the headers of the core (`gint64` to `int64_t`,
+`gchar` to `char`, `GQueue` and `GKeyFile` hidden behind the `.c`) and make each `.c`
+include only the headers it uses, until `src/tg.h` can be removed.
+
+**Phase 5: comments and Doxygen.** `Doxyfile`, `make doc`, `@brief`/`@param`/`@return`
+on the headers of the core first (they were written for humans; many comments already
+exist and need the format, not rewriting), then the CLI, then the UI. Target 15 to 25 %
+comments in the core.
+
+**Phase 6: three components.** `libtgcore.a` (static, internal) with `src/core` minus the
+PortAudio adapter; `tg-expert-cli` links only the lib; `tg-expert` links the lib, the
+adapter and the UI. Needs the glib types out of the core headers and `struct main_window`
+out of `config.c`, `algorithm_settings.c` and `session.c` (they take the settings file or
+the values, not the window). Update `.deb`, macOS and Windows packaging and `quality.yml`.
+
+**Phase 7: gates in CI.** Remove `continue-on-error` from lint, coverage, ASan and
+Valgrind once they are green on Ubuntu; make `check-metrics`, `format-check` and the
+coverage minimums block.
+
+### 0.2 What is left of phase 2b (coverage)
+
+| Item | State |
+|---|---|
+| `audio_file.c`: open, pause, position, read errors | needs a short FLAC fixture (only WAV is exercised) |
+| `computer.c`: calibration path (`compute_update_cal`, `compute_events_cal`, `copy_calibration_estimate`) | no test |
+| `config.c`: `load_config()` | not tested: it reads the user's folder; make the path a parameter |
+| The dialogs (about 1100 lines, 0 to 7 %) | smoke test: open each one under `xvfb` in `tg-expert-dbg test` |
+| Raise `min_coverage` in `tools/quality/thresholds.json` | after the next `make coverage`; it only goes up |
+| `audio.c` measured apart | `tests/audio_device` exists; check its number in the next coverage run |
+
+### 0.3 Housekeeping before merging the branch
+
+1. Regenerate `docs/quality/baseline.md` with `make metrics` (the file layout changed).
+2. Remove the temporary `push: branches: quality/**` trigger from `quality.yml`.
+3. Remove `continue-on-error` from the jobs that are green (phase 7).
+4. Corpus steps in CI (`WITH_CORPUS: 1`, `make cli-valgrind`) once the corpus is committed.
+5. Delete the stray `lint.log` and `format-check.log`; set
+   `git config blame.ignoreRevsFile .git-blame-ignore-revs` (the formatting commit is in it).
+6. `tools/setup-msys2.sh` (the list of packages) is still not written.
+7. Add the moves of phase 4 to `.git-blame-ignore-revs` after committing them in their own
+   commit (a pure rename commit, then the content changes).
+8. Check `make dist` and the `.deb` build: they use `TG_HDRS` and the new folders, and were
+   not run after phase 4.
 
 ## 1. Goals
 
@@ -41,11 +143,11 @@ tg-expert-cli      tg-expert (GUI: GTK, cairo, rendering, PDF, dialogs)
 Dependency rules:
 
 - The lib does not include GTK, cairo or window headers. Its headers do not use glib types either (`gint64` becomes `int64_t`).
-- The lib does not call the UI. What `tests/stubs.c` and `tests/stubs_output.c` cover today is replaced by explicit callbacks that the UI registers.
+- The lib does not call the UI. The calls that used to need `tests/stubs.c` are gone (phase 4: `error_set_handler()`, `algorithm_settings_save()` returning `*changed`); only `tests/stubs_output.c` (two combo boxes of the output panel) is left.
 - The CLI depends only on the lib.
 - The UI depends on the lib and contains the rendering.
 
-### Planned file layout (to be confirmed with the phase 0 measurements)
+### File layout (the folders exist since phase 4; the lib is still a folder, not a library)
 
 | Component | Directory | Current files |
 |---|---|---|
@@ -345,7 +447,7 @@ Notes:
 
 ### Phase 3. Headers by responsibility
 
-- Split `tg.h` as in section 3. **Done (written, to be compiled).** One header per module,
+- Split `tg.h` as in section 3. **Done.** One header per module,
   listed in `TG_HDRS` in `Makefile.am`. `src/tg.h` stays as an umbrella that includes
   them all, so no `.c` changed; each `.c` moves to the headers it needs when it is
   touched in phase 4. Names: `tg_config.h` (constants), `debug.h`, `tg_alloc.h`,
@@ -363,13 +465,69 @@ Notes:
 
 ### Phase 4. Separate core, rendering and UI inside the same binary
 
-- Move files with `git mv` to `src/core`, `src/cli`, `src/ui`, `src/ui/render`.
-- Replace the calls from the core to the UI with callbacks.
-- Split `audio.c` into analysis and capture.
-- Split `algorithm_settings.c` into settings (core) and dialog (UI).
-- Split `interface.c` and the other files the measurements point to.
-- The tests stop including `.c` files and the stubs shrink.
-- One step per module, with the tests green before the next.
+Steps, each compiled and tested before the next. All done; the loose ends are in 0.1.
+
+- **4.1 Calls from the core to the UI (done).** `error()` moved to
+  `error.c` with `error_set_handler()`: `interface.c` registers the dialog,
+  `cli.c` the stderr line. `format_duration()` moved to `format.c`,
+  `watch_position_code/label()` to `watch_position.c` (all in `src/core` since 4.5).
+  The tests linked their own copies until 4.6.
+- **4.2 `algorithm_settings.c` split (done).** Core keeps the table
+  (`algorithm_parameter_info`), validation, load, prune and the new
+  `algorithm_settings_save()`, which no longer asks the window to restart: it returns
+  `*changed` and the dialog calls `request_algorithm_restart()`. The dialog is in the
+  new `algorithm_dialog.c` (UI). The CLI no longer needs its two empty callbacks.
+  `tests/algorithm_settings.c` includes both files.
+- 4.3 Split `audio.c` into analysis and PortAudio adapter, with a fake PortAudio test.
+  - **4.3a (done):** the analysis cycles (`get_timestamp*`,
+    `fill_buffers`, the step threads, `analyze_pa_data*`) moved verbatim to
+    `audio_analysis.c`, with no PortAudio. The ring buffer they read
+    (`pa_buffers`, `write_pointer`, `timestamp`, `audio_mutex`) stays defined in
+    `audio.c` and is declared in the internal `audio_buffer.h`.
+  - **4.3b (done):** the feed (`audio_input_push_frames`, formerly
+    `push_frames`; `audio_push_frames`, the recording input, console mode, the level,
+    `set_audio_light`, the ring buffer and the listening ring) moved to the core
+    `audio_input.c`, declared in `audio_buffer.h`. `audio.c` keeps only what calls
+    PortAudio (devices, APIs, streams, the input and monitor callbacks). The variable
+    `info` became `audio_input_info`.
+  - **4.3c (done):** `tests/pa_fake.c` (a fake PortAudio with two audio
+  systems and four devices, which replaces the library's functions) and
+  `tests/audio_device.c`: start and stop, automatic sample rate, open failures and the
+  JACK fallback, choosing the device by name, the lists of devices and audio systems,
+  the supported rates, listening (output device, stream, what is played, fade out) and a
+  recording as the input. `audio.c` is linked, not included.
+- 4.4 Split `interface.c` (logic out of GTK: session, tab titles, watch matching).
+  - **4.4a (done):** the decisions about runs and snapshots that need
+    no widget moved to the core `measurement.c`: tab titles, the order of the tabs, the
+    number of the next snapshot, the bph a measurement fits and the lift angle
+    comparison. `tests/measurement.c` tests them. The strings "Run %d", "Run" and
+    "Snapshot" moved with them (`po/POTFILES.in`).
+  - **4.4b (done):** the rest of what `interface.c` decided without
+    needing a widget. To `session.c`: whether the session has content, whether the live
+    Trend changed, the title of the window, the end of the last run, the pause that
+    gets a notice, and a note put first in the notes of a run. To `config.c`: the
+    remembered watch and whether a watch matches the settings. New `tests/config.c`
+    (watches, saving, `save_on_change`, a failed write, on a temporary folder) and
+    `test_state()` in `tests/session_file.c`. `load_config()` is still not tested: it
+    reads the user's own folder.
+  - What stays in `interface.c` is glue: tabs, dialogs, menus, timers. Splitting it into
+    files by responsibility is the first loose end of phase 4 (section 0.1).
+- **4.5 Files in folders (done).** `git mv` to `src/core` (analysis,
+  measurement data, files; no widgets), `src/cli`, `src/ui` (the window and its dialogs)
+  and `src/ui/render` (drawing from the data alone, and the report). `src/tg.h` and the
+  downloaded `dr_wav.h`/`dr_flac.h` stay in `src/`. The paths were rewritten in
+  `Makefile.am`, `po/POTFILES.in`, the complexity exceptions, the tests and
+  `BUILDING.md`; `SRC_INCLUDES` in `Makefile.am` gives every compile, `make lint`,
+  `make check-headers` and cppcheck the five include folders; `tools/metrics.py` walks
+  `src/` recursively. `src/core/audio.c`, the PortAudio adapter, stays in the core for
+  now: it leaves with the lib in phase 6 (a folder `src/capture`).
+- **4.6 Tests link the real files (done).** `tests/stubs.c` is gone:
+  `preset_bph` moved to `computer.c`, `error()` and `watch_position_*` are linked from
+  `src/core` (`TEST_COMMON` in `Makefile.am`), `format_duration()` from `format.c`;
+  `render_preview` lost its own copies. `tests/stubs_output.c` keeps only the two combo
+  boxes of the output panel. Not done: tests still `#include` the `.c` of what they test
+  when they need its `static` functions (`algo`, `audio`, `computer`, `session`, `cli`,
+  `correlations`, `output_panel`, `algorithm_settings`).
 
 ### Phase 5. Comments and Doxygen
 

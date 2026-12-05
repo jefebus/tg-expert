@@ -4,7 +4,7 @@
  * rest of the program. It only uses the public serializer API. */
 #include <assert.h>
 
-#include "../src/computer.c"
+#include "../src/core/computer.c"
 
 #define CHECK(X)                                                        \
 	do {                                                            \

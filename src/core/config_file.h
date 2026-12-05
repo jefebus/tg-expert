@@ -63,4 +63,11 @@ gchar **list_watches(struct main_window *w); // free with g_strfreev
 void set_watch(struct main_window *w, const char *name, int bph, double la);
 void delete_watch(struct main_window *w, const char *name);
 
+/* The last watch the user picked, kept in [tg] so it survives restarts: NULL if none
+ * (g_free() it); remember it (NULL forgets it) */
+gchar *watch_remembered(struct main_window *w);
+void watch_remember(struct main_window *w, const char *name);
+/* The watch name exists and has this bph and, within 0.05 degrees, this lift angle */
+int watch_matches(struct main_window *w, const char *name, int bph, double la);
+
 #endif
