@@ -11,3 +11,30 @@
    fun:ioctl
    obj:/usr/lib/x86_64-linux-gnu/libasound.so.2.0.0
 }
+
+# Allocations of fontconfig that are never freed: its configuration and font
+# caches, built once from the XML files of the system (through expat), and the
+# patterns it hands to cairo and Pango for the fonts in use. Valgrind reports
+# them as lost because nothing points to them at exit. Only the allocations made
+# directly by fontconfig are covered; a leak whose stack goes through our code
+# first is not hidden.
+{
+   fontconfig-alloc
+   Memcheck:Leak
+   match-leak-kinds: definite,indirect,possible
+   fun:*alloc
+   obj:*/libfontconfig.so*
+   ...
+}
+
+# The accessibility bridge that GTK loads when there is a session bus
+# (atk_bridge_adaptor_init): small blocks kept for the life of the process
+{
+   atk-bridge-adaptor
+   Memcheck:Leak
+   match-leak-kinds: definite,indirect,possible
+   fun:malloc
+   fun:g_malloc
+   obj:*/libatk-bridge-2.0.so*
+   ...
+}

@@ -267,6 +267,15 @@ Exit criteria: `make lint` prints nothing on MSYS2 and in CI, `make test-run` is
 | coverage (CI) | `gcovr` stopped on `a-conftest.gcno`, left by `configure` built with `--coverage` | fixed in `tools/coverage.sh` |
 | ASan/UBSan (CI) | All tests pass, no UBSan report. One `heap-buffer-overflow` of one byte in `render_preview`, inside `libcairo` (`strndup` called from `cairo_surface_show_page`, memory from `cairo_show_text`): cairo 1.18 copies the text without a NUL and reads it back with `strndup()` | not ours: suppressed in `tools/quality/asan.supp` with `interceptor_via_lib:libcairo.so.2`, with the reason |
 
+| ASan/UBSan (CI, second run) | All tests pass, `render_preview` included; no ASan or UBSan report | clean. Remove `continue-on-error` of `sanitizers` after one more green run |
+| Valgrind `serializer_metadata` | `realloc(p, 0)` in `scan_snapshot_list()` when a file has no snapshots (not defined in C23, depends on the libc) | **fixed**: with nothing read, the arrays are freed and set to `NULL` |
+| Valgrind, found while reading it | The snapshot count of a file was used as `i * sizeof(...)` without a bound: `2^61 * 8` wraps to 0, `malloc(0)` succeeds and the loop writes beyond the block (heap overflow with a crafted `.tgj`) | **fixed**: a count above `SNAPSHOT_LIST_MAX` (2^20) is refused; test `test_snapshot_count()` with 2^64-1, 2^61 and 2^20+1 |
+| Valgrind, found while reading it | `scan_snapshot()` leaves its entry untouched when it skips an unknown object, and the loop read it: with `malloc` it was garbage | **fixed**: the three arrays are `calloc`ed |
+| Valgrind `algorithm_trim` | 4000 bytes: `compute_amplitude()` allocates `smooth_waveform`, which `pb_destroy()` frees; the test never did | **fixed in the test** (`g_free`). Not a leak of the program |
+| Valgrind `detection_status` (and `_debug`) | 732 bytes: a `GtkLabel` created without a parent; `gtk_widget_destroy()` does not free it | **fixed in the test** (`g_object_ref_sink()` and `g_object_unref()`) |
+| Valgrind, fontconfig and the ATK bridge | Fonts and accessibility allocations that GTK, cairo and Pango leave until exit: all the "definitely lost" blocks of `algorithm_settings`, `algorithm_trace`, `algorithm_trace_release` and the rest of `detection_status` | **suppressed** in `.valgrind.supp`, only when the allocation is made by `libfontconfig` or `libatk-bridge` itself. Mesa ("possibly lost") does not fail the run |
+| Open, not fixed | `scan_float_array()`, `scan_uint64_t_array()` and `scan_bool_array()` in `serializer.c` use `malloc(l * sizeof)` with `l` up to `INT_MAX` and do not check the result: a crafted file can crash the program (null pointer), not overflow it | to fix next, with tests (`scan_int_array()` already checks) |
+
 **How to close the phase**
 
 1. Run `make test-valgrind` on WSL or let the CI do it (`Actions > Quality > Run workflow` on the branch). `make cli-valgrind` and `WITH_CORPUS=1` for the ASan run wait until the corpus is committed; then add `WITH_CORPUS: 1` to the `sanitizers` job and a `make cli-valgrind` step to `memcheck-valgrind`.

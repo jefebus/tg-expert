@@ -997,6 +997,9 @@ error:
 	return 1;
 }
 
+/* The most snapshots a file may declare (a session holds a few hundred at most) */
+#define SNAPSHOT_LIST_MAX (1 << 20)
+
 static int scan_snapshot_list(
 	FILE *f, struct snapshot ***s, char ***names, struct trend ***trends, uint64_t *cnt)
 {
@@ -1008,18 +1011,34 @@ static int scan_snapshot_list(
 	*trends = NULL;
 	*cnt = 0;
 	if(1 != fscanf(f, " A%" SCNu64 ";%n", &i, &n) || !n) goto error;
-	*s = malloc(i * sizeof(struct snapshot *));
-	*names = malloc(i * sizeof(char *));
-	*trends = malloc(i * sizeof(struct trend *));
-	if(i && (!*s || !*names || !*trends)) goto error;
+	/* The count comes from the file: bound it before it is used as a size, or
+	 * i * sizeof(...) can wrap around (2^61 * 8 is 0) and the loop below would
+	 * write beyond the block */
+	if(i > SNAPSHOT_LIST_MAX) goto error;
+	/* calloc: scan_snapshot() leaves its entry untouched when it skips an unknown
+	 * object, and the loop reads it to know whether a snapshot was read */
+	*s = calloc(i ? i : 1, sizeof(struct snapshot *));
+	*names = calloc(i ? i : 1, sizeof(char *));
+	*trends = calloc(i ? i : 1, sizeof(struct trend *));
+	if(!*s || !*names || !*trends) goto error;
 	uint64_t j;
 	for(j = 0; j < i; j++) {
 		if(scan_snapshot(f, *s + *cnt, *names + *cnt, *trends + *cnt)) goto error;
 		*cnt += !!(*s)[*cnt];
 	}
-	*s = realloc(*s, *cnt * sizeof(struct snapshot *));
-	*names = realloc(*names, *cnt * sizeof(char *));
-	*trends = realloc(*trends, *cnt * sizeof(struct trend *));
+	if(*cnt) {
+		*s = realloc(*s, *cnt * sizeof(struct snapshot *));
+		*names = realloc(*names, *cnt * sizeof(char *));
+		*trends = realloc(*trends, *cnt * sizeof(struct trend *));
+	} else {
+		/* realloc() to size 0 is not defined: with nothing read, nothing is kept */
+		free(*s);
+		free(*names);
+		free(*trends);
+		*s = NULL;
+		*names = NULL;
+		*trends = NULL;
+	}
 	return 0;
 error:
 	debug("serializer: error in snapshot list\n");

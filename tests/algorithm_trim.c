@@ -67,5 +67,7 @@ int main(void)
 	compute_amplitude(&p, 52);
 	assert(p.amp > 0);
 	assert(p.detection_status == DETECTION_STATUS_OK);
+	/* compute_amplitude() keeps the smoothed waveform; pb_destroy() frees it */
+	g_free(p.smooth_waveform);
 	return 0;
 }

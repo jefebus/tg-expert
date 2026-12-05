@@ -65,7 +65,9 @@ int main(int argc, char **argv)
 	struct snapshot snapshot = {0};
 	struct output_panel panel = {0};
 	panel.snst = &snapshot;
-	panel.detection_status_label = gtk_label_new("");
+	/* No container owns the label: take its floating reference, and give it back at the
+	 * end (gtk_widget_destroy() alone does not free a widget without a parent) */
+	panel.detection_status_label = g_object_ref_sink(gtk_label_new(""));
 	gtk_widget_show(panel.detection_status_label);
 
 	snapshot.detection_status = DETECTION_STATUS_NO_WAVEFORM;
@@ -107,6 +109,7 @@ int main(int argc, char **argv)
 	assert(!strcmp(gtk_label_get_text(GTK_LABEL(panel.detection_status_label)), " "));
 	assert(!gtk_widget_get_has_tooltip(panel.detection_status_label));
 	gtk_widget_destroy(panel.detection_status_label);
+	g_object_unref(panel.detection_status_label);
 
 	struct processing_buffers buffers = {0};
 	snapshot.pb = &buffers;

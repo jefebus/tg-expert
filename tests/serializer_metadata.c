@@ -408,6 +408,32 @@ static void test_limits(void)
 	free(big);
 }
 
+/* The number of snapshots is read from the file: a count that wraps around when
+ * multiplied by the size of a pointer (2^61 * 8 is 0), or that is simply absurd, is
+ * refused before anything is allocated with it */
+static void test_snapshot_count(void)
+{
+	static const char *const counts[] = {"18446744073709551615", "2305843009213693952", "1048577"};
+	size_t size;
+	char *text = write_text(NULL, NULL, 0, NULL, &size);
+	const char *marker = "Lsnapshot-list;\nA0;\n";
+	char *at = strstr(text, marker);
+	CHECK(at);
+	size_t head = (size_t)(at - text) + strlen("Lsnapshot-list;\n");
+	size_t tail = head + strlen("A0;\n");
+	for(size_t i = 0; i < sizeof(counts) / sizeof(counts[0]); i++) {
+		char *edited = g_strdup_printf("%.*sA%s;\n%s", (int)head, text, counts[i], text + tail);
+		FILE *f = file_from(edited, strlen(edited));
+		struct loaded l;
+		CHECK(load(f, &l, 0) != 0);
+		CHECK(l.s == NULL && l.count == 0);
+		loaded_free(&l);
+		fclose(f);
+		g_free(edited);
+	}
+	free(text);
+}
+
 static void test_text_rules(void)
 {
 	/* UTF-8 only, and no NUL bytes inside */
@@ -661,6 +687,7 @@ int main(void)
 	test_partial();
 	test_dates();
 	test_limits();
+	test_snapshot_count();
 	test_text_rules();
 	test_structure();
 	test_snapshot_notes_rules();
