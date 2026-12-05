@@ -62,17 +62,26 @@ gchar *measurement_title(const struct snapshot *s, const char *name)
 	return base;
 }
 
+/* The higher goes first: -1 if a does, 1 if b does, 0 if they cannot be told apart
+ * (equal, or one of them unknown: not above 0) */
+static int higher_first_known(int64_t a, int64_t b)
+{
+	if(a <= 0 || b <= 0 || a == b) return 0;
+	return a > b ? -1 : 1;
+}
+
 int measurement_order_compare(
 	const struct snapshot *a, int index_a, const struct snapshot *b, int index_b)
 {
 	int ra = a->run > 0 ? a->run : -1, rb = b->run > 0 ? b->run : -1;
 	if(ra != rb) return ra > rb ? -1 : 1;
-	if(ra > 0 && a->saved_state != b->saved_state)
-		return a->saved_state ? -1 : 1; // the run before its snapshots
-	if(ra > 0 && a->snap != b->snap && a->snap > 0 && b->snap > 0)
-		return a->snap > b->snap ? -1 : 1;
-	if(ra > 0 && a->wall_time != b->wall_time && a->wall_time && b->wall_time)
-		return a->wall_time > b->wall_time ? -1 : 1;
+	if(ra > 0) {
+		if(a->saved_state != b->saved_state)
+			return a->saved_state ? -1 : 1; // the run before its snapshots
+		int r = higher_first_known(a->snap, b->snap);
+		if(!r) r = higher_first_known(a->wall_time, b->wall_time);
+		if(r) return r;
+	}
 	return index_a - index_b; // otherwise as they were
 }
 
