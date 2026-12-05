@@ -1,6 +1,6 @@
 # tg-expert software quality plan
 
-Status: in progress, paused after phase 4. Date: 2026-12-04. Branch: `quality/phase-0-baseline`.
+Status: in progress, paused after phase 4 (the CI blocks). Date: 2026-12-04. Branch: `quality/phase-0-baseline`.
 
 ## 0. Where we are
 
@@ -9,13 +9,13 @@ Status: in progress, paused after phase 4. Date: 2026-12-04. Branch: `quality/ph
 | 0 | Baseline: `tools/metrics.py`, thresholds, exception list | done |
 | 1 | Coding guide, `.clang-format`, `make format`, the formatting commit | done |
 | 1b | `make lint` clean (gcc `-Werror`, cppcheck) | done |
-| 2 | ASan/UBSan, Valgrind, coverage in `quality.yml` | done; the CI jobs still do not block |
+| 2 | ASan/UBSan, Valgrind, coverage in `quality.yml` | done; green in CI |
 | 2b | Coverage by file (serializer, cli, render, audio) | partly done, see 0.2 |
 | 3 | One header per module, `make check-headers` | done; glib is still in the core headers |
 | 4 | Core, drawing and UI separated, in folders | done, see 0.1 |
 | 5 | Comments and Doxygen | not started |
 | 6 | Three components (lib, cli, ui) | not started |
-| 7 | Gates in CI | not started |
+| 7 | Gates in CI | partly done: no job has `continue-on-error`, see 0.1 |
 
 Everything above was compiled, linted and run on MSYS2 (`make test-run`) except what
 section 0.2 lists. The tables of phases 0 to 2 below say "written, not run": that was
@@ -28,7 +28,7 @@ true when they were written; they are kept as the record of what each phase buil
 | `src/core` | analysis, measurement data, files, settings, session logic | no widgets, but it still uses glib types and `struct main_window` in `config.c`, `algorithm_settings.c` and `session.c` |
 | `src/core/audio.c` | the PortAudio adapter | still in the core; it goes out with the lib (phase 6) |
 | `src/cli` | `cli.c` | links the core only |
-| `src/ui` | the window, its dialogs, the output panel | `interface.c` is still about 4000 lines |
+| `src/ui` | the window, its dialogs, the output panel | `interface.c` is split in seven files (`interface_*.c`); what they share is in `interface_internal.h` |
 | `src/ui/render` | drawing from the data alone, the PDF report | uses cairo, not GTK widgets, except `correlations.c` |
 | `src/tg.h` | umbrella header | every `.c` still includes it |
 
@@ -39,26 +39,29 @@ the PortAudio adapter `audio.c`); the logic of runs, snapshots, sessions and wat
 taken out of `interface.c` (`measurement.c`, `session.c`, `config.c`); the tests link the
 real files and `tests/stubs.c` is gone. New tests: `audio_push`, `audio_device` (on a
 fake PortAudio), `measurement`, `config`, and `test_state()` in `session_file`.
+Then `interface.c` was split by topic into `interface_watch.c` (saved watches),
+`interface_tabs.c` (the tabs), `interface_session.c` (new, open, save, recent files, CSV),
+`interface_runs.c` (Record/Pause, delete, lift angle), `interface_file_player.c` (a
+recording as the input) and `interface_menu.c` (menus, About, `init_main_window()`);
+`interface.c` keeps the computing thread, the timers and the top-bar controls. The
+functions that cross files lost their `static` and are declared in the internal
+`interface_internal.h` (they keep their names: none exists elsewhere). `testing` and
+`print_debug()` are defined once, in `src/core/debug.c`.
 
 ### 0.1 What is left, by phase
 
 **Phase 4, loose ends**
 
-1. Split `interface.c` by responsibility, as files of the UI: `interface_session.c`
-   (`session_*`, save, open, recent files), `interface_watch.c` (`watch_*`),
-   `interface_record.c` (`record_update`, `run_*`), `interface_file_player.c`
-   (`file_*`, the recording player), `interface_menu.c` (`init_main_window`). Mechanical;
-   the functions are `static` and share `struct main_window`, so each file needs a small
-   internal header (`interface_internal.h`) for what crosses.
-2. Complexity: the 83 functions of `tools/quality/complexity-exceptions.txt` are still
+1. Complexity: the 83 functions of `tools/quality/complexity-exceptions.txt` are still
    there. Start with `scan_snapshot` (CC 104), `render_paperstrip` (95), `render_trend`
    (71), `start_portaudio` (65) and `render_beat` (64). The list may only shrink.
-3. Tests that `#include` the `.c` of what they test (`algo`, `audio`, `computer`,
+2. Tests that `#include` the `.c` of what they test (`algo`, `audio`, `computer`,
    `session`, `cli`, `correlations`, `output_panel`, `algorithm_settings`): make the
    functions they reach `extern` with a prefix, or test through the public interface.
-4. The `testing` flag and `print_debug()` are defined twice (`interface.c`, `cli.c`) in
-   the debug build; one definition in `debug.c`.
-5. `src/core/audio.c` to its own folder (`src/capture`) when phase 6 starts.
+3. `src/core/audio.c` to its own folder (`src/capture`) when phase 6 starts.
+4. The functions of `interface_internal.h` are global names now (`watch_select`,
+   `session_open`, `run_close`...). When the UI gets its own library, give them the
+   prefix `interface_`.
 
 **Phase 3, loose end:** remove glib from the headers of the core (`gint64` to `int64_t`,
 `gchar` to `char`, `GQueue` and `GKeyFile` hidden behind the `.c`) and make each `.c`
@@ -75,9 +78,11 @@ adapter and the UI. Needs the glib types out of the core headers and `struct mai
 out of `config.c`, `algorithm_settings.c` and `session.c` (they take the settings file or
 the values, not the window). Update `.deb`, macOS and Windows packaging and `quality.yml`.
 
-**Phase 7: gates in CI.** Remove `continue-on-error` from lint, coverage, ASan and
-Valgrind once they are green on Ubuntu; make `check-metrics`, `format-check` and the
-coverage minimums block.
+**Phase 7: gates in CI.** Done: `continue-on-error` removed from the lint step, ASan and
+Valgrind; `check-metrics`, `format-check`, lint, coverage minimums and the memory jobs all
+block. Left: the corpus steps (they need the corpus in the repository), a Doxygen job when
+phase 5 has a `make doc`, and running the workflow on pushes to the default branch if
+that is wanted (today: tags and by hand).
 
 ### 0.2 What is left of phase 2b (coverage)
 
@@ -93,15 +98,16 @@ coverage minimums block.
 ### 0.3 Housekeeping before merging the branch
 
 1. Regenerate `docs/quality/baseline.md` with `make metrics` (the file layout changed).
-2. Remove the temporary `push: branches: quality/**` trigger from `quality.yml`.
-3. Remove `continue-on-error` from the jobs that are green (phase 7).
-4. Corpus steps in CI (`WITH_CORPUS: 1`, `make cli-valgrind`) once the corpus is committed.
-5. Delete the stray `lint.log` and `format-check.log`; set
-   `git config blame.ignoreRevsFile .git-blame-ignore-revs` (the formatting commit is in it).
-6. `tools/setup-msys2.sh` (the list of packages) is still not written.
-7. Add the moves of phase 4 to `.git-blame-ignore-revs` after committing them in their own
-   commit (a pure rename commit, then the content changes).
-8. Check `make dist` and the `.deb` build: they use `TG_HDRS` and the new folders, and were
+2. Done: the temporary `push: branches: quality/**` trigger and every `continue-on-error`
+   are out of `quality.yml`. The workflow now runs on tags and by hand only: GitHub lists
+   a `workflow_dispatch` workflow when it is on the default branch, so after merging,
+   run it from Actions > Quality > Run workflow.
+3. Corpus steps in CI (`WITH_CORPUS: 1`, `make cli-valgrind`) once the corpus is committed.
+4. Delete the stray `lint.log` and `format-check.log`; set
+   `git config blame.ignoreRevsFile .git-blame-ignore-revs` (the formatting commit and
+   the move of phase 4 are in it).
+5. `tools/setup-msys2.sh` (the list of packages) is still not written.
+6. Check `make dist` and the `.deb` build: they use `TG_HDRS` and the new folders, and were
    not run after phase 4.
 
 ## 1. Goals

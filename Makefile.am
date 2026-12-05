@@ -24,6 +24,7 @@ TG_HDRS = src/tg.h \
 	  src/core/guided.h \
 	  src/ui/guided_dialog.h \
 	  src/ui/interface.h \
+	  src/ui/interface_internal.h \
 	  src/core/measurement.h \
 	  src/ui/notes_panel.h \
 	  src/ui/output_panel.h \
@@ -57,6 +58,12 @@ tg_expert_SOURCES = src/core/algo.c \
 		   src/core/guided.c \
 		   src/ui/guided_dialog.c \
 		   src/ui/interface.c \
+		   src/ui/interface_file_player.c \
+		   src/ui/interface_menu.c \
+		   src/ui/interface_runs.c \
+		   src/ui/interface_session.c \
+		   src/ui/interface_tabs.c \
+		   src/ui/interface_watch.c \
 		   src/ui/notes_panel.c \
 		   src/ui/output_panel.c \
 		   src/ui/render/paperstrip_render.c \
@@ -71,6 +78,7 @@ tg_expert_SOURCES = src/core/algo.c \
 		   src/ui/render/trend_render.c \
 		   src/ui/render/waveform_render.c \
 		   src/core/watch_position.c \
+		   src/core/debug.c \
 		   src/core/measurement.c \
 		   src/core/error.c \
 		   src/core/format.c \
@@ -124,6 +132,7 @@ tg_expert_cli_SOURCES = src/cli/cli.c \
 		       src/core/serializer.c \
 		       src/core/session.c \
 		       src/core/trend.c \
+		       src/core/debug.c \
 		       src/core/error.c \
 		       $(TG_HDRS)
 

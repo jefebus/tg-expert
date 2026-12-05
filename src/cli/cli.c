@@ -58,19 +58,6 @@ static void print_error(const char *message)
 	fprintf(stderr, CLI_NAME ": %s\n", message);
 }
 
-#ifdef DEBUG
-/* tg-expert-cli-dbg: the debug messages of the analysis, on stderr */
-int testing = 0;
-
-void print_debug(char *format, ...)
-{
-	va_list args;
-	va_start(args, format);
-	vfprintf(stderr, format, args);
-	va_end(args);
-}
-#endif
-
 /* ---- Options ---- */
 
 struct options {

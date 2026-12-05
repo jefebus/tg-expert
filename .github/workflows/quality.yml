@@ -9,17 +9,14 @@ on:
   push:
     tags:
       - '**'
-    # TEMPORARY: GitHub only lists a workflow_dispatch workflow that is on the
-    # default branch. While this file is only on a quality/* branch, a push to
-    # it starts the run. Remove these two lines when the workflow is merged.
-    branches:
-      - 'quality/**'
 
 permissions:
   contents: read
 
 jobs:
-  # Phase 0: the numbers. These jobs report; they do not block yet (phase 7).
+  # Every job blocks: a failure of any of them fails the workflow.
+
+  # Phase 0: the numbers, and the thresholds of complexity.
   metrics:
     name: Metrics (complexity, size, comments)
     runs-on: ubuntu-24.04
@@ -71,12 +68,10 @@ jobs:
           path: build-cov/coverage
           retention-days: 30
 
-  # Phase 2: memory verification. They report (continue-on-error) until the
-  # first runs have shown what there is to fix; then it goes (phase 7).
+  # Phase 2: memory verification.
   sanitizers:
     name: AddressSanitizer and UBSan (tests)
     runs-on: ubuntu-24.04
-    continue-on-error: true
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -111,7 +106,6 @@ jobs:
   memcheck-valgrind:
     name: Valgrind (tests)
     runs-on: ubuntu-24.04
-    continue-on-error: true
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -146,11 +140,8 @@ jobs:
       # The CLI on a corpus recording (make cli-valgrind) is left out until the
       # corpus is in the repository
 
-  # Phase 1: style and lint. The format check blocks (the code is formatted).
-  # `make lint` is strict (-Werror, cppcheck exit code 1) and clean on MSYS2.
-  # The lint step of this job stays informative until one run on Ubuntu is
-  # green: its gcc and cppcheck are other versions and may report more. Then
-  # remove its continue-on-error.
+  # Phase 1: style and lint. `make format-check` and `make lint` (-Werror,
+  # cppcheck exit code 1) must be clean.
   format-lint:
     name: Style and lint (clang-format, gcc, cppcheck)
     runs-on: ubuntu-24.04
@@ -181,7 +172,6 @@ jobs:
       - name: Format
         run: make format-check
       - name: Lint
-        continue-on-error: true
         run: make lint
 
   # The main target is Windows: what is checked on Linux must also build

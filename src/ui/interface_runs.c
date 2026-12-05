@@ -1,0 +1,566 @@
+/*
+    tg
+    Copyright (C) 2015 Marcello Mamino
+    Copyright (C) 2026 jefebus
+
+    This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License version 2 as
+    published by the Free Software Foundation.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License along
+    with this program; if not, write to the Free Software Foundation, Inc.,
+    51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+*/
+
+/* Recording runs (Record and Pause), deleting runs and snapshots and correcting their lift angle.
+ * See interface_internal.h for what the files of the window share. */
+
+#include "interface_internal.h"
+
+/* ---- Deleting runs and snapshots (TG-35) ---- */
+
+/* The tab shown, if it is a run or a snapshot (not the real-time tab) */
+static GtkWidget *current_measurement_tab(struct main_window *w)
+{
+	if(!w->notebook) return NULL;
+	int p = gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook));
+	GtkWidget *tab = p >= 0 ? gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), p) : NULL;
+	return tab && g_object_get_data(G_OBJECT(tab), "op-pointer") ? tab : NULL;
+}
+
+/* Delete is offered on run and snapshot tabs. The run being recorded is the
+ * real-time tab: it cannot be deleted, it becomes a run tab on Pause. */
+void delete_update(struct main_window *w)
+{
+	int enabled = current_measurement_tab(w) != NULL;
+	if(w->delete_item) set_menu_item_enabled(w, w->delete_item, enabled);
+	if(w->lift_angle_item) set_menu_item_enabled(w, w->lift_angle_item, enabled);
+	if(w->delete_button)
+		gtk_widget_set_sensitive(
+			w->delete_button, enabled && !w->calibrate && !w->calibration_stop_pending);
+}
+
+/* ---- Correcting the lift angle of a run or snapshot ---- */
+
+/* A run or snapshot measured with the wrong lift angle (another watch chosen)
+ * gets the right one: its amplitudes are proportional to the lift angle and are
+ * recalculated, exactly; rates and beat errors do not change. The snapshot keeps
+ * its amplitude unitless (compute_results), its Trend in degrees (rescaled). */
+static void apply_lift_angle(struct output_panel *op, double la)
+{
+	struct snapshot *s = op->snst;
+	double old = s->la;
+	s->la = la;
+	compute_results(s);
+	if(op->trend) trend_rescale_lift_angle(op->trend, la);
+	/* TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
+	 * was corrected; the numbers are lift angles in degrees */
+	gchar *line = g_strdup_printf(_("Lift angle corrected from %.0f\xC2\xB0 to %.0f\xC2\xB0: "
+					"amplitudes recalculated."),
+		old, la);
+	gchar *notes =
+		s->notes && *s->notes ? g_strdup_printf("%s\n%s", s->notes, line) : g_strdup(line);
+	free(s->notes);
+	s->notes = strdup(notes);
+	g_free(notes);
+	g_free(line);
+	gtk_widget_queue_draw(op->panel);
+}
+
+struct lift_dialog {
+	struct main_window *w;
+	const struct snapshot *s; // of the selected tab
+	GtkWidget *dialog, *watch_combo, *spin, *warning, *session_check;
+	int watch_bph; // of the watch chosen, -1 = none (lift angle only)
+};
+
+static void lift_dialog_changed(struct lift_dialog *ld)
+{
+	const char *name = gtk_combo_box_get_active_id(GTK_COMBO_BOX(ld->watch_combo));
+	int bph = -1;
+	double la = 0;
+	if(name && *name && !get_watch(ld->w, name, &bph, &la)) {
+		gtk_spin_button_set_value(GTK_SPIN_BUTTON(ld->spin), la);
+		gtk_widget_set_sensitive(ld->spin, FALSE);
+	} else {
+		bph = -1;
+		gtk_widget_set_sensitive(ld->spin, TRUE);
+	}
+	ld->watch_bph = bph;
+	int fits = bph < 0 || measurement_watch_fits(bph, ld->s);
+	gchar *text = fits
+		? NULL
+		:
+		/* TRANSLATORS: Tools > Correct watch or lift angle; the numbers are beat rates */
+		g_strdup_printf(
+			_("This watch is set to %d bph, but the measurement was taken at %d bph: "
+			  "only the lift angle can be corrected. Measure again with the right watch."),
+			bph, measurement_bph(ld->s));
+	gtk_label_set_text(GTK_LABEL(ld->warning), text ? text : "");
+	gtk_widget_set_visible(ld->warning, text != NULL);
+	g_free(text);
+	gtk_widget_set_visible(ld->session_check, bph >= 0);
+	gtk_dialog_set_response_sensitive(GTK_DIALOG(ld->dialog), GTK_RESPONSE_ACCEPT, fits);
+}
+
+void handle_lift_angle(GtkMenuItem *m, struct main_window *w)
+{
+	UNUSED(m);
+	GtkWidget *tab = current_measurement_tab(w);
+	struct output_panel *op = tab ? g_object_get_data(G_OBJECT(tab), "op-pointer") : NULL;
+	if(!op || w->calibrate || w->calibration_stop_pending) return;
+	double old = op->snst->la;
+	// The other runs and snapshots measured with the same lift angle
+	int pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook)), same = 0;
+	for(int i = 0; i < pages; i++) {
+		GtkWidget *t = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
+		struct output_panel *o = g_object_get_data(G_OBJECT(t), "op-pointer");
+		if(o && measurement_same_lift_angle(o->snst->la, old)) same++;
+	}
+
+	struct lift_dialog ld = {.w = w, .s = op->snst, .watch_bph = -1};
+	GtkLabel *label = g_object_get_data(G_OBJECT(tab), "tab-label");
+	/* TRANSLATORS: title of the dialog of Tools > Correct watch or lift angle */
+	ld.dialog = gtk_dialog_new_with_buttons(_("Correct watch or lift angle"),
+		GTK_WINDOW(w->window), GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+		_("_Cancel"), GTK_RESPONSE_CANCEL,
+		/* TRANSLATORS: button of Tools > Correct watch or lift angle */
+		_("_Apply"), GTK_RESPONSE_ACCEPT, NULL);
+	gtk_dialog_set_default_response(GTK_DIALOG(ld.dialog), GTK_RESPONSE_ACCEPT);
+	GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+	gtk_container_set_border_width(GTK_CONTAINER(box), 12);
+	gtk_box_pack_start(
+		GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(ld.dialog))), box, TRUE, TRUE, 0);
+
+	/* TRANSLATORS: Tools > Correct watch or lift angle; %s is the tab title
+	 * ("Run 2"), %d the beat rate, the other number the lift angle in degrees */
+	gchar *text =
+		g_strdup_printf(_("%s was measured at %d bph with a lift angle of %.0f\xC2\xB0."),
+			label ? gtk_label_get_text(label) : "", measurement_bph(op->snst), old);
+	GtkWidget *l = gtk_label_new(text);
+	g_free(text);
+	gtk_label_set_xalign(GTK_LABEL(l), 0);
+	gtk_box_pack_start(GTK_BOX(box), l, FALSE, FALSE, 0);
+
+	GtkWidget *grid = gtk_grid_new();
+	gtk_grid_set_column_spacing(GTK_GRID(grid), 8);
+	gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
+	gtk_box_pack_start(GTK_BOX(box), grid, FALSE, FALSE, 0);
+	/* TRANSLATORS: Tools > Correct watch or lift angle: the saved watch it was measured on */
+	l = gtk_label_new(_("Watch"));
+	gtk_label_set_xalign(GTK_LABEL(l), 0);
+	gtk_grid_attach(GTK_GRID(grid), l, 0, 0, 1, 1);
+	ld.watch_combo = gtk_combo_box_text_new();
+	/* TRANSLATORS: Tools > Correct watch or lift angle: no saved watch, only the lift angle typed */
+	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(ld.watch_combo), "", _("(lift angle only)"));
+	gchar **names = list_watches(w);
+	for(int i = 0; names[i]; i++)
+		gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(ld.watch_combo), names[i], names[i]);
+	g_strfreev(names);
+	gtk_combo_box_set_active_id(GTK_COMBO_BOX(ld.watch_combo), "");
+	gtk_grid_attach(GTK_GRID(grid), ld.watch_combo, 1, 0, 1, 1);
+	/* TRANSLATORS: Tools > Correct watch or lift angle: the right lift angle, in degrees */
+	l = gtk_label_new(_("Correct lift angle (\xC2\xB0)"));
+	gtk_label_set_xalign(GTK_LABEL(l), 0);
+	gtk_grid_attach(GTK_GRID(grid), l, 0, 1, 1, 1);
+	ld.spin = gtk_spin_button_new_with_range(MIN_LA, MAX_LA, 1);
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(ld.spin), old);
+	gtk_entry_set_activates_default(GTK_ENTRY(ld.spin), TRUE);
+	gtk_grid_attach(GTK_GRID(grid), ld.spin, 1, 1, 1, 1);
+
+	ld.warning = gtk_label_new(NULL);
+	gtk_label_set_line_wrap(GTK_LABEL(ld.warning), TRUE);
+	gtk_label_set_max_width_chars(GTK_LABEL(ld.warning), 55);
+	gtk_label_set_xalign(GTK_LABEL(ld.warning), 0);
+	gtk_box_pack_start(GTK_BOX(box), ld.warning, FALSE, FALSE, 0);
+
+	GtkWidget *only = NULL, *all = NULL;
+	if(same > 1) {
+		/* TRANSLATORS: Tools > Correct watch or lift angle: apply to the selected tab only */
+		only = gtk_radio_button_new_with_label(NULL, _("Only this run or snapshot"));
+		/* TRANSLATORS: Tools > Correct watch or lift angle; %d is how many runs and
+		 * snapshots (2 or more), the other number their lift angle in degrees */
+		text = g_strdup_printf(
+			_("All the %d runs and snapshots measured with %.0f\xC2\xB0"), same, old);
+		all = gtk_radio_button_new_with_label_from_widget(GTK_RADIO_BUTTON(only), text);
+		g_free(text);
+		gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(all), TRUE);
+		gtk_box_pack_start(GTK_BOX(box), only, FALSE, FALSE, 0);
+		gtk_box_pack_start(GTK_BOX(box), all, FALSE, FALSE, 0);
+	}
+	/* TRANSLATORS: Tools > Correct watch or lift angle: the watch chosen also
+	 * becomes the watch of the session (in the project details and the report) */
+	ld.session_check =
+		gtk_check_button_new_with_label(_("Also make it the watch of the session"));
+	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ld.session_check), TRUE);
+	gtk_box_pack_start(GTK_BOX(box), ld.session_check, FALSE, FALSE, 0);
+
+	l = gtk_label_new(_(
+		"The amplitudes are recalculated for the new lift angle; rates and beat "
+		"errors do not change. An amplitude that falls outside the accepted range becomes "
+		"unavailable. A line is added to the notes. The file changes only when you save."));
+	gtk_label_set_line_wrap(GTK_LABEL(l), TRUE);
+	gtk_label_set_max_width_chars(GTK_LABEL(l), 55);
+	gtk_label_set_xalign(GTK_LABEL(l), 0);
+	gtk_box_pack_start(GTK_BOX(box), l, FALSE, FALSE, 0);
+	gtk_widget_show_all(ld.dialog);
+	g_signal_connect_swapped(ld.watch_combo, "changed", G_CALLBACK(lift_dialog_changed), &ld);
+	lift_dialog_changed(&ld);
+
+	int r = gtk_dialog_run(GTK_DIALOG(ld.dialog));
+	double la = gtk_spin_button_get_value(GTK_SPIN_BUTTON(ld.spin));
+	int every = all && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(all));
+	gchar *watch = ld.watch_bph >= 0 &&
+			gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(ld.session_check))
+		? g_strdup(gtk_combo_box_get_active_id(GTK_COMBO_BOX(ld.watch_combo)))
+		: NULL;
+	int watch_bph = ld.watch_bph;
+	gtk_widget_destroy(ld.dialog);
+	// Tabs stay valid during the dialog, but it may have been closed meanwhile
+	if(r != GTK_RESPONSE_ACCEPT || current_measurement_tab(w) != tab) {
+		g_free(watch);
+		return;
+	}
+
+	int changed = 0;
+	if(!measurement_same_lift_angle(la, old)) {
+		pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
+		for(int i = 0; i < pages; i++) {
+			GtkWidget *t = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
+			struct output_panel *o = g_object_get_data(G_OBJECT(t), "op-pointer");
+			if(!o || (o != op && !(every && measurement_same_lift_angle(o->snst->la, old))))
+				continue;
+			// Those of another beat rate were measured on another watch
+			if(watch_bph >= 0 && !measurement_watch_fits(watch_bph, o->snst)) continue;
+			apply_lift_angle(o, la);
+			changed = 1;
+		}
+		gtk_spin_button_set_value(
+			GTK_SPIN_BUTTON(w->la_spin_button), la); // the tab's, shown
+	}
+	if(watch && g_strcmp0(watch, w->project.watch_label)) {
+		session_set_watch_label(w, watch);
+		changed = 1;
+	}
+	g_free(watch);
+	if(!changed) return;
+	session_mark_changed(w);
+	notes_refresh_snapshot(w);
+	positional_window_update(w, 1);
+	gtk_widget_queue_draw(w->notebook);
+}
+
+/* Which tabs go when `tab` is deleted: itself and, for a run, its
+ * snapshots. Returns how many (0 if tab is not a run or snapshot tab); the
+ * list is to be freed with g_free(). */
+static int delete_targets(struct main_window *w, GtkWidget *tab, GtkWidget ***targets)
+{
+	GtkWidget **tabs;
+	const struct snapshot **snaps;
+	int n = session_tabs(w, &tabs, &snaps);
+	int index = -1;
+	for(int i = 0; i < n; i++)
+		if(tabs[i] == tab) index = i;
+	unsigned char *deleted = g_new0(unsigned char, n + 1);
+	int count = index >= 0 ? session_delete_marks(snaps, n, index, deleted) : 0;
+	*targets = g_new0(GtkWidget *, count + 1);
+	int k = 0;
+	for(int i = 0; i < n; i++)
+		if(deleted[i] && i != index) (*targets)[k++] = tabs[i];
+	if(count) (*targets)[k++] = tab; // the run itself last, after its snapshots
+	g_free(deleted);
+	g_free(tabs);
+	g_free(snaps);
+	return count;
+}
+
+/* Delete the run or snapshot of `tab`, after asking. A run goes with the
+ * snapshots taken in it. Nothing is renumbered, and the file on disk is
+ * only changed by the next Save. The close button of a tab, the delete
+ * button of the top bar and File > Delete… all come here. */
+void delete_tab_ask(struct main_window *w, GtkWidget *tab)
+{
+	if(w->calibrate || w->calibration_stop_pending) return;
+	struct output_panel *op = tab ? g_object_get_data(G_OBJECT(tab), "op-pointer") : NULL;
+	if(!op) return; // the real-time tab (the run being recorded)
+	int is_run = op->snst->saved_state;
+	gchar *title = measurement_title(op->snst, g_object_get_data(G_OBJECT(tab), "tab-name"));
+	GtkWidget **targets;
+	int count = delete_targets(w, tab, &targets);
+	g_free(targets);
+	int snapshots = count - 1;
+
+	gchar *question = is_run
+		?
+		/* TRANSLATORS: question before deleting a run; %s is its title, "Run 2 name" */
+		g_strdup_printf(_("Delete the run \"%s\"?"), title)
+		:
+		/* TRANSLATORS: question before deleting a snapshot; %s is its title, "2.3 name (DU)" */
+		g_strdup_printf(_("Delete the snapshot \"%s\"?"), title);
+	gchar *detail;
+	const char *file_note = _("The session file is not changed until it is saved.");
+	if(!is_run)
+		detail = g_strdup(file_note);
+	else if(snapshots == 0)
+		detail = g_strdup_printf("%s %s", _("It has no snapshots."), file_note);
+	else if(snapshots == 1)
+		detail = g_strdup_printf("%s %s", _("Its snapshot is deleted with it."), file_note);
+	else {
+		/* TRANSLATORS: before deleting a run; %d is the number of its snapshots, 2 or more */
+		gchar *n = g_strdup_printf(_("Its %d snapshots are deleted with it."), snapshots);
+		detail = g_strdup_printf("%s %s", n, file_note);
+		g_free(n);
+	}
+	g_free(title);
+
+	GtkWidget *d = gtk_message_dialog_new(GTK_WINDOW(w->window),
+		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
+		GTK_BUTTONS_NONE, "%s", question);
+	gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d), "%s", detail);
+	gtk_dialog_add_button(GTK_DIALOG(d), _("_Cancel"), GTK_RESPONSE_CANCEL);
+	/* TRANSLATORS: button of the question before deleting a run or snapshot */
+	GtkWidget *yes = gtk_dialog_add_button(GTK_DIALOG(d), _("_Delete"), GTK_RESPONSE_ACCEPT);
+	gtk_style_context_add_class(gtk_widget_get_style_context(yes), "destructive-action");
+	gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_CANCEL);
+	int response = gtk_dialog_run(GTK_DIALOG(d));
+	gtk_widget_destroy(d);
+	g_free(question);
+	g_free(detail);
+	if(response != GTK_RESPONSE_ACCEPT) return;
+
+	/* The dialog ran the main loop: look the tabs up again (the end of a
+	 * recording may have closed a run into a new tab meanwhile). A snapshot
+	 * of the run being recorded may be deleted; the run itself is not a tab. */
+	if(gtk_notebook_page_num(GTK_NOTEBOOK(w->notebook), tab) < 0) return;
+	count = delete_targets(w, tab, &targets);
+	// Each tab, once removed, forgets its notes and marks the session
+	// changed (handle_tab_closed)
+	for(int i = 0; i < count; i++)
+		gtk_widget_destroy(targets[i]);
+	g_free(targets);
+	tabs_reorder(w);
+	update_export_item(w);
+	notes_refresh_snapshot(w);
+	delete_update(w);
+}
+
+/* The delete button of the top bar and File > Delete…: the tab shown */
+void handle_delete(GtkWidget *widget, struct main_window *w)
+{
+	UNUSED(widget);
+	delete_tab_ask(w, current_measurement_tab(w));
+}
+
+/* When the last closed run ended, 0 if unknown */
+static int64_t last_run_end(struct main_window *w)
+{
+	GtkWidget **tabs;
+	const struct snapshot **snaps;
+	int n = session_tabs(w, &tabs, &snaps);
+	int64_t end = session_last_run_end(snaps, n);
+	g_free(tabs);
+	g_free(snaps);
+	return end;
+}
+
+/* The Record / Pause button and the title of the real-time tab */
+void record_update(struct main_window *w)
+{
+	if(w->record_button) {
+		gtk_button_set_label(GTK_BUTTON(w->record_button),
+			/* TRANSLATORS: button: stop recording the current run. Short */
+			w->recording ? _("Pause") :
+				     /* TRANSLATORS: button: start recording a new run. Short */
+				_("Record"));
+		GtkWidget *image = gtk_image_new_from_icon_name(
+			w->recording ? "media-playback-pause-symbolic" : "media-record-symbolic",
+			GTK_ICON_SIZE_BUTTON);
+		gtk_button_set_image(GTK_BUTTON(w->record_button), image);
+		gtk_button_set_always_show_image(GTK_BUTTON(w->record_button), TRUE);
+		gtk_widget_set_tooltip_text(w->record_button,
+			w->recording ? _("Stop recording.\n"
+					 "The run ends and is\n"
+					 "kept in its own tab.")
+				     : _("Start recording a\n"
+					 "new run. Its Trend\n"
+					 "starts from zero."));
+	}
+	if(w->live_tab_label) {
+		/* TRANSLATORS: title of the real-time tab: "Real time ● Run 2" while
+		 * recording, "Real time ❚❚ paused" while not */
+		gchar *run = measurement_run_title(w->run_number);
+		gchar *text = w->recording
+			? g_strdup_printf("%s \xE2\x97\x8F %s", _("Real time"), run)
+			: g_strdup_printf(
+				  "%s \xE2\x9D\x9A\xE2\x9D\x9A %s", _("Real time"), _("paused"));
+		gtk_label_set_text(GTK_LABEL(w->live_tab_label), text);
+		g_free(text);
+		g_free(run);
+	}
+	w->active_panel->paused = !w->recording;
+	gtk_widget_queue_draw(w->active_panel->trend_drawing_area);
+	correlations_queue_draw(w->active_panel);
+}
+
+/* A run recorded from a WAV or FLAC file is named after the file and its
+ * notes say so, as their first line (session_recording_run_name/_note).
+ * Without a recording as the input, the run has no name. */
+static void run_name_from_recording(struct main_window *w)
+{
+	free(w->run_name);
+	w->run_name = NULL;
+	const struct audio_file_info *info = audio_file_get_info();
+	if(!info || !info->path) return;
+	w->run_name = session_recording_run_name(info->path);
+
+	gchar *origin = session_recording_note(info->path);
+	// Notes kept from before (see run_start_new) may already say it
+	if(!w->run_notes || !g_str_has_prefix(w->run_notes, origin)) {
+		char *notes = session_note_prepend(origin, w->run_notes);
+		free(w->run_notes);
+		w->run_notes = notes;
+	}
+	g_free(origin);
+}
+
+/* Start recording a new run: its Trend starts from zero */
+void run_start_new(struct main_window *w, int number)
+{
+	w->recording = 1;
+	w->guided_hold = 0;
+	w->run_number = number;
+	if(number > w->run_number_used) w->run_number_used = number;
+	w->run_start = g_get_real_time() / G_USEC_PER_SEC;
+	w->run_last_snap = 0;
+	// w->run_notes is kept: empty after a Pause that closed a run, or the
+	// notes written in a run that had nothing to keep, which are not lost
+	run_name_from_recording(w);
+	if(w->last_live) {
+		snapshot_destroy(w->last_live);
+		w->last_live = NULL;
+	}
+	w->last_live_us = 0;
+	trend_reset(w->active_panel->trend);
+	trend_start_settling(w->active_panel->trend, w->settling_seconds);
+	op_update_settling_status(w->active_panel);
+	record_update(w);
+	update_export_item(w);
+	notes_refresh_snapshot(w);
+}
+
+/* Pause: the current run ends and goes to its own tab, kept as it is. A
+ * run without any waveform has nothing to keep and leaves no tab. */
+void run_close(struct main_window *w)
+{
+	struct snapshot *s = session_current_run(w);
+	if(s) {
+		struct output_panel *op = add_new_tab(s, w->run_name, w);
+		op->trend = trend_clone(w->active_panel->trend);
+		op_update_trend_pages(op);
+		tab_keep(op);
+		update_tab_label(op->panel);
+		tabs_reorder(w);
+		session_mark_changed(w);
+		// Its notes went with it to its tab
+		free(w->run_notes);
+		w->run_notes = NULL;
+	}
+	// The name belongs to this run only
+	free(w->run_name);
+	w->run_name = NULL;
+	w->recording = 0;
+	w->guided_hold = 0;
+	if(w->last_live) {
+		snapshot_destroy(w->last_live);
+		w->last_live = NULL;
+	}
+	trend_reset(w->active_panel->trend);
+	op_update_settling_status(w->active_panel);
+	record_update(w);
+	update_export_item(w);
+	gtk_widget_set_sensitive(w->snapshot_button, FALSE);
+	notes_refresh_snapshot(w);
+}
+
+void handle_record(GtkButton *b, struct main_window *w)
+{
+	UNUSED(b);
+	if(w->calibrate || w->calibration_stop_pending || guided_window_active(w)) return;
+	if(w->recording) {
+		run_close(w);
+		return;
+	}
+	// A new run; after a long break, say how long it was: the runs are
+	// separate measurements and are not joined
+	int64_t end = last_run_end(w);
+	run_start_new(w, next_run_number(w));
+	int64_t gap = w->run_start - end;
+	if(session_gap_is_long(end, w->run_start) && w->session_bar) {
+		char d[32];
+		format_duration(d, sizeof(d), (double)gap);
+		/* TRANSLATORS: notice when a new run starts; %s is a duration such as 3:10:00 */
+		gchar *text = g_strdup_printf(
+			_("The last run ended %s ago. The new run is a separate measurement: its Trend starts from zero."),
+			d);
+		gtk_info_bar_set_message_type(GTK_INFO_BAR(w->session_bar), GTK_MESSAGE_INFO);
+		gtk_label_set_text(GTK_LABEL(w->session_bar_label), text);
+		gtk_widget_set_visible(w->session_bar_use, FALSE);
+		gtk_widget_show(w->session_bar);
+		g_free(text);
+	}
+}
+
+/* ---- What the guided measurement (TG-11, guided_dialog.c) asks ---- */
+
+int interface_guided_prepare_run(struct main_window *w, const char *note)
+{
+	int empty = w->recording &&
+		guided_run_is_empty(w->active_panel->trend->count, w->run_last_snap, w->run_notes);
+	if(!empty) {
+		if(w->recording) run_close(w);
+		run_start_new(w, next_run_number(w));
+	}
+	if(note && *note) {
+		char *notes = session_note_prepend(note, w->run_notes);
+		free(w->run_notes);
+		w->run_notes = notes;
+		notes_refresh_snapshot(w);
+		session_mark_changed(w);
+	}
+	return w->run_number;
+}
+
+/* The position of the real-time tab, shown in the selector if it is the
+ * selected tab; the caller starts the settling */
+void interface_set_live_position(struct main_window *w, int position)
+{
+	if(position < POS_NONE || position >= POS_COUNT) position = POS_NONE;
+	w->live_position = position;
+	int p = gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook));
+	GtkWidget *panel = p >= 0 ? gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), p) : NULL;
+	if(panel && !g_object_get_data(G_OBJECT(panel), "op-pointer")) show_position(w, position);
+}
+
+/* Select the real-time tab (the only one without an output panel of its own) */
+void interface_select_live_tab(struct main_window *w)
+{
+	int pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
+	for(int i = 0; i < pages; i++) {
+		GtkWidget *panel = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
+		if(!g_object_get_data(G_OBJECT(panel), "op-pointer")) {
+			gtk_notebook_set_current_page(GTK_NOTEBOOK(w->notebook), i);
+			return;
+		}
+	}
+}
+
+void interface_close_run(struct main_window *w)
+{
+	w->guided_hold = 0;
+	if(w->recording) run_close(w);
+}
