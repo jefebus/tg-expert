@@ -8,25 +8,43 @@
 #
 # Needs: gcc, the build dependencies, gcovr, and git. On Linux without a
 # display, run it under xvfb: RUN_PREFIX="xvfb-run -a" tools/coverage.sh
-# Variables: GCOVR and GCOV (see below), RUN_PREFIX, COVERAGE_UPDATE=1.
+# Variables, all optional: GCOVR and GCOV (found by themselves, see below),
+# RUN_PREFIX, COVERAGE_UPDATE=1.
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=${COVERAGE_DIR:-$root/build-cov}
 jobs=${JOBS:-$(nproc 2>/dev/null || echo 2)}
 
-# gcovr makes the report: GCOVR is the command to use, GCOV the gcov that goes with
-# the compiler that built the code (they differ when gcovr comes from another MSYS2
-# environment). Say so before the build, not after it.
-gcovr=${GCOVR:-gcovr}
-if ! command -v "$gcovr" >/dev/null 2>&1; then
-	echo "coverage.sh: '$gcovr' is not installed." >&2
+# gcovr makes the report. It is looked for in this order: GCOVR, if given; gcovr in the
+# PATH; on MSYS2, the one of the UCRT64 environment, because MSYS2 only packages it
+# there (pacman -S mingw-w64-ucrt-x86_64-gcovr) and it can be used from the MINGW64
+# shell. A gcovr of another environment needs the gcov of the compiler that built the
+# code, which is the one next to gcc; GCOV gives another. Say so before the build,
+# not after it.
+gcovr=${GCOVR:-}
+if [ -z "$gcovr" ]; then
+	if command -v gcovr >/dev/null 2>&1; then
+		gcovr=gcovr
+	else
+		for candidate in /ucrt64/bin/gcovr /c/msys64/ucrt64/bin/gcovr; do
+			if [ -x "$candidate" ]; then
+				gcovr=$candidate
+				break
+			fi
+		done
+		if [ -n "$gcovr" ] && [ -z "${GCOV:-}" ]; then
+			GCOV=$(dirname "$(command -v gcc)")/gcov
+		fi
+	fi
+fi
+if [ -z "$gcovr" ] || ! command -v "$gcovr" >/dev/null 2>&1; then
+	echo "coverage.sh: gcovr is not installed (or GCOVR is wrong)." >&2
 	echo "  Ubuntu: sudo apt-get install gcovr" >&2
-	echo "  MSYS2 (there is no gcovr for MINGW64, only for UCRT64):" >&2
-	echo "    pacman -S mingw-w64-ucrt-x86_64-gcovr" >&2
-	echo "    GCOVR=/ucrt64/bin/gcovr GCOV=/mingw64/bin/gcov make coverage" >&2
+	echo "  MSYS2:  pacman -S mingw-w64-ucrt-x86_64-gcovr   (no package for MINGW64)" >&2
 	exit 2
 fi
+echo "coverage.sh: gcovr: $gcovr${GCOV:+, gcov: $GCOV}"
 
 rm -rf "$work"
 mkdir -p "$work"
