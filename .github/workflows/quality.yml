@@ -92,7 +92,21 @@ jobs:
         env:
           CC: gcc
           RUN_PREFIX: xvfb-run -a
-        run: sh tools/sanitize.sh
+        run: |
+          set -o pipefail
+          sh tools/sanitize.sh 2>&1 | tee sanitize.log
+      - name: Findings of the sanitizers
+        if: always()
+        run: |
+          { echo '### AddressSanitizer / UBSan findings'; echo '```'
+            grep -n -E -A12 'ERROR: AddressSanitizer|runtime error:|^FAILED:' sanitize.log | head -150
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sanitizers-log
+          path: sanitize.log
+          retention-days: 30
 
   memcheck-valgrind:
     name: Valgrind (tests)
@@ -114,7 +128,21 @@ jobs:
           ./configure CFLAGS="-O0 -g"
           make -j2 test
       - name: Tests under Valgrind
-        run: xvfb-run -a make test-valgrind
+        run: |
+          set -o pipefail
+          xvfb-run -a make test-valgrind 2>&1 | tee valgrind.log
+      - name: Findings of Valgrind
+        if: always()
+        run: |
+          { echo '### Valgrind findings (first lines of each error)'; echo '```'
+            grep -n -E -A8 '^== valgrind|^==[0-9]+== (Invalid|Conditional|Use of|Syscall|Mismatched|Source and destination|[0-9,]+ bytes in [0-9,]+ blocks are definitely)' valgrind.log | head -250
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: valgrind-log
+          path: valgrind.log
+          retention-days: 30
       # The CLI on a corpus recording (make cli-valgrind) is left out until the
       # corpus is in the repository
 

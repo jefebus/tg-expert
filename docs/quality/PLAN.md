@@ -275,6 +275,49 @@ Exit criteria: `make lint` prints nothing on MSYS2 and in CI, `make test-run` is
 4. When the coverage job has run on CI: `COVERAGE_UPDATE=1` on that environment, or copy the percentages into `min_coverage` of `thresholds.json`.
 5. When the three memory runs are clean, remove their `continue-on-error`.
 
+### Phase 2b. Coverage plan
+
+**First measurement** (CI, Ubuntu, `tools/coverage.sh`; lines, tests of `make test-run` plus `tg-expert-dbg test`):
+
+| Component | Lines | Covered | Coverage | Minimum now |
+|---|---|---|---|---|
+| core | 4422 | 3406 | 77.0 % | 76 |
+| render | 2302 | 2050 | 89.1 % | 88 |
+| ui | 5523 | 2006 | 36.3 % | 35 |
+| cli | 408 | 341 | 83.6 % | 82 |
+| all of `src/` | 12669 | 7814 | 61 % | |
+
+The minimums are one point below the measurement, to absorb differences between runs, and they only go up (`tools/coverage_check.py --update`).
+
+**Where the uncovered lines are.** There are 4855 of them, and:
+
+- **72 % are in `ui`** (3517 lines): `interface.c` (1959, 132 of its 188 functions never run), `guided_dialog.c`, `report_dialog.c`, `positional_dialog.c` and `audio_settings.c` (all between 0 % and 7 %), `output_panel.c` (368).
+- **`audio.c` is 56 % of what `core` lacks** (566 of 1016 lines, 30 % covered). Without it, `core` is at 87.5 %. Most of `audio.c` is PortAudio: listing devices, the listening monitor, `start_portaudio()`. It needs a sound card or a fake PortAudio, and phase 4 takes it out of the core as an adapter. What is not hardware is `push_frames()` (34 %): the light mode, stereo and listening paths of the analysis feed.
+- The rest is small and specific, see the table below.
+
+**What the numbers say about the effort.** Chasing the global 61 % would mean testing GTK dialogs line by line, which is the least valuable work. The plan separates three kinds of gap:
+
+| Kind | What | Lines | Action |
+|---|---|---|---|
+| Logic without a test | `push_frames()` modes, calibration path of `computer.c` (`compute_update_cal`, `compute_events_cal`, `copy_calibration_estimate`, never called), watches in `config.c` (`list_watches`, `set_watch`, `delete_watch`, `watch_exists`, `save_on_change`), `write_trend_csv()` and `csv_write_number()` in `serializer.c`, `audio_file_open()` (36 %), `audio_file_pause/position`, CLI options `--diagnose`, `--progress` and the help/version paths, `trend_message()`, `render_message()`, `rounded_rect()`, `draw_logo()` | about 400 | Tests. Each is a straight-line function with a clear input and output. **Do this first** |
+| Straight-line GUI building | The dialogs: `report_dialog_open`, `guided_window_open`, `positional_window_open`, `audio_settings_open`, the notes panel | about 1100 | A smoke test: open each dialog under `xvfb` and close it. Line coverage jumps because dialog code is a sequence of widget calls. Best done by extending the built-in GUI test (`tg-expert-dbg test`) so that it opens each one |
+| Hardware and GUI behaviour | PortAudio devices and monitor, tab handling, file chooser, menu callbacks, recent files, delete confirmation, key presses | the rest | Not chased now. Phase 4 moves the logic that can be tested out of these functions (session handling, tab naming, watch matching) into the core; what stays is glue |
+
+**Targets, in the order of the work** (the minimums in `thresholds.json` go up as each is reached):
+
+| Step | Work | Target |
+|---|---|---|
+| 1 | Tests for the logic gaps above, in `tests/`: CLI options, CSV export, watches in `config.c`, calibration in `computer.c`, `audio_file` open/pause/position (a short FLAC fixture is needed: dr_flac is only exercised by WAV today), render messages | `cli` ≥ 92, `render` ≥ 94, `core` ≥ 82 |
+| 2 | Smoke test of the dialogs in `tg-expert-dbg test` | `ui` ≥ 50 |
+| 3 | Phase 4 splits `audio.c` into analysis and capture, `algorithm_settings.c` and `interface.c` into logic and GTK | measure the capture adapter apart; `core` (without it) ≥ 90 |
+| 4 | Raise the minimums to what each step reached, one point under | |
+
+Notes:
+
+- `tg_out_of_memory()` is excluded from the count (`GCOVR_EXCL_START`); it cannot run without exhausting memory.
+- Line coverage only. Branch coverage is in the HTML report and is not gated.
+- A test that only runs a function without checking anything raises the number and proves little. Each new test states what it expects (a value, a file, an error message).
+
 ### Phase 3. Headers by responsibility
 
 - Split `tg.h` as in section 3.

@@ -1,5 +1,11 @@
 {
   "max_cc": 15,
   "max_lines": 100,
-  "max_params": 6
+  "max_params": 6,
+  "min_coverage": {
+    "core": 76,
+    "render": 88,
+    "ui": 35,
+    "cli": 82
+  }
 }

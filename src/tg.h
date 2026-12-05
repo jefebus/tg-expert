@@ -112,11 +112,13 @@
  * free(), as before. Where the size comes from a file or from the user, use
  * malloc() and check it, so that a damaged file is refused instead of
  * aborting the program (docs/CODING-STYLE.md). */
+// GCOVR_EXCL_START: cannot be reached without running out of memory
 G_GNUC_NORETURN static inline void tg_out_of_memory(size_t size)
 {
 	fprintf(stderr, "tg-expert: out of memory (%lu bytes)\n", (unsigned long)size);
 	abort();
 }
+// GCOVR_EXCL_STOP
 
 static inline void *tg_malloc(size_t size)
 {
