@@ -585,6 +585,9 @@ static void update_sensitivity(struct main_window *w)
 		gtk_widget_set_sensitive(
 			w->guided_item, !calibration_locked && (guided || !audio_file_is_open()));
 	update_position_combo(w);
+	/* Readings of the live Trend are not deleted while calibrating, nor during a
+	 * guided measurement, which counts them (TG-45) */
+	if(w->active_panel) op_set_trend_editing(w->active_panel, !calibration_locked && !guided);
 	gtk_widget_set_sensitive(w->algorithm_item,
 		!calibration_locked && !w->restart_audio && !w->restart_algorithm &&
 			!w->algorithm_dialog);
@@ -1090,6 +1093,7 @@ static void start_interface(GApplication *app, void *p)
 	op_set_paperstrip_settings_callback(w->active_panel, handle_paperstrip_settings_changed, w);
 	op_set_settling_setting(
 		w->active_panel, w->settling_seconds, handle_settling_setting_changed, w);
+	op_set_trend_changed_callback(w->active_panel, handle_trend_changed, w);
 	trend_start_settling(w->active_panel->trend, w->settling_seconds);
 
 	init_main_window(w);

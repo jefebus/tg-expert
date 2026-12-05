@@ -2632,3 +2632,70 @@ msgstr "Uhr oder Hebungswinkel korrigieren…"
 
 msgid "Give the run or snapshot of the selected tab the watch or the lift angle it should have been measured with: its amplitudes are recalculated."
 msgstr "Gibt dem Abschnitt oder der Aufnahme des gewählten Reiters die Uhr oder den Hebungswinkel, mit dem gemessen werden sollte: die Amplituden werden neu berechnet."
+
+#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs, a time without readings (a silence); the %s are times since the start such as 1:05:30
+#, c-format
+msgid "Selected %s to %s: no readings"
+msgstr "Ausgewählt %s bis %s: keine Messwerte"
+
+#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs; the %s are times since the start such as 1:05:30
+#, c-format
+msgid "Selected %s to %s: 1 reading"
+msgstr "Ausgewählt %s bis %s: 1 Messwert"
+
+#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs; the %s are times since the start such as 1:05:30, %d is 2 or more
+#, c-format
+msgid "Selected %s to %s: %d readings"
+msgstr "Ausgewählt %s bis %s: %d Messwerte"
+
+msgid "Drag across the graphs to select a range"
+msgstr "Über die Diagramme ziehen, um einen Zeitraum auszuwählen"
+
+#. TRANSLATORS: question before deleting a range of the Trend without readings (a silence)
+msgid "Delete this range of the Trend, which has no readings?"
+msgstr "Diesen Zeitraum des Verlaufs ohne Messwerte löschen?"
+
+#. TRANSLATORS: question before deleting readings of the Trend
+msgid "Delete 1 reading of the Trend?"
+msgstr "1 Messwert des Verlaufs löschen?"
+
+#. TRANSLATORS: question before deleting readings of the Trend; %d is 2 or more
+#, c-format
+msgid "Delete %d readings of the Trend?"
+msgstr "%d Messwerte des Verlaufs löschen?"
+
+#. TRANSLATORS: before deleting a range of the Trend; the %s are times since the start such as 1:05:30
+#, c-format
+msgid ""
+"From %s to %s since the start. The range is cut out: the readings after it "
+"move back so that the two parts meet, the recording gets shorter by that "
+"time, and the statistics are computed again. This cannot be undone; the "
+"session file is not changed until it is saved."
+msgstr ""
+"Von %s bis %s seit dem Start. Der Zeitraum wird herausgeschnitten: die "
+"späteren Messwerte rücken nach vorn, sodass beide Teile aneinanderschließen, "
+"die Aufzeichnung wird um diese Zeit kürzer und die Statistik wird neu "
+"berechnet. Dies kann nicht rückgängig gemacht werden; die Sitzungsdatei wird "
+"erst beim Speichern geändert."
+
+msgid ""
+"Drag over the graphs, in either direction, to select a time range.\n"
+"A click or Esc cancels the selection."
+msgstr ""
+"Über die Diagramme ziehen, in beliebiger Richtung, um einen Zeitraum "
+"auszuwählen.\n"
+"Ein Klick oder Esc hebt die Auswahl auf."
+
+#. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
+msgid "Delete selected range"
+msgstr "Ausgewählten Zeitraum löschen"
+
+msgid ""
+"Cut the selected range out of the session, after asking: its readings,\n"
+"or a time without signal. The readings after it move back so that\n"
+"the two parts meet, and the statistics are computed again."
+msgstr ""
+"Den ausgewählten Zeitraum nach Rückfrage aus der Sitzung herausschneiden:\n"
+"seine Messwerte oder eine Zeit ohne Signal. Die späteren Messwerte rücken\n"
+"nach vorn, sodass beide Teile aneinanderschließen, und die Statistik wird\n"
+"neu berechnet."

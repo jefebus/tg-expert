@@ -76,6 +76,7 @@ GtkWidget *make_tab_label(char *name, struct output_panel *panel_to_close);
 void handle_paperstrip_settings_changed(
 	void *data, double tick_seconds, double window_seconds);
 void handle_settling_setting_changed(void *data, int seconds);
+void handle_trend_changed(void *data, struct output_panel *op);
 struct output_panel *add_new_tab(struct snapshot *s, char *name, struct main_window *w);
 void tabs_reorder(struct main_window *w);
 void handle_snapshot(GtkButton *b, struct main_window *w);

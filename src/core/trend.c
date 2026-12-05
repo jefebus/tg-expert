@@ -85,6 +85,13 @@ void trend_start_settling(struct trend *t, int seconds)
 			seconds > 0 ? audio_clock_us() + (gint64)seconds * 1000000 : 0;
 }
 
+/* The recording has a start and settings: it has readings, or had them and they were
+ * all deleted (TG-45) */
+static int trend_started(const struct trend *t)
+{
+	return t->count || t->emptied;
+}
+
 static void stats_add(struct trend_stats *s, double v)
 {
 	if(!s->n || v < s->min) s->min = v;
@@ -284,6 +291,82 @@ int trend_rescale_lift_angle(struct trend *t, double la)
 	return 0;
 }
 
+/* The range in order and kept within the recording: from its start to now (or to its
+ * end, for a frozen copy) */
+static int clip_range(const struct trend *t, double *t0, double *t1)
+{
+	if(!t || !isfinite(*t0) || !isfinite(*t1)) return 0;
+	if(*t0 > *t1) {
+		double swap = *t0;
+		*t0 = *t1;
+		*t1 = swap;
+	}
+	double end = trend_elapsed(t);
+	if(t->count && end < t->samples[t->count - 1].t) end = t->samples[t->count - 1].t;
+	if(*t0 < 0) *t0 = 0;
+	if(*t1 > end) *t1 = end;
+	return *t1 >= *t0;
+}
+
+int trend_range_deletable(const struct trend *t, double t0, double t1)
+{
+	if(!clip_range(t, &t0, &t1)) return 0;
+	// One reading at least, or a time without readings as long as one interval
+	return trend_range_count(t, t0, t1) > 0 || t1 - t0 >= TREND_INTERVAL_S;
+}
+
+int trend_range_count(const struct trend *t, double t0, double t1)
+{
+	if(!t || !isfinite(t0) || !isfinite(t1)) return 0;
+	if(t0 > t1) {
+		double swap = t0;
+		t0 = t1;
+		t1 = swap;
+	}
+	int n = 0;
+	for(int i = 0; i < t->count; i++)
+		if(t->samples[i].t >= t0 && t->samples[i].t <= t1) n++;
+	return n;
+}
+
+int trend_delete_range(struct trend *t, double t0, double t1)
+{
+	if(!trend_range_deletable(t, t0, t1)) return -1;
+	clip_range(t, &t0, &t1);
+	/* The time from t0 to t1 goes: what came after it comes that much earlier. With a
+	 * reading on each edge, the cut takes one interval more, so that the readings either
+	 * side are one interval apart, as two readings in a row */
+	int first = -1, last = -1;
+	for(int i = 0; i < t->count; i++) {
+		if(t->samples[i].t < t0 || t->samples[i].t > t1) continue;
+		if(first < 0) first = i;
+		last = i;
+	}
+	double cut = t1 - t0;
+	if(first >= 0) {
+		double before = first > 0 ? t->samples[first - 1].t : -1;
+		double after = last + 1 < t->count ? t->samples[last + 1].t : -1;
+		if(before >= 0 && after >= 0) cut = after - before - TREND_INTERVAL_S;
+		else if(after >= 0) cut = after - t0; // the first readings: the next one moves to t0
+		if(cut < 0) cut = 0;
+	}
+	int had = t->count, kept = 0;
+	for(int i = 0; i < t->count; i++) {
+		struct trend_sample x = t->samples[i];
+		if(x.t >= t0 && x.t <= t1) continue;
+		if(x.t > t1) x.t -= cut;
+		t->samples[kept++] = x;
+	}
+	t->count = kept;
+	/* The recording is shorter: its start moves later, so a live Trend gives its next
+	 * readings right after the join, and a frozen one ends earlier */
+	t->start_us += (gint64)llround(cut * 1e6);
+	if(had && !kept) t->emptied = 1;
+	if(kept < had) t->full = 0; // fewer than TREND_MAX_SAMPLES now: recording can go on
+	rebuild_stats(t);
+	return had - kept;
+}
+
 int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int count)
 {
 	if(!t || !tic || !toc || count != t->count) return 1;
@@ -329,13 +412,15 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 	/* Readings taken with other settings are not comparable: the recording
 	 * starts over when the user changes lift angle, cal, sample rate or the
 	 * light algorithm. Checked only with a good signal: without one,
-	 * guessed_bph falls back to DEFAULT_BPH, which is not a change of setting. */
-	if(t->count &&
+	 * guessed_bph falls back to DEFAULT_BPH, which is not a change of setting.
+	 * A recording whose readings were all deleted keeps its start and settings
+	 * (TG-45), so it is checked as well. */
+	if(trend_started(t) &&
 		(s->la != t->la || s->cal != t->cal || s->nominal_sr != t->nominal_sr ||
 			s->is_light != t->is_light))
 		trend_reset(t);
 
-	if(t->count && s->guessed_bph != t->bph) {
+	if(trend_started(t) && s->guessed_bph != t->bph) {
 		if(s->bph) {
 			trend_reset(t); // the user chose another bph
 		} else {
@@ -355,7 +440,7 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 	}
 
 	// The computer gives one reading per interval; other snapshots are thinned to it
-	if(t->count &&
+	if(trend_started(t) &&
 		(s->reading_us ? now <= t->last_us
 			       : now - t->last_us < (gint64)TREND_INTERVAL_S * 1000000))
 		return;
@@ -372,7 +457,7 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 		t->capacity = capacity;
 	}
 
-	if(!t->count) {
+	if(!trend_started(t)) {
 		t->start_us = now;
 		t->bph = s->guessed_bph;
 		t->la = s->la;
@@ -391,6 +476,7 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 	x->be = s->be;
 	x->position = position;
 	x->settling = now < t->settling_until_us;
+	t->emptied = 0;
 	t->last_us = now;
 
 	if(x->settling) return;

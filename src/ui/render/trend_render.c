@@ -199,6 +199,31 @@ static void trend_graph_title(cairo_t *c, const struct render_theme *th, double 
 	}
 }
 
+int render_trend_time_axis(const struct trend *t, double width,
+	const struct trend_render_options *o, struct trend_time_axis *axis)
+{
+	const double font = o->font > 0 ? o->font : 12;
+	const double elapsed = trend_elapsed(t);
+	axis->gx = 3.5 * font;
+	axis->gw = width - axis->gx - 8;
+	axis->t0 = 0;
+	axis->t1 = elapsed;
+	if(o->span_s > 0) {
+		axis->t1 = fmax(elapsed, o->span_s);
+		axis->t0 = axis->t1 - o->span_s;
+	} else if(axis->t1 < 60)
+		axis->t1 = 60;
+	return t && t->count && axis->gw > 0;
+}
+
+double render_trend_time_at(const struct trend_time_axis *axis, double x)
+{
+	double f = (x - axis->gx) / axis->gw;
+	if(f < 0) f = 0;
+	if(f > 1) f = 1;
+	return axis->t0 + f * (axis->t1 - axis->t0);
+}
+
 /* Height that the statistics (TREND_RENDER_STATS alone) take with this text
  * size: the same steps as render_trend(), for a trend with readings */
 double render_trend_stats_height(const struct trend *t, double font)
@@ -449,7 +474,9 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 	const double area_bottom = height - (font + 6);
 	if(area_bottom - area_top < TREND_GRAPHS_MIN_FONTS * font)
 		goto done; // not enough room (the screen scrolls, see render_trend_min_height)
-	const double gx = 3.5 * font, gw = width - gx - 8;
+	struct trend_time_axis axis;
+	render_trend_time_axis(t, width, o, &axis);
+	const double gx = axis.gx, gw = axis.gw;
 	const double graph_height = (area_bottom - area_top) / 3;
 	const double split1 = area_top + graph_height;
 	const double split2 = area_top + 2 * graph_height;
@@ -457,12 +484,7 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 	const double amp_top = split1 + font * 1.2, amp_bottom = split2 - font * 0.5;
 	const double be_top = split2 + font * 1.2, be_bottom = area_bottom;
 
-	double t1 = elapsed, t0 = 0;
-	if(o->span_s > 0) {
-		t1 = fmax(elapsed, o->span_s);
-		t0 = t1 - o->span_s;
-	} else if(t1 < 60)
-		t1 = 60;
+	const double t0 = axis.t0, t1 = axis.t1;
 
 	int max_cols = (int)gw * 4 + 16;
 	struct trend_column *cols = malloc(max_cols * sizeof(*cols));
@@ -493,6 +515,22 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 		cairo_rectangle(c, x, rate_top, sample_width, be_bottom - rate_top);
 	}
 	cairo_fill(c);
+	// The range chosen on screen to delete its readings (TG-45): the whole height
+	if(o->selection) {
+		double a = fmax(t0, fmin(o->selection_t0, o->selection_t1));
+		double b = fmin(t1, fmax(o->selection_t0, o->selection_t1));
+		if(b >= a) {
+			double xa = gx + (a - t0) / (t1 - t0) * gw;
+			double xb = gx + (b - t0) / (t1 - t0) * gw;
+			if(xb - xa < 1) xb = xa + 1;
+			cairo_rectangle(c, xa, rate_top, xb - xa, be_bottom - rate_top);
+			render_set_rgb(c, th->axis, 0.2);
+			cairo_fill_preserve(c);
+			cairo_set_line_width(c, th->line_scale);
+			render_set_rgb(c, th->axis, 0.8);
+			cairo_stroke(c);
+		}
+	}
 	cairo_restore(c);
 	cairo_set_line_width(c, th->line_scale);
 	for(double tm = ceil(t0 / step) * step; tm <= t1 + 1e-6; tm += step) {

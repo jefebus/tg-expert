@@ -74,6 +74,19 @@ struct output_panel {
 	int trend_rate_range;	      // s/d shown either side of 0, 0 = automatic
 	int trend_be_range;	      // maximum beat error in ms, 0 = automatic
 	int trend_span_s;	      // time shown, 0 = everything since the start
+	/* A range of the Trend chosen by dragging over its graphs, to delete its readings
+	 * (TG-45). The times are those of the readings (s since the start), so the range
+	 * stays on the same readings when the time shown changes or readings come. */
+	int trend_dragging;		     // the button is down
+	int trend_selection;		     // a range is chosen (the pointer moved)
+	double trend_sel_from, trend_sel_to; // where the drag started and where it is
+	double trend_press_x;
+	gint64 trend_sel_origin;	  // op->trend->start_us of the range: another Trend clears it
+	int trend_editing;		  // deleting is allowed (op_set_trend_editing)
+	GtkWidget *trend_selection_label; // the range and its readings, or how to choose one
+	GtkWidget *trend_delete_button;
+	void (*trend_changed)(void *, struct output_panel *); // readings were deleted
+	void *trend_changed_data;
 	float audio_meter_level;
 	gint64 audio_meter_time;
 	int audio_meter_active;
@@ -108,6 +121,14 @@ void op_destroy(struct output_panel *op);
  * live panel and runs; snapshots have none. Call after setting op->trend. */
 void op_update_trend_pages(struct output_panel *op);
 void op_set_algorithm_diagnostics(struct output_panel *op, int enabled);
+/* Called after readings of op->trend were deleted (TG-45), to mark the session changed */
+void op_set_trend_changed_callback(
+	struct output_panel *op, void (*callback)(void *, struct output_panel *), void *data);
+/* Whether a range of the Trend can be deleted (not while calibrating or during a guided
+ * measurement); the selection stays */
+void op_set_trend_editing(struct output_panel *op, int enabled);
+/* Forget the range chosen on the Trend */
+void op_clear_trend_selection(struct output_panel *op);
 
 GtkWidget *op_create_trend_span_combo(struct output_panel *op);
 GtkWidget *op_create_trend_be_combo(struct output_panel *op);

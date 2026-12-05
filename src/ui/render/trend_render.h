@@ -40,10 +40,26 @@ struct trend_render_options {
 	int paused;	    // the live recording is paused (message when empty)
 	double now_tic_amp; // current tic amplitude in degrees, 0 = not available
 	double now_toc_amp; // current toc amplitude in degrees, 0 = not available
+	/* A range chosen on screen (TG-45), shaded over the three graphs: from
+	 * selection_t0 to selection_t1 (s since the start, in either order) */
+	int selection;
+	double selection_t0, selection_t1;
+};
+
+/* The time axis the three graphs share: their left edge gx and width gw, and the
+ * times at those edges (s since the start: t0 at gx, t1 at gx + gw) */
+struct trend_time_axis {
+	double gx, gw, t0, t1;
 };
 
 void render_trend(cairo_t *c, double width, double height, const struct trend *t,
 	const struct trend_render_options *o, const struct render_theme *th);
+/* The time axis of render_trend() with these options and this width (it does not
+ * depend on the height). Returns 0 if there is no axis: no readings. */
+int render_trend_time_axis(const struct trend *t, double width,
+	const struct trend_render_options *o, struct trend_time_axis *axis);
+/* The time at x on that axis, kept within t0 to t1 */
+double render_trend_time_at(const struct trend_time_axis *axis, double x);
 double render_trend_stats_height(const struct trend *t, double font);
 double render_trend_min_height(const struct trend *t, double font);
 

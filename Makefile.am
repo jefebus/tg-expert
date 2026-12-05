@@ -338,7 +338,8 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/audio_push \
 		  tests/audio_device \
 		  tests/measurement \
-		  tests/config
+		  tests/config \
+		  tests/trend_delete
 
 # What most tests link: the real error() and the names of the positions
 TEST_COMMON = src/core/error.c src/core/watch_position.c
@@ -379,6 +380,9 @@ tests_serializer_metadata_SOURCES = tests/serializer_metadata.c $(TEST_COMMON) $
 tests_session_delete_SOURCES = tests/session_delete.c $(TEST_COMMON) $(TEST_AUDIO) \
 		  src/core/serializer.c src/core/session.c src/core/trend.c
 tests_session_file_SOURCES = tests/session_file.c
+# TG-45: deleting a range of the Trend. Includes src/core/computer.c, like serializer_metadata
+tests_trend_delete_SOURCES = tests/trend_delete.c $(TEST_COMMON) $(TEST_AUDIO) \
+		  src/core/serializer.c src/core/trend.c
 # Includes src/cli/cli.c; links what tg-expert-cli links
 tests_cli_SOURCES = tests/cli.c $(TEST_AUDIO) \
 		  src/core/audio_file.c src/core/computer.c src/core/config.c src/core/error.c \
@@ -425,7 +429,8 @@ TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/audio_push$(EXEEXT) \
 	   tests/audio_device$(EXEEXT) \
 	   tests/measurement$(EXEEXT) \
-	   tests/config$(EXEEXT)
+	   tests/config$(EXEEXT) \
+	   tests/trend_delete$(EXEEXT)
 # Not "..._PROGRAMS": automake would take it for programs to install
 TEST_BUILD = $(TEST_RUN) tests/render_preview$(EXEEXT)
 MOSTLYCLEANFILES += render-preview.pdf report-preview.pdf

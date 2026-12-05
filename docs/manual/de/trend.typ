@@ -210,6 +210,33 @@ unten auf der Seite legen fest:
 / Zeige: den angezeigten Zeitraum: #ui[Alle], #ui[Letzte Std.],
   #ui[Letzte 6 Std.] oder #ui[Letzte 24 Std.].
 
+== Einen Zeitraum löschen
+
+Ein Zeitraum mit schlechten Messwerten, etwa durch Störgeräusche, eine
+schlechte Abnahme oder die Minuten, in denen die Uhr neu gelegt wird, lässt
+sich aus dem Verlauf herausschneiden, ohne den Rest der Messung zu verlieren.
+Ziehen Sie über die Diagramme, in beliebiger Richtung und Höhe: der Zeitraum
+wird in allen drei Diagrammen zugleich schattiert, und die Zeile unter der
+Seite zeigt seine Zeiten und wie viele Messwerte er enthält. Auch ein
+Zeitraum ohne Messwerte, eine Stille, kann gewählt werden. Ein Klick oder
+#ui[Esc] hebt die Auswahl auf; das Ziehen allein löscht nichts.
+
+#ui[Ausgewählten Zeitraum löschen] fragt zuerst nach, mit dem Zeitraum und
+der Zahl der Messwerte, und schneidet ihn dann heraus. Die späteren Messwerte
+rücken um seine Länge nach vorn, sodass beide Teile ohne Lücke
+aneinanderschließen, und die Aufzeichnung wird um diese Zeit kürzer. Die
+Statistik, die Statistik pro Lage, die Lagenbewertung, die Korrelationen, die
+exportierten Daten und der PDF-Bericht werden aus den übrigen Messwerten neu
+berechnet, mit denselben Regeln (Messwerte in Stabilisierung und ohne
+Amplitude zählen weiterhin nicht). bph, Hebungswinkel, Kalibrierung und die
+Werte in der Ergebnisleiste ändern sich nicht. Auf der Live-Registerkarte geht
+die Aufzeichnung nach der Verbindungsstelle weiter.
+
+Es gibt kein Rückgängigmachen. Die Sitzungsdatei ändert sich erst beim
+Speichern; nach dem Speichern und erneuten Öffnen bleibt der Schnitt
+erhalten. Während der Kalibrierung und einer geführten Messung ist das
+Löschen nicht möglich.
+
 == Korrelationen
 
 Die Seite #ui[Korrelationen] verwendet dieselben aufgezeichneten Messwerte.

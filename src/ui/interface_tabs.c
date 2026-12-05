@@ -305,6 +305,17 @@ void handle_paperstrip_settings_changed(
 	save_on_change(w);
 }
 
+/* Readings of the Trend of a tab were deleted (TG-45): the session changed, and what
+ * shows that Trend elsewhere follows */
+void handle_trend_changed(void *data, struct output_panel *op)
+{
+	UNUSED(op);
+	struct main_window *w = data;
+	session_mark_changed(w);
+	update_export_item(w);
+	positional_window_update(w, 1);
+}
+
 void handle_settling_setting_changed(void *data, int seconds)
 {
 	struct main_window *w = data;
@@ -317,6 +328,7 @@ struct output_panel *add_new_tab(struct snapshot *s, char *name, struct main_win
 	struct output_panel *op = init_output_panel(NULL, s, 5);
 	op_set_paperstrip_settings(op, w->active_panel->paperstrip_tick_seconds,
 		w->active_panel->paperstrip_window_seconds);
+	op_set_trend_changed_callback(op, handle_trend_changed, w);
 	g_object_set_data(G_OBJECT(op->panel), "main-window", w); // for its close button
 	GtkWidget *label = make_tab_label(name, op);
 	gtk_widget_show_all(op->panel);

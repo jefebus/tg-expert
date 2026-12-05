@@ -2618,3 +2618,69 @@ msgstr "Corregir el reloj o el ángulo de alzamiento…"
 
 msgid "Give the run or snapshot of the selected tab the watch or the lift angle it should have been measured with: its amplitudes are recalculated."
 msgstr "Asigna al tramo o la captura de la pestaña seleccionada el reloj o el ángulo de alzamiento con que debió medirse: sus amplitudes se recalculan."
+
+#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs, a time without readings (a silence); the %s are times since the start such as 1:05:30
+#, c-format
+msgid "Selected %s to %s: no readings"
+msgstr "Seleccionado de %s a %s: sin lecturas"
+
+#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs; the %s are times since the start such as 1:05:30
+#, c-format
+msgid "Selected %s to %s: 1 reading"
+msgstr "Seleccionado de %s a %s: 1 lectura"
+
+#. TRANSLATORS: Trend page: the range chosen by dragging over the graphs; the %s are times since the start such as 1:05:30, %d is 2 or more
+#, c-format
+msgid "Selected %s to %s: %d readings"
+msgstr "Seleccionado de %s a %s: %d lecturas"
+
+msgid "Drag across the graphs to select a range"
+msgstr "Arrastre sobre las gráficas para seleccionar un intervalo"
+
+#. TRANSLATORS: question before deleting a range of the Trend without readings (a silence)
+msgid "Delete this range of the Trend, which has no readings?"
+msgstr "¿Borrar este intervalo de la tendencia, que no tiene lecturas?"
+
+#. TRANSLATORS: question before deleting readings of the Trend
+msgid "Delete 1 reading of the Trend?"
+msgstr "¿Borrar 1 lectura de la tendencia?"
+
+#. TRANSLATORS: question before deleting readings of the Trend; %d is 2 or more
+#, c-format
+msgid "Delete %d readings of the Trend?"
+msgstr "¿Borrar %d lecturas de la tendencia?"
+
+#. TRANSLATORS: before deleting a range of the Trend; the %s are times since the start such as 1:05:30
+#, c-format
+msgid ""
+"From %s to %s since the start. The range is cut out: the readings after it "
+"move back so that the two parts meet, the recording gets shorter by that "
+"time, and the statistics are computed again. This cannot be undone; the "
+"session file is not changed until it is saved."
+msgstr ""
+"De %s a %s desde el inicio. El intervalo se recorta: las lecturas "
+"posteriores se desplazan hacia atrás para que las dos partes se junten, el "
+"registro se acorta en ese tiempo y las estadísticas se calculan de nuevo. "
+"No se puede deshacer; el archivo de la sesión no cambia hasta que se guarde."
+
+msgid ""
+"Drag over the graphs, in either direction, to select a time range.\n"
+"A click or Esc cancels the selection."
+msgstr ""
+"Arrastre sobre las gráficas, en cualquier sentido, para seleccionar un "
+"intervalo.\n"
+"Un clic o Esc cancela la selección."
+
+#. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
+msgid "Delete selected range"
+msgstr "Borrar intervalo seleccionado"
+
+msgid ""
+"Cut the selected range out of the session, after asking: its readings,\n"
+"or a time without signal. The readings after it move back so that\n"
+"the two parts meet, and the statistics are computed again."
+msgstr ""
+"Recortar de la sesión el intervalo seleccionado, tras preguntar: sus "
+"lecturas,\n"
+"o un tiempo sin señal. Las lecturas posteriores se desplazan hacia atrás\n"
+"para que las dos partes se junten, y las estadísticas se calculan de nuevo."

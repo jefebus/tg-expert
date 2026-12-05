@@ -210,6 +210,32 @@ situados bajo la página establecen:
   aplica a Correlaciones.
 / Mostrar: el tiempo mostrado: #ui[Todo], o la última 1, 6 o 24 horas.
 
+== Borrar un intervalo
+
+Un intervalo de lecturas malas, por ruido, una mala captación o los minutos
+que se tarda en recolocar el reloj, puede quitarse de la tendencia sin perder
+el resto de la medición. Arrastre sobre las gráficas, en cualquier sentido y a
+cualquier altura: el intervalo se sombrea en las tres gráficas a la vez, y la
+línea bajo la página muestra sus tiempos y cuántas lecturas contiene. También
+puede seleccionarse un intervalo sin lecturas, un silencio. Un clic o #ui[Esc]
+cancela la selección, y arrastrar no borra nada por sí solo.
+
+#ui[Borrar intervalo seleccionado] pregunta antes, mostrando el intervalo y el
+número de lecturas, y luego lo recorta. Las lecturas posteriores se desplazan
+hacia atrás tanto como dura el intervalo, de modo que las dos partes se juntan
+sin hueco,
+y el registro se acorta en ese tiempo. Las estadísticas, las estadísticas por
+posición, la evaluación por posiciones, las correlaciones, los datos
+exportados y el informe PDF se calculan de nuevo con las lecturas que quedan,
+con las mismas reglas (las lecturas en estabilización y las que no tienen
+amplitud siguen sin contar). Los bph, el ángulo de alzamiento, la calibración
+y las lecturas de la barra de resultados no cambian. En la pestaña en tiempo
+real el registro continúa tras la unión.
+
+No se puede deshacer. El archivo de sesión solo cambia al guardarlo; al
+guardarlo y volver a abrirlo, el recorte se conserva. No se puede borrar
+durante la calibración ni durante una medición guiada.
+
 == Correlaciones
 
 La página #ui[Correlaciones] usa las mismas lecturas registradas. Sus tres

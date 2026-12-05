@@ -64,6 +64,9 @@ struct trend {
 	int bph, cal, nominal_sr, is_light, algorithm_custom;
 	double la;
 	gint64 guess_mismatch_us; // since when the guessed bph differs from bph, 0 if it does not
+	/* All the readings were deleted by the user (TG-45): the recording goes on with
+	 * the same start and settings instead of starting over at 0 */
+	int emptied;
 	struct trend_stats rate, amp, be;
 	struct trend_stats tic_amp, toc_amp; /* 0-count when not separately available */
 	struct trend_stats pos_rate[POS_COUNT], pos_amp[POS_COUNT], pos_be[POS_COUNT];
@@ -84,6 +87,18 @@ int trend_set_samples(struct trend *t, const float *tm, const float *rate, const
 int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int count);
 /* The amplitudes scaled to another lift angle (measured with the wrong one) */
 int trend_rescale_lift_angle(struct trend *t, double la);
+/* The readings from t0 to t1, both included (s since the start, in either order) */
+int trend_range_count(const struct trend *t, double t0, double t1);
+/* Cut the time range from t0 to t1 out of the Trend (TG-45), with its readings if it has
+ * any (it may be a silence): the readings after it move back by its length, so the two
+ * parts meet without a gap, and the recording is that much shorter. The statistics are
+ * computed again from the rest, with the same rules (settling and readings without
+ * amplitude left out). A live trend goes on recording after the join. The range is kept
+ * within the recording; one shorter than a reading interval and without readings is not
+ * cut. Returns how many readings were deleted, or -1 if nothing was cut. */
+int trend_delete_range(struct trend *t, double t0, double t1);
+/* The range is long enough, and within the recording, to be deleted */
+int trend_range_deletable(const struct trend *t, double t0, double t1);
 double trend_elapsed(const struct trend *t);
 double trend_stats_mean(const struct trend_stats *s);
 double trend_stats_sd(const struct trend_stats *s);

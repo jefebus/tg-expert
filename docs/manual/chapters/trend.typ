@@ -214,6 +214,30 @@ controls below the page set:
   data and statistics are unchanged. This setting also applies to Correlations.
 / Show: the time shown: #ui[All], or the last 1, 6 or 24 hours.
 
+== Deleting a range
+
+A stretch of bad readings, such as noise, a poor pickup or the minutes spent
+placing the watch, can be cut out of the Trend without losing the rest of the
+measurement. Drag across the graphs, in either direction and at any height:
+the range is shaded on the three graphs at once, and the line under the page
+shows its times and how many readings it holds. A range without readings, a
+silence, can be selected too. A click or #ui[Esc] cancels the selection, and
+dragging alone deletes nothing.
+
+#ui[Delete selected range] asks first, showing the range and the number of
+readings, and then cuts it out. The readings after the range move back by its
+length, so the two parts meet without a gap, and the recording becomes that
+much shorter. The statistics, the statistics per position, the positional
+evaluation, the correlations, the exported data and the PDF report are
+computed again from the remaining readings, with the same rules (settling
+readings and readings without amplitude are still left out). The bph, lift
+angle, calibration and the readings on the results bar do not change. On the
+real-time tab the recording goes on after the join.
+
+There is no undo. The session file changes only when it is saved; saving and
+opening it again keeps the cut. Deleting is not available while calibrating
+or during a guided measurement.
+
 == Correlations
 
 The #ui[Correlations] page uses the same recorded readings. Its three scatter

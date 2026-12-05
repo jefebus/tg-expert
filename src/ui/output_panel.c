@@ -1016,21 +1016,20 @@ static gboolean apply_trend_min_height(gpointer data)
 	return G_SOURCE_REMOVE;
 }
 
-static gboolean trend_draw_event(GtkWidget *widget, cairo_t *c, struct output_panel *op)
+/* The range chosen on the Trend still belongs to it: the Trend has not started over */
+static int trend_selection_shown(struct output_panel *op)
 {
-	GtkAllocation a;
-	gtk_widget_get_allocation(widget, &a);
+	return op->trend_selection && op->trend && op->trend->start_us == op->trend_sel_origin;
+}
+
+/* What the Trend page is drawn with: the text size follows the window */
+static void trend_options(GtkWidget *widget, struct output_panel *op, struct trend_render_options *o)
+{
 	GtkAllocation toplevel;
 	gtk_widget_get_allocation(gtk_widget_get_toplevel(widget), &toplevel);
 	int font = toplevel.width / 90;
 	if(font < 12) font = 12;
-	// Room for the statistics and the graphs: the page scrolls if the window is smaller
-	int min_height = (int)ceil(render_trend_min_height(op->trend, font));
-	if(min_height != GPOINTER_TO_INT(g_object_get_data(G_OBJECT(widget), "min-height"))) {
-		g_object_set_data(G_OBJECT(widget), "min-height", GINT_TO_POINTER(min_height));
-		g_idle_add(apply_trend_min_height, g_object_ref(widget));
-	}
-	struct trend_render_options o = {
+	*o = (struct trend_render_options){
 		.sections = TREND_RENDER_STATS | TREND_RENDER_GRAPHS,
 		.span_s = op->trend_span_s,
 		.rate_range = op->trend_rate_range,
@@ -1040,15 +1039,220 @@ static gboolean trend_draw_event(GtkWidget *widget, cairo_t *c, struct output_pa
 		.paused = op->paused,
 		.now_tic_amp = op->snst ? op->snst->tic_amp : 0,
 		.now_toc_amp = op->snst ? op->snst->toc_amp : 0,
+		.selection = trend_selection_shown(op),
+		.selection_t0 = op->trend_sel_from,
+		.selection_t1 = op->trend_sel_to,
 	};
+}
+
+static gboolean trend_draw_event(GtkWidget *widget, cairo_t *c, struct output_panel *op)
+{
+	GtkAllocation a;
+	gtk_widget_get_allocation(widget, &a);
+	struct trend_render_options o;
+	trend_options(widget, op, &o);
+	// Room for the statistics and the graphs: the page scrolls if the window is smaller
+	int min_height = (int)ceil(render_trend_min_height(op->trend, o.font));
+	if(min_height != GPOINTER_TO_INT(g_object_get_data(G_OBJECT(widget), "min-height"))) {
+		g_object_set_data(G_OBJECT(widget), "min-height", GINT_TO_POINTER(min_height));
+		g_idle_add(apply_trend_min_height, g_object_ref(widget));
+	}
 	render_trend(c, a.width, a.height, op->trend, &o, render_theme_get(RENDER_SCREEN));
 	return FALSE;
+}
+
+/* ---- Deleting a range of the Trend (TG-45) ----
+ *
+ * Dragging over the graphs, in either direction and whatever the height, chooses a
+ * time range, shaded on the three graphs; a click or Escape forgets it. Nothing is
+ * deleted until "Delete selected range", which asks first: there is no undo. */
+
+/* The label under the graphs and the delete button, for the range chosen */
+static void update_trend_selection_controls(struct output_panel *op)
+{
+	if(!op->trend_selection_label) return;
+	struct trend *t = op->trend;
+	if(op->trend_selection && !trend_selection_shown(op)) {
+		op->trend_selection = 0; // the Trend started over: the range was another one's
+		op->trend_dragging = 0;
+	}
+	char text[160] = "";
+	int n = 0, deletable = 0;
+	if(op->trend_selection) {
+		deletable = trend_range_deletable(t, op->trend_sel_from, op->trend_sel_to);
+		char a[32], b[32];
+		format_duration(a, sizeof(a), fmin(op->trend_sel_from, op->trend_sel_to));
+		format_duration(b, sizeof(b), fmax(op->trend_sel_from, op->trend_sel_to));
+		n = trend_range_count(t, op->trend_sel_from, op->trend_sel_to);
+		if(!n)
+			/* TRANSLATORS: Trend page: the range chosen by dragging over the graphs, a time without readings (a silence); the %s are times since the start such as 1:05:30 */
+			snprintf(text, sizeof(text), _("Selected %s to %s: no readings"), a, b);
+		else if(n == 1)
+			/* TRANSLATORS: Trend page: the range chosen by dragging over the graphs; the %s are times since the start such as 1:05:30 */
+			snprintf(text, sizeof(text), _("Selected %s to %s: 1 reading"), a, b);
+		else
+			/* TRANSLATORS: Trend page: the range chosen by dragging over the graphs; the %s are times since the start such as 1:05:30, %d is 2 or more */
+			snprintf(text, sizeof(text), _("Selected %s to %s: %d readings"), a, b, n);
+	} else if(t && t->count)
+		snprintf(text, sizeof(text), "%s", _("Drag across the graphs to select a range"));
+	if(strcmp(gtk_label_get_text(GTK_LABEL(op->trend_selection_label)), text))
+		gtk_label_set_text(GTK_LABEL(op->trend_selection_label), text);
+	// A range without readings (a silence) can be cut out too
+	gtk_widget_set_sensitive(op->trend_delete_button, deletable && op->trend_editing);
+}
+
+static void trend_selection_changed(struct output_panel *op)
+{
+	update_trend_selection_controls(op);
+	gtk_widget_queue_draw(op->trend_drawing_area);
+}
+
+void op_clear_trend_selection(struct output_panel *op)
+{
+	op->trend_selection = 0;
+	op->trend_dragging = 0;
+	if(op->trend_drawing_area) trend_selection_changed(op);
+}
+
+void op_set_trend_editing(struct output_panel *op, int enabled)
+{
+	if(op->trend_editing == !!enabled) return;
+	op->trend_editing = !!enabled;
+	update_trend_selection_controls(op);
+}
+
+void op_set_trend_changed_callback(
+	struct output_panel *op, void (*callback)(void *, struct output_panel *), void *data)
+{
+	op->trend_changed = callback;
+	op->trend_changed_data = data;
+}
+
+/* The time under x, on the axis the graphs are drawn with now; 0 without readings */
+static int trend_time_at(GtkWidget *widget, struct output_panel *op, double x, double *tm)
+{
+	GtkAllocation a;
+	gtk_widget_get_allocation(widget, &a);
+	struct trend_render_options o;
+	trend_options(widget, op, &o);
+	struct trend_time_axis axis;
+	if(!render_trend_time_axis(op->trend, a.width, &o, &axis)) return 0;
+	*tm = render_trend_time_at(&axis, x);
+	return 1;
+}
+
+static gboolean trend_button_press(GtkWidget *widget, GdkEventButton *e, struct output_panel *op)
+{
+	double tm;
+	if(e->button != 1 || e->type != GDK_BUTTON_PRESS || !trend_time_at(widget, op, e->x, &tm))
+		return FALSE;
+	gtk_widget_grab_focus(widget); // for Escape
+	op->trend_dragging = 1;
+	op->trend_press_x = e->x;
+	op->trend_sel_from = op->trend_sel_to = tm;
+	op->trend_sel_origin = op->trend->start_us;
+	op->trend_selection = 0; // a click forgets the range; a drag chooses a new one
+	trend_selection_changed(op);
+	return TRUE;
+}
+
+static gboolean trend_motion(GtkWidget *widget, GdkEventMotion *e, struct output_panel *op)
+{
+	double tm;
+	if(!op->trend_dragging || !trend_time_at(widget, op, e->x, &tm)) return FALSE;
+	op->trend_sel_to = tm;
+	if(fabs(e->x - op->trend_press_x) >= 3) op->trend_selection = 1;
+	trend_selection_changed(op);
+	return TRUE;
+}
+
+static gboolean trend_button_release(GtkWidget *widget, GdkEventButton *e, struct output_panel *op)
+{
+	if(e->button != 1 || !op->trend_dragging) return FALSE;
+	double tm;
+	if(trend_time_at(widget, op, e->x, &tm) && fabs(e->x - op->trend_press_x) >= 3) {
+		op->trend_sel_to = tm;
+		op->trend_selection = 1;
+	}
+	op->trend_dragging = 0;
+	trend_selection_changed(op);
+	return TRUE;
+}
+
+static gboolean trend_key_press(GtkWidget *widget, GdkEventKey *e, struct output_panel *op)
+{
+	UNUSED(widget);
+	if(e->keyval != GDK_KEY_Escape || !(op->trend_selection || op->trend_dragging))
+		return FALSE;
+	op_clear_trend_selection(op);
+	return TRUE;
+}
+
+/* "Delete selected range": after asking, the readings of the range go from the Trend */
+static void handle_trend_delete(GtkButton *b, struct output_panel *op)
+{
+	UNUSED(b);
+	struct trend *t = op->trend;
+	if(!trend_selection_shown(op) || !op->trend_editing) return;
+	double from = fmin(op->trend_sel_from, op->trend_sel_to);
+	double to = fmax(op->trend_sel_from, op->trend_sel_to);
+	gint64 origin = op->trend_sel_origin;
+	if(!trend_range_deletable(t, from, to)) return;
+	int n = trend_range_count(t, from, to);
+
+	char a[32], c[32];
+	format_duration(a, sizeof(a), fmax(0, from));
+	format_duration(c, sizeof(c), fmin(to, fmax(trend_elapsed(t), from)));
+	gchar *question = n == 0 ?
+				 /* TRANSLATORS: question before deleting a range of the Trend without readings (a silence) */
+		g_strdup(_("Delete this range of the Trend, which has no readings?"))
+		: n == 1 ?
+				 /* TRANSLATORS: question before deleting readings of the Trend */
+		g_strdup(_("Delete 1 reading of the Trend?"))
+				 :
+				 /* TRANSLATORS: question before deleting readings of the Trend; %d is 2 or more */
+		g_strdup_printf(_("Delete %d readings of the Trend?"), n);
+	/* TRANSLATORS: before deleting a range of the Trend; the %s are times since the start such as 1:05:30 */
+	gchar *detail = g_strdup_printf(_("From %s to %s since the start. The range is cut "
+					  "out: the readings after it move back so that the two "
+					  "parts meet, the recording gets shorter by that time, "
+					  "and the statistics are computed again. This cannot be "
+					  "undone; the session file is not changed until it is "
+					  "saved."),
+		a, c);
+	GtkWidget *top = gtk_widget_get_toplevel(op->panel);
+	GtkWidget *d = gtk_message_dialog_new(gtk_widget_is_toplevel(top) ? GTK_WINDOW(top) : NULL,
+		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
+		GTK_BUTTONS_NONE, "%s", question);
+	gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d), "%s", detail);
+	gtk_dialog_add_button(GTK_DIALOG(d), _("_Cancel"), GTK_RESPONSE_CANCEL);
+	/* TRANSLATORS: button of the question before deleting readings of the Trend */
+	GtkWidget *yes = gtk_dialog_add_button(GTK_DIALOG(d), _("_Delete"), GTK_RESPONSE_ACCEPT);
+	gtk_style_context_add_class(gtk_widget_get_style_context(yes), "destructive-action");
+	gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_CANCEL);
+	int response = gtk_dialog_run(GTK_DIALOG(d));
+	gtk_widget_destroy(d);
+	g_free(question);
+	g_free(detail);
+	if(response != GTK_RESPONSE_ACCEPT) return;
+
+	/* The dialog ran the main loop: the live Trend may have got readings (the range is
+	 * in times, so it holds) or started over (another range: nothing is deleted) */
+	if(op->trend != t || t->start_us != origin || !op->trend_editing) {
+		update_trend_selection_controls(op);
+		return;
+	}
+	trend_delete_range(t, from, to);
+	op_clear_trend_selection(op);
+	correlations_queue_draw(op);
+	if(op->trend_changed) op->trend_changed(op->trend_changed_data, op);
 }
 
 static void handle_trend_reset(GtkButton *b, struct output_panel *op)
 {
 	UNUSED(b);
 	trend_reset(op->trend);
+	op_clear_trend_selection(op);
 	gtk_widget_queue_draw(op->trend_drawing_area);
 	correlations_queue_draw(op);
 }
@@ -1171,6 +1375,7 @@ void op_update_trend_pages(struct output_panel *op)
 	const gchar *current = gtk_stack_get_visible_child_name(GTK_STACK(op->right_stack));
 	if(!show && current && (!strcmp(current, "trend") || !strcmp(current, "correlations")))
 		gtk_stack_set_visible_child_name(GTK_STACK(op->right_stack), "panels");
+	update_trend_selection_controls(op);
 }
 
 static void update_right_side(struct output_panel *op)
@@ -1319,6 +1524,8 @@ void op_set_snapshot(struct output_panel *op, struct snapshot *snst)
 	gtk_widget_set_sensitive(op->paperstrip_window_spin, !snst->calibrate);
 	update_right_side(op);
 	correlations_queue_draw(op);
+	// New readings may fall in the range chosen on the Trend
+	update_trend_selection_controls(op);
 	if(op->algorithm_diagnostics) debug_redraw(op);
 }
 
@@ -1396,6 +1603,16 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	op->detection_status_until = 0;
 	op->settling_setting_changed = NULL;
 	op->settling_setting_data = NULL;
+	op->trend_dragging = 0;
+	op->trend_selection = 0;
+	op->trend_sel_from = op->trend_sel_to = 0;
+	op->trend_press_x = 0;
+	op->trend_sel_origin = 0;
+	op->trend_editing = 1;
+	op->trend_selection_label = NULL;
+	op->trend_delete_button = NULL;
+	op->trend_changed = NULL;
+	op->trend_changed_data = NULL;
 
 	op->panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
 	gtk_container_set_border_width(GTK_CONTAINER(op->panel), border);
@@ -1522,7 +1739,39 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		titled_frame(trend_scroll, _("Trend: rate, amplitude, and BE over time")), TRUE,
 		TRUE, 0);
 	g_signal_connect(op->trend_drawing_area, "draw", G_CALLBACK(trend_draw_event), op);
-	gtk_widget_set_events(op->trend_drawing_area, GDK_EXPOSURE_MASK);
+	// Dragging over the graphs chooses a range to delete (TG-45); Escape forgets it
+	gtk_widget_set_events(op->trend_drawing_area,
+		GDK_EXPOSURE_MASK | GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK |
+			GDK_BUTTON1_MOTION_MASK | GDK_KEY_PRESS_MASK);
+	gtk_widget_set_can_focus(op->trend_drawing_area, TRUE);
+	g_signal_connect(op->trend_drawing_area, "button-press-event",
+		G_CALLBACK(trend_button_press), op);
+	g_signal_connect(
+		op->trend_drawing_area, "motion-notify-event", G_CALLBACK(trend_motion), op);
+	g_signal_connect(op->trend_drawing_area, "button-release-event",
+		G_CALLBACK(trend_button_release), op);
+	g_signal_connect(
+		op->trend_drawing_area, "key-press-event", G_CALLBACK(trend_key_press), op);
+
+	GtkWidget *select_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+	gtk_box_pack_start(GTK_BOX(trend_page), select_box, FALSE, TRUE, 0);
+	op->trend_selection_label = gtk_label_new("");
+	gtk_label_set_xalign(GTK_LABEL(op->trend_selection_label), 0);
+	gtk_label_set_ellipsize(GTK_LABEL(op->trend_selection_label), PANGO_ELLIPSIZE_END);
+	gtk_widget_set_tooltip_text(op->trend_selection_label,
+		_("Drag over the graphs, in either direction, to select a time range.\n"
+		  "A click or Esc cancels the selection."));
+	gtk_box_pack_start(GTK_BOX(select_box), op->trend_selection_label, TRUE, TRUE, 0);
+	/* TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs */
+	op->trend_delete_button = gtk_button_new_with_label(_("Delete selected range"));
+	gtk_widget_set_tooltip_text(op->trend_delete_button,
+		_("Cut the selected range out of the session, after asking: its readings,\n"
+		  "or a time without signal. The readings after it move back so that\n"
+		  "the two parts meet, and the statistics are computed again."));
+	gtk_widget_set_sensitive(op->trend_delete_button, FALSE);
+	gtk_box_pack_end(GTK_BOX(select_box), op->trend_delete_button, FALSE, FALSE, 0);
+	g_signal_connect(
+		op->trend_delete_button, "clicked", G_CALLBACK(handle_trend_delete), op);
 
 	GtkWidget *trend_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
 	gtk_box_pack_start(GTK_BOX(trend_page), trend_box, FALSE, TRUE, 0);
@@ -1703,6 +1952,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_widget_set_no_show_all(cal_info, TRUE);
 	update_right_side(op);
 	update_detection_status(op);
+	update_trend_selection_controls(op);
 
 	return op;
 }
