@@ -4,35 +4,40 @@
 
 ### Added
 
-- Tools > Positional evaluation… compares the positions in the Trend of the
-  selected tab with the COSC chronometer criteria (ISO 3159): the average
-  daily rate and, with two or more positions, the largest difference between
-  positions and the difference horizontal − vertical. It is for orientation
-  only, not a certification. The PDF report shows it on its first page for
-  each run measured in two or more positions.
-- The Trend keeps the tic and toc amplitudes of each position.
-- Tools > Guided measurement… leads through a sequence of positions in one
-  run: 2, 3 (workshop), 5 (COSC) or 6 positions, with the time per position
-  and the settling time chosen. The program sets each position and waits for
-  you to start it, counts down its settling and its time of measurement, holds
-  the run between positions, and shows the positional evaluation at the end.
-- Tools > Correct watch or lift angle… gives a run or snapshot measured with
-  the wrong watch the right one (of the same beat rate), or another lift angle,
-  and recalculates its amplitudes; also for all those measured with the same
-  lift angle, and optionally as the watch of the session.
+- Tools > Positional evaluation… checks the positions of the Trend against
+  the COSC criteria (ISO 3159), for orientation only. It is also in the PDF
+  report.
+- Tools > Guided measurement… leads through 2, 3, 5 or 6 positions in one
+  run, with settling and timed measurement, and ends with the positional
+  evaluation.
+- Tools > Correct watch or lift angle… fixes runs and snapshots measured with
+  the wrong watch or lift angle and recalculates their amplitudes.
+- Cut a range out of the Trend: drag over the graphs and choose Delete
+  selected range. Its readings go, also a silence, the parts on either side
+  are joined and the statistics are computed again.
 
 ### Changed
 
-- The Trend page scrolls when its statistics and graphs do not fit, instead
-  of leaving the graphs out (with many positions in a small window).
-- Run tabs no longer show a position in their title, since a run can be
-  measured in several; snapshots still do. The position selector is locked
-  on run tabs.
+- The Trend keeps the tic and toc amplitudes of each position.
+- The Trend page scrolls instead of hiding its graphs when they do not fit.
+- Run tabs no longer show a position in their title; snapshots still do.
+
+### Development
+
+- The source is reorganised into the analysis (`src/core`), the command line
+  (`src/cli`), the window (`src/ui`) and its drawing (`src/ui/render`), with
+  one header per module and the analysis free of window code.
+- Quality tooling: a coding guide with `make format`, `make lint`,
+  `make check-headers`, complexity metrics, coverage, AddressSanitizer and
+  Valgrind runs, and a CI workflow that checks them all.
+- More tests, including the audio devices on a simulated PortAudio, the
+  settings file and the sessions. Memory errors found in reading damaged
+  `.tgj` files were fixed.
 
 ### Compatibility
 
-- The Trend in `.tgj` files also saves the tic and toc amplitudes of each
-  reading. Older files open without them, and older versions ignore them.
+- `.tgj` files also store the tic and toc amplitudes of each reading. Older
+  files open without them, and older versions ignore them.
 
 ## 0.13.0
 

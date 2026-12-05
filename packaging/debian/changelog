@@ -1,16 +1,10 @@
 tg-expert (0.14.0-1) unstable; urgency=medium
 
-  * Add Tools > Positional evaluation, which checks the positions of the
-    Trend against the COSC criteria, for orientation, also in the PDF report.
-  * Keep the tic and toc amplitudes of each position in the Trend and save
-    them in session files.
-  * Add Tools > Guided measurement, which leads through a preset sequence
-    of positions in one run and shows the positional evaluation at the end.
-  * Add Tools > Correct watch or lift angle, which gives runs and snapshots
-    measured with the wrong watch the right one and recalculates their
-    amplitudes.
-  * Scroll the Trend page instead of hiding its graphs when they do not fit.
-    See CHANGELOG.md for details.
+  * Add Tools > Positional evaluation and Tools > Guided measurement.
+  * Add Tools > Correct watch or lift angle.
+  * Cut a range out of the Trend and join the parts on either side.
+  * Reorganise the source into analysis, command line and window, with
+    quality checks in CI. See CHANGELOG.md for details.
 
  -- jefebus <jefebus@users.noreply.github.com>  Thu, 03 Dec 2026 12:00:00 +0100
 
