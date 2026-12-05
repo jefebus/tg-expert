@@ -345,9 +345,21 @@ Notes:
 
 ### Phase 3. Headers by responsibility
 
-- Split `tg.h` as in section 3.
-- Remove glib from the headers of the core.
-- `make check-headers`.
+- Split `tg.h` as in section 3. **Done (written, to be compiled).** One header per module,
+  listed in `TG_HDRS` in `Makefile.am`. `src/tg.h` stays as an umbrella that includes
+  them all, so no `.c` changed; each `.c` moves to the headers it needs when it is
+  touched in phase 4. Names: `tg_config.h` (constants), `debug.h`, `tg_alloc.h`,
+  `algo.h`, `audio_clock.h`, `audio_file.h`, `audio.h`, `watch_position.h`,
+  `computer.h`, `trend.h`, `positional.h`, `guided.h`, `serializer.h`, `session.h`;
+  drawing: `render.h`, `correlations.h`, `trend_render.h`, `waveform_render.h`,
+  `paperstrip_render.h`; interface: `output_panel.h`, `interface.h`,
+  `config_file.h` (not `config.h`, which autoconf may claim), `algorithm_settings.h`,
+  `audio_settings.h`, `notes_panel.h`, `positional_dialog.h`, `guided_dialog.h`,
+  `report.h`, `report_dialog.h`.
+- `make check-headers` compiles every header alone (`-Wall -Wextra -Werror`).
+- Not done: removing glib from the headers of the core (`gint64`, `gchar`, `GQueue`,
+  `GKeyFile` in `computer.h`, `trend.h`, `guided.h`, `session.h`, `audio*.h`). It is
+  mechanical but touches the `.c` files, so it goes with phase 6 (the lib interface).
 
 ### Phase 4. Separate core, rendering and UI inside the same binary
 

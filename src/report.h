@@ -1,0 +1,82 @@
+/*
+    tg
+    Copyright (C) 2015 Marcello Mamino
+    Copyright (C) 2026 jefebus (tg-expert contributions)
+
+    This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License version 2 as
+    published by the Free Software Foundation.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License along
+    with this program; if not, write to the Free Software Foundation, Inc.,
+    51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+*/
+
+/* report.c: the PDF report (TG-16). The data is a copy taken when the export
+ * starts, so that the report is coherent while the measurement goes on; the
+ * report is built from it alone, without GTK widgets. */
+
+#ifndef TG_EXPERT_REPORT_H_INCLUDED
+#define TG_EXPERT_REPORT_H_INCLUDED
+
+#include <stdint.h>
+#include <cairo.h>
+#include <gdk-pixbuf/gdk-pixbuf.h>
+
+#include "computer.h"
+#include "render.h"
+#include "serializer.h"
+#include "trend.h"
+
+struct report_measurement {
+	struct snapshot *snapshot; // owned copy, NULL = not in the report
+	char *title;		   // as the tab shows it (name and position)
+	int negative_span;	   // ms before a beat in the waveforms
+};
+
+/* One run in the report: its Trends, optionally its final state, and the
+ * snapshots chosen among those taken in it */
+struct report_run {
+	int number;
+	char *name;			 // given by the user (owned), or NULL
+	int in_progress;		 // the run being recorded when exporting
+	int64_t start, end;		 // seconds since 1970 UTC, 0 = unknown
+	struct trend *trend;		 // owned copy, NULL if it has none
+	int show_trends;		 // statistics, graphs and correlations
+	struct report_measurement state; // its final state (owned); its notes are the run's
+	int show_state;
+	struct report_measurement *snapshots; // in the order taken
+	int snapshot_count;
+	int snapshots_taken; // in the session, chosen or not (summary table)
+};
+
+struct report_data {
+	struct project_metadata project; // copy
+	int include_owner;		 // the owner is left out unless asked for
+	enum render_theme_id theme;	 // RENDER_DOC_COLOR or RENDER_DOC_MONO
+	char *date;			 // when it was exported, "YYYY-MM-DD HH:MM"
+	double paperstrip_tick_seconds, paperstrip_window_seconds;
+	int summary;		 // the table of the runs on the first page
+	struct report_run *runs; // in chronological order
+	int run_count;
+	struct report_measurement current; // the real-time tab, frozen, or no snapshot
+	struct report_measurement *others; // snapshots without a run (older files)
+	int other_count;
+	GdkPixbuf *logo; // the program icon for the page header (owned), or NULL
+};
+
+#define REPORT_ERROR_WRITE 1  // the file could not be written (the previous one is kept)
+#define REPORT_ERROR_NO_PDF 2 // this Cairo has no PDF backend
+
+void report_data_free(struct report_data *d);
+/* Draw the report on cr, one A4 page after another (cairo_show_page). With
+ * total_pages 0 the footers say "page N of N"; returns the number of pages. */
+int report_render(cairo_t *cr, const struct report_data *d, int total_pages);
+/* Write the report to path safely (temporary file, then replace). 0 = written. */
+int report_write_pdf(const char *path, const struct report_data *d);
+
+#endif

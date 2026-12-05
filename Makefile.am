@@ -6,6 +6,39 @@ EXTRA_PROGRAMS = tg-expert-dbg \
 		 tg-expert-vlg
 MOSTLYCLEANFILES = $(EXTRA_PROGRAMS)
 
+# One header per module (docs/quality/PLAN.md, phase 3); src/tg.h includes them all.
+# make check-headers compiles each one on its own.
+TG_HDRS = src/tg.h \
+	  src/algo.h \
+	  src/algorithm_settings.h \
+	  src/audio.h \
+	  src/audio_clock.h \
+	  src/audio_file.h \
+	  src/audio_settings.h \
+	  src/computer.h \
+	  src/config_file.h \
+	  src/correlations.h \
+	  src/debug.h \
+	  src/guided.h \
+	  src/guided_dialog.h \
+	  src/interface.h \
+	  src/notes_panel.h \
+	  src/output_panel.h \
+	  src/paperstrip_render.h \
+	  src/positional.h \
+	  src/positional_dialog.h \
+	  src/render.h \
+	  src/report.h \
+	  src/report_dialog.h \
+	  src/serializer.h \
+	  src/session.h \
+	  src/tg_alloc.h \
+	  src/tg_config.h \
+	  src/trend.h \
+	  src/trend_render.h \
+	  src/watch_position.h \
+	  src/waveform_render.h
+
 tg_expert_SOURCES = src/algo.c \
 		   src/algorithm_settings.c \
 		   src/audio.c \
@@ -31,7 +64,7 @@ tg_expert_SOURCES = src/algo.c \
 		   src/trend.c \
 		   src/trend_render.c \
 		   src/waveform_render.c \
-		   src/tg.h
+		   $(TG_HDRS)
 
 # dr_wav and dr_flac (mackron/dr_libs, public domain or MIT-0) read WAV and
 # FLAC recordings in src/audio_file.c. They are not kept in the repository:
@@ -79,7 +112,7 @@ tg_expert_cli_SOURCES = src/cli.c \
 		       src/serializer.c \
 		       src/session.c \
 		       src/trend.c \
-		       src/tg.h
+		       $(TG_HDRS)
 
 # make tg-expert-cli-dbg: the same with the debug messages of the analysis
 # on stderr (very many: redirect them, 2> debug.log)
@@ -426,7 +459,15 @@ lint-cppcheck:
 		--template='{file}:{line}:{column}: {severity}: {message} [{id}]' \
 		--error-exitcode=$(CPPCHECK_EXIT) -I $(srcdir)/src \
 		$(addprefix $(srcdir)/,$(LINT_CFILES))
-.PHONY: metrics check-metrics coverage quality format format-check lint lint-gcc lint-cppcheck
+# make check-headers: every header compiles on its own (includes what it uses)
+check-headers: $(DR_LIBS)
+	@status=0; for h in $(TG_HDRS); do \
+		echo "#include \"$$(basename $$h)\"" | \
+		$(CC) -fsyntax-only -x c -Wall -Wextra $(LINTFLAGS) $(DEFS) $(tg_expert_dbg_CPPFLAGS) \
+			$(AM_CFLAGS) -I$(srcdir)/src - || \
+			{ echo "check-headers: $$h failed"; status=1; }; \
+	done; exit $$status
+.PHONY: metrics check-metrics coverage quality format format-check lint lint-gcc lint-cppcheck check-headers
 
 # Memory verification (docs/quality/PLAN.md, phase 2).
 # make test-asan: a copy of the tree in build-asan/ built with AddressSanitizer

@@ -1,0 +1,33 @@
+/*
+    tg
+    Copyright (C) 2015 Marcello Mamino
+    Copyright (C) 2026 jefebus (tg-expert contributions)
+
+    This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License version 2 as
+    published by the Free Software Foundation.
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License along
+    with this program; if not, write to the Free Software Foundation, Inc.,
+    51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+*/
+
+/* guided_dialog.c: Tools > Guided measurement (TG-11) */
+
+#ifndef TG_EXPERT_GUIDED_DIALOG_H_INCLUDED
+#define TG_EXPERT_GUIDED_DIALOG_H_INCLUDED
+
+struct main_window;
+
+void guided_window_open(struct main_window *w);
+/* Called with each Trend reading of the run (refresh()), and as time passes */
+void guided_window_update(struct main_window *w);
+/* The measurement controls the run: Record/Pause, the live position and
+ * calibration are locked */
+int guided_window_active(const struct main_window *w);
+
+#endif
