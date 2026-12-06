@@ -109,20 +109,20 @@ struct main_window {
 	GtkWidget *record_button;  // "Record" / "Pause"
 	GtkWidget *live_tab_label; // title of the real-time tab, shows the state
 	int recording;
-	int run_number;		    // the current run, while recording
-	int64_t run_start;	    // when it started, seconds since 1970 UTC
-	struct snapshot *last_live; // last usable live state of the current run, or NULL
-	gint64 last_live_us;	    // audio_clock_us() time it was copied
-	char *run_notes;	    // notes of the run being recorded (UTF-8, owned), or NULL
-	char *run_name;		    // name of the run being recorded (UTF-8, owned, the recording's file), or NULL
-	int run_last_snap;	    // the highest snapshot number given in the run being recorded
-	int run_number_used;	    // the highest run number given in the session, also of deleted runs
+	int run_number;		      // the current run, while recording
+	int64_t run_start;	      // when it started, seconds since 1970 UTC
+	struct snapshot *last_live;   // last usable live state of the current run, or NULL
+	gint64 last_live_us;	      // audio_clock_us() time it was copied
+	char *run_notes;	      // notes of the run being recorded (UTF-8, owned), or NULL
+	char *run_name;		      // name of the run being recorded (UTF-8, owned, the recording's file), or NULL
+	int run_last_snap;	      // the highest snapshot number given in the run being recorded
+	int run_number_used;	      // the highest run number given in the session, also of deleted runs
 	GtkWidget *delete_range_item; // Edit > Delete selected range
-	GtkWidget *delete_item;	    // Edit > Delete run or snapshot… (TG-35)
-	GtkWidget *lift_angle_item; // Edit > Correct watch or lift angle…
-	GtkWidget *delete_button;   // the same, next to the name field of a run or snapshot tab
-	GtkWidget *recent_item;	    // File > Open recent (TG-36)
-	GtkWidget *recent_menu;	    // its submenu, one entry per recent session
+	GtkWidget *delete_item;	      // Edit > Delete run or snapshot… (TG-35)
+	GtkWidget *lift_angle_item;   // Edit > Correct watch or lift angle…
+	GtkWidget *delete_button;     // the same, next to the name field of a run or snapshot tab
+	GtkWidget *recent_item;	      // File > Open recent (TG-36)
+	GtkWidget *recent_menu;	      // its submenu, one entry per recent session
 
 	struct computer *computer;
 	struct snapshot *active_snapshot;
