@@ -82,17 +82,29 @@ static void test_fall_interval(void)
 
 static void test_tic_toc_tracking(void)
 {
+	struct processing_buffers reference = {
+		.period = 1000,
+		.previous_period = 1000,
+		.last_tic = 998,
+		.last_toc = 498,
+	};
 	/* The raw positions cross the phase origin, but the crossed pairing is closer. */
-	assert(swap_tic_toc_for_tracking(1000, 503, 3, 1000, 998, 498, 0));
-	assert(!swap_tic_toc_for_tracking(1000, 1002, 502, 1000, 998, 498, 1));
+	assert(swap_tic_toc_for_tracking(&reference, 503, 3, 0));
+	assert(!swap_tic_toc_for_tracking(&reference, 1002, 502, 1));
 
 	/* Ambiguous candidates keep the established polarity instead of using phase fallback. */
-	assert(!swap_tic_toc_for_tracking(1000, 250, 750, 1000, 0, 500, 1));
+	reference.last_tic = 0;
+	reference.last_toc = 500;
+	assert(!swap_tic_toc_for_tracking(&reference, 250, 750, 1));
 
 	/* A materially different period cannot reuse stale parity. */
-	assert(!swap_tic_toc_for_tracking(1000, 503, 3, 800, 998, 498, 1));
+	reference.previous_period = 800;
+	reference.last_tic = 998;
+	reference.last_toc = 498;
+	assert(!swap_tic_toc_for_tracking(&reference, 503, 3, 1));
 	/* With no established reference, use the phase estimate. */
-	assert(swap_tic_toc_for_tracking(1000, 503, 3, 0, 998, 498, 1));
+	reference.previous_period = 0;
+	assert(swap_tic_toc_for_tracking(&reference, 503, 3, 1));
 }
 
 static void test_tracking_uses_published_buffer(void)
