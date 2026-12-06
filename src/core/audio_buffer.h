@@ -60,11 +60,26 @@ extern volatile gint monitor_active;
 extern volatile gint monitor_generation;
 
 /* Create audio_mutex, once. Returns 0 if it exists. */
+/**
+ * @brief Initialize the mutex protecting the shared audio buffer.
+ * @return Zero on success, nonzero if mutex initialization fails.
+ */
 int audio_input_init(void);
 /* Empty the buffer and take the frames from a recording (audio_push_frames) */
+/**
+ * @brief Clear the buffer and switch input to recording frames.
+ */
 void audio_input_use_recording(void);
 /* Add frames of 1 or 2 interleaved channels to the analysis buffer, the
  * listening ring (if listen) and the input level. NULL samples are silence. */
+/**
+ * @brief Add audio to the analysis buffer and optionally the listening ring.
+ * @param input_samples Interleaved samples, or NULL for silence.
+ * @param frame_count Number of frames.
+ * @param channels Number of input channels, one or two.
+ * @param light Whether to use the light analysis input.
+ * @param listen Whether to feed the listening ring.
+ */
 void audio_input_push_frames(
 	const float *input_samples, unsigned long frame_count, int channels, bool light, bool listen);
 

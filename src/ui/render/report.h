@@ -72,11 +72,31 @@ struct report_data {
 #define REPORT_ERROR_WRITE 1  // the file could not be written (the previous one is kept)
 #define REPORT_ERROR_NO_PDF 2 // this Cairo has no PDF backend
 
+/**
+ * @brief Release the owned copies in report data.
+ * @param d Report data to clear.
+ */
 void report_data_free(struct report_data *d);
 /* Draw the report on cr, one A4 page after another (cairo_show_page). With
  * total_pages 0 the footers say "page N of N"; returns the number of pages. */
+/**
+ * @brief Draw an A4 report page by page.
+ * @param cr Cairo drawing context.
+ * @param d Frozen report data.
+ * @param total_pages Total for footers, or zero to use the current page number.
+ * @return Number of pages drawn.
+ */
 int report_render(cairo_t *cr, const struct report_data *d, int total_pages);
 /* Write the report to path safely (temporary file, then replace). 0 = written. */
+/**
+ * @brief Export a report to PDF without replacing an existing file on failure.
+ *
+ * Renders from the copied report data into a temporary file before replacing
+ * the destination.
+ * @param path Destination path.
+ * @param d Frozen report data.
+ * @return Zero on success, or a REPORT_ERROR_* code.
+ */
 int report_write_pdf(const char *path, const struct report_data *d);
 
 #endif

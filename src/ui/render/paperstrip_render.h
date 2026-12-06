@@ -38,10 +38,40 @@ struct paperstrip_options {
 };
 
 extern const double paperstrip_zoom_levels[]; // ends with 0
+/**
+ * @brief Find the zoom-level index for a trace zoom.
+ * @param trace_zoom Trace zoom value.
+ * @return Index into paperstrip_zoom_levels.
+ */
 int paperstrip_zoom_index(double trace_zoom);
+/**
+ * @brief Determine the paper strip zoom for a snapshot.
+ * @param snst Snapshot to display.
+ * @return Zoom factor.
+ */
 double paperstrip_zoom_factor(const struct snapshot *snst);
+/**
+ * @brief Draw the paper strip for a snapshot.
+ * @param c Cairo drawing context.
+ * @param width Available width.
+ * @param height Available height.
+ * @param snst Snapshot containing the beat events.
+ * @param o Paper strip display options.
+ * @param th Drawing theme.
+ */
 void render_paperstrip(cairo_t *c, double width, double height, const struct snapshot *snst,
 	const struct paperstrip_options *o, const struct render_theme *th);
+/**
+ * @brief Draw the paper strip legend.
+ * @param c Cairo drawing context.
+ * @param th Drawing theme.
+ * @param x Horizontal origin.
+ * @param y Vertical origin.
+ * @param font Text size.
+ * @param calibrate Nonzero for the calibration legend.
+ * @param guide Nonzero to include the rate guide.
+ * @return Horizontal coordinate after the legend.
+ */
 double render_paperstrip_legend(cairo_t *c, const struct render_theme *th, double x, double y,
 	double font, int calibrate, int guide);
 

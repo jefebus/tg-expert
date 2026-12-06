@@ -23,8 +23,21 @@
 
 struct main_window;
 
+/**
+ * @brief Open the audio settings dialog.
+ * @param w Main window owning the dialog.
+ */
 void audio_settings_open(struct main_window *w);
+/**
+ * @brief Refresh the audio settings dialog from the current state.
+ * @param w Main window owning the dialog.
+ */
 void audio_settings_update(struct main_window *w);
+/**
+ * @brief Check whether the audio settings dialog is open.
+ * @param w Main window to inspect.
+ * @return Nonzero if the dialog is open.
+ */
 int audio_settings_is_open(struct main_window *w);
 
 #endif

@@ -24,6 +24,12 @@
 #include <stddef.h>
 
 /* "m:ss", or "h:mm:ss" from one hour, of a duration in seconds (negative is 0) */
+/**
+ * @brief Format a duration as m:ss or h:mm:ss.
+ * @param s Destination buffer.
+ * @param n Size of s in bytes.
+ * @param seconds Duration in seconds; negative values are treated as zero.
+ */
 void format_duration(char *s, size_t n, double seconds);
 
 #endif

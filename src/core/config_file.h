@@ -49,25 +49,101 @@ struct conf_data {
 	CONFIG_FIELDS(DEF)
 };
 
+/**
+ * @brief Load settings and initialize the window's configuration state.
+ * @param w Window whose settings are loaded.
+ */
 void load_config(struct main_window *w);
+/**
+ * @brief Save settings, logging a warning if writing fails.
+ * @param w Window holding the settings.
+ */
 void save_config(struct main_window *w);
+/**
+ * @brief Save settings and report any write error.
+ * @param w Window holding the settings.
+ * @param error Optional GLib error output.
+ * @return TRUE on success, FALSE on failure.
+ */
 gboolean save_config_checked(struct main_window *w, GError **error);
+/**
+ * @brief Save the configuration if tracked settings have changed.
+ * @param w Window holding the settings.
+ */
 void save_on_change(struct main_window *w);
+/**
+ * @brief Release the window's configuration state.
+ * @param w Window whose configuration is closed.
+ */
 void close_config(struct main_window *w);
 
 #define WATCH_NAME_MAX 64 // characters
+/**
+ * @brief Validate a saved-watch name for use in the settings file.
+ * @param name UTF-8 name to validate.
+ * @return Nonzero if valid.
+ */
 int watch_name_valid(const char *name);
+/**
+ * @brief Check whether a named watch exists in settings.
+ * @param w Window holding the configuration.
+ * @param name Watch name.
+ * @return Nonzero if the watch exists.
+ */
 int watch_exists(struct main_window *w, const char *name);
+/**
+ * @brief Read the settings of a saved watch.
+ * @param w Window holding the configuration.
+ * @param name Watch name.
+ * @param bph Receives beats per hour.
+ * @param la Receives lift angle in degrees.
+ * @return Zero on success, nonzero if the watch is invalid or unavailable.
+ */
 int get_watch(struct main_window *w, const char *name, int *bph, double *la);
+/**
+ * @brief List valid saved watches.
+ * @param w Window holding the configuration.
+ * @return Newly allocated NULL-terminated names; free with g_strfreev().
+ */
 gchar **list_watches(struct main_window *w); // free with g_strfreev
+/**
+ * @brief Save a named watch and write the settings file.
+ * @param w Window holding the configuration.
+ * @param name Watch name.
+ * @param bph Beats per hour.
+ * @param la Lift angle in degrees.
+ */
 void set_watch(struct main_window *w, const char *name, int bph, double la);
+/**
+ * @brief Delete a saved watch and write the settings file.
+ * @param w Window holding the configuration.
+ * @param name Watch name.
+ */
 void delete_watch(struct main_window *w, const char *name);
 
 /* The last watch the user picked, kept in [tg] so it survives restarts: NULL if none
  * (g_free() it); remember it (NULL forgets it) */
+/**
+ * @brief Read the last selected watch name.
+ * @param w Window holding the configuration.
+ * @return Allocated name, or NULL if none; free with g_free().
+ */
 gchar *watch_remembered(struct main_window *w);
+/**
+ * @brief Remember or forget the selected watch in settings.
+ * @param w Window holding the configuration.
+ * @param name Watch name, or NULL to forget it.
+ */
 void watch_remember(struct main_window *w, const char *name);
 /* The watch name exists and has this bph and, within 0.05 degrees, this lift angle */
+/**
+ * @brief Compare a saved watch's settings with a measurement.
+ * @param w Window holding the configuration.
+ * @param name Watch name.
+ * @param bph Beats per hour.
+ * @param la Lift angle in degrees.
+ * @return Nonzero if the watch exists and its settings match.
+ */
 int watch_matches(struct main_window *w, const char *name, int bph, double la);
 
 #endif

@@ -149,17 +149,67 @@ struct computer {
 	uint64_t events_end; // timestamp of the latest cycle that gave paper strip events
 };
 
+/**
+ * @brief Deep-copy a snapshot and its owned results.
+ * @param s Snapshot to copy.
+ * @return Owned copy; release with snapshot_destroy().
+ */
 struct snapshot *snapshot_clone(struct snapshot *s);
+/**
+ * @brief Release a snapshot and its owned results.
+ * @param s Snapshot to release.
+ */
 void snapshot_destroy(struct snapshot *s);
+/**
+ * @brief Join the analysis thread once it terminates.
+ * @param c Computer whose thread is to be joined.
+ */
 void computer_join(struct computer *c);
+/**
+ * @brief Join the analysis thread and release its state.
+ * @param c Computer to destroy.
+ */
 void computer_destroy(struct computer *c);
+/**
+ * @brief Create the analysis state and start its worker thread.
+ * @param nominal_sr Nominal sample rate in Hz.
+ * @param bph Expected beats per hour, or zero to guess.
+ * @param la Lift angle in degrees.
+ * @param cal Calibration in tenths of a second per day.
+ * @param light Nonzero for the light algorithm.
+ * @return Computer state, or NULL if startup fails.
+ */
 struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int light);
+/**
+ * @brief Lock the computer state for access by the caller.
+ * @param c Computer to lock.
+ */
 void lock_computer(struct computer *c);
+/**
+ * @brief Unlock the computer state and signal a pending recomputation.
+ * @param c Computer to unlock.
+ */
 void unlock_computer(struct computer *c);
+/**
+ * @brief Wait for a requested analysis cycle to finish.
+ * @param c Computer to wait on.
+ * @param cycle Requested cycle number.
+ * @param timeout_ms Maximum wait in milliseconds.
+ * @return Nonzero if completed, zero on timeout or termination.
+ */
 int computer_wait_cycle(struct computer *c, uint64_t cycle, int timeout_ms);
 /* The oldest Trend reading not taken yet, NULL if none; with the computer locked.
  * The caller owns it (snapshot_destroy). */
+/**
+ * @brief Remove the oldest queued Trend reading.
+ * @param c Computer; its lock must be held by the caller.
+ * @return Owned snapshot, or NULL if the queue is empty; release with snapshot_destroy().
+ */
 struct snapshot *computer_take_reading(struct computer *c);
+/**
+ * @brief Compute displayed measurements from a snapshot's analysis results.
+ * @param s Snapshot to update.
+ */
 void compute_results(struct snapshot *s);
 
 #endif

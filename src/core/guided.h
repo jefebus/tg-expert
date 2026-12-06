@@ -65,25 +65,121 @@ struct guided {
 	gint64 seen_start_us;
 	gint64 last_reading_us; // audio_clock_us() when a reading of the position last came
 };
+/**
+ * @brief Get the position sequence for a guided preset.
+ * @param preset Preset identifier.
+ * @param positions Optional output for the borrowed position sequence.
+ * @return Number of positions, or zero for an invalid preset.
+ */
 int guided_preset_positions(int preset, const int **positions);
+/**
+ * @brief Get the name of a guided preset.
+ * @param preset Preset identifier.
+ * @return Preset name.
+ */
 const char *guided_preset_name(int preset);
 /* The run being recorded can take the measurement: no readings, snapshots or notes */
+/**
+ * @brief Check whether the current run can host a guided measurement.
+ * @param trend_count Number of Trend readings.
+ * @param snapshots Number of snapshots.
+ * @param notes Run notes, possibly NULL.
+ * @return Nonzero if the run is empty.
+ */
 int guided_run_is_empty(int trend_count, int snapshots, const char *notes);
+/**
+ * @brief Set up a guided measurement in its configuration state.
+ * @param g Guided measurement to initialize.
+ * @param preset Position sequence.
+ * @param minutes Measurement duration per position.
+ * @param settling_s Settling time in seconds.
+ */
 void guided_init(struct guided *g, int preset, int minutes, int settling_s);
+/**
+ * @brief Count positions in the selected sequence.
+ * @param g Guided measurement.
+ * @return Number of steps.
+ */
 int guided_steps(const struct guided *g);
+/**
+ * @brief Find the position of the current step.
+ * @param g Guided measurement.
+ * @return Position, or POS_NONE if there is no current step.
+ */
 int guided_position(const struct guided *g); // of the current step, POS_NONE if none
-int guided_active(const struct guided *g);   // from the first placement to the result
-int guided_hold(const struct guided *g);     // the Trend must get no readings
+/**
+ * @brief Check whether a guided measurement is in progress.
+ * @param g Guided measurement.
+ * @return Nonzero from the first placement through the result.
+ */
+int guided_active(const struct guided *g); // from the first placement to the result
+/**
+ * @brief Check whether Trend recording must be held.
+ * @param g Guided measurement.
+ * @return Nonzero when readings must not be added.
+ */
+int guided_hold(const struct guided *g); // the Trend must get no readings
+/**
+ * @brief Begin the sequence in the placement state.
+ * @param g Guided measurement.
+ * @param run_number Number of the run being measured.
+ * @param t Trend associated with the run.
+ */
 void guided_begin(struct guided *g, int run_number, const struct trend *t);
+/**
+ * @brief Start settling or measuring the current position.
+ * @param g Guided measurement.
+ * @param t Trend associated with the run.
+ * @param now_us Current audio-clock time in microseconds.
+ */
 void guided_start_position(struct guided *g, const struct trend *t, gint64 now_us);
+/**
+ * @brief Get the measured time for the current position.
+ * @param g Guided measurement.
+ * @param t Trend containing its readings.
+ * @return Measured time in seconds.
+ */
 double guided_measured_s(const struct guided *g, const struct trend *t);
+/**
+ * @brief Get the target duration for a position.
+ * @param g Guided measurement.
+ * @return Target time in seconds.
+ */
 double guided_target_s(const struct guided *g);
+/**
+ * @brief Check whether the current measurement is waiting for signal.
+ * @param g Guided measurement.
+ * @param now_us Current audio-clock time in microseconds.
+ * @return Nonzero if signal has been absent long enough.
+ */
 int guided_waiting_signal(const struct guided *g, gint64 now_us);
 /* After readings or as time passes: 1 if the state changed */
+/**
+ * @brief Advance the guided sequence after readings or elapsed time.
+ *
+ * Tracks settling and measurement progress, moves between positions, and
+ * cancels if the recording or its Trend no longer belongs to the run.
+ * @param g Guided measurement.
+ * @param t Current Trend.
+ * @param now_us Current audio-clock time in microseconds.
+ * @param recording Whether the run is recording.
+ * @param run_number Current run number.
+ * @return Nonzero if the state changed.
+ */
 int guided_update(
 	struct guided *g, const struct trend *t, gint64 now_us, int recording, int run_number);
+/**
+ * @brief Stop a guided measurement.
+ * @param g Guided measurement.
+ * @param reason Reason for cancellation.
+ */
 void guided_stop(struct guided *g, enum guided_cancel reason);
 /* The first line of the notes of the run; g_free() it */
+/**
+ * @brief Create the guided-measurement line for the run notes.
+ * @param g Guided measurement.
+ * @return Newly allocated note; free with g_free().
+ */
 gchar *guided_note(const struct guided *g);
 
 #endif

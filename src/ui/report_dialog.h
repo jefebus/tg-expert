@@ -23,6 +23,10 @@
 
 struct main_window;
 
+/**
+ * @brief Open the PDF report export dialog.
+ * @param w Main window owning the dialog.
+ */
 void report_dialog_open(struct main_window *w);
 
 #endif

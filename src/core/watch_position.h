@@ -32,7 +32,17 @@ enum watch_position {
 };
 
 /* interface.c: short code (DU, DD, ...) and translated label of a position */
+/**
+ * @brief Get the short code for a watch position.
+ * @param pos Position from enum watch_position.
+ * @return Position code.
+ */
 const char *watch_position_code(int pos);
+/**
+ * @brief Get the translated label for a watch position.
+ * @param pos Position from enum watch_position.
+ * @return Translated position label.
+ */
 const char *watch_position_label(int pos);
 
 #endif

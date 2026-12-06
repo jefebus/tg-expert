@@ -57,13 +57,59 @@ struct render_theme {
 	struct render_rgb tic, toc, wave;
 };
 
+/**
+ * @brief Get a shared drawing theme.
+ * @param id Theme identifier.
+ * @return Pointer to the shared theme.
+ */
 const struct render_theme *render_theme_get(enum render_theme_id id);
+/**
+ * @brief Set a Cairo source colour with opacity.
+ * @param cr Cairo drawing context.
+ * @param c RGB colour.
+ * @param alpha Opacity.
+ */
 void render_set_rgb(cairo_t *cr, struct render_rgb c, double alpha);
+/**
+ * @brief Draw the symbol for a watch position.
+ * @param cr Cairo drawing context.
+ * @param th Drawing theme.
+ * @param position Position identifier.
+ * @param x Horizontal centre.
+ * @param y Vertical centre.
+ * @param radius Symbol radius.
+ */
 void render_position_symbol(cairo_t *cr, const struct render_theme *th, int position, double x,
 	double y, double radius);
+/**
+ * @brief Draw a centred, wrapped message in a graph.
+ * @param cr Cairo drawing context.
+ * @param th Drawing theme.
+ * @param width Available width.
+ * @param height Available height.
+ * @param message Text to display.
+ */
 void render_message(cairo_t *cr, const struct render_theme *th, double width, double height,
 	const char *message);
+/**
+ * @brief Draw text at an aligned horizontal position.
+ * @param cr Cairo drawing context.
+ * @param x Horizontal anchor.
+ * @param y Baseline.
+ * @param align Horizontal alignment factor.
+ * @param text Text to draw.
+ */
 void render_text(cairo_t *cr, double x, double y, double align, const char *text);
+/**
+ * @brief Draw a legend of watch position symbols.
+ * @param cr Cairo drawing context.
+ * @param th Drawing theme.
+ * @param x Horizontal origin.
+ * @param y Vertical origin.
+ * @param font Text size.
+ * @param mask Bit mask of positions to include, or zero for all.
+ * @return Horizontal coordinate after the legend.
+ */
 double render_position_legend(
 	cairo_t *cr, const struct render_theme *th, double x, double y, double font, unsigned mask);
 

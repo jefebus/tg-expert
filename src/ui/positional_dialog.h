@@ -27,10 +27,24 @@
 
 struct main_window;
 
+/**
+ * @brief Open the positional evaluation window.
+ * @param w Main window owning the dialog.
+ */
 void positional_window_open(struct main_window *w);
 /* Show the evaluation again if the selected Trend changed, or always with force */
+/**
+ * @brief Refresh the positional evaluation when its Trend changes.
+ * @param w Main window owning the dialog.
+ * @param force Nonzero to rebuild even if the Trend did not change.
+ */
 void positional_window_update(struct main_window *w, int force);
 /* The tables and warnings of an evaluation, packed into a vertical box */
+/**
+ * @brief Build the evaluation tables and warnings in a container.
+ * @param box Vertical box to populate.
+ * @param e Positional evaluation to display.
+ */
 void positional_build_evaluation(GtkWidget *box, const struct positional_eval *e);
 
 #endif

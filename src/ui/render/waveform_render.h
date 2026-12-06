@@ -43,12 +43,35 @@ struct waveform_options {
 	int show_amp_interval;
 };
 
+/**
+ * @brief Draw a snapshot's averaged waveform.
+ * @param c Cairo drawing context.
+ * @param width Available width.
+ * @param height Available height.
+ * @param s Snapshot containing the waveform.
+ * @param o Waveform selection and display options.
+ * @param th Drawing theme.
+ */
 void render_waveform(cairo_t *c, double width, double height, const struct snapshot *s,
 	const struct waveform_options *o, const struct render_theme *th);
+/**
+ * @brief Draw the waveform legend.
+ * @param c Cairo drawing context.
+ * @param th Drawing theme.
+ * @param x Horizontal origin.
+ * @param y Vertical origin.
+ * @param font Text size.
+ * @return Horizontal coordinate after the legend.
+ */
 double render_waveform_legend(
 	cairo_t *c, const struct render_theme *th, double x, double y, double font);
 
 /* output_panel.c: ms shown before a beat, from the current algorithm settings */
+/**
+ * @brief Determine the waveform's pre-beat display span.
+ * @param s Snapshot to display.
+ * @return Span in milliseconds.
+ */
 int waveform_negative_span(const struct snapshot *s);
 
 #endif

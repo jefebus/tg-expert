@@ -52,15 +52,50 @@ struct trend_time_axis {
 	double gx, gw, t0, t1;
 };
 
+/**
+ * @brief Draw Trend statistics and graphs according to the selected sections.
+ * @param c Cairo drawing context.
+ * @param width Available width.
+ * @param height Available height.
+ * @param t Trend to display.
+ * @param o Display options.
+ * @param th Drawing theme.
+ */
 void render_trend(cairo_t *c, double width, double height, const struct trend *t,
 	const struct trend_render_options *o, const struct render_theme *th);
 /* The time axis of render_trend() with these options and this width (it does not
  * depend on the height). Returns 0 if there is no axis: no readings. */
+/**
+ * @brief Calculate the time axis used by the Trend graphs.
+ * @param t Trend to display.
+ * @param width Available width.
+ * @param o Display options.
+ * @param axis Receives the axis geometry and time range.
+ * @return Nonzero if an axis exists, zero without readings or usable width.
+ */
 int render_trend_time_axis(const struct trend *t, double width,
 	const struct trend_render_options *o, struct trend_time_axis *axis);
 /* The time at x on that axis, kept within t0 to t1 */
+/**
+ * @brief Convert a horizontal coordinate to a time on the Trend axis.
+ * @param axis Axis geometry and time range.
+ * @param x Horizontal coordinate.
+ * @return Time in seconds, clamped to the axis range.
+ */
 double render_trend_time_at(const struct trend_time_axis *axis, double x);
+/**
+ * @brief Calculate the height needed for Trend statistics.
+ * @param t Trend to display.
+ * @param font Text size.
+ * @return Height of the statistics section.
+ */
 double render_trend_stats_height(const struct trend *t, double font);
+/**
+ * @brief Calculate the minimum height for a Trend display.
+ * @param t Trend to display.
+ * @param font Text size.
+ * @return Minimum height.
+ */
 double render_trend_min_height(const struct trend *t, double font);
 
 #endif

@@ -24,7 +24,16 @@
 /* Report an error (printf format). The core only formats it; the program
  * decides what to do with it by registering a handler (error.c). Without
  * one, the message goes to stderr. */
+/**
+ * @brief Report a formatted error through the registered handler or stderr.
+ * @param format printf-style format string.
+ * @param ... Values referenced by format.
+ */
 void error(char *format, ...);
+/**
+ * @brief Register the destination for formatted error messages.
+ * @param handler Message handler, or NULL to use stderr.
+ */
 void error_set_handler(void (*handler)(const char *message));
 
 #ifdef DEBUG
@@ -41,6 +50,11 @@ void error_set_handler(void (*handler)(const char *message));
 extern int testing;
 #endif
 
+/**
+ * @brief Print a formatted debug message.
+ * @param format printf-style format string.
+ * @param ... Values referenced by format.
+ */
 void print_debug(char *format, ...);
 
 #endif

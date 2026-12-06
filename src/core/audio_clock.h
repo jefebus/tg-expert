@@ -24,10 +24,31 @@
 #include <stdint.h>
 #include <glib.h>
 
+/**
+ * @brief Get the current signal time for live or recorded audio.
+ * @return Microseconds comparable with other audio-clock values.
+ */
 gint64 audio_clock_us(void);
+/**
+ * @brief Switch the clock to recording time without moving it backwards.
+ * @param sample_rate Recording sample rate in Hz; nonpositive values are ignored.
+ */
 void audio_clock_use_file(int sample_rate);
+/**
+ * @brief Advance recording time by the supplied frames.
+ * @param frames Number of frames; ignored in live mode.
+ */
 void audio_clock_advance(uint64_t frames);
+/**
+ * @brief Resume the live monotonic clock without moving time backwards.
+ */
 void audio_clock_use_live(void);
+/**
+ * @brief Resolve a recording frame to signal time, or use the supplied live time.
+ * @param frame Frame count since recording time started.
+ * @param live Live-clock value to return in live mode.
+ * @return Signal time in microseconds.
+ */
 gint64 audio_clock_us_at_frame(uint64_t frame, gint64 live);
 
 #endif

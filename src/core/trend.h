@@ -74,20 +74,85 @@ struct trend {
 	struct trend_stats pos_tic_amp[POS_COUNT], pos_toc_amp[POS_COUNT];
 };
 
+/**
+ * @brief Create an empty Trend.
+ * @return Owned Trend, or NULL on allocation failure; release with trend_free().
+ */
 struct trend *trend_new(void);
+/**
+ * @brief Release a Trend and its readings.
+ * @param t Trend to release, or NULL.
+ */
 void trend_free(struct trend *t);
+/**
+ * @brief Make a frozen copy of a Trend.
+ * @param t Trend to copy, or NULL.
+ * @return Owned copy, or NULL on failure; release with trend_free().
+ */
 struct trend *trend_clone(const struct trend *t);
+/**
+ * @brief Clear a Trend while retaining its sample storage and settling deadline.
+ * @param t Trend to reset.
+ */
 void trend_reset(struct trend *t);
+/**
+ * @brief Start or clear the settling interval of a live Trend.
+ * @param t Trend to update.
+ * @param seconds Settling duration; zero clears it.
+ */
 void trend_start_settling(struct trend *t, int seconds);
+/**
+ * @brief Record a usable analysis result in the live Trend.
+ *
+ * Rejects unsuitable signals, maintains statistics and restarts the Trend
+ * when measurement settings make the previous readings incomparable.
+ * @param t Live Trend to update.
+ * @param s Analysis snapshot.
+ * @param position Watch position for the reading.
+ */
 void trend_update(struct trend *t, const struct snapshot *s, int position);
+/**
+ * @brief Load and freeze Trend readings from a file.
+ * @param t Destination Trend with measurement settings already set.
+ * @param tm Reading times in seconds.
+ * @param rate Rates in seconds per day.
+ * @param amp Amplitudes in degrees, or NULL if unavailable.
+ * @param be Beat errors in milliseconds.
+ * @param position Position identifiers, or NULL if unknown.
+ * @param settling Settling flags, or NULL.
+ * @param count Number of readings in each array.
+ * @param elapsed Recording duration in seconds.
+ * @return Zero on success, nonzero if data is invalid or allocation fails.
+ */
 int trend_set_samples(struct trend *t, const float *tm, const float *rate, const float *amp,
 	const float *be, const int *position, const int *settling, int count, double elapsed);
 /* The tic and toc amplitudes of the readings set by trend_set_samples() (from a file),
  * with their statistics. Returns 1, leaving them unavailable, if they do not fit. */
+/**
+ * @brief Add separate tic and toc amplitudes to loaded readings.
+ * @param t Trend previously filled by trend_set_samples().
+ * @param tic Tic amplitudes in degrees.
+ * @param toc Toc amplitudes in degrees.
+ * @param count Number of amplitudes; must match the Trend.
+ * @return Zero on success, nonzero if the arrays do not fit.
+ */
 int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int count);
 /* The amplitudes scaled to another lift angle (measured with the wrong one) */
+/**
+ * @brief Correct recorded amplitudes for a different lift angle.
+ * @param t Trend to correct.
+ * @param la Correct lift angle in degrees.
+ * @return Zero on success, nonzero for invalid input.
+ */
 int trend_rescale_lift_angle(struct trend *t, double la);
 /* The readings from t0 to t1, both included (s since the start, in either order) */
+/**
+ * @brief Count readings in an inclusive time range.
+ * @param t Trend to inspect.
+ * @param t0 First endpoint in seconds since the start.
+ * @param t1 Second endpoint in seconds since the start.
+ * @return Number of readings in the range.
+ */
 int trend_range_count(const struct trend *t, double t0, double t1);
 /* Cut the time range from t0 to t1 out of the Trend (TG-45), with its readings if it has
  * any (it may be a silence): the readings after it move back by its length, so the two
@@ -96,12 +161,53 @@ int trend_range_count(const struct trend *t, double t0, double t1);
  * amplitude left out). A live trend goes on recording after the join. The range is kept
  * within the recording; one shorter than a reading interval and without readings is not
  * cut. Returns how many readings were deleted, or -1 if nothing was cut. */
+/**
+ * @brief Remove a time range and join the remaining parts of a Trend.
+ *
+ * Clips the range to the recording, shifts later readings back and rebuilds
+ * the statistics. A live Trend continues recording after the join.
+ * @param t Trend to edit.
+ * @param t0 First endpoint in seconds since the start.
+ * @param t1 Second endpoint in seconds since the start.
+ * @return Number of readings deleted, or -1 if no range was cut.
+ */
 int trend_delete_range(struct trend *t, double t0, double t1);
 /* The range is long enough, and within the recording, to be deleted */
+/**
+ * @brief Check whether a time range can be removed.
+ * @param t Trend to inspect.
+ * @param t0 First endpoint in seconds since the start.
+ * @param t1 Second endpoint in seconds since the start.
+ * @return Nonzero if the range can be deleted.
+ */
 int trend_range_deletable(const struct trend *t, double t0, double t1);
+/**
+ * @brief Get elapsed recording time.
+ * @param t Trend to inspect.
+ * @return Elapsed seconds, or zero without readings.
+ */
 double trend_elapsed(const struct trend *t);
+/**
+ * @brief Calculate the mean of a statistics accumulator.
+ * @param s Statistics to inspect.
+ * @return Mean, or zero without samples.
+ */
 double trend_stats_mean(const struct trend_stats *s);
+/**
+ * @brief Calculate the population standard deviation of an accumulator.
+ * @param s Statistics to inspect.
+ * @return Standard deviation, or zero with fewer than two samples.
+ */
 double trend_stats_sd(const struct trend_stats *s);
+/**
+ * @brief Choose plot ranges for Trend readings.
+ * @param t Trend to inspect.
+ * @param t0 Start of displayed time range in seconds.
+ * @param t1 End of displayed time range in seconds.
+ * @param fixed_rate Fixed rate range, or nonpositive for automatic.
+ * @param fixed_be Fixed beat-error maximum, or nonpositive for automatic.
+ * @param ranges Receives the rate, amplitude and beat-error ranges.
+ */
 void trend_get_plot_ranges(const struct trend *t, double t0, double t1, double fixed_rate,
 	double fixed_be, struct trend_plot_ranges *ranges);
 

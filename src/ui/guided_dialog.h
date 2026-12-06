@@ -23,11 +23,24 @@
 
 struct main_window;
 
+/**
+ * @brief Open the guided measurement window.
+ * @param w Main window owning the measurement.
+ */
 void guided_window_open(struct main_window *w);
 /* Called with each Trend reading of the run (refresh()), and as time passes */
+/**
+ * @brief Update the guided window after a reading or elapsed time.
+ * @param w Main window owning the measurement.
+ */
 void guided_window_update(struct main_window *w);
 /* The measurement controls the run: Record/Pause, the live position and
  * calibration are locked */
+/**
+ * @brief Check whether guided measurement controls the run.
+ * @param w Main window to inspect.
+ * @return Nonzero while the measurement controls the run.
+ */
 int guided_window_active(const struct main_window *w);
 
 #endif

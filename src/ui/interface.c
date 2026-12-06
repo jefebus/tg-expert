@@ -1218,6 +1218,17 @@ static void setup_translations(void)
 	}
 }
 
+/**
+ * @brief Start the graphical application.
+ *
+ * Configures interface translations and error reporting, handles the
+ * debug-only test mode and the recording speed option, then creates and runs
+ * the GTK application. The registered application callbacks initialize the
+ * window, open requested files, and release application state on shutdown.
+ * @param argc Number of command-line arguments.
+ * @param argv Command-line arguments.
+ * @return GTK application exit status.
+ */
 int main(int argc, char **argv)
 {
 	setup_translations();

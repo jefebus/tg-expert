@@ -33,6 +33,10 @@
 #ifdef __GNUC__
 __attribute__((noreturn))
 #endif
+/**
+ * @brief Report a fatal allocation failure and abort.
+ * @param size Requested size in bytes.
+ */
 static inline void tg_out_of_memory(size_t size)
 {
 	fprintf(stderr, "tg-expert: out of memory (%lu bytes)\n", (unsigned long)size);
@@ -40,6 +44,11 @@ static inline void tg_out_of_memory(size_t size)
 }
 // GCOVR_EXCL_STOP
 
+/**
+ * @brief Allocate fixed-size program storage or abort on failure.
+ * @param size Requested size in bytes.
+ * @return Non-NULL storage; release with free().
+ */
 static inline void *tg_malloc(size_t size)
 {
 	void *p = malloc(size ? size : 1);
@@ -47,6 +56,12 @@ static inline void *tg_malloc(size_t size)
 	return p;
 }
 
+/**
+ * @brief Allocate zeroed fixed-size program storage or abort on failure.
+ * @param count Number of elements.
+ * @param size Size of each element in bytes.
+ * @return Non-NULL storage; release with free().
+ */
 static inline void *tg_calloc(size_t count, size_t size)
 {
 	void *p = calloc(count ? count : 1, size ? size : 1);
@@ -54,6 +69,11 @@ static inline void *tg_calloc(size_t count, size_t size)
 	return p;
 }
 
+/**
+ * @brief Duplicate a string or abort on allocation failure.
+ * @param s NUL-terminated string.
+ * @return Owned copy; release with free().
+ */
 static inline char *tg_strdup(const char *s)
 {
 	size_t n = strlen(s) + 1;

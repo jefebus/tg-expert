@@ -105,36 +105,130 @@ struct output_panel {
 	struct snapshot *snst;
 };
 
+/**
+ * @brief Initialize the colours used by the output panel.
+ */
 void initialize_palette();
+/**
+ * @brief Create a measurement output panel.
+ * @param comp Analysis computer associated with the panel.
+ * @param snst Snapshot to display; released by op_destroy().
+ * @param border Border width.
+ * @return New output panel.
+ */
 struct output_panel *init_output_panel(struct computer *comp, struct snapshot *snst, int border);
+/**
+ * @brief Update the paper strip time scale.
+ * @param op Output panel.
+ * @param tick_seconds Time between vertical marks.
+ * @param window_seconds Displayed time span.
+ */
 void op_set_paperstrip_settings(
 	struct output_panel *op, double tick_seconds, double window_seconds);
+/**
+ * @brief Register a callback for paper strip setting changes.
+ * @param op Output panel.
+ * @param callback Callback receiving data, tick interval and window span.
+ * @param data User data passed to the callback.
+ */
 void op_set_paperstrip_settings_callback(
 	struct output_panel *op, void (*callback)(void *, double, double), void *data);
+/**
+ * @brief Set the settling control and its change callback.
+ * @param op Output panel.
+ * @param seconds Settling duration in seconds.
+ * @param callback Callback receiving data and the new duration.
+ * @param data User data passed to the callback.
+ */
 void op_set_settling_setting(
 	struct output_panel *op, int seconds, void (*callback)(void *, int), void *data);
+/**
+ * @brief Refresh the settling status displayed by the panel.
+ * @param op Output panel.
+ */
 void op_update_settling_status(struct output_panel *op);
+/**
+ * @brief Queue the output panel's displays for redraw.
+ * @param op Output panel.
+ */
 void redraw_op(struct output_panel *op);
+/**
+ * @brief Change the snapshot displayed by the panel.
+ * @param op Output panel.
+ * @param snst Snapshot to display.
+ */
 void op_set_snapshot(struct output_panel *op, struct snapshot *snst);
+/**
+ * @brief Change the panel border.
+ * @param op Output panel.
+ * @param i Border width.
+ */
 void op_set_border(struct output_panel *op, int i);
+/**
+ * @brief Release an output panel.
+ * @param op Panel to release.
+ */
 void op_destroy(struct output_panel *op);
 /* Show the Trend and Correlations pages only where there is a trend: the
  * live panel and runs; snapshots have none. Call after setting op->trend. */
+/**
+ * @brief Update Trend and Correlations page visibility.
+ * @param op Output panel; its Trend must already be set.
+ */
 void op_update_trend_pages(struct output_panel *op);
+/**
+ * @brief Show or hide algorithm diagnostic displays.
+ * @param op Output panel.
+ * @param enabled Nonzero to show diagnostics.
+ */
 void op_set_algorithm_diagnostics(struct output_panel *op, int enabled);
 /* Called after readings of op->trend were deleted (TG-45), to mark the session changed */
+/**
+ * @brief Register a callback for Trend edits.
+ * @param op Output panel.
+ * @param callback Callback receiving data and the edited panel.
+ * @param data User data passed to the callback.
+ */
 void op_set_trend_changed_callback(
 	struct output_panel *op, void (*callback)(void *, struct output_panel *), void *data);
 /* Whether a range of the Trend can be deleted (not while calibrating or during a guided
  * measurement); the selection stays */
+/**
+ * @brief Enable or disable deletion of a selected Trend range.
+ * @param op Output panel.
+ * @param enabled Nonzero to permit editing.
+ */
 void op_set_trend_editing(struct output_panel *op, int enabled);
 /* Forget the range chosen on the Trend */
+/**
+ * @brief Clear the selected Trend range.
+ * @param op Output panel.
+ */
 void op_clear_trend_selection(struct output_panel *op);
 
+/**
+ * @brief Create a Trend time-span selector.
+ * @param op Output panel.
+ * @return New combo box widget.
+ */
 GtkWidget *op_create_trend_span_combo(struct output_panel *op);
+/**
+ * @brief Create a Trend beat-error range selector.
+ * @param op Output panel.
+ * @return New combo box widget.
+ */
 GtkWidget *op_create_trend_be_combo(struct output_panel *op);
 /* correlations.c: the Correlations page of the panel */
+/**
+ * @brief Create the panel's Correlations page.
+ * @param op Output panel.
+ * @return New page widget.
+ */
 GtkWidget *correlations_create_page(struct output_panel *op);
+/**
+ * @brief Queue the Correlations graphs for redraw.
+ * @param op Output panel.
+ */
 void correlations_queue_draw(struct output_panel *op);
 
 #endif

@@ -43,8 +43,24 @@ struct correlation_options {
 };
 
 /* Time range shown for a Trend span (0 = everything) */
+/**
+ * @brief Resolve the time range displayed for a Trend span.
+ * @param t Trend to display.
+ * @param span_s Span in seconds, or zero for the entire Trend.
+ * @param t0 Receives the start time in seconds.
+ * @param t1 Receives the end time in seconds.
+ */
 void correlation_time_range(const struct trend *t, int span_s, double *t0, double *t1);
 /* Draw one scatter plot in a width x height area at the origin of cr */
+/**
+ * @brief Draw a scatter plot of Trend readings.
+ * @param cr Cairo drawing context.
+ * @param width Plot width.
+ * @param height Plot height.
+ * @param t Trend containing the readings.
+ * @param o Plot selection and display options.
+ * @param th Drawing theme.
+ */
 void render_correlation(cairo_t *cr, double width, double height, const struct trend *t,
 	const struct correlation_options *o, const struct render_theme *th);
 

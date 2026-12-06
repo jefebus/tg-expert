@@ -181,40 +181,124 @@ struct main_window {
 
 extern int preset_bph[];
 
+/**
+ * @brief Request an algorithm restart with the selected mode.
+ * @param w Main window.
+ * @param light Nonzero for the light algorithm.
+ */
 void request_algorithm_restart(struct main_window *w, int light);
+/**
+ * @brief Update diagnostics and control availability when the algorithm dialog changes.
+ * @param w Main window.
+ */
 void algorithm_dialog_state_changed(struct main_window *w);
+/**
+ * @brief Request a restart with new audio input settings.
+ * @param w Main window.
+ * @param api Host API identifier.
+ * @param device Input device identifier.
+ * @param rate Sample rate in Hz.
+ */
 void request_audio_restart(struct main_window *w, int api, int device, int rate);
+/**
+ * @brief Request a recording as the next audio input.
+ * @param w Main window.
+ * @param path Recording path.
+ * @param channel Input channel, or AUDIO_FILE_MIX.
+ * @param cal Calibration in tenths of a second per day.
+ * @return Zero if the request was accepted, nonzero if it was rejected.
+ */
 int request_audio_file(struct main_window *w, const char *path, int channel, int cal);
+/**
+ * @brief Open the recording import chooser.
+ * @param w Main window.
+ */
 void open_recording_dialog(struct main_window *w);
 /* The Trend of the selected tab (NULL for a snapshot), its kind (0 real time, 1 run,
  * 2 snapshot) and name (NULL if none) */
+/**
+ * @brief Get the selected tab's Trend and identify the tab.
+ * @param w Main window.
+ * @param kind Optional output: 0 for live, 1 for a run or 2 for a snapshot.
+ * @param name Optional output for the tab name, or NULL if none.
+ * @return Selected Trend, or NULL for a snapshot.
+ */
 struct trend *interface_selected_trend(struct main_window *w, int *kind, const char **name);
 
 /* What the guided measurement asks of the main window */
 /* Record into the run in progress if it is empty, otherwise into a new one;
  * note becomes the first line of its notes. Returns the run number. */
+/**
+ * @brief Prepare an empty run for a guided measurement.
+ * @param w Main window.
+ * @param note First line to add to the run notes.
+ * @return Run number.
+ */
 int interface_guided_prepare_run(struct main_window *w, const char *note);
+/**
+ * @brief Set the position for the live measurement.
+ * @param w Main window.
+ * @param position Watch position.
+ */
 void interface_set_live_position(struct main_window *w, int position);
+/**
+ * @brief Close the run currently being recorded.
+ * @param w Main window.
+ */
 void interface_close_run(struct main_window *w);
+/**
+ * @brief Select the real-time tab.
+ * @param w Main window.
+ */
 void interface_select_live_tab(struct main_window *w);
+/**
+ * @brief Update control availability for the current state.
+ * @param w Main window.
+ */
 void interface_update_sensitivity(struct main_window *w);
 
 /* The session changed (marks it modified, unless it is being replaced) */
+/**
+ * @brief Mark the session modified unless it is being replaced.
+ * @param w Main window.
+ */
 void session_mark_changed(struct main_window *w);
 
 /* The run being recorded as a run entry (a copy with its notes),
  * NULL if not recording or there is nothing to keep */
+/**
+ * @brief Copy the current run as a session entry.
+ * @param w Main window.
+ * @return Owned snapshot, or NULL if there is no run to keep; use snapshot_destroy().
+ */
 struct snapshot *session_current_run(struct main_window *w);
 /* The program icon (ICON_NAME) at size x size, NULL if it cannot
  * be found. Free with g_object_unref(). */
+/**
+ * @brief Load the program icon at a requested size.
+ * @param size Icon width and height in pixels.
+ * @return Icon, or NULL if unavailable; release with g_object_unref().
+ */
 GdkPixbuf *program_icon(int size);
 
 /* A save dialog returning the chosen path (UTF-8, with the
  * extension), after asking before replacing a file; NULL if cancelled */
+/**
+ * @brief Choose a save path, confirming replacement when necessary.
+ * @param w Main window owning the chooser.
+ * @param title Dialog title.
+ * @param suggestion Suggested filename.
+ * @param extension Extension to append when needed.
+ * @return Allocated UTF-8 path, or NULL if cancelled; free with g_free().
+ */
 char *choose_path_for_save(
 	struct main_window *w, const char *title, const char *suggestion, const char *extension);
 
 /* Destroys every child of container (to rebuild its contents) */
+/**
+ * @brief Destroy all children of a container.
+ * @param container Container to clear.
+ */
 void container_clear(GtkContainer *container);
 
 #endif

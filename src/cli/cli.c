@@ -589,6 +589,17 @@ static void show_progress(
 
 /* ---- main ---- */
 
+/**
+ * @brief Analyze a recording from the command line.
+ *
+ * Parses the requested options, loads the saved measurement settings, and
+ * processes the input recording through the same analysis engine used by the
+ * graphical application. It writes the summary and any requested TGJ output,
+ * then releases the resources acquired for the run.
+ * @param argc Number of command-line arguments.
+ * @param argv Command-line arguments.
+ * @return Command-line exit status.
+ */
 static int run(int argc, char **argv)
 {
 	struct options o;
@@ -712,6 +723,16 @@ end_config:
 	return status;
 }
 
+/**
+ * @brief Run the command-line application.
+ *
+ * Installs the command-line error handler and passes the arguments to the
+ * analysis workflow. On Windows, it obtains the process arguments in UTF-8
+ * and configures the console output encoding before running the analysis.
+ * @param argc Number of command-line arguments.
+ * @param argv Command-line arguments.
+ * @return Command-line exit status.
+ */
 int main(int argc, char **argv)
 {
 	error_set_handler(print_error);

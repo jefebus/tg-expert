@@ -60,16 +60,69 @@ struct positional_eval {
 	int be_max_available;
 	double be_max; // largest beat error of the positions used
 };
+/**
+ * @brief Test whether a watch position is horizontal.
+ * @param position Position from enum watch_position.
+ * @return Nonzero for a horizontal position.
+ */
 int positional_horizontal(int position);
 /* Texts shared by the window and the PDF report */
+/**
+ * @brief Get the display name of a positional criterion.
+ * @param criterion Criterion identifier.
+ * @return Criterion name.
+ */
 const char *positional_criterion_name(int criterion);
+/**
+ * @brief Format the limits of a positional criterion.
+ * @param c Criterion value and limits.
+ * @param s Destination buffer.
+ * @param n Size of s in bytes.
+ */
 void positional_limit_text(const struct positional_criterion_value *c, char *s, size_t n);
+/**
+ * @brief Get the display result for a positional criterion.
+ * @param e Evaluation to inspect.
+ * @param criterion Criterion identifier.
+ * @return Result text.
+ */
 const char *positional_result_text(const struct positional_eval *e, int criterion);
+/**
+ * @brief Get the display name for a watch position.
+ * @param position Position identifier.
+ * @return Position name.
+ */
 const char *positional_position_name(int position);
+/**
+ * @brief Format notes and warnings for a measured position.
+ * @param e Evaluation to inspect.
+ * @param position Position identifier.
+ * @param s Destination buffer.
+ * @param n Size of s in bytes.
+ */
 void positional_position_note(const struct positional_eval *e, int position, char *s, size_t n);
+/**
+ * @brief Format the amplitude result for a position.
+ * @param x Position statistics.
+ * @param s Destination buffer.
+ * @param n Size of s in bytes.
+ */
 void positional_amp_text(const struct positional_position *x, char *s, size_t n);
+/**
+ * @brief Get the positional evaluation disclaimer.
+ * @return Disclaimer text.
+ */
 const char *positional_disclaimer(void);
 /* 0 if there is nothing to evaluate (no Trend, no settled reading) */
+/**
+ * @brief Evaluate settled Trend readings against applicable positional criteria.
+ *
+ * Groups readings by position and calculates the available comparisons; the
+ * result is for orientation, not a COSC certification.
+ * @param t Trend to evaluate.
+ * @param e Receives the evaluation.
+ * @return Nonzero if there is something to evaluate, zero otherwise.
+ */
 int positional_evaluate(const struct trend *t, struct positional_eval *e);
 
 #endif

@@ -98,17 +98,36 @@ struct algorithm_trace {
 	float data[];
 };
 
+/**
+ * @brief Access one recorded signal-processing stage.
+ * @param trace Trace containing the stage data.
+ * @param stage Stage index; TRACE_STAGE_COUNT selects smoothing storage.
+ * @return Pointer into trace-owned sample data.
+ */
 static inline float *algorithm_trace_stage(struct algorithm_trace *trace, int stage)
 {
 	return trace->data + (size_t)stage * trace->count;
 }
 
+/**
+ * @brief Access the smoothed waveform stored after the trace stages.
+ * @param trace Trace containing the waveform.
+ * @return Pointer into trace-owned sample data.
+ */
 static inline float *algorithm_trace_smooth(struct algorithm_trace *trace)
 {
 	return algorithm_trace_stage(trace, TRACE_STAGE_COUNT);
 }
 
+/**
+ * @brief Enable or disable capture of algorithm diagnostic traces.
+ * @param enabled Nonzero to capture traces.
+ */
 void algorithm_trace_enable(int enabled);
+/**
+ * @brief Check whether diagnostic trace capture is enabled.
+ * @return Nonzero if enabled.
+ */
 int algorithm_trace_enabled(void);
 
 struct processing_buffers {
@@ -158,16 +177,75 @@ struct calibration_estimate {
 	int observations;
 };
 
+/**
+ * @brief Allocate processing storage and FFT plans.
+ * @param b Buffer descriptor with sample_rate and sample_count already set.
+ */
 void setup_buffers(struct processing_buffers *b);
+/**
+ * @brief Release storage and FFT plans created by setup_buffers().
+ * @param b Processing buffers to clean up.
+ */
 void pb_destroy(struct processing_buffers *b);
+/**
+ * @brief Copy the processing results needed by a snapshot.
+ * @param p Processing buffers to copy.
+ * @return Owned copy; release with pb_destroy_clone().
+ */
 struct processing_buffers *pb_clone(struct processing_buffers *p);
+/**
+ * @brief Release a processing-results copy.
+ * @param p Copy returned by pb_clone().
+ */
 void pb_destroy_clone(struct processing_buffers *p);
+/**
+ * @brief Analyse a block of watch audio.
+ *
+ * Conditions the samples, detects the period and beats, and derives the
+ * waveform and measurement results when the signal permits.
+ * @param p Processing buffers containing the input samples and results.
+ * @param bph Expected beats per hour, or zero to guess.
+ * @param la Lift angle in degrees.
+ * @param light Nonzero for the light algorithm.
+ */
 void process(struct processing_buffers *p, int bph, double la, int light);
+/**
+ * @brief Select the longest ready analysis buffer with acceptable period variance.
+ * @param buffers Array of NSTEPS processing buffers.
+ * @return Selected index, or -1 if none qualifies.
+ */
 int select_best_ready_buffer(const struct processing_buffers *buffers);
+/**
+ * @brief Allocate calibration observation storage.
+ * @param cd Calibration state to initialize.
+ */
 void setup_cal_data(struct calibration_data *cd);
+/**
+ * @brief Release calibration observation storage.
+ * @param cd Calibration state initialized by setup_cal_data().
+ */
 void cal_data_destroy(struct calibration_data *cd);
+/**
+ * @brief Estimate time-base calibration from collected phase observations.
+ * @param cd Calibration observations.
+ * @param estimate Receives the estimate.
+ * @return Nonzero if an estimate could be calculated.
+ */
 int estimate_calibration(const struct calibration_data *cd, struct calibration_estimate *estimate);
+/**
+ * @brief Test a block for the calibration reference period.
+ * @param p Processing buffers containing the input samples.
+ * @return Zero if the period was found, nonzero otherwise.
+ */
 int test_cal(struct processing_buffers *p);
+/**
+ * @brief Process a calibration block and collect a phase observation.
+ *
+ * When the observation set is complete, computes the time-base correction.
+ * @param p Processing buffers containing the input samples.
+ * @param cd Calibration state to update.
+ * @return Zero on success, nonzero if the signal cannot be processed.
+ */
 int process_cal(struct processing_buffers *p, struct calibration_data *cd);
 
 #endif
