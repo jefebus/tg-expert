@@ -33,6 +33,9 @@ int main(void)
 
 	struct processing_data pd = {0};
 	pd.buffers = buffers;
+	pd.last_tic = pd.reading_last_tic = 1000;
+	pd.last_toc = pd.reading_last_toc = 3000;
+	pd.last_period = pd.reading_last_period = 4000;
 	pd.is_light = 1;
 	struct snapshot *s = calloc(1, sizeof(*s));
 	s->nominal_sr = buffers[0].sample_rate;
@@ -54,6 +57,7 @@ int main(void)
 	assert(buffers[0].period_ready && !buffers[0].ready);
 	assert(buffers[NSTEPS - 1].period_ready && !buffers[NSTEPS - 1].ready);
 	assert(buffers[NSTEPS - 1].detection_status == DETECTION_STATUS_NO_BEAT);
+	assert(!pd.last_tic && !pd.last_toc && !pd.last_period);
 	assert(fabs(buffers[NSTEPS - 1].period - 4000) < 10);
 	assert(isfinite(buffers[NSTEPS - 1].sigma));
 	assert(buffers[NSTEPS - 1].sigma <=

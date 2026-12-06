@@ -1206,12 +1206,12 @@ static void handle_trend_delete(GtkButton *b, struct output_panel *op)
 	gchar *question = n == 0 ?
 				 /* TRANSLATORS: question before deleting a range of the Trend without readings (a silence) */
 		g_strdup(_("Delete this range of the Trend, which has no readings?"))
-		: n == 1 ?
-				 /* TRANSLATORS: question before deleting readings of the Trend */
-		g_strdup(_("Delete 1 reading of the Trend?"))
-				 :
-				 /* TRANSLATORS: question before deleting readings of the Trend; %d is 2 or more */
-		g_strdup_printf(_("Delete %d readings of the Trend?"), n);
+				 : n == 1 ?
+					  /* TRANSLATORS: question before deleting readings of the Trend */
+			g_strdup(_("Delete 1 reading of the Trend?"))
+					  :
+					  /* TRANSLATORS: question before deleting readings of the Trend; %d is 2 or more */
+			g_strdup_printf(_("Delete %d readings of the Trend?"), n);
 	/* TRANSLATORS: before deleting a range of the Trend; the %s are times since the start such as 1:05:30 */
 	gchar *detail = g_strdup_printf(_("From %s to %s since the start. The range is cut "
 					  "out: the readings after it move back so that the two "

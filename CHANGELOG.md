@@ -22,6 +22,11 @@
 - The Trend page scrolls instead of hiding its graphs when they do not fit.
 - Run tabs no longer show a position in their title; snapshots still do.
 
+### Fixed
+
+- Tic and toc are tracked consistently when their detected positions cross
+  the phase origin, keeping their amplitudes assigned to the correct beat.
+
 ### Development
 
 - The source is reorganised into the analysis (`src/core`), the command line

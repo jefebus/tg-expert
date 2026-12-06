@@ -346,8 +346,10 @@ int trend_delete_range(struct trend *t, double t0, double t1)
 	if(first >= 0) {
 		double before = first > 0 ? t->samples[first - 1].t : -1;
 		double after = last + 1 < t->count ? t->samples[last + 1].t : -1;
-		if(before >= 0 && after >= 0) cut = after - before - TREND_INTERVAL_S;
-		else if(after >= 0) cut = after - t0; // the first readings: the next one moves to t0
+		if(before >= 0 && after >= 0)
+			cut = after - before - TREND_INTERVAL_S;
+		else if(after >= 0)
+			cut = after - t0; // the first readings: the next one moves to t0
 		if(cut < 0) cut = 0;
 	}
 	int had = t->count, kept = 0;

@@ -73,7 +73,7 @@ static void test_middle(void)
 	CHECK(t->count == 30);
 	CHECK(find(t, 18) == 9 && find(t, 20) == 10 && find(t, 38) == 19);
 	CHECK(t->samples[10].rate == 5 && t->samples[10].position == POS_CD); // was at 40
-	CHECK(find(t, 60) == 20 && find(t, 78) == 29); // the last ten, after their silence
+	CHECK(find(t, 60) == 20 && find(t, 78) == 29);			      // the last ten, after their silence
 	check_spacing(t);
 	CHECK(fabs(trend_elapsed(t) - 80) < 1e-6); // the recording is 20 s shorter
 	// The statistics are those of the good readings, without the settling one
@@ -90,7 +90,7 @@ static void test_silence(void)
 	struct trend *t = make_trend();
 	CHECK(trend_range_count(t, 60, 78) == 0 && trend_range_deletable(t, 60, 78));
 	CHECK(trend_delete_range(t, 60, 78) == 0);
-	CHECK(t->count == 40 && t->rate.n == 39); // no reading goes
+	CHECK(t->count == 40 && t->rate.n == 39);			    // no reading goes
 	CHECK(find(t, 58) == 29 && find(t, 62) == 30 && find(t, 80) == 39); // 80 became 62
 	CHECK(fabs(trend_elapsed(t) - 82) < 1e-6);
 	check_spacing(t);
@@ -145,8 +145,7 @@ static void live_reading(struct trend *t, struct snapshot *s, gint64 us)
 static void test_live(void)
 {
 	struct processing_buffers pb = {0};
-	struct snapshot s = {.pb = &pb, .guessed_bph = 21600, .bph = 21600, .la = 52,
-		.nominal_sr = 48000, .rate = 5, .amp = 250, .be = 0.4};
+	struct snapshot s = {.pb = &pb, .guessed_bph = 21600, .bph = 21600, .la = 52, .nominal_sr = 48000, .rate = 5, .amp = 250, .be = 0.4};
 	struct trend *t = trend_new();
 	CHECK(t);
 	/* A live Trend measures its length with the audio clock: the recording started

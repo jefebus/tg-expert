@@ -145,10 +145,7 @@ static void compute_update(struct computer *c, uint64_t end)
 		analyze_pa_data(c->pdata, c->actv->bph, c->actv->la, c->actv->events_from, end);
 	struct processing_buffers *p = c->pdata->buffers;
 	c->actv->candidate_bph = 0;
-	int i;
-	for(i = NSTEPS - 1; i >= 0; i--)
-		if(p[i].ready && p[i].sigma <= p[i].period * algorithm_parameters[ALG_PERIOD_SIGMA])
-			break;
+	int i = select_best_ready_buffer(p);
 	if(i >= 0) {
 		if(c->actv->pb) pb_destroy_clone(c->actv->pb);
 		c->actv->pb = pb_clone(&p[i]);
@@ -275,6 +272,8 @@ static void compute_cycles(struct computer *c)
 		if(!c->next_reading) c->next_reading = grid;
 		c->next_reading_set = 1;
 		c->pdata->reading_last_tic = 0;
+		c->pdata->reading_last_toc = 0;
+		c->pdata->reading_last_period = 0;
 		c->events_end = 0;
 	}
 
@@ -480,7 +479,11 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	if(!pd) goto error;
 	pd->buffers = p;
 	pd->last_tic = 0;
+	pd->last_toc = 0;
+	pd->last_period = 0;
 	pd->reading_last_tic = 0;
+	pd->reading_last_toc = 0;
+	pd->reading_last_period = 0;
 	pd->is_light = light;
 
 	cd = malloc(sizeof(struct calibration_data));

@@ -1034,6 +1034,47 @@ static void smooth(const float *in, float *out, int window, int size, double str
 	}
 }
 
+static double circular_distance(uint64_t a, uint64_t b, double period)
+{
+	double distance = fmod(a >= b ? (double)(a - b) : (double)(b - a), period);
+	return MIN(distance, period - distance);
+}
+
+static int swap_tic_toc_for_tracking(double period, uint64_t first, uint64_t second,
+	double previous_period, uint64_t previous_tic, uint64_t previous_toc, int fallback)
+{
+	if(!isfinite(period) || period <= 0) return fallback;
+	if(previous_period <= 0) return fallback;
+	if(!isfinite(previous_period)) return fallback;
+	if(fabs(period - previous_period) > MAX(period, previous_period) * .01) return 0;
+
+	double direct = circular_distance(first, previous_tic, period) +
+		circular_distance(second, previous_toc, period);
+	double crossed = circular_distance(first, previous_toc, period) +
+		circular_distance(second, previous_tic, period);
+	if(fabs(direct - crossed) <= period / 4 || MIN(direct, crossed) > period / 2)
+		return fallback;
+	return crossed < direct;
+}
+
+static uint64_t event_timestamp(const struct processing_buffers *p, int position)
+{
+	double elapsed = fmod(p->sample_count - (p->phase + position), p->period);
+	if(elapsed < 0) elapsed += p->period;
+	uint64_t offset = (uint64_t)round(elapsed);
+	return p->timestamp >= offset ? p->timestamp - offset : 0;
+}
+
+int select_best_ready_buffer(const struct processing_buffers *buffers)
+{
+	for(int i = NSTEPS - 1; i >= 0; i--)
+		if(buffers[i].ready &&
+			buffers[i].sigma <=
+				buffers[i].period * algorithm_parameters[ALG_PERIOD_SIGMA])
+			return i;
+	return -1;
+}
+
 /**
  * @brief Locate tic and toc and calculate the preliminary beat error.
  *
@@ -1079,27 +1120,24 @@ static int compute_parameters(struct processing_buffers *p)
 	p->tic = max_i;
 	p->toc = p->tic + tic_to_toc;
 
-	/* Convert folded phase into the absolute timestamp of the most recent tic. */
+	/* Keep the initial phase-based choice when no reliable pair is available. */
 	double phase = p->timestamp - p->last_tic;
 	double apparent_phase = p->sample_count - (p->phase + p->tic);
-	/* Resolve which folded reference is tic by comparison with the previous absolute event. */
 	double shift = fmod(apparent_phase - phase, p->period);
 	if(shift < 0) shift += p->period;
 	debug("shift = %.3f\n", shift / p->period);
 
-	if(fabs(shift - p->period / 2) < p->period / 4) {
-		p->last_toc = p->timestamp - (uint64_t)round(fmod(apparent_phase, p->period));
+	int fallback = fabs(shift - p->period / 2) < p->period / 4;
+	uint64_t first = event_timestamp(p, p->tic);
+	uint64_t second = event_timestamp(p, p->toc);
+	if(swap_tic_toc_for_tracking(p->period, first, second, p->previous_period,
+		   p->last_tic, p->last_toc, fallback)) {
 		int t = p->tic;
-		/* Assign the maximum of the common envelope as the first event reference. */
 		p->tic = p->toc;
 		p->toc = t;
-		apparent_phase = p->sample_count - (p->phase + p->tic);
-	} else
-		p->last_toc = p->timestamp -
-			(uint64_t)round(fmod(p->sample_count - (p->phase + p->toc), p->period));
-
-	/* Convert folded phase into the absolute timestamp of the most recent tic. */
-	p->last_tic = p->timestamp - (uint64_t)round(fmod(apparent_phase, p->period));
+	}
+	p->last_tic = event_timestamp(p, p->tic);
+	p->last_toc = event_timestamp(p, p->toc);
 
 	return 0;
 }

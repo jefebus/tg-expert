@@ -80,6 +80,34 @@ static void test_fall_interval(void)
 	free(p.waveform);
 }
 
+static void test_tic_toc_tracking(void)
+{
+	/* The raw positions cross the phase origin, but the crossed pairing is closer. */
+	assert(swap_tic_toc_for_tracking(1000, 503, 3, 1000, 998, 498, 0));
+	assert(!swap_tic_toc_for_tracking(1000, 1002, 502, 1000, 998, 498, 1));
+
+	/* Equidistant candidates are ambiguous and keep the phase-based fallback. */
+	assert(swap_tic_toc_for_tracking(1000, 250, 750, 1000, 0, 500, 1));
+
+	/* A materially different period or a cleared reference cannot reuse stale parity. */
+	assert(!swap_tic_toc_for_tracking(1000, 503, 3, 800, 998, 498, 1));
+	/* After signal loss, recovery starts from its phase estimate, not the old pair. */
+	assert(swap_tic_toc_for_tracking(1000, 503, 3, 0, 998, 498, 1));
+}
+
+static void test_tracking_uses_published_buffer(void)
+{
+	struct processing_buffers buffers[NSTEPS] = {0};
+	algorithm_parameters[ALG_PERIOD_SIGMA] = .0001;
+	buffers[NSTEPS - 2].ready = 1;
+	buffers[NSTEPS - 2].period = 1000;
+	buffers[NSTEPS - 2].sigma = .01;
+	buffers[NSTEPS - 1].ready = 1;
+	buffers[NSTEPS - 1].period = 1000;
+	buffers[NSTEPS - 1].sigma = .2;
+	assert(select_best_ready_buffer(buffers) == NSTEPS - 2);
+}
+
 /* Unlock, impulse and drop blocks as in patek324_DU_30min: the tic's impulse block is louder
  * than its drop block, and the toc's reference sits on the impulse block. Each drop block has a
  * double maximum, so its first maximum must be the endpoint. */
@@ -144,6 +172,18 @@ static void test_louder_middle_block(void)
 	double expected = 26 / sin(M_PI * 401 / 12000);
 	assert(fabs(52 * p.amp - expected) < 1e-9);
 	assert(fabs(expected - 248.0) < .5);
+
+	double amp = p.amp, be = fabs(p.be);
+	int tic = p.tic, toc = p.toc;
+	p.tic = toc;
+	p.toc = tic;
+	compute_amplitude(&p, 52);
+	assert(p.detection_status == DETECTION_STATUS_OK);
+	assert(p.tic_pulse == 137 && p.toc_pulse == 407);
+	assert(fabs(p.amp - amp) < 1e-9 && fabs(fabs(p.be) - be) < 1e-9);
+	p.tic = tic;
+	p.toc = toc;
+	compute_amplitude(&p, 52);
 
 	/* An impulse block three times louder than the drop block hides the drop block from a search
 	 * over the whole range (it is below 40% of the strongest group), but not from the search in
@@ -596,6 +636,8 @@ int main(void)
 		comparison.detection_status == DETECTION_STATUS_AMPLITUDE_NOT_FOUND);
 	g_free(comparison.smooth_waveform);
 	test_fall_interval();
+	test_tic_toc_tracking();
+	test_tracking_uses_published_buffer();
 	test_louder_middle_block();
 	test_noise_before_beat();
 	test_isolated_onset();

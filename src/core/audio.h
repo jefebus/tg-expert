@@ -29,8 +29,12 @@
 
 struct processing_data {
 	struct processing_buffers *buffers;
-	uint64_t last_tic;	   // last tic of the latest cycle that found one
+	uint64_t last_tic; // last tic of the latest cycle that found one
+	uint64_t last_toc;
+	double last_period;
 	uint64_t reading_last_tic; // the same, of the Trend readings only (computer.c)
+	uint64_t reading_last_toc;
+	double reading_last_period;
 	int is_light;
 };
 

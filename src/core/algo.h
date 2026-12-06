@@ -122,6 +122,7 @@ struct processing_buffers {
 	struct filter *hpf, *lpf;
 	double period, sigma, be, waveform_max, phase, tic_pulse, toc_pulse, amp;
 	double tic_fall_offset, toc_fall_offset;
+	double previous_period;
 	double candidate_period;
 	double cal_phase;
 	int waveform_max_i;
@@ -162,6 +163,7 @@ void pb_destroy(struct processing_buffers *b);
 struct processing_buffers *pb_clone(struct processing_buffers *p);
 void pb_destroy_clone(struct processing_buffers *p);
 void process(struct processing_buffers *p, int bph, double la, int light);
+int select_best_ready_buffer(const struct processing_buffers *buffers);
 void setup_cal_data(struct calibration_data *cd);
 void cal_data_destroy(struct calibration_data *cd);
 int estimate_calibration(const struct calibration_data *cd, struct calibration_estimate *estimate);

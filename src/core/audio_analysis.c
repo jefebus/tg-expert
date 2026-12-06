@@ -120,6 +120,8 @@ int analyze_pa_data(
 	 * (with an end) keep their own, so that they do not depend on the cycles
 	 * shown in between, whose number depends on the pace of the analysis. */
 	uint64_t *last_tic = end ? &pd->reading_last_tic : &pd->last_tic;
+	uint64_t *last_toc = end ? &pd->reading_last_toc : &pd->last_toc;
+	double *last_period = end ? &pd->reading_last_period : &pd->last_period;
 
 	int i;
 	for(i = 0; i < NSTEPS; i++) {
@@ -127,6 +129,8 @@ int analyze_pa_data(
 		p[i].ready = 0;
 		p[i].period_ready = 0;
 		p[i].last_tic = *last_tic;
+		p[i].last_toc = *last_toc;
+		p[i].previous_period = *last_period;
 		p[i].events_from = events_from;
 	}
 	debug("\nSTART OF COMPUTATION CYCLE\n\n");
@@ -140,7 +144,6 @@ int analyze_pa_data(
 	int parallel =
 		!algorithm_trace_enabled() && !process_steps_parallel(p, bph, la, pd->is_light);
 #endif
-	int last_ready = -1;
 	for(i = 0; i < NSTEPS; i++) {
 		if(!parallel) {
 			debug("-- step %d: %.0f s window\n", i,
@@ -148,7 +151,6 @@ int analyze_pa_data(
 			process(&p[i], bph, la, pd->is_light);
 		}
 		if(!p[i].period_ready) break;
-		if(p[i].ready) last_ready = i;
 		debug("step %d : %f +- %f\n", i, p[i].period / p[i].sample_rate,
 			p[i].sigma / p[i].sample_rate);
 	}
@@ -157,12 +159,19 @@ int analyze_pa_data(
 		p[j].ready = 0;
 		p[j].period_ready = 0;
 	}
-	if(last_ready >= 0) {
-		*last_tic = p[last_ready].last_tic;
-		debug("%f +- %f\n", p[last_ready].period / p[last_ready].sample_rate,
-			p[last_ready].sigma / p[last_ready].sample_rate);
-	} else
+	int selected = select_best_ready_buffer(p);
+	if(selected >= 0) {
+		*last_tic = p[selected].last_tic;
+		*last_toc = p[selected].last_toc;
+		*last_period = p[selected].period;
+		debug("%f +- %f\n", p[selected].period / p[selected].sample_rate,
+			p[selected].sigma / p[selected].sample_rate);
+	} else {
+		*last_tic = 0;
+		*last_toc = 0;
+		*last_period = 0;
 		debug("---\n");
+	}
 	return i;
 }
 
