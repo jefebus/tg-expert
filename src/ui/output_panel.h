@@ -42,6 +42,7 @@ struct output_panel {
 	GtkWidget *paperstrip_window_spin;
 	GtkWidget *right_stack; // "panels" (tic/toc/period) or "calibration" (instructions)
 	GtkWidget *calibration_estimate_label;
+	GtkWidget *calibration_stop_button;
 	GtkWidget *output_frame; // titled frames whose title depends on calibration
 	GtkWidget *paperstrip_frame;
 	double paperstrip_tick_seconds;

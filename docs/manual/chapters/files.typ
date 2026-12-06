@@ -34,7 +34,7 @@ A run or snapshot that is not wanted can be deleted from the session in three wa
 
 - the #ui[✕] on its tab;
 - the delete button next to the #ui[Current run] or #ui[Current snapshot] field, for the tab shown;
-- #ui[Delete run or snapshot…] in the #ui[File] menu, for the tab shown.
+- #ui[Delete run or snapshot…] in the #ui[Edit] menu, for the tab shown.
 
 A tab is never just closed: closing it deletes its run or snapshot. This works for every run and snapshot, also those opened from a file.
 
@@ -72,7 +72,7 @@ Opening a session does not change the watch selected in the top bar, its bph or 
 The watch of a session is the one selected in the top bar. Choosing another watch when the session already has snapshots or a file asks whether to start a #ui[New session] for it or to #ui[Associate] this session with it. The snapshots keep their names and their own bph and lift angle either way.
 
 == Correcting the watch or the lift angle <lift-angle-correction>
-If a run or snapshot was measured with the wrong watch selected, or with the wrong lift angle, select its tab and choose #ui[Correct watch or lift angle…] in the #ui[Tools] menu. Choose the right saved watch, whose lift angle is then used, or #ui[(lift angle only)] and type the lift angle, and press #ui[Apply]. When other runs and snapshots of the session were measured with the same lift angle, you can correct only this one or all of them. With a watch chosen, #ui[Also make it the watch of the session] (checked by default) makes it the watch in the project details and the report.
+If a run or snapshot was measured with the wrong watch selected, or with the wrong lift angle, select its tab and choose #ui[Correct watch or lift angle…] in the #ui[Edit] menu. Choose the right saved watch, whose lift angle is then used, or #ui[(lift angle only)] and type the lift angle, and press #ui[Apply]. When other runs and snapshots of the session were measured with the same lift angle, you can correct only this one or all of them. With a watch chosen, #ui[Also make it the watch of the session] (checked by default) makes it the watch in the project details and the report.
 
 The watch must have the beat rate of the measurement (or #ui[guess]): a watch of another beat rate cannot be chosen, and with several measurements those of another beat rate are left as they are.
 

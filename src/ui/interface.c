@@ -578,6 +578,9 @@ static void update_sensitivity(struct main_window *w)
 	if(w->record_button)
 		gtk_widget_set_sensitive(w->record_button, !calibration_locked && !guided);
 	if(guided) gtk_widget_set_sensitive(w->cal_button, FALSE);
+	if(w->active_panel && w->active_panel->calibration_stop_button)
+		gtk_widget_set_sensitive(w->active_panel->calibration_stop_button,
+			gtk_widget_get_sensitive(w->cal_button));
 	if(w->open_recording_item && guided)
 		gtk_widget_set_sensitive(w->open_recording_item, FALSE);
 	// Its positions are physical: not with a recording as the input
@@ -623,6 +626,12 @@ void handle_calibrate(GtkMenuItem *b, struct main_window *w)
 	w->calibrate = !w->calibrate;
 	update_sensitivity(w);
 	recompute(w);
+}
+
+static void handle_stop_calibration(GtkButton *button, struct main_window *w)
+{
+	UNUSED(button);
+	handle_calibrate(NULL, w);
 }
 
 void handle_listen_toggled(GtkToggleButton *button, struct main_window *w)
@@ -769,7 +778,7 @@ void controls_active(struct main_window *w, int active)
  * being recorded have the highest number, so they come first. Older files
  * without run numbers: at the end, in their order. */
 
-/* The dialog of Tools > Correct watch or lift angle */
+/* The dialog of Edit > Correct watch or lift angle */
 
 /* Recordings (TG-07) */
 
@@ -992,6 +1001,7 @@ static void start_interface(GApplication *app, void *p)
 	w->run_name = NULL;
 	w->run_last_snap = 0;
 	w->run_number_used = 0;
+	w->delete_range_item = NULL;
 	w->delete_item = NULL;
 	w->lift_angle_item = NULL;
 	w->delete_button = NULL;
@@ -1088,6 +1098,8 @@ static void start_interface(GApplication *app, void *p)
 	compute_results(w->active_snapshot);
 
 	w->active_panel = init_output_panel(w->computer, w->active_snapshot, 0);
+	g_signal_connect(w->active_panel->calibration_stop_button, "clicked",
+		G_CALLBACK(handle_stop_calibration), w);
 	op_set_paperstrip_settings(
 		w->active_panel, w->paperstrip_tick_seconds, w->paperstrip_window_seconds);
 	op_set_paperstrip_settings_callback(w->active_panel, handle_paperstrip_settings_changed, w);

@@ -1119,7 +1119,7 @@ msgstr "Kanal"
 msgid "Saved watches (bph and lift angle)"
 msgstr "Gespeicherte Uhren (bph und Hebungswinkel)"
 
-#. TRANSLATORS: Tools > Correct watch or lift angle: the saved watch it was measured on
+#. TRANSLATORS: Edit > Correct watch or lift angle: the saved watch it was measured on
 #. TRANSLATORS: label of the watch of the session on the project page
 msgid "Watch"
 msgstr "Uhr"
@@ -1316,6 +1316,12 @@ msgstr ""
 msgid "_File"
 msgstr "_Datei"
 
+msgid "_Edit"
+msgstr "_Bearbeiten"
+
+msgid "_View"
+msgstr "_Ansicht"
+
 msgid "_Settings"
 msgstr "_Einstellungen"
 
@@ -1461,11 +1467,11 @@ msgstr ""
 "Diese Uhr hat %d bph, die Messung wurde aber mit %d bph gemacht: nur der "
 "Hebungswinkel lässt sich korrigieren. Messen Sie mit der richtigen Uhr neu."
 
-#. TRANSLATORS: title of the dialog of Tools > Correct watch or lift angle
+#. TRANSLATORS: title of the dialog of Edit > Correct watch or lift angle
 msgid "Correct watch or lift angle"
 msgstr "Uhr oder Hebungswinkel korrigieren"
 
-#. TRANSLATORS: button of Tools > Correct watch or lift angle
+#. TRANSLATORS: button of Edit > Correct watch or lift angle
 msgid "_Apply"
 msgstr "_Anwenden"
 
@@ -1473,15 +1479,15 @@ msgstr "_Anwenden"
 msgid "%s was measured at %d bph with a lift angle of %.0f°."
 msgstr "%s wurde mit %d bph und einem Hebungswinkel von %.0f° gemessen."
 
-#. TRANSLATORS: Tools > Correct watch or lift angle: no saved watch, only the lift angle typed
+#. TRANSLATORS: Edit > Correct watch or lift angle: no saved watch, only the lift angle typed
 msgid "(lift angle only)"
 msgstr "(nur Hebungswinkel)"
 
-#. TRANSLATORS: Tools > Correct watch or lift angle: the right lift angle, in degrees
+#. TRANSLATORS: Edit > Correct watch or lift angle: the right lift angle, in degrees
 msgid "Correct lift angle (°)"
 msgstr "Richtiger Hebungswinkel (°)"
 
-#. TRANSLATORS: Tools > Correct watch or lift angle: apply to the selected tab only
+#. TRANSLATORS: Edit > Correct watch or lift angle: apply to the selected tab only
 msgid "Only this run or snapshot"
 msgstr "Nur dieser Abschnitt oder diese Aufnahme"
 
@@ -1998,10 +2004,10 @@ msgid ""
 "again.\n"
 "\n"
 "<b>4. Finish</b>\n"
-"When it shows <b>done</b>, select <b>Stop calibration</b> in the menu to "
-"return to normal measurement. Repeat once to confirm the result is "
-"consistent, and calibrate again whenever you change the audio input or the "
-"sample rate."
+"When it shows <b>done</b>, click the <b>Stop calibration</b> button above or "
+"choose it in the menu to return to normal measurement. Repeat once to confirm "
+"the result is consistent, and calibrate again whenever you change the audio "
+"input or the sample rate."
 msgstr ""
 "<span size='x-large' weight='bold'>Kalibrierung läuft</span>\n"
 "\n"
@@ -2030,8 +2036,9 @@ msgstr ""
 "und starten Sie erneut.\n"
 "\n"
 "<b>4. Abschluss</b>\n"
-"Sobald <b>done</b> angezeigt wird, wählen Sie im Menü <b>Kalibrierung "
-"beenden</b>, um zur normalen Messung zurückzukehren. Wiederholen Sie die "
+"Sobald <b>done</b> angezeigt wird, klicken Sie im Kalibrierungsbereich auf "
+"<b>Kalibrierung beenden</b> oder wählen Sie den Eintrag im Menü, um zur "
+"normalen Messung zurückzukehren. Wiederholen Sie die "
 "Kalibrierung einmal, um zu prüfen, ob das Ergebnis konsistent ist, und "
 "kalibrieren Sie erneut, wenn Sie den Audioeingang oder die Abtastrate ändern."
 

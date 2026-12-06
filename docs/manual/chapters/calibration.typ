@@ -44,7 +44,8 @@ the calibration, typically better than 0.5 s/d.
     field and saved.
   - *cal (fail)*: the signal was too irregular. Improve the setup and start
     again.
-5. When it shows *done*, choose #ui[Stop calibration] in the #ui[Tools] menu to return to
+5. When it shows *done*, click the #ui[Stop calibration] button below the
+  provisional estimate, or choose it in the #ui[Tools] menu, to return to
   normal measurement.
 
 If you stop before calibration is complete and there is a usable estimate,

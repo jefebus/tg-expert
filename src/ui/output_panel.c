@@ -1458,7 +1458,8 @@ static GtkWidget *make_calibration_instructions(struct output_panel *op)
 		  "<b>cal (fail)</b>: the signal was too irregular. Improve the setup and start again.\n"
 		  "\n"
 		  "<b>4. Finish</b>\n"
-		  "When it shows <b>done</b>, select <b>Stop calibration</b> in the menu to "
+		  "When it shows <b>done</b>, click the <b>Stop calibration</b> button above or "
+		  "choose it in the menu to "
 		  "return to normal measurement. Repeat once to confirm the result is consistent, "
 		  "and calibrate again whenever you change the audio input or the sample rate.");
 
@@ -1492,8 +1493,13 @@ static GtkWidget *make_calibration_instructions(struct output_panel *op)
 	gtk_label_set_line_wrap(GTK_LABEL(notice), TRUE);
 	gtk_widget_set_margin_start(notice, 20);
 	gtk_widget_set_margin_end(notice, 20);
+	op->calibration_stop_button = gtk_button_new_with_label(_("Stop calibration"));
+	gtk_widget_set_halign(op->calibration_stop_button, GTK_ALIGN_END);
+	gtk_widget_set_margin_start(op->calibration_stop_button, 20);
+	gtk_widget_set_margin_end(op->calibration_stop_button, 20);
 	gtk_box_pack_start(GTK_BOX(box), op->calibration_estimate_label, FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(box), notice, FALSE, FALSE, 0);
+	gtk_box_pack_start(GTK_BOX(box), op->calibration_stop_button, FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(box), scroll, TRUE, TRUE, 0);
 	return box;
 }
@@ -1582,6 +1588,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	op->paperstrip_settings_changed = NULL;
 	op->paperstrip_settings_data = NULL;
 	op->trace_centered = 0;
+	op->calibration_stop_button = NULL;
 	// Only the live panel records; a snapshot tab gets a frozen copy, if any
 	op->trend = comp ? trend_new() : NULL;
 	op->trend_rate_range = 0;

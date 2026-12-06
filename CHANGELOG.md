@@ -10,14 +10,18 @@
 - Tools > Guided measurement… leads through 2, 3, 5 or 6 positions in one
   run, with settling and timed measurement, and ends with the positional
   evaluation.
-- Tools > Correct watch or lift angle… fixes runs and snapshots measured with
+- Edit > Correct watch or lift angle… fixes runs and snapshots measured with
   the wrong watch or lift angle and recalculates their amplitudes.
-- Cut a range out of the Trend: drag over the graphs and choose Delete
-  selected range. Its readings go, also a silence, the parts on either side
-  are joined and the statistics are computed again.
+- Edit > Delete selected range cuts a range out of the Trend: drag over the
+  graphs and choose it. It removes the selected readings (or silence), joins
+  the parts on either side and recomputes the statistics.
 
 ### Changed
 
+- Menus are grouped by purpose: editing actions are in Edit, the notes panel
+  is in View, and related measurement tools are separated in Tools.
+- Calibration can also be stopped directly from its instructions panel,
+  below the provisional estimate.
 - The Trend keeps the tic and toc amplitudes of each position.
 - The Trend page scrolls instead of hiding its graphs when they do not fit.
 - Run tabs no longer show a position in their title; snapshots still do.
@@ -58,7 +62,7 @@
   which file it came from. Times in the run and the Trend are times in the
   recording.
 - Delete runs and snapshots from the session, including those opened from a
-  file, with File > Delete run or snapshot…, the delete button next to the
+  file, with Edit > Delete run or snapshot…, the delete button next to the
   name field, or the ✕ on the tab. tg-expert asks first and says how many
   snapshots go with a run.
 - File > Open recent lists the last four sessions opened or saved.

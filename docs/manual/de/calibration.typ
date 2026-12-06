@@ -43,8 +43,9 @@ bestimmt die Genauigkeit der Kalibrierung, typischerweise besser als 0.5 s/t.
     übernommen und gespeichert.
   - *cal (fail)*: das Signal war zu unregelmäßig. Den Aufbau verbessern und
     erneut starten.
-5. Sobald *done* angezeigt wird, im Menü #ui[Werkzeuge] #ui[Kalibrierung beenden] wählen, um
-  zur normalen Messung zurückzukehren.
+5. Sobald *done* angezeigt wird, unter der vorläufigen Schätzung auf
+  #ui[Kalibrierung beenden] klicken oder den Eintrag im Menü #ui[Werkzeuge]
+  wählen, um zur normalen Messung zurückzukehren.
 
 Wenn Sie vor Abschluss stoppen und eine brauchbare Schätzung vorliegt, fragt
 tg-expert, ob sie übernommen werden soll. Die bisherige Korrektur bleibt

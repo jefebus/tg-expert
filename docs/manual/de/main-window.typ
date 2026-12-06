@@ -28,17 +28,22 @@ Von links nach rechts:
   Tastenkürzel ist Strg+Leertaste.
 / Aktuelle Aufnahme: der Name des gewählten Aufnahme-Reiters, der bearbeitet
   werden kann.
-Die Menüleiste am oberen Fensterrand hat vier Menüs:
+Die Menüleiste am oberen Fensterrand hat sechs Menüs:
 
-/ Datei: #ui[Neue Sitzung], #ui[Sitzung öffnen…], #ui[Speichern],
-  #ui[Speichern unter…], #ui[Daten exportieren…], #ui[Bericht exportieren…]
-  (siehe @files) und #ui[Beenden].
+/ Datei: #ui[Neue Sitzung], #ui[Sitzung öffnen…], #ui[Zuletzt verwendet],
+  #ui[Audiodatei importieren…], #ui[Speichern], #ui[Speichern unter…],
+  #ui[Daten exportieren…], #ui[Bericht exportieren…] (siehe @files) und
+  #ui[Beenden].
+/ Bearbeiten: #ui[Ausgewählten Zeitraum löschen] (siehe @trend),
+  #ui[Abschnitt oder Aufnahme löschen…] und
+  #ui[Uhr oder Hebungswinkel korrigieren…] (siehe @lift-angle-correction).
+/ Ansicht: #ui[Projekt- und Notizbereich], der diesen Bereich ein- oder
+  ausblendet.
 / Einstellungen: #ui[Audioeinstellungen…] und #ui[Algorithmuskonfiguration…].
 / Werkzeuge: #ui[Kalibrierung starten] (#ui[Kalibrierung beenden] während der
-  Kalibrierung), #ui[Projekt- und Notizbereich], der diesen Bereich ein- oder
-  ausblendet, #ui[Lagenbewertung…] (siehe @positional), #ui[Geführte
-  Messung…] (siehe @guided) und #ui[Uhr oder Hebungswinkel korrigieren…]
-  (siehe @lift-angle-correction).
+  Kalibrierung; auch im Kalibrierungsbereich verfügbar),
+  #ui[Geführte Messung…] (siehe @guided) und
+  #ui[Lagenbewertung…] (siehe @positional).
 / Hilfe: #ui[Benutzerhandbuch] und #ui[Über tg-expert], mit der Version, der
   Lizenz und einem Link zum Quellcode auf GitHub.
 
@@ -51,7 +56,7 @@ Beispiel nicht während der Kalibrierung).
 == Projekt- und Notizbereich <notes-panel>
 Er schwebt über dem rechten Teil der Reiter und verdeckt sie nur teilweise,
 damit der größte Teil der Diagramme beim Schreiben sichtbar bleibt. Anfangs
-ist er ausgeblendet: #ui[Projekt- und Notizbereich] im Menü #ui[Werkzeuge]
+ist er ausgeblendet: #ui[Projekt- und Notizbereich] im Menü #ui[Ansicht]
 blendet ihn ein oder aus, seine Schließen-Schaltfläche blendet ihn aus. Der
 Streifen an seinem linken Rand lässt sich ziehen, um seine Breite zu ändern.
 Das Programm merkt sich, ob er angezeigt war, und seine Breite. Er hat zwei

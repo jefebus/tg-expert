@@ -27,17 +27,21 @@ De izquierda a derecha:
   detener la grabación. Solo mientras se graba. El atajo es Ctrl+Espacio.
 / Captura actual: el nombre de la pestaña de captura seleccionada, que puede
   editarse.
-La barra de menús, en la parte superior de la ventana, tiene cuatro menús:
+La barra de menús, en la parte superior de la ventana, tiene seis menús:
 
-/ Archivo: #ui[Nueva sesión], #ui[Abrir sesión…], #ui[Guardar], #ui[Guardar
-  como…], #ui[Exportar datos…], #ui[Exportar informe…] (véase @files) y
-  #ui[Salir].
+/ Archivo: #ui[Nueva sesión], #ui[Abrir sesión…], #ui[Abrir reciente],
+  #ui[Importar archivo de audio…], #ui[Guardar], #ui[Guardar como…],
+  #ui[Exportar datos…], #ui[Exportar informe…] (véase @files) y #ui[Salir].
+/ Editar: #ui[Borrar intervalo seleccionado] (véase @trend),
+  #ui[Eliminar tramo o captura…] y
+  #ui[Corregir el reloj o el ángulo de alzamiento…]
+  (véase @lift-angle-correction).
+/ Ver: #ui[Panel de proyecto y notas], que muestra u oculta ese panel.
 / Ajustes: #ui[Ajustes de audio…] y #ui[Configuración del algoritmo…].
 / Herramientas: #ui[Iniciar calibración] (#ui[Detener calibración] durante la
-  calibración), #ui[Panel de proyecto y notas], que muestra u oculta ese
-  panel, #ui[Evaluación por posiciones…] (véase @positional),
-  #ui[Medición guiada…] (véase @guided) y #ui[Corregir el reloj o el ángulo
-  de alzamiento…] (véase @lift-angle-correction).
+  calibración; también está en el panel de calibración),
+  #ui[Medición guiada…] (véase @guided) y
+  #ui[Evaluación por posiciones…] (véase @positional).
 / Ayuda: #ui[Manual de usuario] y #ui[Acerca de tg-expert], con la versión,
   la licencia y un enlace al código fuente en GitHub.
 
@@ -51,7 +55,7 @@ hacer una captura. Un atajo solo funciona cuando su entrada está disponible
 Flota sobre la parte derecha de las pestañas y solo las tapa en parte, para
 que la mayor parte de las gráficas siga a la vista mientras escribe. Al
 principio está oculto: #ui[Panel de proyecto y notas] en el menú
-#ui[Herramientas] lo muestra u oculta, y su botón de cerrar lo oculta.
+#ui[Ver] lo muestra u oculta, y su botón de cerrar lo oculta.
 Arrastre la franja de su borde izquierdo para cambiar su anchura. El programa
 recuerda si estaba visible y su anchura. Tiene dos páginas:
 

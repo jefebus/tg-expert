@@ -96,7 +96,7 @@ static void lift_dialog_changed(struct lift_dialog *ld)
 	gchar *text = fits
 		? NULL
 		:
-		/* TRANSLATORS: Tools > Correct watch or lift angle; the numbers are beat rates */
+		/* TRANSLATORS: Edit > Correct watch or lift angle; the numbers are beat rates */
 		g_strdup_printf(
 			_("This watch is set to %d bph, but the measurement was taken at %d bph: "
 			  "only the lift angle can be corrected. Measure again with the right watch."),
@@ -125,11 +125,11 @@ void handle_lift_angle(GtkMenuItem *m, struct main_window *w)
 
 	struct lift_dialog ld = {.w = w, .s = op->snst, .watch_bph = -1};
 	GtkLabel *label = g_object_get_data(G_OBJECT(tab), "tab-label");
-	/* TRANSLATORS: title of the dialog of Tools > Correct watch or lift angle */
+	/* TRANSLATORS: title of the dialog of Edit > Correct watch or lift angle */
 	ld.dialog = gtk_dialog_new_with_buttons(_("Correct watch or lift angle"),
 		GTK_WINDOW(w->window), GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
 		_("_Cancel"), GTK_RESPONSE_CANCEL,
-		/* TRANSLATORS: button of Tools > Correct watch or lift angle */
+		/* TRANSLATORS: button of Edit > Correct watch or lift angle */
 		_("_Apply"), GTK_RESPONSE_ACCEPT, NULL);
 	gtk_dialog_set_default_response(GTK_DIALOG(ld.dialog), GTK_RESPONSE_ACCEPT);
 	GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
@@ -137,7 +137,7 @@ void handle_lift_angle(GtkMenuItem *m, struct main_window *w)
 	gtk_box_pack_start(
 		GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(ld.dialog))), box, TRUE, TRUE, 0);
 
-	/* TRANSLATORS: Tools > Correct watch or lift angle; %s is the tab title
+	/* TRANSLATORS: Edit > Correct watch or lift angle; %s is the tab title
 	 * ("Run 2"), %d the beat rate, the other number the lift angle in degrees */
 	gchar *text =
 		g_strdup_printf(_("%s was measured at %d bph with a lift angle of %.0f\xC2\xB0."),
@@ -151,12 +151,12 @@ void handle_lift_angle(GtkMenuItem *m, struct main_window *w)
 	gtk_grid_set_column_spacing(GTK_GRID(grid), 8);
 	gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
 	gtk_box_pack_start(GTK_BOX(box), grid, FALSE, FALSE, 0);
-	/* TRANSLATORS: Tools > Correct watch or lift angle: the saved watch it was measured on */
+	/* TRANSLATORS: Edit > Correct watch or lift angle: the saved watch it was measured on */
 	l = gtk_label_new(_("Watch"));
 	gtk_label_set_xalign(GTK_LABEL(l), 0);
 	gtk_grid_attach(GTK_GRID(grid), l, 0, 0, 1, 1);
 	ld.watch_combo = gtk_combo_box_text_new();
-	/* TRANSLATORS: Tools > Correct watch or lift angle: no saved watch, only the lift angle typed */
+	/* TRANSLATORS: Edit > Correct watch or lift angle: no saved watch, only the lift angle typed */
 	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(ld.watch_combo), "", _("(lift angle only)"));
 	gchar **names = list_watches(w);
 	for(int i = 0; names[i]; i++)
@@ -164,7 +164,7 @@ void handle_lift_angle(GtkMenuItem *m, struct main_window *w)
 	g_strfreev(names);
 	gtk_combo_box_set_active_id(GTK_COMBO_BOX(ld.watch_combo), "");
 	gtk_grid_attach(GTK_GRID(grid), ld.watch_combo, 1, 0, 1, 1);
-	/* TRANSLATORS: Tools > Correct watch or lift angle: the right lift angle, in degrees */
+	/* TRANSLATORS: Edit > Correct watch or lift angle: the right lift angle, in degrees */
 	l = gtk_label_new(_("Correct lift angle (\xC2\xB0)"));
 	gtk_label_set_xalign(GTK_LABEL(l), 0);
 	gtk_grid_attach(GTK_GRID(grid), l, 0, 1, 1, 1);
@@ -181,9 +181,9 @@ void handle_lift_angle(GtkMenuItem *m, struct main_window *w)
 
 	GtkWidget *only = NULL, *all = NULL;
 	if(same > 1) {
-		/* TRANSLATORS: Tools > Correct watch or lift angle: apply to the selected tab only */
+		/* TRANSLATORS: Edit > Correct watch or lift angle: apply to the selected tab only */
 		only = gtk_radio_button_new_with_label(NULL, _("Only this run or snapshot"));
-		/* TRANSLATORS: Tools > Correct watch or lift angle; %d is how many runs and
+		/* TRANSLATORS: Edit > Correct watch or lift angle; %d is how many runs and
 		 * snapshots (2 or more), the other number their lift angle in degrees */
 		text = g_strdup_printf(
 			_("All the %d runs and snapshots measured with %.0f\xC2\xB0"), same, old);
@@ -193,7 +193,7 @@ void handle_lift_angle(GtkMenuItem *m, struct main_window *w)
 		gtk_box_pack_start(GTK_BOX(box), only, FALSE, FALSE, 0);
 		gtk_box_pack_start(GTK_BOX(box), all, FALSE, FALSE, 0);
 	}
-	/* TRANSLATORS: Tools > Correct watch or lift angle: the watch chosen also
+	/* TRANSLATORS: Edit > Correct watch or lift angle: the watch chosen also
 	 * becomes the watch of the session (in the project details and the report) */
 	ld.session_check =
 		gtk_check_button_new_with_label(_("Also make it the watch of the session"));

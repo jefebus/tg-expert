@@ -29,16 +29,20 @@ From left to right:
   stopping the recording. Only while recording. The shortcut is Ctrl+Space.
 / Current snapshot: the name of the selected snapshot tab, which can be
   edited.
-The menu bar at the top of the window has four menus:
+The menu bar at the top of the window has six menus:
 
-/ File: #ui[New session], #ui[Open session…], #ui[Save], #ui[Save as…],
-  #ui[Export data…], #ui[Export report…] (see @files) and #ui[Quit].
+/ File: #ui[New session], #ui[Open session…], #ui[Open recent],
+  #ui[Import recording…], #ui[Save], #ui[Save as…], #ui[Export data…],
+  #ui[Export report…] (see @files) and #ui[Quit].
+/ Edit: #ui[Delete selected range] (see @trend),
+  #ui[Delete run or snapshot…] and #ui[Correct watch or lift angle…]
+  (see @lift-angle-correction).
+/ View: #ui[Project and notes panel], which shows or hides that panel.
 / Settings: #ui[Audio settings…] and #ui[Algorithm configuration…].
-/ Tools: #ui[Start calibration] (#ui[Stop calibration] while calibrating),
-  #ui[Project and notes panel], which shows or hides that panel,
-  #ui[Positional evaluation…] (see @positional), #ui[Guided measurement…]
-  (see @guided) and #ui[Correct watch or lift angle…] (see
-  @lift-angle-correction).
+/ Tools: #ui[Start calibration] (#ui[Stop calibration] while calibrating;
+  also available in the calibration panel),
+  #ui[Guided measurement…] (see @guided) and #ui[Positional evaluation…]
+  (see @positional).
 / Help: #ui[User manual] and #ui[About tg-expert], with the version, the
   licence and a link to the source code on GitHub.
 
@@ -51,7 +55,7 @@ only works while its entry is available (for example, not while calibrating).
 == Project and notes panel <notes-panel>
 It floats over the right part of the tabs and covers them only partly, so
 that most of the graphs stay in view while you write. It is hidden at first:
-#ui[Project and notes panel] in the #ui[Tools] menu shows or hides it, and its
+#ui[Project and notes panel] in the #ui[View] menu shows or hides it, and its
 close button hides it. Drag the strip along its left edge to change its width.
 The program remembers whether it was shown and its width. It has two pages:
 

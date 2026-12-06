@@ -41,8 +41,9 @@ de la calibración, normalmente mejor que 0.5 s/día.
     y se guarda.
   - *cal (fail)*: la señal fue demasiado irregular. Mejore la instalación y
     empiece de nuevo.
-5. Cuando aparezca *done*, elija #ui[Detener calibración] en el menú #ui[Herramientas] para
-  volver a la medición normal.
+5. Cuando aparezca *done*, pulse #ui[Detener calibración] debajo de la
+  estimación provisional, o elija esa opción en el menú #ui[Herramientas],
+  para volver a la medición normal.
 
 Si detiene la calibración antes de terminar y hay una estimación utilizable,
 tg-expert pregunta si quiere aplicarla. La corrección anterior se conserva

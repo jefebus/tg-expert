@@ -117,8 +117,9 @@ struct main_window {
 	char *run_name;		    // name of the run being recorded (UTF-8, owned, the recording's file), or NULL
 	int run_last_snap;	    // the highest snapshot number given in the run being recorded
 	int run_number_used;	    // the highest run number given in the session, also of deleted runs
-	GtkWidget *delete_item;	    // File > Delete run or snapshot… (TG-35)
-	GtkWidget *lift_angle_item; // File > Correct lift angle…
+	GtkWidget *delete_range_item; // Edit > Delete selected range
+	GtkWidget *delete_item;	    // Edit > Delete run or snapshot… (TG-35)
+	GtkWidget *lift_angle_item; // Edit > Correct watch or lift angle…
 	GtkWidget *delete_button;   // the same, next to the name field of a run or snapshot tab
 	GtkWidget *recent_item;	    // File > Open recent (TG-36)
 	GtkWidget *recent_menu;	    // its submenu, one entry per recent session

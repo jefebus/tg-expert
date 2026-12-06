@@ -235,6 +235,33 @@ static void handle_about(GtkMenuItem *m, struct main_window *w)
 	g_free(comments);
 }
 
+static struct output_panel *selected_output_panel(struct main_window *w)
+{
+	if(!w->notebook) return w->active_panel;
+	int page = gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook));
+	GtkWidget *tab =
+		page >= 0 ? gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), page) : NULL;
+	struct output_panel *op = tab ? g_object_get_data(G_OBJECT(tab), "op-pointer") : NULL;
+	return op ? op : w->active_panel;
+}
+
+static void edit_menu_show(GtkWidget *menu, struct main_window *w)
+{
+	UNUSED(menu);
+	struct output_panel *op = selected_output_panel(w);
+	int enabled = op && op->trend_delete_button &&
+		gtk_widget_get_sensitive(op->trend_delete_button);
+	set_menu_item_enabled(w, w->delete_range_item, enabled);
+}
+
+static void handle_delete_range(GtkMenuItem *item, struct main_window *w)
+{
+	UNUSED(item);
+	struct output_panel *op = selected_output_panel(w);
+	if(op && op->trend_delete_button && gtk_widget_get_sensitive(op->trend_delete_button))
+		gtk_button_clicked(GTK_BUTTON(op->trend_delete_button));
+}
+
 /* Set up the main window and populate with widgets */
 void init_main_window(struct main_window *w)
 {
@@ -421,14 +448,16 @@ void init_main_window(struct main_window *w)
 		name_label); // "Current run:" on runs
 
 	make_file_player(w);
-	// Menu bar: File, Settings, Tools, Help
+	// Menu bar: File, Edit, View, Settings, Tools, Help
 	GtkWidget *file_menu = menu_bar_add(menu_bar, _("_File"));
+	GtkWidget *edit_menu = menu_bar_add(menu_bar, _("_Edit"));
+	GtkWidget *view_menu = menu_bar_add(menu_bar, _("_View"));
 	GtkWidget *settings_menu = menu_bar_add(menu_bar, _("_Settings"));
 	GtkWidget *tools_menu = menu_bar_add(menu_bar, _("_Tools"));
 	GtkWidget *help_menu = menu_bar_add(menu_bar, _("_Help"));
 
 	// File: the session (one document with the project, the runs and the
-	// snapshots), the data export and Quit
+	// snapshots), importing recordings, data export and Quit
 	w->new_session_item = gtk_menu_item_new_with_label(_("New session"));
 	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->new_session_item);
 	g_signal_connect(w->new_session_item, "activate", G_CALLBACK(handle_new_session), w);
@@ -455,6 +484,9 @@ void init_main_window(struct main_window *w)
 	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->open_recording_item);
 	g_signal_connect_swapped(
 		w->open_recording_item, "activate", G_CALLBACK(open_recording_dialog), w);
+
+	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), gtk_separator_menu_item_new());
+
 	w->save_item = gtk_menu_item_new_with_label(_("Save"));
 	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->save_item);
 	g_signal_connect(w->save_item, "activate", G_CALLBACK(handle_save), w);
@@ -469,18 +501,7 @@ void init_main_window(struct main_window *w)
 
 	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), gtk_separator_menu_item_new());
 
-	// The run or snapshot of the selected tab (TG-35). No shortcut: Delete
-	// keys belong to the text entries.
-	w->delete_item = gtk_menu_item_new_with_label(_("Delete run or snapshot…"));
-	gtk_widget_set_tooltip_text(w->delete_item,
-		_("Delete the run or snapshot of the selected tab. A run is deleted with its snapshots."));
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->delete_item);
-	g_signal_connect(w->delete_item, "activate", G_CALLBACK(handle_delete), w);
-	set_menu_item_enabled(w, w->delete_item, FALSE);
-
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), gtk_separator_menu_item_new());
-
-	// The Trend of the selected tab, as CSV (TG-02)
+	// The Trend of the selected tab, as CSV (TG-02), and the session report (TG-16)
 	w->export_item = gtk_menu_item_new_with_label(_("Export data…"));
 	gtk_widget_set_tooltip_text(
 		w->export_item, _("Export the Trend of the selected tab as CSV."));
@@ -505,6 +526,38 @@ void init_main_window(struct main_window *w)
 	g_signal_connect(quit_item, "activate", G_CALLBACK(handle_quit), w);
 	gtk_widget_add_accelerator(
 		quit_item, "activate", accel, GDK_KEY_q, GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
+
+	// Edit: changes to the selected Trend or saved measurements
+	w->delete_range_item = gtk_menu_item_new_with_label(_("Delete selected range"));
+	gtk_menu_shell_append(GTK_MENU_SHELL(edit_menu), w->delete_range_item);
+	g_signal_connect(w->delete_range_item, "activate", G_CALLBACK(handle_delete_range), w);
+	set_menu_item_enabled(w, w->delete_range_item, FALSE);
+
+	// The run or snapshot of the selected tab (TG-35). No shortcut: Delete
+	// keys belong to the text entries.
+	w->delete_item = gtk_menu_item_new_with_label(_("Delete run or snapshot…"));
+	gtk_widget_set_tooltip_text(w->delete_item,
+		_("Delete the run or snapshot of the selected tab. A run is deleted with its snapshots."));
+	gtk_menu_shell_append(GTK_MENU_SHELL(edit_menu), w->delete_item);
+	g_signal_connect(w->delete_item, "activate", G_CALLBACK(handle_delete), w);
+	set_menu_item_enabled(w, w->delete_item, FALSE);
+
+	gtk_menu_shell_append(GTK_MENU_SHELL(edit_menu), gtk_separator_menu_item_new());
+
+	// A run or snapshot measured with the wrong watch: its watch and lift angle
+	// corrected, its amplitudes rescaled
+	w->lift_angle_item = gtk_menu_item_new_with_label(_("Correct watch or lift angle…"));
+	gtk_widget_set_tooltip_text(w->lift_angle_item,
+		_("Give the run or snapshot of the selected tab the watch or the lift angle it should "
+		  "have been measured with: its amplitudes are recalculated."));
+	gtk_menu_shell_append(GTK_MENU_SHELL(edit_menu), w->lift_angle_item);
+	g_signal_connect(w->lift_angle_item, "activate", G_CALLBACK(handle_lift_angle), w);
+	set_menu_item_enabled(w, w->lift_angle_item, FALSE);
+	g_signal_connect(edit_menu, "show", G_CALLBACK(edit_menu_show), w);
+
+	// View: show or hide the project and notes panel
+	GtkWidget *notes_item = gtk_check_menu_item_new_with_label(_("Project and notes panel"));
+	gtk_menu_shell_append(GTK_MENU_SHELL(view_menu), notes_item);
 
 	// Settings: audio system, input device and rate; algorithm parameters
 	GtkWidget *audio_settings_item = gtk_menu_item_new_with_label(_("Audio settings…"));
@@ -533,18 +586,7 @@ void init_main_window(struct main_window *w)
 	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), w->cal_button);
 	g_signal_connect(w->cal_button, "activate", G_CALLBACK(handle_calibrate), w);
 
-	// Tools: show or hide the project and notes panel (connected once it exists)
-	GtkWidget *notes_item = gtk_check_menu_item_new_with_label(_("Project and notes panel"));
-	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), notes_item);
-
-	// Tools: the positions of the selected Trend against the COSC criteria (TG-43)
-	GtkWidget *positional_item = gtk_menu_item_new_with_label(_("Positional evaluation…"));
-	gtk_widget_set_tooltip_text(positional_item,
-		_("Check the rates of the positions in the Trend of the selected tab against the "
-		  "COSC chronometer criteria, for orientation."));
-	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), positional_item);
-	g_signal_connect_swapped(
-		positional_item, "activate", G_CALLBACK(positional_window_open), w);
+	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), gtk_separator_menu_item_new());
 
 	// Tools: a preset sequence of positions measured in one run (TG-11)
 	w->guided_item = gtk_menu_item_new_with_label(_("Guided measurement…"));
@@ -554,15 +596,14 @@ void init_main_window(struct main_window *w)
 	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), w->guided_item);
 	g_signal_connect_swapped(w->guided_item, "activate", G_CALLBACK(guided_window_open), w);
 
-	// A run or snapshot measured with the wrong watch: its watch and lift angle
-	// corrected, its amplitudes rescaled
-	w->lift_angle_item = gtk_menu_item_new_with_label(_("Correct watch or lift angle…"));
-	gtk_widget_set_tooltip_text(w->lift_angle_item,
-		_("Give the run or snapshot of the selected tab the watch or the lift angle it should "
-		  "have been measured with: its amplitudes are recalculated."));
-	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), w->lift_angle_item);
-	g_signal_connect(w->lift_angle_item, "activate", G_CALLBACK(handle_lift_angle), w);
-	set_menu_item_enabled(w, w->lift_angle_item, FALSE);
+	// Tools: the positions of the selected Trend against the COSC criteria (TG-43)
+	GtkWidget *positional_item = gtk_menu_item_new_with_label(_("Positional evaluation…"));
+	gtk_widget_set_tooltip_text(positional_item,
+		_("Check the rates of the positions in the Trend of the selected tab against the "
+		  "COSC chronometer criteria, for orientation."));
+	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), positional_item);
+	g_signal_connect_swapped(
+		positional_item, "activate", G_CALLBACK(positional_window_open), w);
 
 	// Help: user manual and About
 	GtkWidget *manual_item = gtk_menu_item_new_with_label(_("User manual"));

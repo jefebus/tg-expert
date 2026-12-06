@@ -927,7 +927,7 @@ msgstr ""
 msgid "Saved watches (bph and lift angle)"
 msgstr ""
 
-#. TRANSLATORS: Tools > Correct watch or lift angle: the saved watch it was measured on
+#. TRANSLATORS: Edit > Correct watch or lift angle: the saved watch it was measured on
 #. TRANSLATORS: label of the watch of the session on the project page
 msgid "Watch"
 msgstr ""
@@ -1083,6 +1083,12 @@ msgstr ""
 msgid "_File"
 msgstr ""
 
+msgid "_Edit"
+msgstr ""
+
+msgid "_View"
+msgstr ""
+
 msgid "_Settings"
 msgstr ""
 
@@ -1204,11 +1210,11 @@ msgid ""
 "the lift angle can be corrected. Measure again with the right watch."
 msgstr ""
 
-#. TRANSLATORS: title of the dialog of Tools > Correct watch or lift angle
+#. TRANSLATORS: title of the dialog of Edit > Correct watch or lift angle
 msgid "Correct watch or lift angle"
 msgstr ""
 
-#. TRANSLATORS: button of Tools > Correct watch or lift angle
+#. TRANSLATORS: button of Edit > Correct watch or lift angle
 msgid "_Apply"
 msgstr ""
 
@@ -1216,15 +1222,15 @@ msgstr ""
 msgid "%s was measured at %d bph with a lift angle of %.0f°."
 msgstr ""
 
-#. TRANSLATORS: Tools > Correct watch or lift angle: no saved watch, only the lift angle typed
+#. TRANSLATORS: Edit > Correct watch or lift angle: no saved watch, only the lift angle typed
 msgid "(lift angle only)"
 msgstr ""
 
-#. TRANSLATORS: Tools > Correct watch or lift angle: the right lift angle, in degrees
+#. TRANSLATORS: Edit > Correct watch or lift angle: the right lift angle, in degrees
 msgid "Correct lift angle (°)"
 msgstr ""
 
-#. TRANSLATORS: Tools > Correct watch or lift angle: apply to the selected tab only
+#. TRANSLATORS: Edit > Correct watch or lift angle: apply to the selected tab only
 msgid "Only this run or snapshot"
 msgstr ""
 
@@ -1682,10 +1688,10 @@ msgid ""
 "again.\n"
 "\n"
 "<b>4. Finish</b>\n"
-"When it shows <b>done</b>, select <b>Stop calibration</b> in the menu to "
-"return to normal measurement. Repeat once to confirm the result is "
-"consistent, and calibrate again whenever you change the audio input or the "
-"sample rate."
+"When it shows <b>done</b>, click the <b>Stop calibration</b> button above or "
+"choose it in the menu to return to normal measurement. Repeat once to confirm "
+"the result is consistent, and calibrate again whenever you change the audio "
+"input or the sample rate."
 msgstr ""
 
 msgid "Provisional estimate: insufficient data"
