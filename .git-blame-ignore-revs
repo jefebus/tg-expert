@@ -5,3 +5,6 @@
 
 # Move of the sources into src/core, src/cli, src/ui and src/ui/render
 f03c561c0cceb8552c3fb3572bfb7dab41a3f516
+
+# add doxygen comments to all functions
+0b362f9bcb338a38b87049eecd0fff477045e230
