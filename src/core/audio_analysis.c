@@ -167,9 +167,6 @@ int analyze_pa_data(
 		debug("%f +- %f\n", p[selected].period / p[selected].sample_rate,
 			p[selected].sigma / p[selected].sample_rate);
 	} else {
-		*last_tic = 0;
-		*last_toc = 0;
-		*last_period = 0;
 		debug("---\n");
 	}
 	return i;

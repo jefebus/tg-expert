@@ -1053,7 +1053,7 @@ static int swap_tic_toc_for_tracking(double period, uint64_t first, uint64_t sec
 	double crossed = circular_distance(first, previous_toc, period) +
 		circular_distance(second, previous_tic, period);
 	if(fabs(direct - crossed) <= period / 4 || MIN(direct, crossed) > period / 2)
-		return fallback;
+		return 0;
 	return crossed < direct;
 }
 

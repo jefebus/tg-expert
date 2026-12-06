@@ -86,12 +86,12 @@ static void test_tic_toc_tracking(void)
 	assert(swap_tic_toc_for_tracking(1000, 503, 3, 1000, 998, 498, 0));
 	assert(!swap_tic_toc_for_tracking(1000, 1002, 502, 1000, 998, 498, 1));
 
-	/* Equidistant candidates are ambiguous and keep the phase-based fallback. */
-	assert(swap_tic_toc_for_tracking(1000, 250, 750, 1000, 0, 500, 1));
+	/* Ambiguous candidates keep the established polarity instead of using phase fallback. */
+	assert(!swap_tic_toc_for_tracking(1000, 250, 750, 1000, 0, 500, 1));
 
-	/* A materially different period or a cleared reference cannot reuse stale parity. */
+	/* A materially different period cannot reuse stale parity. */
 	assert(!swap_tic_toc_for_tracking(1000, 503, 3, 800, 998, 498, 1));
-	/* After signal loss, recovery starts from its phase estimate, not the old pair. */
+	/* With no established reference, use the phase estimate. */
 	assert(swap_tic_toc_for_tracking(1000, 503, 3, 0, 998, 498, 1));
 }
 

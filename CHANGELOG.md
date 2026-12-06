@@ -24,8 +24,8 @@
 
 ### Fixed
 
-- Tic and toc are tracked consistently when their detected positions cross
-  the phase origin, keeping their amplitudes assigned to the correct beat.
+- Tic and toc keep their polarity through brief signal loss and ambiguous
+  phase estimates, preventing them from swapping places.
 
 ### Development
 

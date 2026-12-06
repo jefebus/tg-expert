@@ -271,6 +271,9 @@ static void compute_cycles(struct computer *c)
 		c->next_reading = (ts + grid - 1) / grid * grid;
 		if(!c->next_reading) c->next_reading = grid;
 		c->next_reading_set = 1;
+		c->pdata->last_tic = 0;
+		c->pdata->last_toc = 0;
+		c->pdata->last_period = 0;
 		c->pdata->reading_last_tic = 0;
 		c->pdata->reading_last_toc = 0;
 		c->pdata->reading_last_period = 0;

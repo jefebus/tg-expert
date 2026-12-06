@@ -52,12 +52,12 @@ int main(void)
 	computer.pdata = &pd;
 	computer.actv = s;
 
-	/* A valid period survives failed tic/toc detection, but must not add events. */
+	/* A valid period survives failed tic/toc detection, and the polarity reference is retained. */
 	compute_update(&computer, 0);
 	assert(buffers[0].period_ready && !buffers[0].ready);
 	assert(buffers[NSTEPS - 1].period_ready && !buffers[NSTEPS - 1].ready);
 	assert(buffers[NSTEPS - 1].detection_status == DETECTION_STATUS_NO_BEAT);
-	assert(!pd.last_tic && !pd.last_toc && !pd.last_period);
+	assert(pd.last_tic == 1000 && pd.last_toc == 3000 && pd.last_period == 4000);
 	assert(fabs(buffers[NSTEPS - 1].period - 4000) < 10);
 	assert(isfinite(buffers[NSTEPS - 1].sigma));
 	assert(buffers[NSTEPS - 1].sigma <=
