@@ -10,38 +10,38 @@ Comments = lines with any comment (includes trailing ones); ratio = comments / c
 
 | component | files | code | comments | blank | ratio | functions | CC mean | CC max | CC > 15 |
 |---|---|---|---|---|---|---|---|---|---|
-| core | 38 | 6800 | 1814 | 832 | 27 % | 318 | 6.9 | 106 | 28 |
-| render | 12 | 3319 | 628 | 312 | 19 % | 110 | 7.3 | 95 | 12 |
-| ui | 22 | 8075 | 1178 | 899 | 15 % | 383 | 4.8 | 54 | 18 |
-| cli | 1 | 618 | 88 | 49 | 14 % | 20 | 8.8 | 46 | 3 |
+| core | 38 | 6870 | 2896 | 838 | 42 % | 324 | 6.8 | 106 | 27 |
+| render | 12 | 3319 | 798 | 312 | 24 % | 110 | 7.3 | 95 | 12 |
+| ui | 22 | 8128 | 1775 | 907 | 22 % | 387 | 4.8 | 54 | 18 |
+| cli | 1 | 618 | 109 | 49 | 18 % | 20 | 8.8 | 46 | 3 |
 | shared | 1 | 47 | 24 | 10 | 51 % | 0 | - | - | 0 |
-| **total** | 74 | 18859 | 3732 | 2102 | 20 % | 831 | 6.0 | 106 | 61 |
+| **total** | 74 | 18982 | 5602 | 2116 | 30 % | 841 | 6.0 | 106 | 60 |
 
-Tests: 24 files, 5603 lines of code, 609 of comments.
+Tests: 24 files, 5639 lines of code, 613 of comments.
 
 ## Files (src/), largest first
 
 | file | component | code | comments | ratio | functions | CC max |
 |---|---|---|---|---|---|---|
-| `src/ui/output_panel.c` | ui | 1678 | 136 | 8 % | 77 | 34 |
-| `src/core/algo.c` | core | 1263 | 551 | 44 % | 46 | 49 |
+| `src/ui/output_panel.c` | ui | 1685 | 136 | 8 % | 77 | 34 |
+| `src/core/algo.c` | core | 1301 | 548 | 42 % | 50 | 49 |
 | `src/ui/render/report.c` | render | 1222 | 181 | 15 % | 50 | 32 |
 | `src/core/serializer.c` | core | 1094 | 66 | 6 % | 50 | 106 |
-| `src/ui/interface.c` | ui | 1039 | 108 | 10 % | 48 | 45 |
+| `src/ui/interface.c` | ui | 1050 | 119 | 11 % | 49 | 45 |
 | `src/core/audio.c` | core | 833 | 54 | 6 % | 40 | 64 |
 | `src/ui/interface_session.c` | ui | 766 | 94 | 12 % | 46 | 27 |
-| `src/cli/cli.c` | cli | 618 | 88 | 14 % | 20 | 46 |
-| `src/core/computer.c` | core | 559 | 41 | 7 % | 20 | 29 |
+| `src/cli/cli.c` | cli | 618 | 109 | 18 % | 20 | 46 |
+| `src/core/computer.c` | core | 565 | 41 | 7 % | 20 | 29 |
 | `src/ui/render/trend_render.c` | render | 545 | 76 | 14 % | 14 | 72 |
+| `src/ui/interface_menu.c` | ui | 497 | 97 | 20 % | 15 | 9 |
 | `src/ui/guided_dialog.c` | ui | 468 | 61 | 13 % | 30 | 13 |
-| `src/ui/interface_menu.c` | ui | 464 | 96 | 21 % | 12 | 9 |
 | `src/ui/interface_runs.c` | ui | 442 | 90 | 20 % | 18 | 27 |
 | `src/ui/audio_settings.c` | ui | 440 | 40 | 9 % | 26 | 10 |
 | `src/ui/interface_file_player.c` | ui | 428 | 55 | 13 % | 18 | 22 |
 | `src/ui/notes_panel.c` | ui | 418 | 65 | 16 % | 32 | 8 |
+| `src/core/trend.c` | core | 411 | 73 | 18 % | 22 | 46 |
 | `src/ui/render/correlations.c` | render | 405 | 24 | 6 % | 18 | 20 |
 | `src/ui/algorithm_dialog.c` | ui | 399 | 13 | 3 % | 14 | 29 |
-| `src/core/trend.c` | core | 397 | 73 | 18 % | 20 | 46 |
 | `src/core/audio_file.c` | core | 396 | 77 | 19 % | 24 | 18 |
 | `src/ui/render/waveform_render.c` | render | 388 | 45 | 12 % | 13 | 64 |
 | `src/ui/render/paperstrip_render.c` | render | 369 | 69 | 19 % | 8 | 95 |
@@ -54,51 +54,51 @@ Tests: 24 files, 5603 lines of code, 609 of comments.
 | `src/core/algorithm_settings.c` | core | 191 | 12 | 6 % | 8 | 11 |
 | `src/ui/interface_watch.c` | ui | 180 | 31 | 17 % | 12 | 10 |
 | `src/core/positional.c` | core | 162 | 32 | 20 % | 10 | 27 |
-| `src/ui/interface.h` | ui | 156 | 90 | 58 % | 0 | - |
+| `src/ui/interface.h` | ui | 157 | 175 | 111 % | 0 | - |
 | `src/core/audio_input.c` | core | 153 | 50 | 33 % | 9 | 35 |
+| `src/core/audio_analysis.c` | core | 141 | 36 | 26 % | 7 | 11 |
 | `src/core/guided.c` | core | 141 | 28 | 20 % | 17 | 14 |
-| `src/core/algo.h` | core | 137 | 18 | 13 % | 2 | 1 |
-| `src/core/audio_analysis.c` | core | 135 | 36 | 27 % | 7 | 10 |
-| `src/ui/output_panel.h` | ui | 101 | 48 | 48 % | 0 | - |
-| `src/core/computer.h` | core | 92 | 67 | 73 % | 0 | - |
-| `src/ui/interface_internal.h` | ui | 89 | 24 | 27 % | 0 | - |
+| `src/core/algo.h` | core | 139 | 96 | 69 % | 2 | 1 |
+| `src/ui/output_panel.h` | ui | 102 | 142 | 139 % | 0 | - |
+| `src/core/computer.h` | core | 92 | 117 | 127 % | 0 | - |
+| `src/ui/interface_internal.h` | ui | 89 | 337 | 379 % | 0 | - |
 | `src/core/measurement.c` | core | 71 | 32 | 45 % | 8 | 10 |
-| `src/core/trend.h` | core | 63 | 45 | 71 % | 0 | - |
-| `src/core/audio.h` | core | 62 | 20 | 32 % | 0 | - |
-| `src/core/guided.h` | core | 58 | 46 | 79 % | 0 | - |
+| `src/core/audio.h` | core | 66 | 221 | 335 % | 0 | - |
+| `src/core/trend.h` | core | 63 | 151 | 240 % | 0 | - |
+| `src/core/guided.h` | core | 58 | 142 | 245 % | 0 | - |
 | `src/core/audio_clock.c` | core | 53 | 29 | 55 % | 6 | 3 |
 | `src/core/tg_config.h` | core | 49 | 35 | 71 % | 0 | - |
-| `src/core/positional.h` | core | 48 | 39 | 81 % | 0 | - |
+| `src/core/positional.h` | core | 48 | 92 | 192 % | 0 | - |
 | `src/tg.h` | shared | 47 | 24 | 51 % | 0 | - |
-| `src/ui/render/report.h` | render | 47 | 45 | 96 % | 0 | - |
-| `src/ui/render/render.h` | render | 43 | 36 | 84 % | 0 | - |
-| `src/core/config_file.h` | core | 41 | 21 | 51 % | 0 | - |
-| `src/core/audio_file.h` | core | 36 | 23 | 64 % | 0 | - |
-| `src/core/algorithm_settings.h` | core | 35 | 29 | 83 % | 0 | - |
-| `src/core/audio_buffer.h` | core | 31 | 32 | 103 % | 0 | - |
-| `src/core/tg_alloc.h` | core | 31 | 23 | 74 % | 4 | 4 |
-| `src/ui/render/trend_render.h` | render | 31 | 35 | 113 % | 0 | - |
-| `src/core/serializer.h` | core | 30 | 30 | 100 % | 0 | - |
-| `src/core/session.h` | core | 29 | 28 | 97 % | 0 | - |
-| `src/ui/render/waveform_render.h` | render | 26 | 22 | 85 % | 0 | - |
-| `src/ui/render/correlations.h` | render | 23 | 26 | 113 % | 0 | - |
-| `src/ui/render/paperstrip_render.h` | render | 22 | 24 | 109 % | 0 | - |
+| `src/ui/render/report.h` | render | 47 | 65 | 138 % | 0 | - |
+| `src/ui/render/render.h` | render | 43 | 82 | 191 % | 0 | - |
+| `src/core/config_file.h` | core | 41 | 97 | 237 % | 0 | - |
+| `src/core/audio_file.h` | core | 36 | 87 | 242 % | 0 | - |
+| `src/core/algorithm_settings.h` | core | 35 | 76 | 217 % | 0 | - |
+| `src/core/audio_buffer.h` | core | 31 | 47 | 152 % | 0 | - |
+| `src/core/tg_alloc.h` | core | 31 | 43 | 139 % | 4 | 4 |
+| `src/ui/render/trend_render.h` | render | 31 | 70 | 226 % | 0 | - |
+| `src/core/serializer.h` | core | 30 | 90 | 300 % | 0 | - |
+| `src/core/session.h` | core | 29 | 152 | 524 % | 0 | - |
+| `src/ui/render/waveform_render.h` | render | 26 | 45 | 173 % | 0 | - |
+| `src/ui/render/correlations.h` | render | 23 | 42 | 183 % | 0 | - |
+| `src/ui/render/paperstrip_render.h` | render | 22 | 54 | 245 % | 0 | - |
 | `src/core/error.c` | core | 21 | 18 | 86 % | 2 | 2 |
 | `src/core/watch_position.c` | core | 19 | 25 | 132 % | 2 | 3 |
-| `src/core/debug.h` | core | 17 | 19 | 112 % | 0 | - |
-| `src/ui/notes_panel.h` | ui | 17 | 21 | 124 % | 0 | - |
-| `src/core/watch_position.h` | core | 15 | 23 | 153 % | 0 | - |
+| `src/core/debug.h` | core | 17 | 33 | 194 % | 0 | - |
+| `src/ui/notes_panel.h` | ui | 17 | 70 | 412 % | 0 | - |
+| `src/core/watch_position.h` | core | 15 | 33 | 220 % | 0 | - |
 | `src/core/debug.c` | core | 13 | 18 | 138 % | 1 | 1 |
-| `src/core/measurement.h` | core | 13 | 31 | 238 % | 0 | - |
-| `src/core/audio_clock.h` | core | 10 | 16 | 160 % | 0 | - |
+| `src/core/measurement.h` | core | 13 | 75 | 577 % | 0 | - |
+| `src/core/audio_clock.h` | core | 10 | 37 | 370 % | 0 | - |
 | `src/core/format.c` | core | 10 | 15 | 150 % | 1 | 3 |
-| `src/ui/positional_dialog.h` | ui | 9 | 18 | 200 % | 0 | - |
-| `src/ui/audio_settings.h` | ui | 7 | 16 | 229 % | 0 | - |
-| `src/ui/guided_dialog.h` | ui | 7 | 19 | 271 % | 0 | - |
-| `src/core/format.h` | core | 5 | 17 | 340 % | 0 | - |
-| `src/ui/report_dialog.h` | ui | 5 | 16 | 320 % | 0 | - |
+| `src/ui/positional_dialog.h` | ui | 9 | 32 | 356 % | 0 | - |
+| `src/ui/audio_settings.h` | ui | 7 | 29 | 414 % | 0 | - |
+| `src/ui/guided_dialog.h` | ui | 7 | 32 | 457 % | 0 | - |
+| `src/core/format.h` | core | 5 | 23 | 460 % | 0 | - |
+| `src/ui/report_dialog.h` | ui | 5 | 20 | 400 % | 0 | - |
 
-## Functions over some threshold (83 of 831)
+## Functions over some threshold (82 of 841)
 
 | function | location | CC | lines | params | callers | callees |
 |---|---|---|---|---|---|---|
@@ -109,25 +109,25 @@ Tests: 24 files, 5603 lines of code, 609 of comments.
 | `render_beat` | `src/ui/render/waveform_render.c:154` | 64 | 203 | 6 | 1 | 8 |
 | `write_trend_csv` | `src/core/serializer.c:1113` | 55 | 47 | 4 | 1 | 1 |
 | `report_dialog_open` | `src/ui/report_dialog.c:199` | 54 | 233 | 1 | 0 | 17 |
-| `compute_amplitude` | `src/core/algo.c:1404` | 49 | 225 | 2 | 1 | 7 |
+| `compute_amplitude` | `src/core/algo.c:1443` | 49 | 225 | 2 | 1 | 7 |
 | `serialize_snapshot` | `src/core/serializer.c:689` | 47 | 92 | 4 | 1 | 10 |
 | `parse_options` | `src/cli/cli.c:181` | 46 | 101 | 3 | 1 | 5 |
 | `trend_set_samples` | `src/core/trend.c:169` | 46 | 64 | 9 | 1 | 1 |
-| `start_interface` | `src/ui/interface.c:895` | 45 | 221 | 2 | 0 | 31 |
-| `trend_update` | `src/core/trend.c:399` | 39 | 101 | 3 | 2 | 5 |
+| `start_interface` | `src/ui/interface.c:904` | 45 | 224 | 2 | 0 | 31 |
+| `trend_update` | `src/core/trend.c:415` | 39 | 101 | 3 | 2 | 5 |
 | `monitor_callback` | `src/core/audio.c:82` | 38 | 108 | 6 | 0 | 0 |
 | `audio_input_push_frames` | `src/core/audio_input.c:74` | 35 | 93 | 5 | 2 | 1 |
+| `update_sensitivity` | `src/ui/interface.c:542` | 34 | 63 | 1 | 9 | 9 |
 | `debug_signal_draw` | `src/ui/output_panel.c:722` | 34 | 86 | 3 | 0 | 1 |
-| `run` | `src/cli/cli.c:592` | 32 | 122 | 2 | 1 | 28 |
-| `update_sensitivity` | `src/ui/interface.c:542` | 32 | 60 | 1 | 9 | 9 |
+| `run` | `src/cli/cli.c:603` | 32 | 122 | 2 | 1 | 28 |
 | `runs_summary` | `src/ui/render/report.c:1076` | 32 | 102 | 1 | 1 | 10 |
-| `refresh` | `src/ui/interface.c:785` | 31 | 100 | 1 | 1 | 24 |
-| `amplitude_fall_candidates` | `src/core/algo.c:1240` | 30 | 62 | 10 | 1 | 0 |
-| `estimate_calibration` | `src/core/algo.c:1725` | 30 | 53 | 2 | 2 | 0 |
+| `refresh` | `src/ui/interface.c:794` | 31 | 100 | 1 | 1 | 24 |
+| `amplitude_fall_candidates` | `src/core/algo.c:1279` | 30 | 62 | 10 | 1 | 0 |
+| `estimate_calibration` | `src/core/algo.c:1764` | 30 | 53 | 2 | 2 | 0 |
 | `scan_trend` | `src/core/serializer.c:600` | 30 | 88 | 2 | 1 | 7 |
 | `computer_terminated` | `src/ui/interface.c:300` | 30 | 147 | 1 | 0 | 29 |
 | `start_audio_monitor` | `src/core/audio.c:671` | 29 | 75 | 3 | 2 | 3 |
-| `start_computer` | `src/core/computer.c:452` | 29 | 165 | 5 | 3 | 8 |
+| `start_computer` | `src/core/computer.c:454` | 29 | 169 | 5 | 3 | 8 |
 | `parameter_help` | `src/ui/algorithm_dialog.c:19` | 29 | 90 | 1 | 1 | 0 |
 | `positional_evaluate` | `src/core/positional.c:128` | 27 | 85 | 2 | 3 | 4 |
 | `handle_lift_angle` | `src/ui/interface_runs.c:111` | 27 | 146 | 2 | 0 | 11 |
@@ -137,25 +137,24 @@ Tests: 24 files, 5603 lines of code, 609 of comments.
 | `algorithm_settings_open` | `src/ui/algorithm_dialog.c:244` | 25 | 188 | 1 | 0 | 11 |
 | `draw_results_table` | `src/ui/output_panel.c:338` | 25 | 129 | 7 | 1 | 5 |
 | `read_file` | `src/core/serializer.c:1161` | 24 | 67 | 6 | 1 | 9 |
-| `compute_update` | `src/core/computer.c:142` | 23 | 52 | 2 | 1 | 4 |
 | `file_player_update` | `src/ui/interface_file_player.c:363` | 22 | 76 | 1 | 6 | 7 |
 | `output_draw_event` | `src/ui/output_panel.c:468` | 22 | 118 | 3 | 0 | 9 |
 | `md_close` | `src/ui/render/report.c:445` | 22 | 18 | 5 | 1 | 1 |
-| `trend_delete_range` | `src/core/trend.c:332` | 20 | 37 | 3 | 1 | 3 |
+| `compute_update` | `src/core/computer.c:142` | 20 | 49 | 2 | 1 | 5 |
 | `detection_status_message` | `src/ui/output_panel.c:183` | 20 | 40 | 1 | 1 | 0 |
 | `render_correlation` | `src/ui/render/correlations.c:198` | 20 | 99 | 6 | 2 | 12 |
 | `correlation_tooltip` | `src/ui/render/correlations.c:320` | 20 | 53 | 6 | 0 | 10 |
 | `list_audio_output_devices` | `src/core/audio.c:570` | 19 | 47 | 4 | 1 | 1 |
-| `amplitude_onset` | `src/core/algo.c:1326` | 18 | 42 | 8 | 1 | 0 |
+| `amplitude_onset` | `src/core/algo.c:1365` | 18 | 42 | 8 | 1 | 0 |
 | `list_audio_input_devices` | `src/core/audio.c:510` | 18 | 51 | 4 | 1 | 1 |
 | `wait_for_cycle` | `src/core/audio_file.c:221` | 18 | 22 | 1 | 1 | 0 |
-| `compute_results` | `src/core/computer.c:317` | 18 | 29 | 1 | 5 | 1 |
+| `compute_results` | `src/core/computer.c:319` | 18 | 29 | 1 | 5 | 1 |
 | `markdown` | `src/ui/render/report.c:559` | 18 | 59 | 2 | 3 | 4 |
 | `positional_summary` | `src/ui/render/report.c:1181` | 18 | 88 | 1 | 1 | 13 |
 | `print_summary` | `src/cli/cli.c:411` | 17 | 55 | 7 | 1 | 3 |
-| `trend_set_tic_toc` | `src/core/trend.c:370` | 17 | 28 | 4 | 1 | 1 |
+| `trend_set_tic_toc` | `src/core/trend.c:386` | 17 | 28 | 4 | 1 | 1 |
 | `waveform_path` | `src/ui/render/waveform_render.c:63` | 17 | 33 | 7 | 2 | 1 |
-| `computing_thread` | `src/core/computer.c:347` | 16 | 75 | 1 | 0 | 6 |
+| `computing_thread` | `src/core/computer.c:349` | 16 | 75 | 1 | 0 | 6 |
 | `parse_hex_double` | `src/core/serializer.c:83` | 16 | 32 | 2 | 1 | 1 |
 | `scan_project_metadata` | `src/core/serializer.c:536` | 16 | 29 | 2 | 1 | 6 |
 | `recording_options_dialog` | `src/ui/interface_file_player.c:130` | 16 | 134 | 2 | 1 | 12 |
@@ -166,8 +165,8 @@ Tests: 24 files, 5603 lines of code, 609 of comments.
 | `trend_columns` | `src/ui/render/trend_render.c:70` | 15 | 31 | 8 | 1 | 0 |
 | `draw_ms_axis` | `src/ui/render/waveform_render.c:100` | 14 | 51 | 7 | 1 | 4 |
 | `trend_draw_series` | `src/ui/render/trend_render.c:106` | 12 | 46 | 11 | 1 | 1 |
-| `do_locate_events` | `src/core/algo.c:1121` | 11 | 40 | 7 | 1 | 1 |
-| `init_output_panel` | `src/ui/output_panel.c:1564` | 10 | 395 | 3 | 2 | 10 |
+| `do_locate_events` | `src/core/algo.c:1160` | 11 | 40 | 7 | 1 | 1 |
+| `init_output_panel` | `src/ui/output_panel.c:1570` | 10 | 396 | 3 | 2 | 10 |
 | `draw_row` | `src/ui/render/report.c:1016` | 8 | 35 | 7 | 1 | 2 |
 | `option_value` | `src/cli/cli.c:157` | 7 | 21 | 7 | 1 | 0 |
 | `choose_file_for_save_with_options` | `src/ui/interface_session.c:157` | 6 | 24 | 8 | 1 | 2 |
@@ -176,7 +175,7 @@ Tests: 24 files, 5603 lines of code, 609 of comments.
 | `render_paperstrip_legend` | `src/ui/render/paperstrip_render.c:111` | 4 | 24 | 7 | 1 | 1 |
 | `trend_draw_average` | `src/ui/render/trend_render.c:167` | 4 | 17 | 10 | 1 | 3 |
 | `audio_settings_open` | `src/ui/audio_settings.c:395` | 3 | 101 | 1 | 1 | 3 |
-| `init_main_window` | `src/ui/interface_menu.c:239` | 3 | 397 | 1 | 1 | 22 |
+| `init_main_window` | `src/ui/interface_menu.c:266` | 3 | 411 | 1 | 1 | 22 |
 | `legend_item` | `src/ui/render/paperstrip_render.c:82` | 3 | 27 | 8 | 1 | 2 |
 | `heading_markup` | `src/ui/render/report.c:394` | 2 | 13 | 7 | 2 | 4 |
 | `trend_message` | `src/ui/render/trend_render.c:32` | 2 | 12 | 7 | 1 | 2 |
@@ -241,7 +240,7 @@ Tests: 24 files, 5603 lines of code, 609 of comments.
 | function | location |
 |---|---|
 | `scan_int_array` | `src/core/serializer.c:426` |
-| `tg_calloc` | `src/core/tg_alloc.h:50` |
+| `tg_calloc` | `src/core/tg_alloc.h:65` |
 
 ## Library coupling per file
 
@@ -278,15 +277,15 @@ Number of symbols of each library that appear in the file (without comments or s
 | `src/ui/algorithm_dialog.c` | ui | 223 | 0 | 49 | 0 | 0 |
 | `src/ui/audio_settings.c` | ui | 155 | 0 | 73 | 0 | 0 |
 | `src/ui/guided_dialog.c` | ui | 193 | 0 | 52 | 0 | 0 |
-| `src/ui/interface.c` | ui | 183 | 0 | 114 | 0 | 0 |
+| `src/ui/interface.c` | ui | 186 | 0 | 116 | 0 | 0 |
 | `src/ui/interface_file_player.c` | ui | 273 | 0 | 75 | 0 | 0 |
-| `src/ui/interface_menu.c` | ui | 355 | 0 | 158 | 0 | 0 |
+| `src/ui/interface_menu.c` | ui | 377 | 0 | 164 | 0 | 0 |
 | `src/ui/interface_runs.c` | ui | 213 | 0 | 80 | 0 | 0 |
 | `src/ui/interface_session.c` | ui | 263 | 0 | 131 | 0 | 0 |
 | `src/ui/interface_tabs.c` | ui | 129 | 0 | 89 | 0 | 0 |
 | `src/ui/interface_watch.c` | ui | 85 | 0 | 36 | 0 | 0 |
 | `src/ui/notes_panel.c` | ui | 254 | 0 | 53 | 0 | 0 |
-| `src/ui/output_panel.c` | ui | 644 | 148 | 128 | 0 | 0 |
+| `src/ui/output_panel.c` | ui | 651 | 148 | 128 | 0 | 0 |
 | `src/ui/positional_dialog.c` | ui | 99 | 0 | 14 | 0 | 0 |
 | `src/ui/report_dialog.c` | ui | 165 | 0 | 60 | 0 | 0 |
 

@@ -329,19 +329,20 @@ int trend_range_count(const struct trend *t, double t0, double t1)
 	return n;
 }
 
-int trend_delete_range(struct trend *t, double t0, double t1)
+static void trend_range_sample_indexes(const struct trend *t, double t0, double t1,
+	int *first, int *last)
 {
-	if(!trend_range_deletable(t, t0, t1)) return -1;
-	clip_range(t, &t0, &t1);
-	/* The time from t0 to t1 goes: what came after it comes that much earlier. With a
-	 * reading on each edge, the cut takes one interval more, so that the readings either
-	 * side are one interval apart, as two readings in a row */
-	int first = -1, last = -1;
+	*first = -1;
+	*last = -1;
 	for(int i = 0; i < t->count; i++) {
 		if(t->samples[i].t < t0 || t->samples[i].t > t1) continue;
-		if(first < 0) first = i;
-		last = i;
+		if(*first < 0) *first = i;
+		*last = i;
 	}
+}
+
+static double trend_range_cut(const struct trend *t, double t0, double t1, int first, int last)
+{
 	double cut = t1 - t0;
 	if(first >= 0) {
 		double before = first > 0 ? t->samples[first - 1].t : -1;
@@ -352,6 +353,19 @@ int trend_delete_range(struct trend *t, double t0, double t1)
 			cut = after - t0; // the first readings: the next one moves to t0
 		if(cut < 0) cut = 0;
 	}
+	return cut;
+}
+
+int trend_delete_range(struct trend *t, double t0, double t1)
+{
+	if(!trend_range_deletable(t, t0, t1)) return -1;
+	clip_range(t, &t0, &t1);
+	/* The time from t0 to t1 goes: what came after it comes that much earlier. With a
+	 * reading on each edge, the cut takes one interval more, so that the readings either
+	 * side are one interval apart, as two readings in a row */
+	int first, last;
+	trend_range_sample_indexes(t, t0, t1, &first, &last);
+	double cut = trend_range_cut(t, t0, t1, first, last);
 	int had = t->count, kept = 0;
 	for(int i = 0; i < t->count; i++) {
 		struct trend_sample x = t->samples[i];

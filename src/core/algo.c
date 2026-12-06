@@ -1040,18 +1040,20 @@ static double circular_distance(uint64_t a, uint64_t b, double period)
 	return MIN(distance, period - distance);
 }
 
-static int swap_tic_toc_for_tracking(double period, uint64_t first, uint64_t second,
-	double previous_period, uint64_t previous_tic, uint64_t previous_toc, int fallback)
+static int swap_tic_toc_for_tracking(const struct processing_buffers *p, uint64_t first,
+	uint64_t second, int fallback)
 {
+	double period = p->period;
+	double previous_period = p->previous_period;
 	if(!isfinite(period) || period <= 0) return fallback;
 	if(previous_period <= 0) return fallback;
 	if(!isfinite(previous_period)) return fallback;
 	if(fabs(period - previous_period) > MAX(period, previous_period) * .01) return 0;
 
-	double direct = circular_distance(first, previous_tic, period) +
-		circular_distance(second, previous_toc, period);
-	double crossed = circular_distance(first, previous_toc, period) +
-		circular_distance(second, previous_tic, period);
+	double direct = circular_distance(first, p->last_tic, period) +
+		circular_distance(second, p->last_toc, period);
+	double crossed = circular_distance(first, p->last_toc, period) +
+		circular_distance(second, p->last_tic, period);
 	if(fabs(direct - crossed) <= period / 4 || MIN(direct, crossed) > period / 2)
 		return 0;
 	return crossed < direct;
@@ -1130,8 +1132,7 @@ static int compute_parameters(struct processing_buffers *p)
 	int fallback = fabs(shift - p->period / 2) < p->period / 4;
 	uint64_t first = event_timestamp(p, p->tic);
 	uint64_t second = event_timestamp(p, p->toc);
-	if(swap_tic_toc_for_tracking(p->period, first, second, p->previous_period,
-		   p->last_tic, p->last_toc, fallback)) {
+	if(swap_tic_toc_for_tracking(p, first, second, fallback)) {
 		int t = p->tic;
 		p->tic = p->toc;
 		p->toc = t;
