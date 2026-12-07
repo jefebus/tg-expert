@@ -121,19 +121,84 @@ void handle_watch_change(GtkComboBox *b, struct main_window *w)
 	watch_apply(w, bph, la);
 }
 
-static void watch_message(struct main_window *w, GtkMessageType type, const char *text)
+/* A yes/no question about a watch; @p done gets GTK_RESPONSE_YES or another */
+static void watch_confirm(GtkWindow *parent, const char *text, tg_dialog_done done, void *data,
+	GDestroyNotify free_data)
 {
-	tg_message(GTK_WINDOW(w->window), type, text, NULL);
-}
-
-static int watch_confirm(struct main_window *w, const char *text)
-{
-	GtkWidget *d = gtk_message_dialog_new(GTK_WINDOW(w->window),
+	GtkWidget *d = gtk_message_dialog_new(parent,
 		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
 		GTK_BUTTONS_YES_NO, "%s", text);
-	int ret = gtk_dialog_run(GTK_DIALOG(d)) == GTK_RESPONSE_YES;
-	gtk_widget_destroy(d);
-	return ret;
+	tg_dialog_open(d, done, data, free_data);
+}
+
+/* The new watch, saved with the current bph and lift angle and selected */
+static void watch_save_as(struct main_window *w, const char *name)
+{
+	watch_remember(w, name);
+	set_watch(w, name, w->bph, w->la); // also writes the config file
+	watch_populate(w, name);
+	// The new watch is now selected: it becomes the watch of the session
+	// as if picked in the selector (it has the current bph and lift angle)
+	session_watch_change_allowed(w, name);
+}
+
+/* "Replace it?" for a name already saved, with the Save watch dialog open */
+struct watch_replace {
+	struct main_window *w;
+	GtkWidget *save_dialog; // a reference is held
+	gchar *name;
+};
+
+static void watch_replace_free(void *data)
+{
+	struct watch_replace *r = data;
+	g_object_unref(r->save_dialog);
+	g_free(r->name);
+	g_free(r);
+}
+
+static void watch_replace_answered(GtkWidget *dialog, int response, void *data)
+{
+	UNUSED(dialog);
+	struct watch_replace *r = data;
+	// No: the Save watch dialog stays open for another name
+	if(response != GTK_RESPONSE_YES) return;
+	gtk_widget_destroy(r->save_dialog);
+	watch_save_as(r->w, r->name);
+}
+
+/* Save in the Save watch dialog: a valid name new or confirmed */
+static void watch_save_answered(GtkWidget *dialog, int response, void *data)
+{
+	struct main_window *w = data;
+	if(response != GTK_RESPONSE_ACCEPT) return;
+	GtkWidget *entry = g_object_get_data(G_OBJECT(dialog), "name-entry");
+	gchar *t = g_strstrip(g_strdup(gtk_entry_get_text(GTK_ENTRY(entry))));
+	if(!watch_name_valid(t)) {
+		gchar *msg = g_strdup_printf(
+			_("Please enter a name of up to %d characters, without '[' or ']'."),
+			WATCH_NAME_MAX);
+		tg_message(GTK_WINDOW(dialog), GTK_MESSAGE_ERROR, msg, NULL);
+		g_free(msg);
+		g_free(t);
+		tg_dialog_keep_open(dialog);
+		return;
+	}
+	if(watch_exists(w, t)) {
+		gchar *msg = g_strdup_printf(
+			_("A watch named \"%s\" already exists.\nReplace it with the current settings?"),
+			t);
+		struct watch_replace *r = g_new(struct watch_replace, 1);
+		r->w = w;
+		r->save_dialog = g_object_ref(dialog);
+		r->name = t;
+		tg_dialog_keep_open(dialog);
+		watch_confirm(GTK_WINDOW(dialog), msg, watch_replace_answered, r, watch_replace_free);
+		g_free(msg);
+		return;
+	}
+	watch_save_as(w, t);
+	g_free(t);
 }
 
 void handle_watch_save(GtkButton *b, struct main_window *w)
@@ -174,44 +239,34 @@ void handle_watch_save(GtkButton *b, struct main_window *w)
 
 	gtk_widget_show_all(area);
 	gtk_widget_grab_focus(entry);
+	g_object_set_data(G_OBJECT(dialog), "name-entry", entry);
+	tg_dialog_open(dialog, watch_save_answered, w, NULL);
+}
 
-	gchar *name = NULL;
-	while(gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT) {
-		gchar *t = g_strstrip(g_strdup(gtk_entry_get_text(GTK_ENTRY(entry))));
-		if(!watch_name_valid(t)) {
-			gchar *msg = g_strdup_printf(
-				_("Please enter a name of up to %d characters, without '[' or ']'."),
-				WATCH_NAME_MAX);
-			watch_message(w, GTK_MESSAGE_ERROR, msg);
-			g_free(msg);
-			g_free(t);
-			continue;
-		}
-		if(watch_exists(w, t)) {
-			gchar *msg = g_strdup_printf(
-				_("A watch named \"%s\" already exists.\nReplace it with the current settings?"),
-				t);
-			int ok = watch_confirm(w, msg);
-			g_free(msg);
-			if(!ok) {
-				g_free(t);
-				continue;
-			}
-		}
-		name = t;
-		break;
-	}
-	gtk_widget_destroy(dialog);
+/* The watch to delete, once confirmed */
+struct watch_deletion {
+	struct main_window *w;
+	gchar *name;
+};
 
-	if(name) {
-		watch_remember(w, name);
-		set_watch(w, name, w->bph, w->la); // also writes the config file
-		watch_populate(w, name);
-		// The new watch is now selected: it becomes the watch of the session
-		// as if picked in the selector (it has the current bph and lift angle)
-		session_watch_change_allowed(w, name);
-		g_free(name);
-	}
+static void watch_deletion_free(void *data)
+{
+	struct watch_deletion *d = data;
+	g_free(d->name);
+	g_free(d);
+}
+
+static void watch_delete_answered(GtkWidget *dialog, int response, void *data)
+{
+	UNUSED(dialog);
+	struct watch_deletion *d = data;
+	if(response != GTK_RESPONSE_YES) return;
+	struct main_window *w = d->w;
+	gchar *remembered = watch_remembered(w);
+	if(remembered && !strcmp(remembered, d->name)) watch_remember(w, NULL);
+	g_free(remembered);
+	delete_watch(w, d->name); // also writes the config file
+	watch_populate(w, NULL);
 }
 
 void handle_watch_delete(GtkButton *b, struct main_window *w)
@@ -221,17 +276,12 @@ void handle_watch_delete(GtkButton *b, struct main_window *w)
 	const char *sel = selected_watch(w);
 	if(!sel) return;
 
-	gchar *name = g_strdup(sel);
+	struct watch_deletion *d = g_new(struct watch_deletion, 1);
+	d->w = w;
+	d->name = g_strdup(sel);
 	gchar *msg = g_strdup_printf(
 		_("Delete the saved watch \"%s\"?\nThe current bph and lift angle are kept."),
-		name);
-	if(watch_confirm(w, msg)) {
-		gchar *remembered = watch_remembered(w);
-		if(remembered && !strcmp(remembered, name)) watch_remember(w, NULL);
-		g_free(remembered);
-		delete_watch(w, name); // also writes the config file
-		watch_populate(w, NULL);
-	}
+		d->name);
+	watch_confirm(GTK_WINDOW(w->window), msg, watch_delete_answered, d, watch_deletion_free);
 	g_free(msg);
-	g_free(name);
 }

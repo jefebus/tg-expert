@@ -50,6 +50,14 @@ typedef void (*tg_dialog_done)(GtkWidget *dialog, int response, void *data);
 void tg_dialog_open(GtkWidget *dialog, tg_dialog_done done, void *data, GDestroyNotify free_data);
 
 /**
+ * @brief Called from the @p done callback of tg_dialog_open(): the dialog
+ * stays open after this answer (e.g. the input was not valid) and the next
+ * answer calls @p done again.
+ * @param dialog The dialog given to @p done.
+ */
+void tg_dialog_keep_open(GtkWidget *dialog);
+
+/**
  * @brief Show a message with a Close button, without waiting for it.
  * @param parent Window it belongs to, or NULL.
  * @param type GTK_MESSAGE_ERROR, _WARNING, _INFO...

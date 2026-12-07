@@ -24,35 +24,67 @@ struct pending_dialog {
 	tg_dialog_done done;
 	void *data;
 	GDestroyNotify free_data;
-	int answered;
+	int answered;	   // done was called (or is being called)
+	int busy;	   // inside handle_response
+	int destroyed;	   // the dialog was destroyed while busy
 	GApplication *app; // held while the dialog is open, or NULL
 };
 
-static void pending_finish(GtkWidget *dialog, struct pending_dialog *p, int response)
+#define KEEP_OPEN "tg-dialog-keep-open"
+
+void tg_dialog_keep_open(GtkWidget *dialog)
 {
-	if(p->answered) return;
-	p->answered = 1;
-	if(p->done) p->done(dialog, response, p->data);
+	g_object_set_data(G_OBJECT(dialog), KEEP_OPEN, GINT_TO_POINTER(1));
+}
+
+static void pending_free(struct pending_dialog *p)
+{
 	if(p->free_data) p->free_data(p->data);
-	p->data = NULL;
-	if(dialog) gtk_widget_destroy(dialog);
-}
-
-static void handle_response(GtkDialog *dialog, gint response, struct pending_dialog *p)
-{
-	pending_finish(GTK_WIDGET(dialog), p, response);
-}
-
-/* Destroyed without an answer (its parent closed): the answer is "none" */
-static void handle_destroy(GtkWidget *dialog, struct pending_dialog *p)
-{
-	(void)dialog;
-	pending_finish(NULL, p, GTK_RESPONSE_NONE);
 	if(p->app) {
 		g_application_release(p->app);
 		g_object_unref(p->app);
 	}
 	g_free(p);
+}
+
+/* The answer. The callback may destroy the dialog itself, or its parent
+ * (and with it the dialog): it is kept alive, and p freed once, either here
+ * or by handle_destroy. */
+static void handle_response(GtkDialog *dialog, gint response, struct pending_dialog *p)
+{
+	if(p->answered) return;
+	GtkWidget *d = GTK_WIDGET(dialog);
+	g_object_ref(d);
+	p->answered = 1;
+	p->busy = 1;
+	if(p->done) p->done(d, response, p->data);
+	p->busy = 0;
+	if(!p->destroyed && g_object_get_data(G_OBJECT(d), KEEP_OPEN)) {
+		// Asked to stay open: wait for the next answer
+		g_object_set_data(G_OBJECT(d), KEEP_OPEN, NULL);
+		p->answered = 0;
+	} else if(p->destroyed) {
+		pending_free(p);
+	} else {
+		gtk_widget_destroy(d); // handle_destroy frees p
+	}
+	g_object_unref(d);
+}
+
+/* Destroyed: after an answer, or without one (its parent closed), which is
+ * then the answer "none" */
+static void handle_destroy(GtkWidget *dialog, struct pending_dialog *p)
+{
+	(void)dialog;
+	if(p->busy) {
+		p->destroyed = 1; // handle_response finishes
+		return;
+	}
+	if(!p->answered) {
+		p->answered = 1;
+		if(p->done) p->done(NULL, GTK_RESPONSE_NONE, p->data);
+	}
+	pending_free(p);
 }
 
 void tg_dialog_open(GtkWidget *dialog, tg_dialog_done done, void *data, GDestroyNotify free_data)
