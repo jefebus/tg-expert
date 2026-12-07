@@ -38,10 +38,7 @@ static void show_error_dialog(const char *message)
 	if(testing) return;
 #endif
 
-	GtkWidget *dialog =
-		gtk_message_dialog_new(NULL, 0, GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, "%s", message);
-	gtk_dialog_run(GTK_DIALOG(dialog));
-	gtk_widget_destroy(dialog);
+	tg_message(NULL, GTK_MESSAGE_ERROR, message, NULL);
 }
 
 void refresh_results(struct main_window *w)
@@ -712,13 +709,11 @@ static void apply_calibration_value(struct main_window *w, int value, gboolean p
 	if(persist) {
 		GError *error = NULL;
 		if(!save_config_checked(w, &error)) {
-			GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(w->window),
-				GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
-				GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE,
+			gchar *text = g_strdup_printf(
 				_("The correction was applied in memory but could not be saved:\n%s"),
 				error->message);
-			gtk_dialog_run(GTK_DIALOG(dialog));
-			gtk_widget_destroy(dialog);
+			tg_message(GTK_WINDOW(w->window), GTK_MESSAGE_ERROR, text, NULL);
+			g_free(text);
 			g_error_free(error);
 		}
 	}
@@ -901,6 +896,13 @@ static void computer_callback(void *w)
 	if(audio_file_max_speed_running()) return;
 	gdk_threads_add_idle((GSourceFunc)refresh, w);
 }
+/* Closing the message about a fatal error ends the program */
+static void quit_after_message(int response, void *app)
+{
+	UNUSED(response);
+	g_application_quit(G_APPLICATION(app));
+}
+
 
 static void start_interface(GApplication *app, void *p)
 {
@@ -1088,8 +1090,10 @@ static void start_interface(GApplication *app, void *p)
 
 	w->computer = start_computer(w->nominal_sr, w->bph, w->la, w->cal, w->is_light);
 	if(!w->computer) {
-		error(_("Error starting computation thread"));
-		g_application_quit(app);
+		// The program cannot go on: it ends when the message is closed
+		const char *text = _("Error starting computation thread");
+		fprintf(stderr, "%s\n", text);
+		tg_message_then(NULL, GTK_MESSAGE_ERROR, text, NULL, quit_after_message, app);
 		return;
 	}
 	w->computer->callback = computer_callback;

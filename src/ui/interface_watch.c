@@ -123,11 +123,7 @@ void handle_watch_change(GtkComboBox *b, struct main_window *w)
 
 static void watch_message(struct main_window *w, GtkMessageType type, const char *text)
 {
-	GtkWidget *d = gtk_message_dialog_new(GTK_WINDOW(w->window),
-		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, type, GTK_BUTTONS_CLOSE, "%s",
-		text);
-	gtk_dialog_run(GTK_DIALOG(d));
-	gtk_widget_destroy(d);
+	tg_message(GTK_WINDOW(w->window), type, text, NULL);
 }
 
 static int watch_confirm(struct main_window *w, const char *text)

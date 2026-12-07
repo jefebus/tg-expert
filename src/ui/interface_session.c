@@ -74,13 +74,7 @@ error:
 	f = fopen(filename, mode);
 #endif
 
-	if(!f) {
-		GtkWidget *dialog;
-		dialog = gtk_message_dialog_new(GTK_WINDOW(w->window), 0, GTK_MESSAGE_ERROR,
-			GTK_BUTTONS_CLOSE, _("Error opening file\n"));
-		gtk_dialog_run(GTK_DIALOG(dialog));
-		gtk_widget_destroy(dialog);
-	}
+	if(!f) tg_message(GTK_WINDOW(w->window), GTK_MESSAGE_ERROR, _("Error opening file\n"), NULL);
 
 	return f;
 }
@@ -92,19 +86,15 @@ static char *chooser_save_path(
 {
 	GFile *gf = gtk_file_chooser_get_file(chooser);
 	if(!gf) {
-		GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(w->window), 0,
-			GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, _("Error opening file\n"));
-		gtk_dialog_run(GTK_DIALOG(dialog));
-		gtk_widget_destroy(dialog);
+		tg_message(
+			GTK_WINDOW(w->window), GTK_MESSAGE_ERROR, _("Error opening file\n"), NULL);
 		return NULL;
 	}
 	char *filename = g_file_get_path(gf);
 	g_object_unref(gf);
 	if(!filename) {
-		GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(w->window), 0,
-			GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, _("Error opening file\n"));
-		gtk_dialog_run(GTK_DIALOG(dialog));
-		gtk_widget_destroy(dialog);
+		tg_message(
+			GTK_WINDOW(w->window), GTK_MESSAGE_ERROR, _("Error opening file\n"), NULL);
 		return NULL;
 	}
 
@@ -283,12 +273,7 @@ void session_set_watch_label(struct main_window *w, const char *name)
 void session_message(
 	struct main_window *w, GtkMessageType type, const char *text, const char *detail)
 {
-	GtkWidget *d = gtk_message_dialog_new(GTK_WINDOW(w->window),
-		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, type, GTK_BUTTONS_CLOSE, "%s",
-		text);
-	if(detail) gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d), "%s", detail);
-	gtk_dialog_run(GTK_DIALOG(d));
-	gtk_widget_destroy(d);
+	tg_message(GTK_WINDOW(w->window), type, text, detail);
 }
 
 /* The current run as a run entry: the real-time tab as it is now, or as it
@@ -658,10 +643,9 @@ int session_open(struct main_window *w, const char *path)
 	fclose(f);
 	gchar *base = g_path_get_basename(path);
 	if(failed) {
-		GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(w->window), 0,
-			GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, _("Error reading file: %s"), base);
-		gtk_dialog_run(GTK_DIALOG(dialog));
-		gtk_widget_destroy(dialog);
+		gchar *text = g_strdup_printf(_("Error reading file: %s"), base);
+		tg_message(GTK_WINDOW(w->window), GTK_MESSAGE_ERROR, text, NULL);
+		g_free(text);
 		g_free(base);
 		return 0;
 	}
@@ -842,11 +826,8 @@ void export_trend_csv(GtkMenuItem *m, struct main_window *w)
 
 	char *suggestion = csv_suggested_name(w);
 	if(!suggestion) {
-		GtkWidget *dialog =
-			gtk_message_dialog_new(GTK_WINDOW(w->window), 0, GTK_MESSAGE_ERROR,
-				GTK_BUTTONS_CLOSE, _("Could not create the export filename."));
-		gtk_dialog_run(GTK_DIALOG(dialog));
-		gtk_widget_destroy(dialog);
+		tg_message(GTK_WINDOW(w->window), GTK_MESSAGE_ERROR,
+			_("Could not create the export filename."), NULL);
 		return;
 	}
 
@@ -883,20 +864,14 @@ void export_trend_csv(GtkMenuItem *m, struct main_window *w)
 		decimal = ',';
 	} else {
 		fclose(f);
-		GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(w->window), 0,
-			GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, _("Invalid CSV format."));
-		gtk_dialog_run(GTK_DIALOG(dialog));
-		gtk_widget_destroy(dialog);
+		tg_message(GTK_WINDOW(w->window), GTK_MESSAGE_ERROR, _("Invalid CSV format."), NULL);
 		return;
 	}
 
 	int write_error = write_trend_csv(f, trend, separator, decimal);
 	if(fclose(f)) write_error = 1;
 	if(write_error) {
-		GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(w->window), 0,
-			GTK_MESSAGE_ERROR, GTK_BUTTONS_CLOSE, _("Error writing file"));
-		gtk_dialog_run(GTK_DIALOG(dialog));
-		gtk_widget_destroy(dialog);
+		tg_message(GTK_WINDOW(w->window), GTK_MESSAGE_ERROR, _("Error writing file"), NULL);
 	}
 }
 

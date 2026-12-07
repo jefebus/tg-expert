@@ -51,12 +51,7 @@ static int chosen(GtkWidget *c)
 static void message(
 	struct main_window *w, GtkMessageType type, const char *text, const char *detail)
 {
-	GtkWidget *d = gtk_message_dialog_new(GTK_WINDOW(w->window),
-		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, type, GTK_BUTTONS_CLOSE, "%s",
-		text);
-	if(detail) gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d), "%s", detail);
-	gtk_dialog_run(GTK_DIALOG(d));
-	gtk_widget_destroy(d);
+	tg_message(GTK_WINDOW(w->window), type, text, detail);
 }
 
 static GtkWidget *section_label(const char *text)

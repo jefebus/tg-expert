@@ -76,5 +76,6 @@
 #include "report.h"
 #include "report_dialog.h"
 #include "ui_style.h"
+#include "ui_dialog.h"
 
 #endif // TG_EXPERT_TG_H_INCLUDED

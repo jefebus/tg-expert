@@ -42,6 +42,7 @@ TG_HDRS = src/tg.h \
 	  src/ui/render/trend_render.h \
 	  src/core/watch_position.h \
 	  src/ui/render/waveform_render.h \
+	  src/ui/ui_dialog.h \
 	  src/ui/ui_style.h
 
 tg_expert_SOURCES = src/core/algo.c \
@@ -78,6 +79,7 @@ tg_expert_SOURCES = src/core/algo.c \
 		   src/core/trend.c \
 		   src/ui/render/trend_render.c \
 		   src/ui/render/waveform_render.c \
+		   src/ui/ui_dialog.c \
 		   src/ui/ui_style.c \
 		   src/core/watch_position.c \
 		   src/core/debug.c \
