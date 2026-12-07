@@ -37,6 +37,12 @@ static const struct color COL_RATE = {.302, .651, 1};
 static const struct color COL_BE = {.710, .486, 1};	 // purple #B57CFF
 static const struct color COL_WAVE = {.902, .902, .902}; // neutral, for both beats
 static const struct color COL_AXIS = {1, 1, 1};
+static const struct color COL_DIVIDER = {.55, .55, .55}; // results bar: titles / values
+static const struct color COL_SWATCH = {0, 0, 0};	 // behind the layer swatches
+/* The algorithm diagnostics page (debug builds and Expert settings) */
+static const struct color COL_DEBUG_BG = {.08, .08, .08};
+static const struct color COL_DEBUG_TEXT = {.9, .9, .9};
+static const struct color COL_DEBUG_GRID = {.35, .35, .35};
 
 #define ALPHA_STALE 0.4
 
@@ -425,7 +431,7 @@ static void draw_results_table(cairo_t *c, double x0, double width, double heigh
 	cairo_restore(c);
 
 	// Line between titles and values
-	cairo_set_source_rgb(c, .55, .55, .55);
+	set_color(c, COL_DIVIDER, 1);
 	cairo_set_line_width(c, 1);
 	cairo_move_to(c, x0, round(RESULT_LINE * height) + .5);
 	cairo_line_to(c, x0 + width, round(RESULT_LINE * height) + .5);
@@ -694,7 +700,7 @@ static gboolean debug_swatch_draw(GtkWidget *widget, cairo_t *c, gpointer data)
 {
 	UNUSED(widget);
 	int index = GPOINTER_TO_INT(data);
-	cairo_set_source_rgb(c, 0, 0, 0);
+	set_color(c, COL_SWATCH, 1);
 	cairo_rectangle(c, 0, 0, 16, 16);
 	cairo_fill(c);
 	set_color(c, trace_colors[index], 1);
@@ -724,12 +730,12 @@ static gboolean debug_signal_draw(GtkWidget *widget, cairo_t *c, struct output_p
 	GtkAllocation area;
 	gtk_widget_get_allocation(widget, &area);
 	double width = area.width, height = area.height;
-	cairo_set_source_rgb(c, .08, .08, .08);
+	set_color(c, COL_DEBUG_BG, 1);
 	cairo_paint(c);
 	const struct processing_buffers *p = op->snst ? op->snst->pb : NULL;
 	const struct algorithm_trace *trace = p ? p->trace : NULL;
 	if(!trace || trace->count <= 0 || trace->sample_rate <= 0) {
-		cairo_set_source_rgb(c, .9, .9, .9);
+		set_color(c, COL_DEBUG_TEXT, 1);
 		cairo_move_to(c, 8, 20);
 		cairo_show_text(c,
 			p && p->trace_failed ? _("Diagnostic capture could not be allocated.")
@@ -746,7 +752,7 @@ static gboolean debug_signal_draw(GtkWidget *widget, cairo_t *c, struct output_p
 		? reference - (int)round(count * .75) + (int)round((position - .5) * count)
 		: (int)round((trace->count - count) * position);
 	double peak = trace->peak;
-	cairo_set_source_rgb(c, .35, .35, .35);
+	set_color(c, COL_DEBUG_GRID, 1);
 	cairo_move_to(c, 0, height / 2);
 	cairo_line_to(c, width, height / 2);
 	cairo_stroke(c);
@@ -792,7 +798,7 @@ static gboolean debug_signal_draw(GtkWidget *widget, cairo_t *c, struct output_p
 	snprintf(axis, sizeof(axis), "%.0f ... %.0f ms",
 		1000.0 * (start - reference) / trace->sample_rate,
 		1000.0 * (start + count - reference) / trace->sample_rate);
-	cairo_set_source_rgb(c, .9, .9, .9);
+	set_color(c, COL_DEBUG_TEXT, 1);
 	cairo_move_to(c, 8, height - 6);
 	cairo_show_text(c, axis);
 	cairo_move_to(c, 8, 18);

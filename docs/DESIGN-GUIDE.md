@@ -76,9 +76,9 @@ Chrome (windows, header bar, lists, buttons) uses theme colours only:
 | Destructive | `@error_color` | `@destructive_bg_color` |
 
 Instrument drawings (`src/ui/render/`, `output_panel.c`) keep their current
-palette exactly, including the black background. Move the literal
-`cairo_set_source_rgb(...)` values in `output_panel.c` into named constants
-in `render.h` beside the existing ones, without changing any value.
+palette exactly, including the black background. Name the literal
+`cairo_set_source_rgb(...)` values in `output_panel.c` (`COL_` constants
+at its top, beside the existing ones), without changing any value.
 
 Recording state colour: red (`@error_color` / `destructive-action`) on the
 Record/Pause button only.
