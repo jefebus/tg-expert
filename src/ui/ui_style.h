@@ -1,0 +1,71 @@
+/*
+    tg-expert
+    Copyright (C) 2026 jefebus
+
+    This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License version 2 as
+    published by the Free Software Foundation.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License along
+    with this program; if not, write to the Free Software Foundation, Inc.,
+    51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
+*/
+
+/* The look of the window (docs/DESIGN-GUIDE.md): the spacing scale and the
+ * names of the style classes of src/ui/style.css. Only macros, so that any
+ * file of the window can use them without linking ui_style.c. */
+
+#ifndef UI_STYLE_H
+#define UI_STYLE_H
+
+#include <gtk/gtk.h>
+
+/* Spacing scale, in pixels (DESIGN-GUIDE.md, section 3) */
+#define TG_SPACE_XS 3  /**< Between linked controls (spin and its unit) */
+#define TG_SPACE_SM 6  /**< Inside a group, between rows of a list */
+#define TG_SPACE_MD 12 /**< Between groups; window and panel margins */
+#define TG_SPACE_LG 18 /**< Dialog content margins */
+#define TG_SPACE_XL 24 /**< Empty states, around large headings */
+
+/* Style classes of style.css */
+#define TG_CLASS_CARD "tg-card"		       /**< Panel of controls on a base background */
+#define TG_CLASS_INSTRUMENT "tg-instrument"    /**< Black rounded frame around a drawing */
+#define TG_CLASS_CAPTION "tg-caption"	       /**< Title above a panel */
+#define TG_CLASS_BOXED_LIST "tg-boxed-list"    /**< GtkListBox shown as a card of rows */
+#define TG_CLASS_HEADING "tg-heading"	       /**< Section heading in a dialog */
+#define TG_CLASS_MEASURE_BAR "tg-measure-bar"  /**< The bar under the header bar */
+#define TG_CLASS_COMPACT "compact"	       /**< Spin button with small +/- buttons */
+#define TG_CLASS_MODIFIED "algorithm-modified" /**< Parameter changed from its default */
+
+/* GTK's own classes used by the design */
+#define TG_CLASS_DIM "dim-label"
+#define TG_CLASS_LINKED "linked"
+#define TG_CLASS_FLAT "flat"
+#define TG_CLASS_SUGGESTED "suggested-action"
+#define TG_CLASS_DESTRUCTIVE "destructive-action"
+
+/**
+ * @brief Load the stylesheet of the window (src/ui/style.css) for the
+ * default screen. Called once, before the main window is built; later calls
+ * do nothing.
+ */
+void ui_style_init(void);
+
+/**
+ * @brief Add a style class to a widget.
+ * @param widget Widget.
+ * @param name Class name, one of the TG_CLASS_ names.
+ * @return The widget, so that calls can be nested.
+ */
+static inline GtkWidget *tg_add_class(GtkWidget *widget, const char *name)
+{
+	gtk_style_context_add_class(gtk_widget_get_style_context(widget), name);
+	return widget;
+}
+
+#endif

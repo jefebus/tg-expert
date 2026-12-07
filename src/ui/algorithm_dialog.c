@@ -174,9 +174,9 @@ static void set_parameter_highlight(GtkWidget *label, int modified)
 {
 	GtkStyleContext *style = gtk_widget_get_style_context(label);
 	if(modified)
-		gtk_style_context_add_class(style, "algorithm-modified");
+		gtk_style_context_add_class(style, TG_CLASS_MODIFIED);
 	else
-		gtk_style_context_remove_class(style, "algorithm-modified");
+		gtk_style_context_remove_class(style, TG_CLASS_MODIFIED);
 }
 
 static void update_parameter_highlight(GtkSpinButton *spin, GtkWidget *label)
@@ -275,16 +275,11 @@ void algorithm_settings_open(struct main_window *w)
 	gtk_box_pack_start(GTK_BOX(content), tabs, TRUE, TRUE, 0);
 	GtkWidget *legend = gtk_label_new(_("Highlighted parameters differ from their defaults."));
 	gtk_box_pack_start(GTK_BOX(content), legend, FALSE, FALSE, 8);
-	GtkCssProvider *highlight = gtk_css_provider_new();
-	gtk_css_provider_load_from_data(highlight,
-		".algorithm-modified:not(:disabled) { color: #4a2d00; background-color: #ffe2a1; font-weight: bold; }",
-		-1, NULL);
+	// Changed parameters are highlighted by the class TG_CLASS_MODIFIED (style.css)
 	GtkWidget *basic = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
 	gtk_container_set_border_width(GTK_CONTAINER(basic), 8);
 	GtkWidget *light = gtk_check_button_new_with_label(_("Light algorithm"));
 	GtkWidget *light_label = gtk_bin_get_child(GTK_BIN(light));
-	gtk_style_context_add_provider(gtk_widget_get_style_context(light_label),
-		GTK_STYLE_PROVIDER(highlight), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
 	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(light), w->is_light);
 	g_signal_connect_object(
 		light, "toggled", G_CALLBACK(update_light_highlight), light_label, 0);
@@ -352,10 +347,6 @@ void algorithm_settings_open(struct main_window *w)
 					gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
 					gtk_label_set_max_width_chars(GTK_LABEL(label), 38);
 					gtk_widget_set_hexpand(label, TRUE);
-					gtk_style_context_add_provider(
-						gtk_widget_get_style_context(label),
-						GTK_STYLE_PROVIDER(highlight),
-						GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
 					gtk_box_pack_start(GTK_BOX(line), label, TRUE, TRUE, 0);
 					gtk_box_pack_start(GTK_BOX(row), line, FALSE, FALSE, 0);
 					{
@@ -416,7 +407,6 @@ void algorithm_settings_open(struct main_window *w)
 					g_ptr_array_add(expert_items, expert_rows[i]);
 		}
 	}
-	g_object_unref(highlight);
 	gtk_widget_show_all(dialog);
 	for(int i = ALG_CAL_COUNT; i < ALG_COUNT; i++)
 		g_object_set_data(G_OBJECT(spins[i]), "calibration-edited", NULL);

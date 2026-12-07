@@ -4,7 +4,7 @@ EXTRA_PROGRAMS = tg-expert-dbg \
 		 tg-expert-cli-dbg \
 		 tg-expert-prf \
 		 tg-expert-vlg
-MOSTLYCLEANFILES = $(EXTRA_PROGRAMS)
+MOSTLYCLEANFILES = $(EXTRA_PROGRAMS) $(RESOURCES_C)
 
 # One header per module (docs/quality/PLAN.md, phase 3); src/tg.h includes them all.
 # make check-headers compiles each one on its own.
@@ -41,7 +41,8 @@ TG_HDRS = src/tg.h \
 	  src/core/trend.h \
 	  src/ui/render/trend_render.h \
 	  src/core/watch_position.h \
-	  src/ui/render/waveform_render.h
+	  src/ui/render/waveform_render.h \
+	  src/ui/ui_style.h
 
 tg_expert_SOURCES = src/core/algo.c \
 		   src/ui/algorithm_dialog.c \
@@ -77,6 +78,7 @@ tg_expert_SOURCES = src/core/algo.c \
 		   src/core/trend.c \
 		   src/ui/render/trend_render.c \
 		   src/ui/render/waveform_render.c \
+		   src/ui/ui_style.c \
 		   src/core/watch_position.c \
 		   src/core/debug.c \
 		   src/core/measurement.c \
@@ -97,7 +99,7 @@ DR_WAV_SHA256 = b5e762adf507b1d7ed02bc479475b5520a80522f32fa8e25701c4279e50f5969
 DR_FLAC_SHA256 = bd569c910a7c465e481fd50af84e2871e81e2154e30ac510d98f953cc0d5a546
 DR_LIBS = $(srcdir)/src/dr_wav.h $(srcdir)/src/dr_flac.h
 CURL = curl
-BUILT_SOURCES = $(DR_LIBS)
+BUILT_SOURCES = $(DR_LIBS) $(RESOURCES_C)
 MAINTAINERCLEANFILES = $(DR_LIBS)
 # The SHA-256 of file $(1), lowercase hex: sha256sum (GNU coreutils on Linux and
 # MSYS2) or shasum (macOS, whose BSD sha256sum has no --status); only the hash is
@@ -146,6 +148,21 @@ tg_expert_cli_dbg_LDFLAGS = $(AM_LDFLAGS)
 tg_expert_dbg_SOURCES = $(tg_expert_SOURCES)
 tg_expert_prf_SOURCES = $(tg_expert_SOURCES)
 tg_expert_vlg_SOURCES = $(tg_expert_SOURCES)
+
+# The stylesheet of the window (and any later resource) is compiled into
+# the program: glib-compile-resources writes src/ui/resources.c from
+# src/ui/tg-expert.gresource.xml, and ui_style.c loads it from there
+RESOURCES_XML = src/ui/tg-expert.gresource.xml
+RESOURCES_FILES = src/ui/style.css
+RESOURCES_C = src/ui/resources.c
+$(RESOURCES_C): $(srcdir)/$(RESOURCES_XML) $(addprefix $(srcdir)/,$(RESOURCES_FILES))
+	@mkdir -p src/ui
+	$(GLIB_COMPILE_RESOURCES) --target=$@ --sourcedir=$(srcdir)/src/ui \
+		--generate-source $(srcdir)/$(RESOURCES_XML)
+nodist_tg_expert_SOURCES = $(RESOURCES_C)
+nodist_tg_expert_dbg_SOURCES = $(RESOURCES_C)
+nodist_tg_expert_prf_SOURCES = $(RESOURCES_C)
+nodist_tg_expert_vlg_SOURCES = $(RESOURCES_C)
 
 LIBS = $(GTK_LIBS) \
        $(CAIRO_PDF_LIBS) \
@@ -303,7 +320,9 @@ EXTRA_DIST = autogen.sh \
 	     BUILDING.md \
 	     CHANGELOG.md \
 	     src/dr_wav.h \
-	     src/dr_flac.h
+	     src/dr_flac.h \
+	     $(RESOURCES_XML) \
+	     $(RESOURCES_FILES)
 # dr_wav.h and dr_flac.h go in the source tarball (they are downloaded before
 # make dist, as BUILT_SOURCES), so that it builds without the network, as
 # debuild does

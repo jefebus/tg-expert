@@ -133,19 +133,6 @@ static GtkWidget *make_bar(struct main_window *w)
 	return bar;
 }
 
-/* Compact +/- buttons for the spin buttons of the top bar (class "compact"):
- * the default ones are much taller and wider than the number they change */
-static void apply_compact_css(void)
-{
-	static const gchar css[] =
-		"spinbutton.compact button { min-width: 14px; min-height: 0px; padding: 0px 2px; }";
-	GtkCssProvider *provider = gtk_css_provider_new();
-	gtk_css_provider_load_from_data(provider, css, -1, NULL);
-	gtk_style_context_add_provider_for_screen(gdk_screen_get_default(),
-		GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-	g_object_unref(provider);
-}
-
 /* A top-level entry of the menu bar (label with a mnemonic) and its menu */
 static GtkWidget *menu_bar_add(GtkWidget *menu_bar, const char *label)
 {
@@ -265,7 +252,7 @@ static void handle_delete_range(GtkMenuItem *item, struct main_window *w)
 /* Set up the main window and populate with widgets */
 void init_main_window(struct main_window *w)
 {
-	apply_compact_css();
+	ui_style_init();
 	w->window = gtk_application_window_new(w->app);
 
 	gtk_widget_set_size_request(w->window, 950, 700);

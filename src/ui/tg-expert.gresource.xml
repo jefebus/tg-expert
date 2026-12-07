@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Files compiled into the program (make: src/ui/resources.c) -->
+<gresources>
+  <gresource prefix="/io/github/jefebus/tg-expert">
+    <file>style.css</file>
+  </gresource>
+</gresources>

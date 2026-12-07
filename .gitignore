@@ -124,3 +124,4 @@ coverage/index.waveform_render.c.16bfe0f81de2de43e60584e64c9a735a.html
 coverage/summary.json
 coverage/summary.txt
 tests/corpus
+src/ui/resources.c

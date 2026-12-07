@@ -1,0 +1,111 @@
+/* tg-expert: the stylesheet of the window (docs/DESIGN-GUIDE.md).
+ *
+ * Compiled into the program (tg-expert.gresource.xml) and loaded once by
+ * ui_style_init(). Chrome uses the theme's colours only, so that it follows
+ * light and dark themes; the drawings (readouts, paper strip, waveforms)
+ * keep their own colours. Spacing follows the scale of ui_style.h:
+ * 3, 6, 12, 18, 24 px. GTK 3 names; GTK 4 renames them (guide, section 3). */
+
+/* The header bar: Record/Pause and Snapshot at the start, Listen and the
+ * menu at the end. The subtitle names the watch being measured. */
+headerbar .subtitle {
+	font-feature-settings: "tnum";
+}
+
+/* The bar of measurement settings under the header bar */
+.tg-measure-bar {
+	padding: 6px 12px;
+	border-bottom: 1px solid @borders;
+	background-color: @theme_bg_color;
+}
+
+.tg-measure-bar label.tg-field {
+	margin-right: 3px;
+}
+
+/* Compact +/- buttons for the spin buttons of the measurement bar: the
+ * default ones are much taller and wider than the number they change */
+spinbutton.compact button {
+	min-width: 14px;
+	min-height: 0px;
+	padding: 0px 2px;
+}
+
+/* A black rounded frame around a drawing whose background is black: the
+ * readouts, the paper strip and the waveforms. The padding is the same
+ * black, so the drawing looks like a rounded panel without clipping it. */
+.tg-instrument {
+	background-color: #000000;
+	border-radius: 8px;
+	padding: 6px;
+}
+
+/* A panel of controls or of a drawing with the theme's background */
+.tg-card {
+	background-color: @theme_base_color;
+	border: 1px solid @borders;
+	border-radius: 8px;
+	padding: 6px;
+}
+
+/* The title above a panel ("Paper strip: beat timing over time") */
+.tg-caption {
+	margin: 0px 2px 3px 2px;
+}
+
+frame.tg-panel > border {
+	border: none;
+}
+
+/* Settings dialogs: one setting per row, the rows in a card */
+list.tg-boxed-list {
+	background-color: @theme_base_color;
+	border: 1px solid @borders;
+	border-radius: 8px;
+}
+
+list.tg-boxed-list > row {
+	padding: 6px 12px;
+	min-height: 36px;
+	border-bottom: 1px solid alpha(@borders, 0.6);
+}
+
+list.tg-boxed-list > row:last-child {
+	border-bottom: none;
+}
+
+list.tg-boxed-list > row:first-child {
+	border-top-left-radius: 8px;
+	border-top-right-radius: 8px;
+}
+
+list.tg-boxed-list > row:last-child {
+	border-bottom-left-radius: 8px;
+	border-bottom-right-radius: 8px;
+}
+
+.tg-heading {
+	font-weight: bold;
+	margin-top: 6px;
+}
+
+/* The project and notes panel covers the graphs, so it needs a solid
+ * background and a visible left edge; the grip is a strip along that edge */
+.notes-panel {
+	background-color: @theme_bg_color;
+}
+
+.notes-grip {
+	background-color: @borders;
+}
+
+.notes-grip:hover {
+	background-color: @theme_selected_bg_color;
+}
+
+/* Algorithm configuration: parameters that differ from their defaults */
+.algorithm-modified:not(:disabled) {
+	color: #4a2d00;
+	background-color: #ffe2a1;
+	font-weight: bold;
+}

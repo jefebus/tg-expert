@@ -209,24 +209,6 @@ static void handle_toggle(GtkCheckMenuItem *item, struct notes_panel *np)
 	notes_panel_set_visible(np, gtk_check_menu_item_get_active(item));
 }
 
-/* The panel covers the graphs, so it needs a solid background and a visible
- * left edge; the grip is a darker strip along that edge */
-static void apply_panel_css(void)
-{
-	static int done = 0;
-	if(done) return;
-	done = 1;
-	static const gchar css[] =
-		".notes-panel { background-color: @theme_bg_color; }\n"
-		".notes-grip { background-color: @borders; }\n"
-		".notes-grip:hover { background-color: @theme_selected_bg_color; }\n";
-	GtkCssProvider *provider = gtk_css_provider_new();
-	gtk_css_provider_load_from_data(provider, css, -1, NULL);
-	gtk_style_context_add_provider_for_screen(gdk_screen_get_default(),
-		GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-	g_object_unref(provider);
-}
-
 static int remembered_width(struct main_window *w)
 {
 	GError *err = NULL;
@@ -297,7 +279,6 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	struct notes_panel *np = g_new0(struct notes_panel, 1);
 	np->w = w;
 
-	apply_panel_css();
 	/* np->box floats over the right part of the tabs (GtkOverlay): a grip at
 	 * its left edge to change the width, then the contents, which scroll if
 	 * they do not fit. */

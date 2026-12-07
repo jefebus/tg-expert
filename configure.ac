@@ -14,6 +14,10 @@ PKG_CHECK_MODULES([FFTW], [fftw3f])
 # Both come with GTK 3; checked here so that a Cairo without PDF is reported.
 PKG_CHECK_MODULES([CAIRO_PDF], [cairo-pdf pangocairo])
 
+# style.css and the other resources of the window are compiled into the program
+AC_PATH_PROG([GLIB_COMPILE_RESOURCES], [glib-compile-resources])
+AS_IF([test x$GLIB_COMPILE_RESOURCES = x], [AC_MSG_ERROR([glib-compile-resources not found (it comes with GLib's development files)])])
+
 AC_CHECK_TOOL([WINDRES], [windres])
 AC_PATH_PROG([TYPST], [typst])
 AC_PATH_PROG([MSGFMT], [msgfmt])
