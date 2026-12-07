@@ -384,14 +384,6 @@ static void handle_response(GtkDialog *dialog, gint response, struct audio_setti
 	gtk_widget_destroy(GTK_WIDGET(dialog));
 }
 
-static GtkWidget *grid_label(GtkWidget *grid, const char *text, int row)
-{
-	GtkWidget *label = gtk_label_new(text);
-	gtk_widget_set_halign(label, GTK_ALIGN_END);
-	gtk_grid_attach(GTK_GRID(grid), label, 0, row, 1, 1);
-	return label;
-}
-
 void audio_settings_open(struct main_window *w)
 {
 	if(w->audio_settings) {
@@ -409,73 +401,81 @@ void audio_settings_open(struct main_window *w)
 		GTK_DIALOG_DESTROY_WITH_PARENT, _("_Close"), GTK_RESPONSE_CLOSE, NULL);
 	gtk_window_set_resizable(GTK_WINDOW(as->dialog), FALSE);
 
-	GtkWidget *grid = gtk_grid_new();
-	gtk_grid_set_row_spacing(GTK_GRID(grid), 8);
-	gtk_grid_set_column_spacing(GTK_GRID(grid), 10);
-	gtk_container_set_border_width(GTK_CONTAINER(grid), 12);
-	gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(as->dialog))), grid);
+	// Two groups of settings, input and listening, one setting per row
+	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
+	gtk_container_set_border_width(GTK_CONTAINER(content), TG_SPACE_LG);
+	gtk_container_add(
+		GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(as->dialog))), content);
 
-	grid_label(grid, _("Audio system"), 0);
+	/* TRANSLATORS: Audio settings: heading of the input settings (system, device, rate, level) */
+	gtk_box_pack_start(GTK_BOX(content), tg_heading_new(_("Input")), FALSE, FALSE, 0);
+	GtkWidget *input = tg_boxed_list_new();
+	gtk_box_pack_start(GTK_BOX(content), input, FALSE, FALSE, 0);
+
 	as->api_combo = gtk_combo_box_text_new();
 	gtk_widget_set_tooltip_text(as->api_combo,
 		_("The sound system used for recording and live listening.\n"
 		  "Choosing another one selects its\n"
 		  "default input and the default rate."));
-	gtk_grid_attach(GTK_GRID(grid), as->api_combo, 1, 0, 2, 1);
+	gtk_widget_set_size_request(as->api_combo, 260, -1);
+	tg_list_row(input, _("Audio system"), as->api_combo);
 
-	grid_label(grid, _("Input device"), 1);
 	as->device_combo = gtk_combo_box_text_new();
-	gtk_widget_set_hexpand(as->device_combo, TRUE);
-	gtk_grid_attach(GTK_GRID(grid), as->device_combo, 1, 1, 2, 1);
+	gtk_widget_set_size_request(as->device_combo, 260, -1);
+	tg_list_row(input, _("Input device"), as->device_combo);
 
-	grid_label(grid, _("Sample rate"), 2);
 	as->rate_combo = gtk_combo_box_text_new();
 	gtk_widget_set_tooltip_text(
 		as->rate_combo, _("Only the rates the input device accepts are listed."));
-	gtk_grid_attach(GTK_GRID(grid), as->rate_combo, 1, 2, 2, 1);
+	gtk_widget_set_size_request(as->rate_combo, 260, -1);
+	tg_list_row(input, _("Sample rate"), as->rate_combo);
 
-	grid_label(grid, _("Input level"), 3);
+	GtkWidget *level = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
 	as->level_bar = gtk_level_bar_new_for_interval(0, 1);
-	gtk_widget_set_hexpand(as->level_bar, TRUE);
+	gtk_widget_set_size_request(as->level_bar, 190, -1);
 	gtk_widget_set_valign(as->level_bar, GTK_ALIGN_CENTER);
-	gtk_grid_attach(GTK_GRID(grid), as->level_bar, 1, 3, 1, 1);
+	gtk_box_pack_start(GTK_BOX(level), as->level_bar, TRUE, TRUE, 0);
 	as->level_label = gtk_label_new("");
 	gtk_label_set_width_chars(GTK_LABEL(as->level_label), 9);
 	gtk_label_set_xalign(GTK_LABEL(as->level_label), 1);
-	gtk_grid_attach(GTK_GRID(grid), as->level_label, 2, 3, 1, 1);
+	gtk_box_pack_start(GTK_BOX(level), as->level_label, FALSE, FALSE, 0);
+	tg_list_row(input, _("Input level"), level);
 
-	grid_label(grid, _("Output device"), 4);
+	/* TRANSLATORS: Audio settings: heading of the live listening settings (output, volume) */
+	GtkWidget *heading = tg_heading_new(_("Listening"));
+	gtk_widget_set_margin_top(heading, TG_SPACE_MD);
+	gtk_box_pack_start(GTK_BOX(content), heading, FALSE, FALSE, 0);
+	GtkWidget *listening = tg_boxed_list_new();
+	gtk_box_pack_start(GTK_BOX(content), listening, FALSE, FALSE, 0);
+
 	as->output_combo = gtk_combo_box_text_new();
-	gtk_widget_set_hexpand(as->output_combo, TRUE);
+	gtk_widget_set_size_request(as->output_combo, 260, -1);
 	gtk_widget_set_tooltip_text(as->output_combo,
 		_("Only output devices from the selected audio system are listed."));
-	gtk_grid_attach(GTK_GRID(grid), as->output_combo, 1, 4, 2, 1);
+	tg_list_row(listening, _("Output device"), as->output_combo);
 
-	grid_label(grid, _("Listening volume (%)"), 5);
 	as->volume_scale = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 50, 1);
 	gtk_scale_set_draw_value(GTK_SCALE(as->volume_scale), TRUE);
 	gtk_scale_set_value_pos(GTK_SCALE(as->volume_scale), GTK_POS_RIGHT);
-	gtk_widget_set_hexpand(as->volume_scale, TRUE);
+	gtk_widget_set_size_request(as->volume_scale, 260, -1);
 	gtk_widget_set_tooltip_text(as->volume_scale,
 		_("Independent of input gain. Raising headphone volume does not improve the measurement signal."));
-	gtk_grid_attach(GTK_GRID(grid), as->volume_scale, 1, 5, 2, 1);
+	tg_list_row(listening, _("Listening volume (%)"), as->volume_scale);
 
-	as->listen_help = gtk_label_new(_(
+	as->listen_help = tg_help_label_new(_(
 		"Use headphones; speakers can feed back into the microphone. Listen for clock ticks versus room noise, "
 		"try different pickup positions and contact pressure, and notice knocks, cable rubbing, or possible clipping. "
 		"Compare clipping with the input level meter. Listening volume does not change input gain, and the sound "
 		"does not provide an automatic mechanical diagnosis."));
-	gtk_label_set_xalign(GTK_LABEL(as->listen_help), 0);
-	gtk_label_set_line_wrap(GTK_LABEL(as->listen_help), TRUE);
 	gtk_label_set_max_width_chars(GTK_LABEL(as->listen_help), 60);
-	gtk_grid_attach(GTK_GRID(grid), as->listen_help, 0, 6, 3, 1);
+	gtk_widget_set_margin_top(as->listen_help, TG_SPACE_XS);
+	gtk_box_pack_start(GTK_BOX(content), as->listen_help, FALSE, FALSE, 0);
 
-	as->status_label = gtk_label_new("");
-	gtk_label_set_xalign(GTK_LABEL(as->status_label), 0);
-	gtk_label_set_line_wrap(GTK_LABEL(as->status_label), TRUE);
+	as->status_label = tg_help_label_new("");
 	gtk_label_set_max_width_chars(GTK_LABEL(as->status_label), 50);
 	gtk_label_set_selectable(GTK_LABEL(as->status_label), TRUE);
-	gtk_grid_attach(GTK_GRID(grid), as->status_label, 0, 7, 3, 1);
+	gtk_widget_set_margin_top(as->status_label, TG_SPACE_SM);
+	gtk_box_pack_start(GTK_BOX(content), as->status_label, FALSE, FALSE, 0);
 
 	refresh(as);
 

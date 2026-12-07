@@ -58,6 +58,36 @@
 void ui_style_init(void);
 
 /**
+ * @brief A list of settings shown as a card of rows (DESIGN-GUIDE.md, 4.2).
+ * @return A GtkListBox without selection, class TG_CLASS_BOXED_LIST.
+ */
+GtkWidget *tg_boxed_list_new(void);
+
+/**
+ * @brief Add a row to a list made by tg_boxed_list_new(): the title on the
+ * left, the control on the right.
+ * @param list The list.
+ * @param title Text of the row, or NULL for a row with the control alone.
+ * @param control Widget at the right end of the row, or NULL.
+ * @return The label of the title, or NULL.
+ */
+GtkWidget *tg_list_row(GtkWidget *list, const char *title, GtkWidget *control);
+
+/**
+ * @brief A bold heading above a group of settings.
+ * @param text Heading.
+ * @return The label.
+ */
+GtkWidget *tg_heading_new(const char *text);
+
+/**
+ * @brief Dimmed, wrapped explanatory text below a group of settings.
+ * @param text Text.
+ * @return The label.
+ */
+GtkWidget *tg_help_label_new(const char *text);
+
+/**
  * @brief Add a style class to a widget.
  * @param widget Widget.
  * @param name Class name, one of the TG_CLASS_ names.
