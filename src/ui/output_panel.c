@@ -1194,6 +1194,41 @@ static gboolean trend_key_press(GtkWidget *widget, GdkEventKey *e, struct output
 	return TRUE;
 }
 
+/* The range of the Trend whose deletion is asked */
+struct range_deletion {
+	struct output_panel *op;
+	GtkWidget *panel; // op->panel, held: op is freed when its tab is removed
+	struct trend *t;
+	double from, to;
+	gint64 origin;
+};
+
+static void range_deletion_free(void *data)
+{
+	struct range_deletion *r = data;
+	g_object_unref(r->panel);
+	g_free(r);
+}
+
+static void range_deletion_answered(GtkWidget *dialog, int response, void *data)
+{
+	UNUSED(dialog);
+	struct range_deletion *r = data;
+	// Its tab removed meanwhile: op is gone
+	if(response != GTK_RESPONSE_ACCEPT || !gtk_widget_get_parent(r->panel)) return;
+	struct output_panel *op = r->op;
+	/* The main loop ran meanwhile: the live Trend may have got readings (the range is
+	 * in times, so it holds) or started over (another range: nothing is deleted) */
+	if(op->trend != r->t || r->t->start_us != r->origin || !op->trend_editing) {
+		update_trend_selection_controls(op);
+		return;
+	}
+	trend_delete_range(r->t, r->from, r->to);
+	op_clear_trend_selection(op);
+	correlations_queue_draw(op);
+	if(op->trend_changed) op->trend_changed(op->trend_changed_data, op);
+}
+
 /* "Delete selected range": after asking, the readings of the range go from the Trend */
 static void handle_trend_delete(GtkButton *b, struct output_panel *op)
 {
@@ -1236,22 +1271,16 @@ static void handle_trend_delete(GtkButton *b, struct output_panel *op)
 	GtkWidget *yes = gtk_dialog_add_button(GTK_DIALOG(d), _("_Delete"), GTK_RESPONSE_ACCEPT);
 	tg_add_class(yes, TG_CLASS_DESTRUCTIVE);
 	gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_CANCEL);
-	int response = gtk_dialog_run(GTK_DIALOG(d));
-	gtk_widget_destroy(d);
 	g_free(question);
 	g_free(detail);
-	if(response != GTK_RESPONSE_ACCEPT) return;
-
-	/* The dialog ran the main loop: the live Trend may have got readings (the range is
-	 * in times, so it holds) or started over (another range: nothing is deleted) */
-	if(op->trend != t || t->start_us != origin || !op->trend_editing) {
-		update_trend_selection_controls(op);
-		return;
-	}
-	trend_delete_range(t, from, to);
-	op_clear_trend_selection(op);
-	correlations_queue_draw(op);
-	if(op->trend_changed) op->trend_changed(op->trend_changed_data, op);
+	struct range_deletion *r = g_new(struct range_deletion, 1);
+	r->op = op;
+	r->panel = g_object_ref(op->panel);
+	r->t = t;
+	r->from = from;
+	r->to = to;
+	r->origin = origin;
+	tg_dialog_open(d, range_deletion_answered, r, range_deletion_free);
 }
 
 static void handle_trend_reset(GtkButton *b, struct output_panel *op)

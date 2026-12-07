@@ -186,6 +186,137 @@ static void copy_run(
 	qsort(run->snapshots, run->snapshot_count, sizeof(*run->snapshots), snapshot_order);
 }
 
+/* The Export report dialog while it is open, for its answer */
+struct report_question {
+	struct main_window *w;
+	struct dialog_run *runs;
+	int run_count;
+	GtkWidget **others, **other_tabs;
+	int other_count;
+	GtkWidget *summary, *mono, *owner, *current;
+	int current_ok;
+};
+
+static void report_question_free(void *data)
+{
+	struct report_question *q = data;
+	for(int k = 0; k < q->run_count; k++) {
+		g_free(q->runs[k].snaps);
+		g_free(q->runs[k].snap_tabs);
+	}
+	g_free(q->runs);
+	g_free(q->others);
+	g_free(q->other_tabs);
+	g_free(q);
+}
+
+/* The report written to the file chosen */
+static void report_write(struct main_window *w, struct report_data *d)
+{
+	// "YYYY-MM-DD project.pdf", or the watch name without a project name
+	char day[16];
+	snprintf(day, sizeof(day), "%.10s", d->date);
+	const char *name =
+		d->project.title && *d->project.title ? d->project.title : d->project.watch_label;
+	char *suggestion = session_suggest_filename_ext(day, name, ".pdf");
+	char *path = choose_path_for_save(w, _("Export report"), suggestion, ".pdf");
+	g_free(suggestion);
+	if(path) {
+		GdkWindow *gw = gtk_widget_get_window(w->window);
+		GdkCursor *busy =
+			gdk_cursor_new_from_name(gtk_widget_get_display(w->window), "wait");
+		if(gw && busy) {
+			gdk_window_set_cursor(gw, busy);
+			gdk_display_flush(gtk_widget_get_display(w->window));
+		}
+		int result = report_write_pdf(path, d);
+		if(gw) gdk_window_set_cursor(gw, NULL);
+		if(busy) g_object_unref(busy);
+		if(result == REPORT_ERROR_NO_PDF)
+			message(w, GTK_MESSAGE_ERROR,
+				_("This build cannot write PDF files: the Cairo PDF backend is not available."),
+				NULL);
+		else if(result)
+			message(w, GTK_MESSAGE_ERROR,
+				_("The report could not be written. The previous file, if any, was not changed."),
+				path);
+		else {
+			char *uri = g_filename_to_uri(path, NULL, NULL);
+			if(uri) gtk_recent_manager_add_item(gtk_recent_manager_get_default(), uri);
+			g_free(uri);
+		}
+		g_free(path);
+	}
+}
+
+/* Export: the chosen parts copied at once (the report shows this moment),
+ * then the file */
+static void report_answered(GtkWidget *dialog, int response, void *data)
+{
+	UNUSED(dialog);
+	struct report_question *q = data;
+	if(response != GTK_RESPONSE_ACCEPT) return;
+	struct main_window *w = q->w;
+	const struct snapshot *live;
+	// The copy, at once: the report shows this moment
+	struct report_data d;
+	memset(&d, 0, sizeof(d));
+	{
+		project_metadata_copy(&d.project, &w->project);
+		d.include_owner = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(q->owner));
+		d.theme = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(q->mono)) ? RENDER_DOC_MONO
+										   : RENDER_DOC_COLOR;
+		GDateTime *now = g_date_time_new_now_local();
+		d.date = now ? g_date_time_format(now, "%Y-%m-%d %H:%M") : g_strdup("");
+		if(now) g_date_time_unref(now);
+		d.paperstrip_tick_seconds = w->paperstrip_tick_seconds;
+		d.paperstrip_window_seconds = w->paperstrip_window_seconds;
+		d.summary = chosen(q->summary);
+		// The program icon for the page header, in greys for a monochrome report
+		d.logo = program_icon(256);
+		if(d.logo && d.theme == RENDER_DOC_MONO) {
+			GdkPixbuf *grey = gdk_pixbuf_copy(d.logo);
+			if(grey) {
+				gdk_pixbuf_saturate_and_pixelate(d.logo, grey, 0, FALSE);
+				g_object_unref(d.logo);
+				d.logo = grey;
+			}
+		}
+
+		// The chosen q->runs, in the order recorded
+		int64_t now_s = g_get_real_time() / G_USEC_PER_SEC;
+		d.runs = g_new0(struct report_run, q->run_count + 1);
+		for(int k = 0; k < q->run_count; k++)
+			if(chosen(q->runs[k].check))
+				copy_run(w, &q->runs[k], &d.runs[d.run_count++], now_s);
+		qsort(d.runs, d.run_count, sizeof(*d.runs), run_order);
+
+		// The snapshot shown now; it may have become unusable meanwhile
+		live = w->active_snapshot;
+		if(q->current_ok && chosen(q->current) && live && live->pb && !live->calibrate) {
+			d.current = measurement_copy(live, _("Current state"));
+			struct snapshot *c = d.current.snapshot;
+			if(!c->timestamp) c->timestamp = get_timestamp(c->is_light);
+			c->wall_time = now_s;
+			c->audio_status = w->active_panel->audio_status;
+			c->position = w->live_position;
+			free(c->notes);
+			c->notes = NULL;
+		}
+		d.others = g_new0(struct report_measurement, q->other_count + 1);
+		for(int i = 0; i < q->other_count; i++) {
+			if(!chosen(q->others[i])) continue;
+			struct output_panel *op =
+				g_object_get_data(G_OBJECT(q->other_tabs[i]), "op-pointer");
+			if(op)
+				d.others[d.other_count++] =
+					measurement_copy(op->snst, tab_title(q->other_tabs[i]));
+		}
+	}
+	report_write(w, &d);
+	report_data_free(&d);
+}
+
 void report_dialog_open(struct main_window *w)
 {
 	int pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
@@ -317,106 +448,17 @@ void report_dialog_open(struct main_window *w)
 	gtk_box_pack_start(GTK_BOX(area), owner, FALSE, FALSE, 0);
 
 	gtk_widget_show_all(area);
-	int response = gtk_dialog_run(GTK_DIALOG(dialog));
-
-	// The copy, at once: the report shows this moment
-	struct report_data d;
-	memset(&d, 0, sizeof(d));
-	if(response == GTK_RESPONSE_ACCEPT) {
-		project_metadata_copy(&d.project, &w->project);
-		d.include_owner = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(owner));
-		d.theme = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(mono)) ? RENDER_DOC_MONO
-										: RENDER_DOC_COLOR;
-		GDateTime *now = g_date_time_new_now_local();
-		d.date = now ? g_date_time_format(now, "%Y-%m-%d %H:%M") : g_strdup("");
-		if(now) g_date_time_unref(now);
-		d.paperstrip_tick_seconds = w->paperstrip_tick_seconds;
-		d.paperstrip_window_seconds = w->paperstrip_window_seconds;
-		d.summary = chosen(summary);
-		// The program icon for the page header, in greys for a monochrome report
-		d.logo = program_icon(256);
-		if(d.logo && d.theme == RENDER_DOC_MONO) {
-			GdkPixbuf *grey = gdk_pixbuf_copy(d.logo);
-			if(grey) {
-				gdk_pixbuf_saturate_and_pixelate(d.logo, grey, 0, FALSE);
-				g_object_unref(d.logo);
-				d.logo = grey;
-			}
-		}
-
-		// The chosen runs, in the order recorded
-		int64_t now_s = g_get_real_time() / G_USEC_PER_SEC;
-		d.runs = g_new0(struct report_run, run_count + 1);
-		for(int k = 0; k < run_count; k++)
-			if(chosen(runs[k].check))
-				copy_run(w, &runs[k], &d.runs[d.run_count++], now_s);
-		qsort(d.runs, d.run_count, sizeof(*d.runs), run_order);
-
-		// The snapshot shown now; it may have become unusable meanwhile
-		live = w->active_snapshot;
-		if(current_ok && chosen(current) && live && live->pb && !live->calibrate) {
-			d.current = measurement_copy(live, _("Current state"));
-			struct snapshot *c = d.current.snapshot;
-			if(!c->timestamp) c->timestamp = get_timestamp(c->is_light);
-			c->wall_time = now_s;
-			c->audio_status = w->active_panel->audio_status;
-			c->position = w->live_position;
-			free(c->notes);
-			c->notes = NULL;
-		}
-		d.others = g_new0(struct report_measurement, other_count + 1);
-		for(int i = 0; i < other_count; i++) {
-			if(!chosen(others[i])) continue;
-			struct output_panel *op =
-				g_object_get_data(G_OBJECT(other_tabs[i]), "op-pointer");
-			if(op)
-				d.others[d.other_count++] =
-					measurement_copy(op->snst, tab_title(other_tabs[i]));
-		}
-	}
-	gtk_widget_destroy(dialog);
-	for(int k = 0; k < run_count; k++) {
-		g_free(runs[k].snaps);
-		g_free(runs[k].snap_tabs);
-	}
-	g_free(runs);
-	g_free(others);
-	g_free(other_tabs);
-	if(response != GTK_RESPONSE_ACCEPT) return;
-
-	// "YYYY-MM-DD project.pdf", or the watch name without a project name
-	char day[16];
-	snprintf(day, sizeof(day), "%.10s", d.date);
-	const char *name =
-		d.project.title && *d.project.title ? d.project.title : d.project.watch_label;
-	char *suggestion = session_suggest_filename_ext(day, name, ".pdf");
-	char *path = choose_path_for_save(w, _("Export report"), suggestion, ".pdf");
-	g_free(suggestion);
-	if(path) {
-		GdkWindow *gw = gtk_widget_get_window(w->window);
-		GdkCursor *busy =
-			gdk_cursor_new_from_name(gtk_widget_get_display(w->window), "wait");
-		if(gw && busy) {
-			gdk_window_set_cursor(gw, busy);
-			gdk_display_flush(gtk_widget_get_display(w->window));
-		}
-		int result = report_write_pdf(path, &d);
-		if(gw) gdk_window_set_cursor(gw, NULL);
-		if(busy) g_object_unref(busy);
-		if(result == REPORT_ERROR_NO_PDF)
-			message(w, GTK_MESSAGE_ERROR,
-				_("This build cannot write PDF files: the Cairo PDF backend is not available."),
-				NULL);
-		else if(result)
-			message(w, GTK_MESSAGE_ERROR,
-				_("The report could not be written. The previous file, if any, was not changed."),
-				path);
-		else {
-			char *uri = g_filename_to_uri(path, NULL, NULL);
-			if(uri) gtk_recent_manager_add_item(gtk_recent_manager_get_default(), uri);
-			g_free(uri);
-		}
-		g_free(path);
-	}
-	report_data_free(&d);
+	struct report_question *q = g_new0(struct report_question, 1);
+	q->w = w;
+	q->runs = runs;
+	q->run_count = run_count;
+	q->others = others;
+	q->other_tabs = other_tabs;
+	q->other_count = other_count;
+	q->summary = summary;
+	q->mono = mono;
+	q->owner = owner;
+	q->current = current;
+	q->current_ok = current_ok;
+	tg_dialog_open(dialog, report_answered, q, report_question_free);
 }

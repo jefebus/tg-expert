@@ -381,9 +381,9 @@ tests_calibration_fallback_SOURCES = tests/calibration_fallback.c $(TEST_COMMON)
 tests_correlations_SOURCES = tests/correlations.c tests/stubs_output.c $(TEST_COMMON) \
 		  src/core/algorithm_settings.c src/core/audio_clock.c src/core/format.c \
 		  src/ui/render/render.c src/core/trend.c
-# Includes src/ui/output_panel.c
+# Includes src/ui/output_panel.c, whose questions use src/ui/ui_dialog.c
 tests_detection_status_SOURCES = tests/detection_status.c $(TEST_COMMON) $(TEST_AUDIO) \
-		  src/core/computer.c src/ui/render/correlations.c src/core/format.c \
+		  src/ui/ui_dialog.c src/core/computer.c src/ui/render/correlations.c src/core/format.c \
 		  src/ui/render/paperstrip_render.c src/ui/render/render.c src/core/trend.c \
 		  src/ui/render/trend_render.c src/ui/render/waveform_render.c
 tests_detection_status_debug_SOURCES = $(tests_detection_status_SOURCES)
