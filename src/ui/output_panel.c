@@ -1351,13 +1351,36 @@ GtkWidget *op_create_trend_span_combo(struct output_panel *op)
 }
 
 /* Wrap a panel in a frame with a small title on top */
+/* A panel with a dimmed title above it (DESIGN-GUIDE.md, 4.1). The child
+ * goes in a box of the given style class: TG_CLASS_INSTRUMENT for drawings
+ * on black, TG_CLASS_CARD for controls. The title stays a GtkFrame label, so
+ * that set_frame_title() can change it. */
+static GtkWidget *titled_panel(GtkWidget *child, const char *title, const char *style)
+{
+	GtkWidget *frame = tg_add_class(gtk_frame_new(title), TG_CLASS_PANEL);
+	gtk_frame_set_label_align(GTK_FRAME(frame), 0, 0.5);
+	gtk_frame_set_shadow_type(GTK_FRAME(frame), GTK_SHADOW_NONE);
+	GtkWidget *label = gtk_frame_get_label_widget(GTK_FRAME(frame));
+	if(label) tg_add_class(tg_add_class(label, TG_CLASS_DIM), TG_CLASS_CAPTION);
+	GtkWidget *box = tg_add_class(gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), style);
+	gtk_box_pack_start(GTK_BOX(box), child, TRUE, TRUE, 0);
+	gtk_container_add(GTK_CONTAINER(frame), box);
+	return frame;
+}
+
+/* A drawing on black with its title above it */
 static GtkWidget *titled_frame(GtkWidget *child, const char *title)
 {
-	GtkWidget *frame = gtk_frame_new(title);
-	gtk_frame_set_label_align(GTK_FRAME(frame), 0.01, 0.5);
-	gtk_frame_set_shadow_type(GTK_FRAME(frame), GTK_SHADOW_NONE);
-	gtk_container_add(GTK_CONTAINER(frame), child);
-	return frame;
+	return titled_panel(child, title, TG_CLASS_INSTRUMENT);
+}
+
+/* A paper strip button: a symbolic icon, or a short text when icon is NULL */
+static GtkWidget *strip_button(const char *icon, const char *text, const char *tooltip)
+{
+	GtkWidget *button = icon ? gtk_button_new_from_icon_name(icon, GTK_ICON_SIZE_BUTTON)
+				 : gtk_button_new_with_label(text);
+	gtk_widget_set_tooltip_text(button, tooltip);
+	return button;
 }
 
 static void set_frame_title(GtkWidget *frame, const char *title)
@@ -1621,20 +1644,23 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	op->trend_changed = NULL;
 	op->trend_changed_data = NULL;
 
-	op->panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+	op->panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_MD);
 	gtk_container_set_border_width(GTK_CONTAINER(op->panel), border);
 
-	// Info area on top
+	// The readouts, in a black rounded panel
+	GtkWidget *readouts =
+		tg_add_class(gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), TG_CLASS_INSTRUMENT);
+	gtk_box_pack_start(GTK_BOX(op->panel), readouts, FALSE, TRUE, 0);
 	op->output_drawing_area = gtk_drawing_area_new();
 	gtk_widget_set_size_request(op->output_drawing_area, 0, OUTPUT_WINDOW_HEIGHT);
-	gtk_box_pack_start(GTK_BOX(op->panel), op->output_drawing_area, FALSE, TRUE, 0);
+	gtk_box_pack_start(GTK_BOX(readouts), op->output_drawing_area, TRUE, TRUE, 0);
 	g_signal_connect(op->output_drawing_area, "draw", G_CALLBACK(output_draw_event), op);
 	gtk_widget_set_events(op->output_drawing_area, GDK_EXPOSURE_MASK);
 
-	GtkWidget *hbox2 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+	GtkWidget *hbox2 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
 	gtk_box_pack_start(GTK_BOX(op->panel), hbox2, TRUE, TRUE, 0);
 
-	GtkWidget *vbox2 = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+	GtkWidget *vbox2 = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
 	gtk_box_pack_start(GTK_BOX(hbox2), vbox2, FALSE, TRUE, 0);
 
 	// Paperstrip
@@ -1646,15 +1672,31 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		op->paperstrip_drawing_area, "draw", G_CALLBACK(paperstrip_draw_event), op);
 	gtk_widget_set_events(op->paperstrip_drawing_area, GDK_EXPOSURE_MASK);
 
-	GtkWidget *hbox3 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
+	// Paper strip buttons: move the trace, center and clear it, and zoom,
+	// in three groups
+	GtkWidget *hbox3 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
 	gtk_box_pack_start(GTK_BOX(vbox2), hbox3, FALSE, TRUE, 0);
+	GtkWidget *move_box =
+		tg_add_class(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), TG_CLASS_LINKED);
+	gtk_box_pack_start(GTK_BOX(hbox3), move_box, FALSE, FALSE, 0);
 
-	// < button
-	GtkWidget *left_button = gtk_button_new_with_label("<");
-	gtk_box_pack_start(GTK_BOX(hbox3), left_button, TRUE, TRUE, 0);
+	GtkWidget *left_button = strip_button("pan-start-symbolic", NULL,
+		/* TRANSLATORS: tooltip of the paper strip button with a left arrow */
+		_("Move the trace to the left"));
+	gtk_box_pack_start(GTK_BOX(move_box), left_button, FALSE, FALSE, 0);
 	g_signal_connect(left_button, "clicked", G_CALLBACK(handle_left), op);
 
-	// CLEAR button
+	GtkWidget *right_button = strip_button("pan-end-symbolic", NULL,
+		/* TRANSLATORS: tooltip of the paper strip button with a right arrow */
+		_("Move the trace to the right"));
+	gtk_box_pack_start(GTK_BOX(move_box), right_button, FALSE, FALSE, 0);
+	g_signal_connect(right_button, "clicked", G_CALLBACK(handle_right), op);
+
+	/* TRANSLATORS: paper strip button: center the trace. Short, shown in a narrow button */
+	GtkWidget *center_button = gtk_button_new_with_label(_("Center"));
+	gtk_box_pack_start(GTK_BOX(hbox3), center_button, TRUE, TRUE, 0);
+	g_signal_connect(center_button, "clicked", G_CALLBACK(handle_center_trace), op);
+
 	if(comp) {
 		/* TRANSLATORS: paper strip button: erase the trace. Short, shown in a narrow button */
 		op->clear_button = gtk_button_new_with_label(_("Clear"));
@@ -1663,33 +1705,32 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		gtk_widget_set_sensitive(op->clear_button, !snst->calibrate);
 	}
 
-	// CENTER button
-	/* TRANSLATORS: paper strip button: center the trace. Short, shown in a narrow button */
-	GtkWidget *center_button = gtk_button_new_with_label(_("Center"));
-	gtk_box_pack_start(GTK_BOX(hbox3), center_button, TRUE, TRUE, 0);
-	g_signal_connect(center_button, "clicked", G_CALLBACK(handle_center_trace), op);
+	GtkWidget *zoom_box =
+		tg_add_class(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), TG_CLASS_LINKED);
+	gtk_box_pack_end(GTK_BOX(hbox3), zoom_box, FALSE, FALSE, 0);
 
-	GtkWidget *zoom_out_button = gtk_button_new_with_label("-");
-	gtk_box_pack_start(GTK_BOX(hbox3), zoom_out_button, TRUE, TRUE, 0);
+	GtkWidget *zoom_out_button = strip_button("value-decrease-symbolic", NULL,
+		/* TRANSLATORS: tooltip of the paper strip zoom button with a minus sign */
+		_("Zoom out"));
+	gtk_box_pack_start(GTK_BOX(zoom_box), zoom_out_button, FALSE, FALSE, 0);
 	g_signal_connect(zoom_out_button, "clicked", G_CALLBACK(handle_zoom_out), op);
 
-	GtkWidget *zoom_reset_button = gtk_button_new_with_label("1x");
-	gtk_box_pack_start(GTK_BOX(hbox3), zoom_reset_button, TRUE, TRUE, 0);
+	GtkWidget *zoom_reset_button = strip_button(NULL, "1x",
+		/* TRANSLATORS: tooltip of the paper strip zoom button "1x" */
+		_("Zoom to the original size"));
+	gtk_box_pack_start(GTK_BOX(zoom_box), zoom_reset_button, FALSE, FALSE, 0);
 	g_signal_connect(zoom_reset_button, "clicked", G_CALLBACK(handle_zoom_reset), op);
 
-	GtkWidget *zoom_in_button = gtk_button_new_with_label("+");
-	gtk_box_pack_start(GTK_BOX(hbox3), zoom_in_button, TRUE, TRUE, 0);
+	GtkWidget *zoom_in_button = strip_button("value-increase-symbolic", NULL,
+		/* TRANSLATORS: tooltip of the paper strip zoom button with a plus sign */
+		_("Zoom in"));
+	gtk_box_pack_start(GTK_BOX(zoom_box), zoom_in_button, FALSE, FALSE, 0);
 	g_signal_connect(zoom_in_button, "clicked", G_CALLBACK(handle_zoom_in), op);
 
-	// > button
-	GtkWidget *right_button = gtk_button_new_with_label(">");
-	gtk_box_pack_start(GTK_BOX(hbox3), right_button, TRUE, TRUE, 0);
-	g_signal_connect(right_button, "clicked", G_CALLBACK(handle_right), op);
-
-	GtkWidget *settings_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+	GtkWidget *settings_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
 	gtk_box_pack_start(GTK_BOX(vbox2), settings_box, FALSE, TRUE, 0);
 	/* TRANSLATORS: paper strip setting: time between marks on the vertical (Y) axis. Short */
-	GtkWidget *tick_label = gtk_label_new(_("Y mark (s)"));
+	GtkWidget *tick_label = tg_add_class(gtk_label_new(_("Y mark (s)")), TG_CLASS_DIM);
 	gtk_box_pack_start(GTK_BOX(settings_box), tick_label, FALSE, FALSE, 0);
 	op->paperstrip_tick_spin = gtk_spin_button_new_with_range(0.01, 3600, 1);
 	gtk_spin_button_set_digits(GTK_SPIN_BUTTON(op->paperstrip_tick_spin), 2);
@@ -1703,7 +1744,8 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		G_CALLBACK(handle_paperstrip_setting_change), op);
 
 	/* TRANSLATORS: paper strip setting: time span shown on the vertical (Y) axis. Short */
-	GtkWidget *window_label = gtk_label_new(_("Y window (s)"));
+	GtkWidget *window_label = tg_add_class(gtk_label_new(_("Y window (s)")), TG_CLASS_DIM);
+	gtk_widget_set_margin_start(window_label, TG_SPACE_SM);
 	gtk_box_pack_start(GTK_BOX(settings_box), window_label, FALSE, FALSE, 0);
 	op->paperstrip_window_spin = gtk_spin_button_new_with_range(10, 86400, 10);
 	gtk_spin_button_set_digits(GTK_SPIN_BUTTON(op->paperstrip_window_spin), 0);
@@ -1716,7 +1758,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 
 	// Right side: waveform panels or the long-term trend, chosen with the
 	// switcher above them; calibration instructions while calibrating
-	GtkWidget *right_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+	GtkWidget *right_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
 	gtk_box_pack_start(GTK_BOX(hbox2), right_box, TRUE, TRUE, 0);
 	op->right_stack = gtk_stack_new();
 	op->right_switcher = gtk_stack_switcher_new();
@@ -1727,7 +1769,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_box_pack_start(GTK_BOX(right_box), op->right_switcher, FALSE, FALSE, 0);
 	gtk_box_pack_start(GTK_BOX(right_box), op->right_stack, TRUE, TRUE, 0);
 
-	GtkWidget *vbox3 = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+	GtkWidget *vbox3 = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
 	gtk_stack_add_titled(GTK_STACK(op->right_stack), vbox3, "panels", _("Waveforms"));
 
 	// Trend page: statistics and graphs since the start, controls below
@@ -1833,8 +1875,8 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		GTK_STACK(op->right_stack), correlations_page, "correlations", _("Correlations"));
 	op->trend_page = trend_page;
 	op->correlations_page = correlations_page;
-	GtkWidget *cal_info =
-		titled_frame(make_calibration_instructions(op), _("Calibration instructions"));
+	GtkWidget *cal_info = titled_panel(
+		make_calibration_instructions(op), _("Calibration instructions"), TG_CLASS_CARD);
 	gtk_stack_add_named(GTK_STACK(op->right_stack), cal_info, "calibration");
 
 	// Tic waveform area

@@ -35,6 +35,7 @@
 /* Style classes of style.css */
 #define TG_CLASS_CARD "tg-card"		       /**< Panel of controls on a base background */
 #define TG_CLASS_INSTRUMENT "tg-instrument"    /**< Black rounded frame around a drawing */
+#define TG_CLASS_PANEL "tg-panel"	       /**< GtkFrame whose label is the caption */
 #define TG_CLASS_CAPTION "tg-caption"	       /**< Title above a panel */
 #define TG_CLASS_BOXED_LIST "tg-boxed-list"    /**< GtkListBox shown as a card of rows */
 #define TG_CLASS_HEADING "tg-heading"	       /**< Section heading in a dialog */

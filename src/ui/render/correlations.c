@@ -431,15 +431,23 @@ GtkWidget *correlations_create_page(struct output_panel *op)
 		gtk_box_pack_start(GTK_BOX(legend), label, FALSE, FALSE, 0);
 	}
 
-	GtkWidget *graphs = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+	GtkWidget *graphs = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
 	gtk_box_set_homogeneous(GTK_BOX(graphs), TRUE);
 	gtk_box_pack_start(GTK_BOX(content), graphs, TRUE, TRUE, 0);
 	GtkSizeGroup *help_heights = gtk_size_group_new(GTK_SIZE_GROUP_VERTICAL);
 	for(int i = 0; i < CORRELATION_COUNT; i++) {
-		GtkWidget *column = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-		GtkWidget *frame = gtk_frame_new(_(titles[i]));
+		// A graph on black with its title above and its description below
+		GtkWidget *column = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
+		GtkWidget *frame = tg_add_class(gtk_frame_new(_(titles[i])), TG_CLASS_PANEL);
+		gtk_frame_set_label_align(GTK_FRAME(frame), 0, 0.5);
+		gtk_frame_set_shadow_type(GTK_FRAME(frame), GTK_SHADOW_NONE);
+		tg_add_class(tg_add_class(gtk_frame_get_label_widget(GTK_FRAME(frame)), TG_CLASS_DIM),
+			TG_CLASS_CAPTION);
 		gtk_container_add(GTK_CONTAINER(frame), column);
 		gtk_box_pack_start(GTK_BOX(graphs), frame, TRUE, TRUE, 0);
+		GtkWidget *graph =
+			tg_add_class(gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), TG_CLASS_INSTRUMENT);
+		gtk_box_pack_start(GTK_BOX(column), graph, TRUE, TRUE, 0);
 		GtkWidget *area = gtk_drawing_area_new();
 		op->correlation_areas[i] = area;
 		gtk_widget_set_size_request(area, 240, 200);
@@ -447,8 +455,8 @@ GtkWidget *correlations_create_page(struct output_panel *op)
 		gtk_widget_set_has_tooltip(area, TRUE);
 		g_signal_connect(area, "draw", G_CALLBACK(correlation_draw), op);
 		g_signal_connect(area, "query-tooltip", G_CALLBACK(correlation_tooltip), op);
-		gtk_box_pack_start(GTK_BOX(column), area, TRUE, TRUE, 0);
-		GtkWidget *description = gtk_label_new(_(help[i]));
+		gtk_box_pack_start(GTK_BOX(graph), area, TRUE, TRUE, 0);
+		GtkWidget *description = tg_add_class(gtk_label_new(_(help[i])), TG_CLASS_DIM);
 		gtk_label_set_line_wrap(GTK_LABEL(description), TRUE);
 		gtk_label_set_max_width_chars(GTK_LABEL(description), 32);
 		gtk_label_set_xalign(GTK_LABEL(description), 0);

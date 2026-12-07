@@ -372,7 +372,6 @@ void init_main_window(struct main_window *w)
 	gtk_flow_box_set_homogeneous(GTK_FLOW_BOX(w->bar_flow), FALSE);
 	gtk_flow_box_set_column_spacing(GTK_FLOW_BOX(w->bar_flow), TG_SPACE_XL);
 	gtk_flow_box_set_row_spacing(GTK_FLOW_BOX(w->bar_flow), TG_SPACE_SM);
-	gtk_widget_set_halign(w->bar_flow, GTK_ALIGN_START); // the groups from the left
 	gtk_box_pack_start(GTK_BOX(top_strip), w->bar_flow, TRUE, TRUE, 0);
 
 	// The rest of the window keeps a margin
