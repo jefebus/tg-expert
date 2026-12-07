@@ -225,7 +225,9 @@ Goal: most of the visual gain with no port.
 9. Screenshots into `docs/design/after-phase1/`; update the manual images
    that changed and the text that names moved controls (EN, ES, DE).
 
-### Phase 2 — Prepare for GTK 4 while still on GTK 3 (1–2 weeks)
+### Phase 2 — Prepare for GTK 4 while still on GTK 3 (1–2 weeks) — done
+
+See `docs/design/PROGRESS.md` for what was done and what phase 3 inherits.
 
 These changes work on GTK 3 and are the hard part of the port, so they are
 done and tested first, while the app still builds as today.

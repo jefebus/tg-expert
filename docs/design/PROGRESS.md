@@ -8,18 +8,22 @@ what is left and the conflicts found on the way.
 Occurrences in `src/ui` (`grep -oE '<call>\('`), the same count before and
 after each phase.
 
-| Call | Before phase 1 | After phase 1 |
-|---|---:|---:|
-| `gtk_dialog_run` | 30 | 30 |
-| `gtk_menu*` | 57 | 59 |
-| `gtk_box_pack_*` | 160 | 174 |
-| `gtk_container_add` | 26 | 28 |
-| `gtk_widget_show_all` | 23 | 23 |
-| `gtk_widget_destroy` | 43 | 43 |
-| `gtk_combo_box_text*` | 53 | 53 |
+| Call | Before phase 1 | After phase 1 | After phase 2 |
+|---|---:|---:|---:|
+| `gtk_dialog_run` | 30 | 30 | 0 |
+| `gtk_menu*` (GtkMenu, GtkMenuItem) | 57 | 59 | 0 |
+| `gtk_box_pack_*` | 160 | 174 | 174 |
+| `gtk_container_add` | 26 | 28 | 28 |
+| `gtk_widget_show_all` | 23 | 23 | 0 (22 `tg_show_all`) |
+| `gtk_widget_destroy` | 43 | 43 | 13 (windows only) |
+| `gtk_combo_box_text*` | 53 | 53 | 53 |
+| `"draw"` handlers | 12 | 12 | 0 (`tg_set_draw_func`) |
+| `GdkEvent*` in handlers | 10 | 10 | 10 (thin wrappers) |
 
-Phase 1 adds a few packing calls (the new groups and cards); phase 2 is the
-one that brings these numbers down.
+Phase 1 adds a few packing calls (the new groups and cards). Phase 2 removes
+what GTK 4 cannot do at all; the mechanical renames (`gtk_box_pack_*`,
+`gtk_container_add`, `gtk_combo_box_text*`) are phase 3. `gtk_menu*` counts
+only GtkMenu and GtkMenuItem; the 3 `gtk_menu_button_*` calls exist in GTK 4.
 
 ## Phase 0: baseline (done)
 
@@ -77,6 +81,63 @@ Checks run on Linux (GTK 3.24.41): `make`, `make test-run` (all pass),
 `make check-metrics`. `make lint-cppcheck` (cppcheck 2.13) reports one
 finding that is already on master (`algorithm_dialog.c:209`,
 arrayIndexThenCheck); the CI's cppcheck may not.
+
+## Phase 2: prepare for GTK 4 on GTK 3 (done)
+
+Branch `uiredesign-phase2`, from `uiredesign`.
+
+1. No `gtk_dialog_run` left. `src/ui/ui_dialog.c`: `tg_dialog_open()` shows
+   a dialog and calls back with the answer (and the dialog, to read its
+   widgets); `tg_dialog_keep_open()` for a dialog that stays open when the
+   input is not valid; `tg_message()` for messages. The application is held
+   while a dialog is open. What a dialog acts on (a tab, the Save watch
+   dialog) is held with a reference until the answer.
+2. The chains of questions of the session answer in callbacks
+   (`session_done`): unsaved changes, Save, Save as, the file chooser and
+   the question before replacing a file, New session, Open session (also
+   Open recent and the command line), the watch of a session with
+   measurements, Export data and Export report, Quit and closing the window.
+3. Menus: a GMenu model and window actions (`win.save`...), accelerators of
+   the application. Disabled actions grey out their entry and shortcut.
+   Ctrl+Space is `win.snapshot`, F10 `win.main-menu`. The menu looks as
+   before (a GtkMenu built from the model).
+4. `src/ui/ui_gtk.h`: what the port changes in one place
+   (`tg_set_draw_func`, `tg_show_all`, `tg_keep_hidden`, `tg_remove`).
+5. Drawing functions have the signature of GTK 4's draw functions.
+6. Mouse and keyboard handlers only pass a position or a key on to plain
+   functions.
+7. `make lint` includes `lint-deprecated`: every file compiles with GTK's,
+   GDK's and GLib's deprecated API hidden.
+8. Fixed on the way (also on `uiredesign`): the title of the header bar
+   showed "tg-expert" after opening a session.
+
+Tested on Linux under Xvfb: quit with unsaved changes (Cancel, Save, Save
+as), Save as over an existing file, Export data, Export report, New session
+(Discard), Open session (dialog, command line, Open recent), Import
+recording, Save watch (replace or not), Delete watch, change of watch with
+measurements (Cancel), delete a snapshot from its tab, Edit > Correct
+watch, choosing and clearing a range of the Trend, the notes panel from
+View, calibration locks in the menu, Ctrl+Space, Ctrl+P, F10. `make
+test-run`, `format-check`, `lint-gcc`, `lint-deprecated`, `check-headers`,
+`check-metrics` pass.
+
+Lost:
+
+- The tooltips of some menu entries (Import recording, Export data, Export
+  report, Delete run or snapshot, Correct watch, Start calibration, Guided
+  measurement, Positional evaluation, User manual): GMenu entries have no
+  tooltips, in GTK 3 or GTK 4. Their texts were removed from the
+  translations. The calibration explanation is still in the calibration
+  instructions panel.
+
+For phase 3:
+
+- `delete-event` handlers (`delete_event`, `window_delete`,
+  `file_player_delete`) become `close-request`.
+- `gtk_menu_button_set_use_popover(FALSE)` goes: GTK 4 shows the same model
+  as a popover menu.
+- Dialogs: GtkDialog is deprecated in GTK 4.10 but works; GtkMessageDialog
+  too. `tg_dialog_open()` keeps working on the "response" signal.
 
 ## Conflicts with the guide
 
