@@ -99,4 +99,17 @@ static inline GtkWidget *tg_add_class(GtkWidget *widget, const char *name)
 	return widget;
 }
 
+/**
+ * @brief Style the button of a dialog response, e.g. the main action as
+ * TG_CLASS_SUGGESTED (DESIGN-GUIDE.md, 4.2).
+ * @param dialog A GtkDialog.
+ * @param response Response of the button.
+ * @param name Class name.
+ */
+static inline void tg_mark_response(GtkWidget *dialog, int response, const char *name)
+{
+	GtkWidget *button = gtk_dialog_get_widget_for_response(GTK_DIALOG(dialog), response);
+	if(button) tg_add_class(button, name);
+}
+
 #endif

@@ -438,6 +438,8 @@ int session_confirm_discard(struct main_window *w)
 	gtk_dialog_add_buttons(GTK_DIALOG(d), _("_Cancel"), GTK_RESPONSE_CANCEL, _("_Discard"),
 		GTK_RESPONSE_REJECT, _("_Save"), GTK_RESPONSE_ACCEPT, NULL);
 	gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_ACCEPT);
+	tg_mark_response(d, GTK_RESPONSE_ACCEPT, TG_CLASS_SUGGESTED);
+	tg_mark_response(d, GTK_RESPONSE_REJECT, TG_CLASS_DESTRUCTIVE);
 	int r = gtk_dialog_run(GTK_DIALOG(d));
 	gtk_widget_destroy(d);
 	if(r == GTK_RESPONSE_REJECT) return 1;

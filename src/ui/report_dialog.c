@@ -243,6 +243,7 @@ void report_dialog_open(struct main_window *w)
 		/* TRANSLATORS: button of the Export report dialog */
 		_("_Export"), GTK_RESPONSE_ACCEPT, NULL);
 	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
+	tg_mark_response(dialog, GTK_RESPONSE_ACCEPT, TG_CLASS_SUGGESTED);
 	GtkWidget *area = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
 	gtk_container_set_border_width(GTK_CONTAINER(area), 12);
 	gtk_box_set_spacing(GTK_BOX(area), 6);

@@ -1228,7 +1228,7 @@ static void handle_trend_delete(GtkButton *b, struct output_panel *op)
 	gtk_dialog_add_button(GTK_DIALOG(d), _("_Cancel"), GTK_RESPONSE_CANCEL);
 	/* TRANSLATORS: button of the question before deleting readings of the Trend */
 	GtkWidget *yes = gtk_dialog_add_button(GTK_DIALOG(d), _("_Delete"), GTK_RESPONSE_ACCEPT);
-	gtk_style_context_add_class(gtk_widget_get_style_context(yes), "destructive-action");
+	tg_add_class(yes, TG_CLASS_DESTRUCTIVE);
 	gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_CANCEL);
 	int response = gtk_dialog_run(GTK_DIALOG(d));
 	gtk_widget_destroy(d);
