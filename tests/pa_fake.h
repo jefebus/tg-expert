@@ -8,7 +8,8 @@
 #include <portaudio.h>
 
 /* Devices: 0 "Fake mic" (2 in), 1 "Fake speakers" (2 out), 2 "Fake mono mic" (1 in), all
- * of the audio system 0 (ALSA); 3 "Fake JACK in" (2 in) of the audio system 1 (JACK) */
+ * of the audio system 0 (ALSA); 3 "Fake JACK in" (2 in) of the audio system 1 (JACK). With
+ * pa_fake.extra_output, also 4 "Fake headphones" (2 out) of the audio system 0 */
 #define PA_FAKE_DEVICES 4
 #define PA_FAKE_STREAMS 16
 
@@ -22,6 +23,7 @@ struct pa_fake_stream {
 struct pa_fake_state {
 	int initialized, init_fails, init_calls, terminate_calls;
 	int open_failures; // the next opens that fail
+	int extra_output;  // a second output device, number 4
 	int opened;	   // streams opened so far
 	int rates[8];	   // the sample rates every device accepts, ended by 0
 	struct pa_fake_stream streams[PA_FAKE_STREAMS];

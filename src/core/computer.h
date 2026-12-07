@@ -146,7 +146,7 @@ struct computer {
 	GQueue readings;       // struct snapshot *, oldest first
 	uint64_t next_reading; // analysis timestamp of the next one
 	int next_reading_set;
-	uint64_t events_end; // timestamp of the latest cycle that gave paper strip events
+	uint64_t events_end; // timestamp of the latest cycle that gave paperstrip events
 };
 
 /**

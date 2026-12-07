@@ -8,7 +8,7 @@
     published by the Free Software Foundation.
 */
 
-/* TG-31: the paper strip of a snapshot, drawn from the snapshot and its
+/* TG-31: the paperstrip of a snapshot, drawn from the snapshot and its
  * settings alone, so that the screen (output_panel.c) and the PDF report
  * share it. What only the live display has (centring the trace when it
  * appears, the filtered rate of the guide lines) is worked out by the caller
@@ -115,18 +115,18 @@ double render_paperstrip_legend(cairo_t *c, const struct render_theme *th, doubl
 	cairo_set_font_size(c, font);
 	double k = th->id == RENDER_SCREEN ? 1 : font / 10.8;
 	if(calibrate) {
-		/* TRANSLATORS: legend of the paper strip, short, shown in a narrow row */
+		/* TRANSLATORS: legend of the paperstrip, short, shown in a narrow row */
 		x = legend_item(c, th, k, x, y, LEGEND_DOT, th->wave, _("reference tick"));
-		/* TRANSLATORS: legend of the paper strip, short, shown in a narrow row. "cal" is the calibration value and stays as is */
+		/* TRANSLATORS: legend of the paperstrip, short, shown in a narrow row. "cal" is the calibration value and stays as is */
 		x = legend_item(c, th, k, x, y, LEGEND_DASH, th->rate, _("current cal"));
 	} else {
-		/* TRANSLATORS: legend of the paper strip: the first sound of a watch beat (tic-toc). Short, shown in a narrow row */
+		/* TRANSLATORS: legend of the paperstrip: the first sound of a watch beat (tic-toc). Short, shown in a narrow row */
 		x = legend_item(c, th, k, x, y, LEGEND_DOT, th->tic, _("tic"));
-		/* TRANSLATORS: legend of the paper strip: the second sound of a watch beat (tic-toc). Short, shown in a narrow row */
+		/* TRANSLATORS: legend of the paperstrip: the second sound of a watch beat (tic-toc). Short, shown in a narrow row */
 		x = legend_item(c, th, k, x, y, LEGEND_DOT, th->toc, _("toc"));
-		/* TRANSLATORS: legend of the paper strip, short, shown in a narrow row */
+		/* TRANSLATORS: legend of the paperstrip, short, shown in a narrow row */
 		x = legend_item(c, th, k, x, y, LEGEND_LINE, th->amp, _("amplitude"));
-		/* TRANSLATORS: legend of the paper strip: dashed guide line showing the rate. Short, shown in a narrow row */
+		/* TRANSLATORS: legend of the paperstrip: dashed guide line showing the rate. Short, shown in a narrow row */
 		if(guide) x = legend_item(c, th, k, x, y, LEGEND_DASH, th->rate, _("rate guide"));
 	}
 	cairo_restore(c);

@@ -43,7 +43,8 @@ TG_HDRS = src/tg.h \
 	  src/core/watch_position.h \
 	  src/ui/render/waveform_render.h
 
-tg_expert_SOURCES = src/core/algo.c \
+# The program without its main() (src/ui/main.c): the tests of the window link it too
+APP_SOURCES = src/core/algo.c \
 		   src/ui/algorithm_dialog.c \
 		   src/core/algorithm_settings.c \
 		   src/core/audio.c \
@@ -81,8 +82,9 @@ tg_expert_SOURCES = src/core/algo.c \
 		   src/core/debug.c \
 		   src/core/measurement.c \
 		   src/core/error.c \
-		   src/core/format.c \
-		   $(TG_HDRS)
+		   src/core/format.c
+
+tg_expert_SOURCES = src/ui/main.c $(APP_SOURCES) $(TG_HDRS)
 
 # dr_wav and dr_flac (mackron/dr_libs, public domain or MIT-0) read WAV and
 # FLAC recordings in src/core/audio_file.c. They are not kept in the repository:
@@ -318,8 +320,9 @@ EXTRA_DIST = autogen.sh \
 # and the debug build; "make test-run" also runs them all, then the built-in
 # tests of the debug build ("tg-expert-dbg test"), and fails if any fails.
 # Some include the source file they test (#include "../src/x.c"), so that
-# file is not linked again. The window is not linked by any test: tests/stubs_output.c
-# stands in for the two combo boxes of the output panel that correlations.c calls.
+# file is not linked again. Only the tests of the window (tests/ui_*.c) link the window;
+# in the others tests/stubs_output.c stands in for the two combo boxes of the output panel
+# that correlations.c calls.
 EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/algorithm_trace \
 		  tests/algorithm_trace_release \
@@ -342,7 +345,10 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/audio_device \
 		  tests/measurement \
 		  tests/config \
-		  tests/trend_delete
+		  tests/trend_delete \
+		  tests/ui_dialogs \
+		  tests/ui_session \
+		  tests/ui_runs
 
 # What most tests link: the real error() and the names of the positions
 TEST_COMMON = src/core/error.c src/core/watch_position.c
@@ -411,6 +417,16 @@ tests_audio_device_SOURCES = tests/audio_device.c tests/pa_fake.c tests/pa_fake.
 		  $(TEST_COMMON) $(TEST_AUDIO)
 tests_trend_readings_SOURCES = tests/trend_readings.c $(TEST_COMMON) $(TEST_AUDIO) \
 		  src/core/computer.c src/core/trend.c
+# The window itself (tests/ui_harness.h): the whole program but its main(), on the fake
+# PortAudio and with the dialogs answered by the test. They need a display.
+TEST_UI = tests/ui_harness.c tests/ui_harness.h tests/pa_fake.c tests/pa_fake.h $(APP_SOURCES)
+tests_ui_dialogs_SOURCES = tests/ui_dialogs.c $(TEST_UI)
+tests_ui_session_SOURCES = tests/ui_session.c $(TEST_UI)
+tests_ui_runs_SOURCES = tests/ui_runs.c $(TEST_UI)
+# Apart from TEST_RUN: test-valgrind leaves them out (GTK is slow there, with leaks of its own)
+TEST_RUN_UI = tests/ui_dialogs$(EXEEXT) \
+	      tests/ui_session$(EXEEXT) \
+	      tests/ui_runs$(EXEEXT)
 # Run without arguments; render_preview is run apart, it writes two PDFs
 TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/algorithm_trace$(EXEEXT) \
@@ -435,7 +451,7 @@ TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/config$(EXEEXT) \
 	   tests/trend_delete$(EXEEXT)
 # Not "..._PROGRAMS": automake would take it for programs to install
-TEST_BUILD = $(TEST_RUN) tests/render_preview$(EXEEXT)
+TEST_BUILD = $(TEST_RUN) $(TEST_RUN_UI) tests/render_preview$(EXEEXT)
 MOSTLYCLEANFILES += render-preview.pdf report-preview.pdf
 
 # BUILT_SOURCES (dr_wav.h, dr_flac.h) are only made before all, check and
@@ -447,7 +463,7 @@ test-build: $(TEST_BUILD) tg-expert-dbg$(EXEEXT)
 
 test-run: test
 	@failed=""; \
-	for t in $(TEST_RUN); do \
+	for t in $(TEST_RUN) $(TEST_RUN_UI); do \
 		echo "== $$t"; \
 		./$$t || failed="$$failed $$t"; \
 	done; \

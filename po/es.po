@@ -1898,12 +1898,12 @@ msgstr "Referencia tic no disponible; tiempo respecto al final del bloque"
 msgid "Noise suppression is inactive in Light mode."
 msgstr "La supresión de ruido está inactiva en modo ligero."
 
-#. TRANSLATORS: title of the paper strip panel
-msgid "Paper strip: beat timing over time"
+#. TRANSLATORS: title of the paperstrip panel
+msgid "Paperstrip: beat timing over time"
 msgstr "Diagrama de marcha: temporización del batido en el tiempo"
 
-#. TRANSLATORS: title of the paper strip panel while calibrating
-msgid "Paper strip: reference ticks"
+#. TRANSLATORS: title of the paperstrip panel while calibrating
+msgid "Paperstrip: reference ticks"
 msgstr "Diagrama de marcha: tics de referencia"
 
 #. TRANSLATORS: Trend page: the range chosen by dragging over the graphs, a time without readings (a silence); the %s are times since the start such as 1:05:30
@@ -2045,22 +2045,22 @@ msgstr "El ajuste de calibración falló; mejore la señal e inténtelo de nuevo
 msgid "Provisional estimate: ~%s s/d"
 msgstr "Estimación provisional: ~%s s/d"
 
-#. TRANSLATORS: paper strip button: erase the trace. Short, shown in a narrow button
+#. TRANSLATORS: paperstrip button: erase the trace. Short, shown in a narrow button
 msgid "Clear"
 msgstr "Borrar"
 
-#. TRANSLATORS: paper strip button: center the trace. Short, shown in a narrow button
+#. TRANSLATORS: paperstrip button: center the trace. Short, shown in a narrow button
 msgid "Center"
 msgstr "Centrar"
 
-#. TRANSLATORS: paper strip setting: time between marks on the vertical (Y) axis. Short
+#. TRANSLATORS: paperstrip setting: time between marks on the vertical (Y) axis. Short
 msgid "Y mark (s)"
 msgstr "Marca Y (s)"
 
 msgid "Time between marks on the vertical axis, in seconds."
 msgstr "Tiempo entre marcas en el eje vertical, en segundos."
 
-#. TRANSLATORS: paper strip setting: time span shown on the vertical (Y) axis. Short
+#. TRANSLATORS: paperstrip setting: time span shown on the vertical (Y) axis. Short
 msgid "Y window (s)"
 msgstr "Ventana Y (s)"
 
@@ -2205,29 +2205,29 @@ msgstr "Detección tic (escalas independientes)"
 msgid "Autocorrelation (lag)"
 msgstr "Autocorrelación (retardo)"
 
-#. TRANSLATORS: legend of the paper strip, short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip, short, shown in a narrow row
 msgid "reference tick"
 msgstr "tic de referencia"
 
-#. TRANSLATORS: legend of the paper strip, short, shown in a narrow row. "cal" is the calibration value and stays as is
+#. TRANSLATORS: legend of the paperstrip, short, shown in a narrow row. "cal" is the calibration value and stays as is
 msgid "current cal"
 msgstr "cal actual"
 
-#. TRANSLATORS: legend of the paper strip: the first sound of a watch beat (tic-toc). Short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip: the first sound of a watch beat (tic-toc). Short, shown in a narrow row
 #. TRANSLATORS: legend of the waveform graphs in the report: the first sound of a beat. Short
 msgid "tic"
 msgstr "tic"
 
-#. TRANSLATORS: legend of the paper strip: the second sound of a watch beat (tic-toc). Short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip: the second sound of a watch beat (tic-toc). Short, shown in a narrow row
 #. TRANSLATORS: legend of the waveform graphs in the report: the second sound of a beat. Short
 msgid "toc"
 msgstr "toc"
 
-#. TRANSLATORS: legend of the paper strip, short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip, short, shown in a narrow row
 msgid "amplitude"
 msgstr "amplitud"
 
-#. TRANSLATORS: legend of the paper strip: dashed guide line showing the rate. Short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip: dashed guide line showing the rate. Short, shown in a narrow row
 msgid "rate guide"
 msgstr "guía de marcha"
 

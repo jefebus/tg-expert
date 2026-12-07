@@ -16,7 +16,7 @@
     51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 
-/* paperstrip_render.c: the paper strip of a snapshot */
+/* paperstrip_render.c: the paperstrip of a snapshot */
 
 #ifndef TG_EXPERT_PAPERSTRIP_RENDER_H_INCLUDED
 #define TG_EXPERT_PAPERSTRIP_RENDER_H_INCLUDED
@@ -45,24 +45,24 @@ extern const double paperstrip_zoom_levels[]; // ends with 0
  */
 int paperstrip_zoom_index(double trace_zoom);
 /**
- * @brief Determine the paper strip zoom for a snapshot.
+ * @brief Determine the paperstrip zoom for a snapshot.
  * @param snst Snapshot to display.
  * @return Zoom factor.
  */
 double paperstrip_zoom_factor(const struct snapshot *snst);
 /**
- * @brief Draw the paper strip for a snapshot.
+ * @brief Draw the paperstrip for a snapshot.
  * @param c Cairo drawing context.
  * @param width Available width.
  * @param height Available height.
  * @param snst Snapshot containing the beat events.
- * @param o Paper strip display options.
+ * @param o Paperstrip display options.
  * @param th Drawing theme.
  */
 void render_paperstrip(cairo_t *c, double width, double height, const struct snapshot *snst,
 	const struct paperstrip_options *o, const struct render_theme *th);
 /**
- * @brief Draw the paper strip legend.
+ * @brief Draw the paperstrip legend.
  * @param c Cairo drawing context.
  * @param th Drawing theme.
  * @param x Horizontal origin.

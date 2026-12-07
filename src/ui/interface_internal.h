@@ -33,6 +33,11 @@
 #define WATCH_NONE_LABEL N_("(none)")
 
 /* interface.c */
+/** @brief Create the application, with the callbacks that build the window, open files
+ * and free everything on shutdown, and register the window's error dialog.
+ * @return New application, to be run with g_application_run(); release with g_object_unref().
+ */
+GtkApplication *interface_application_new(void);
 /** @brief Refresh the displayed analysis results.
  * @param w Main window.
  */
@@ -221,7 +226,7 @@ void show_position(struct main_window *w, int pos);
  * @return New label widget.
  */
 GtkWidget *make_tab_label(char *name, struct output_panel *panel_to_close);
-/** @brief Apply changed paper strip settings.
+/** @brief Apply changed paperstrip settings.
  * @param data Main window as callback data.
  * @param tick_seconds Time between marks.
  * @param window_seconds Displayed time span.

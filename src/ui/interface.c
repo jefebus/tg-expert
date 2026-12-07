@@ -29,7 +29,7 @@ static gboolean watch_audio_monitor(struct main_window *w);
 static void computer_callback(void *w);
 
 /* What the core's error() does in the window: a line on stderr and a dialog
- * (registered in main with error_set_handler()) */
+ * (registered in interface_application_new()) */
 static void show_error_dialog(const char *message)
 {
 	fprintf(stderr, "%s\n", message);
@@ -1168,99 +1168,13 @@ static void handle_open(GApplication *app, GFile **files, int cnt, char *hint, v
 	}
 }
 
-/* Folder with translations for the user's languages, or NULL. Debug builds
- * prefer po/locale, followed by LOCALEDIR and the system data folders. */
-static gchar *find_locale_dir(void)
+GtkApplication *interface_application_new(void)
 {
-	const gchar *const *langs = g_get_language_names();
-	const gchar *const *data_dirs = g_get_system_data_dirs();
-	int n = 0;
-	while(data_dirs[n])
-		n++;
-	gchar **dirs = g_new0(gchar *, n + 3);
-	int k = 0;
-#ifdef DEBUG
-	dirs[k++] = g_strdup("po/locale"); // built by make in the source tree
-#endif
-	dirs[k++] = g_strdup(LOCALEDIR);
-	for(int i = 0; i < n; i++)
-		dirs[k++] = g_build_filename(data_dirs[i], "locale", NULL);
-	gchar *found = NULL;
-	for(int d = 0; d < k && !found; d++) {
-		if(!dirs[d][0]) continue;
-		for(const gchar *const *l = langs; *l && !found; l++) {
-			gchar *mo = g_strconcat(PACKAGE, ".mo", NULL);
-			gchar *path = g_build_filename(dirs[d], *l, "LC_MESSAGES", mo, NULL);
-			if(g_file_test(path, G_FILE_TEST_IS_REGULAR)) found = g_strdup(dirs[d]);
-			g_free(path);
-			g_free(mo);
-		}
-	}
-	g_strfreev(dirs);
-	return found;
-}
-
-/* Interface text in the system language. Only the message category follows
- * the system: numbers keep the C locale, so the decimal separator is always
- * '.', on screen and in the .tgj files, which are parsed with scanf. That is
- * also why GTK is told not to set the locale itself. */
-static void setup_translations(void)
-{
-	gtk_disable_setlocale();
-	setlocale(LC_MESSAGES, "");
-	gchar *dir = find_locale_dir();
-	if(dir) {
-		bindtextdomain(PACKAGE, dir);
-		bind_textdomain_codeset(PACKAGE, "UTF-8");
-		textdomain(PACKAGE);
-		debug("Translations from %s\n", dir);
-		g_free(dir);
-	}
-}
-
-/**
- * @brief Start the graphical application.
- *
- * Configures interface translations and error reporting, handles the
- * debug-only test mode and the recording speed option, then creates and runs
- * the GTK application. The registered application callbacks initialize the
- * window, open requested files, and release application state on shutdown.
- * @param argc Number of command-line arguments.
- * @param argv Command-line arguments.
- * @return GTK application exit status.
- */
-int main(int argc, char **argv)
-{
-	setup_translations();
 	error_set_handler(show_error_dialog);
-
-#ifdef DEBUG
-	if(argc > 1 && !strcmp("test", argv[1])) {
-		testing = 1;
-		argv++;
-		argc--;
-	}
-#endif
-	/* --max-speed: recordings given on the command line are analysed as
-	 * fast as possible instead of in real time (TG-07) */
-	for(int i = 1; i < argc; i++) {
-		if(!strcmp(argv[i], "--max-speed")) {
-			audio_file_set_max_speed(1);
-			memmove(argv + i, argv + i + 1, (argc - i) * sizeof(*argv));
-			argc--;
-			break;
-		}
-	}
-
 	GtkApplication *app = gtk_application_new("li.ciovil.tg", G_APPLICATION_HANDLES_OPEN);
 	g_signal_connect(app, "startup", G_CALLBACK(start_interface), NULL);
 	g_signal_connect(app, "activate", G_CALLBACK(handle_activate), NULL);
 	g_signal_connect(app, "open", G_CALLBACK(handle_open), NULL);
 	g_signal_connect(app, "shutdown", G_CALLBACK(on_shutdown), NULL);
-	int ret = g_application_run(G_APPLICATION(app), argc, argv);
-	g_object_unref(app);
-
-	debug("Interface exited with status %d\n", ret);
-
-	return ret;
+	return app;
 }

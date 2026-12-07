@@ -1,0 +1,106 @@
+/* What the tests of the window (tests/ui_*.c) share.
+ *
+ * They run the real program (every file of src/ but src/ui/main.c): its window, its computing
+ * thread and its settings file. Only three things are not real:
+ *  - the sound card: tests/pa_fake.c, which is given the sound of a synthetic watch;
+ *  - the modal dialogs: gtk_dialog_run() is replaced. Each test says beforehand which dialogs
+ *    come and how they are answered (ui_expect*); another dialog, or one that does not come,
+ *    is a failure, and nothing waits for a person;
+ *  - the folders of the user: the settings and the recent files go to a temporary folder.
+ *
+ * A test needs a display (xvfb-run on a Linux without one). */
+#ifndef TG_EXPERT_UI_HARNESS_H_INCLUDED
+#define TG_EXPERT_UI_HARNESS_H_INCLUDED
+
+#include "../src/ui/interface_internal.h"
+#include "pa_fake.h"
+
+#define CHECK(X)                                                                      \
+	do {                                                                          \
+		if(!(X)) {                                                            \
+			fprintf(stderr, "%s, line %d: %s\n", __FILE__, __LINE__, #X); \
+			fflush(stderr);                                               \
+			exit(1);                                                      \
+		}                                                                     \
+	} while(0)
+
+/* CHECK that text contains part, printing the text if it does not */
+#define CHECK_TEXT(TEXT, PART) ui_check_text((TEXT), (PART), __FILE__, __LINE__)
+/* The same for all the text shown in a widget */
+#define CHECK_SHOWN(WIDGET, PART) ui_check_shown((WIDGET), (PART), 1, __FILE__, __LINE__)
+#define CHECK_NOT_SHOWN(WIDGET, PART) ui_check_shown((WIDGET), (PART), 0, __FILE__, __LINE__)
+
+/* ---- The program ---- */
+
+/* Before anything else in main(): the temporary folder and the fake sound card */
+void ui_init(void);
+/* At the end of main(): remove the temporary folder */
+void ui_finish(void);
+/* Start the program with no settings, run test() with its window open and quit. Unsaved
+ * changes are discarded. */
+void ui_run(const char *name, void (*test)(struct main_window *w));
+/* The same with the settings the previous run left, as a user starting it again */
+void ui_run_again(const char *name, void (*test)(struct main_window *w));
+/* If set, called before each start, with the fake sound card just reset */
+extern void (*ui_before_start)(void);
+/* A path in the temporary folder; g_free() it */
+char *ui_path(const char *name);
+
+/* ---- Time and signal ---- */
+
+/* Handle what is pending: events, redraws, timers that are due */
+void ui_settle(void);
+/* Run the main loop until done(w), at most a minute */
+#define ui_wait(W, DONE) ui_wait_for((W), (DONE), #DONE, __FILE__, __LINE__)
+void ui_wait_for(struct main_window *w, int (*done)(struct main_window *w), const char *what,
+	const char *file, int line);
+/* Play a watch (21600 bph) to the sound card until the program measures it, with a run being
+ * recorded. The Trend is left empty, and from then on its clock only moves with ui_readings()
+ * and ui_advance(). */
+void ui_signal(struct main_window *w);
+/* count Trend readings, 2 s apart, as the computing thread gives them */
+void ui_readings(struct main_window *w, int count, double rate, double amp);
+void ui_advance(struct main_window *w, int seconds);
+
+/* ---- Dialogs, in the order they come ---- */
+
+/* A dialog whose title or message contains text, answered with response. The button of the
+ * response must exist and be enabled. */
+void ui_expect(const char *text, int response);
+/* The same, calling act(dialog, data) first, to look at the dialog and fill it in */
+void ui_expect_do(const char *text, int response, void (*act)(GtkWidget *dialog, void *data), void *data);
+/* A file chooser in which path is chosen */
+void ui_expect_file(const char *title, const char *path);
+/* All of the dialogs expected came */
+#define CHECK_DIALOGS_DONE() CHECK(ui_dialogs_pending() == 0)
+int ui_dialogs_pending(void);
+
+/* ---- Widgets ---- */
+
+/* The n-th (from 0) widget of a type inside root, NULL if there are not so many */
+GtkWidget *ui_nth(GtkWidget *root, GType type, int n);
+/* The button (or check or radio button) with this label; it must exist */
+GtkWidget *ui_button(GtkWidget *root, const char *label);
+/* Click a button, which must be enabled, and handle what follows */
+void ui_click(GtkWidget *button);
+/* Choose the entry of the menu bar with this label, which must be enabled */
+void ui_menu(struct main_window *w, const char *label);
+GtkWidget *ui_menu_item(struct main_window *w, const char *label);
+/* The open window with this title, NULL if there is none */
+GtkWidget *ui_window(const char *title);
+/* The window's close button (the delete-event) */
+void ui_close_window(GtkWidget *window);
+/* The text of the visible labels of root, one per line; g_free() it */
+char *ui_text(GtkWidget *root);
+void ui_check_text(const char *text, const char *part, const char *file, int line);
+void ui_check_shown(GtkWidget *root, const char *part, int shown, const char *file, int line);
+
+/* ---- Tabs ---- */
+
+int ui_tabs(struct main_window *w);
+/* Select tab i (0 is the real-time tab) and return its panel, NULL for the real-time tab */
+struct output_panel *ui_select_tab(struct main_window *w, int i);
+/* The title of tab i, from 1 */
+const char *ui_tab_title(struct main_window *w, int i);
+
+#endif

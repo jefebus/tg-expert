@@ -23,7 +23,7 @@
  *  - each run, in the order recorded, from a new page: its period, notes,
  *    Trends (statistics, graphs, correlations), its final state and its
  *    snapshots, each on a new page with its own notes first, then its
- *    readings, paper strip and waveforms;
+ *    readings, paperstrip and waveforms;
  *  - current state: the real-time tab frozen at export time;
  *  - other snapshots: those of older files, without a run.
  * Notes are Markdown (a subset): paragraphs, line breaks, headings (#, ##,
@@ -60,7 +60,7 @@
 #define SIZE_SMALL 8
 #define SIZE_GRAPH 7.5 // text inside the graphs
 
-#define MEASUREMENT_HEIGHT 420 // paper strip and waveforms of a snapshot
+#define MEASUREMENT_HEIGHT 420 // paperstrip and waveforms of a snapshot
 #define TREND_GRAPHS_HEIGHT 300
 
 /* Colours of the text and tables. The report's own headings are navy and
@@ -830,7 +830,7 @@ static void results_table(struct report *r, const struct snapshot *s)
 	r->y = top + head_h + value_h + 8;
 }
 
-/* One diagnosis on its own page: readings, paper strip on the left and
+/* One diagnosis on its own page: readings, paperstrip on the left and
  * waveforms on the right, as on screen, then its own notes */
 static void report_measurement(struct report *r, const struct report_measurement *m,
 	const char *subtitle, const char *notes, int own_page)

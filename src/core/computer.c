@@ -236,7 +236,7 @@ static void compute_events(struct computer *c)
 #define READINGS_MAX 64 // readings kept until taken; older ones are dropped
 
 /* One cycle of the analysis ending at the analysis timestamp end (0 for the latest
- * audio). Its paper strip events and amplitudes are added only if it is not older
+ * audio). Its paperstrip events and amplitudes are added only if it is not older
  * than the cycles before: a Trend reading of a live input ends a little in the past. */
 static void compute_cycle(struct computer *c, uint64_t end, uint64_t ts)
 {

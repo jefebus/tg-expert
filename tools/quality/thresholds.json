@@ -5,7 +5,7 @@
   "min_coverage": {
     "core": 76,
     "render": 88,
-    "ui": 35,
+    "ui": 80,
     "cli": 82
   }
 }

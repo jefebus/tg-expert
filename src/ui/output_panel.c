@@ -24,7 +24,7 @@
  *   beat error, axes and grids = white (solid = major, dotted = minor),
  *   error = red, status OK (watch icon, calibration done) = green.
  * A stale reading keeps its colour but is drawn faded.
- * The graphs (waveforms, paper strip, Trend, correlations) take their colours
+ * The graphs (waveforms, paperstrip, Trend, correlations) take their colours
  * from the screen theme in render.c, which holds the same values; the ones
  * below are for the results bar and the status icons drawn here. */
 cairo_pattern_t *black, *white, *red, *green;
@@ -649,7 +649,7 @@ static double guide_rate(struct output_panel *op)
 
 static int center_trace(struct output_panel *op);
 
-/* The paper strip is drawn by render_paperstrip() (paperstrip_render.c). The
+/* The paperstrip is drawn by render_paperstrip() (paperstrip_render.c). The
  * live display adds two things to the snapshot data: the trace is centred
  * once when it appears, and the rate guide follows a filtered rate. */
 static gboolean paperstrip_draw_event(GtkWidget *widget, cairo_t *c, struct output_panel *op)
@@ -997,10 +997,10 @@ static void handle_right(GtkButton *b, struct output_panel *op)
 }
 
 /* While calibrating, the waveform panels are meaningless: show instructions instead */
-/* TRANSLATORS: title of the paper strip panel */
-#define TITLE_PAPERSTRIP N_("Paper strip: beat timing over time")
-/* TRANSLATORS: title of the paper strip panel while calibrating */
-#define TITLE_PAPERSTRIP_CAL N_("Paper strip: reference ticks")
+/* TRANSLATORS: title of the paperstrip panel */
+#define TITLE_PAPERSTRIP N_("Paperstrip: beat timing over time")
+/* TRANSLATORS: title of the paperstrip panel while calibrating */
+#define TITLE_PAPERSTRIP_CAL N_("Paperstrip: reference ticks")
 
 /* ---- Trend page: long-term statistics recorded by trend.c ---- */
 
@@ -1656,7 +1656,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 
 	// CLEAR button
 	if(comp) {
-		/* TRANSLATORS: paper strip button: erase the trace. Short, shown in a narrow button */
+		/* TRANSLATORS: paperstrip button: erase the trace. Short, shown in a narrow button */
 		op->clear_button = gtk_button_new_with_label(_("Clear"));
 		gtk_box_pack_start(GTK_BOX(hbox3), op->clear_button, TRUE, TRUE, 0);
 		g_signal_connect(op->clear_button, "clicked", G_CALLBACK(handle_clear_trace), op);
@@ -1664,7 +1664,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	}
 
 	// CENTER button
-	/* TRANSLATORS: paper strip button: center the trace. Short, shown in a narrow button */
+	/* TRANSLATORS: paperstrip button: center the trace. Short, shown in a narrow button */
 	GtkWidget *center_button = gtk_button_new_with_label(_("Center"));
 	gtk_box_pack_start(GTK_BOX(hbox3), center_button, TRUE, TRUE, 0);
 	g_signal_connect(center_button, "clicked", G_CALLBACK(handle_center_trace), op);
@@ -1688,7 +1688,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 
 	GtkWidget *settings_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
 	gtk_box_pack_start(GTK_BOX(vbox2), settings_box, FALSE, TRUE, 0);
-	/* TRANSLATORS: paper strip setting: time between marks on the vertical (Y) axis. Short */
+	/* TRANSLATORS: paperstrip setting: time between marks on the vertical (Y) axis. Short */
 	GtkWidget *tick_label = gtk_label_new(_("Y mark (s)"));
 	gtk_box_pack_start(GTK_BOX(settings_box), tick_label, FALSE, FALSE, 0);
 	op->paperstrip_tick_spin = gtk_spin_button_new_with_range(0.01, 3600, 1);
@@ -1702,7 +1702,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	g_signal_connect(op->paperstrip_tick_spin, "value_changed",
 		G_CALLBACK(handle_paperstrip_setting_change), op);
 
-	/* TRANSLATORS: paper strip setting: time span shown on the vertical (Y) axis. Short */
+	/* TRANSLATORS: paperstrip setting: time span shown on the vertical (Y) axis. Short */
 	GtkWidget *window_label = gtk_label_new(_("Y window (s)"));
 	gtk_box_pack_start(GTK_BOX(settings_box), window_label, FALSE, FALSE, 0);
 	op->paperstrip_window_spin = gtk_spin_button_new_with_range(10, 86400, 10);

@@ -37,7 +37,7 @@
 #define FEED_CHUNKS_PER_SECOND 100 // frames are given in blocks of 10 ms
 /* At maximum speed, one analysis cycle per Trend interval of the recording: each
  * cycle is then a Trend reading (computer.c), and none is analysed for nothing. No
- * shorter than an analysis window, so no beat is lost on the paper strip. */
+ * shorter than an analysis window, so no beat is lost on the paperstrip. */
 #define MAX_SPEED_CHUNKS (TREND_INTERVAL_S * FEED_CHUNKS_PER_SECOND)
 #define SHOW_INTERVAL_S 1		   // at maximum speed the screen follows every cycle
 #define CYCLE_WAIT_US (2 * G_USEC_PER_SEC) // then the cycle is asked for again

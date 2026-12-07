@@ -20,7 +20,7 @@ static const PaHostApiInfo apis[2] = {
 		.defaultOutputDevice = paNoDevice},
 };
 
-static const PaDeviceInfo devices[PA_FAKE_DEVICES] = {
+static const PaDeviceInfo devices[PA_FAKE_DEVICES + 1] = {
 	{.structVersion = 2,
 		.name = "Fake mic",
 		.hostApi = 0,
@@ -46,7 +46,19 @@ static const PaDeviceInfo devices[PA_FAKE_DEVICES] = {
 		.maxInputChannels = 2,
 		.defaultLowInputLatency = 0.01,
 		.defaultSampleRate = 44100},
+	{.structVersion = 2,
+		.name = "Fake headphones",
+		.hostApi = 0,
+		.maxOutputChannels = 2,
+		.defaultLowOutputLatency = 0.01,
+		.defaultHighOutputLatency = 0.1,
+		.defaultSampleRate = 44100},
 };
+
+static int device_count(void)
+{
+	return PA_FAKE_DEVICES + (pa_fake.extra_output ? 1 : 0);
+}
 
 void pa_fake_reset(void)
 {
@@ -121,13 +133,13 @@ PaHostApiIndex Pa_HostApiTypeIdToHostApiIndex(PaHostApiTypeId type)
 
 PaDeviceIndex Pa_GetDeviceCount(void)
 {
-	return pa_fake.initialized ? PA_FAKE_DEVICES : paNotInitialized;
+	return pa_fake.initialized ? device_count() : paNotInitialized;
 }
 
 const PaDeviceInfo *Pa_GetDeviceInfo(PaDeviceIndex index)
 {
-	return pa_fake.initialized && index >= 0 && index < PA_FAKE_DEVICES ? &devices[index]
-									    : NULL;
+	return pa_fake.initialized && index >= 0 && index < device_count() ? &devices[index]
+									   : NULL;
 }
 
 PaError Pa_IsFormatSupported(const PaStreamParameters *input, const PaStreamParameters *output,

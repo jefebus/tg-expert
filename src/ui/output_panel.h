@@ -16,7 +16,7 @@
     51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 
-/* output_panel.c: the panel of a measurement (results, paper strip,
+/* output_panel.c: the panel of a measurement (results, paperstrip,
  * waveforms, Trend and Correlations pages) */
 
 #ifndef TG_EXPERT_OUTPUT_PANEL_H_INCLUDED
@@ -50,7 +50,7 @@ struct output_panel {
 	int updating_paperstrip_settings;
 	void (*paperstrip_settings_changed)(void *, double, double);
 	void *paperstrip_settings_data;
-	double guide_rate;	   // filtered rate (s/d) for the paper strip rate guide
+	double guide_rate;	   // filtered rate (s/d) for the paperstrip rate guide
 	gint64 guide_time;	   // monotonic time of the last filter update, 0 = restart
 	int trace_centered;	   // the live trace was centred since it appeared
 	GtkWidget *right_switcher; // chooses "panels" (waveforms) or "trend" in right_stack
@@ -118,7 +118,7 @@ void initialize_palette();
  */
 struct output_panel *init_output_panel(struct computer *comp, struct snapshot *snst, int border);
 /**
- * @brief Update the paper strip time scale.
+ * @brief Update the paperstrip time scale.
  * @param op Output panel.
  * @param tick_seconds Time between vertical marks.
  * @param window_seconds Displayed time span.
@@ -126,7 +126,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 void op_set_paperstrip_settings(
 	struct output_panel *op, double tick_seconds, double window_seconds);
 /**
- * @brief Register a callback for paper strip setting changes.
+ * @brief Register a callback for paperstrip setting changes.
  * @param op Output panel.
  * @param callback Callback receiving data, tick interval and window span.
  * @param data User data passed to the callback.
