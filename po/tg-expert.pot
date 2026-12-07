@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-07 17:19+0100\n"
+"POT-Creation-Date: 2026-12-07 18:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -845,12 +845,6 @@ msgstr ""
 msgid "Failed to restart computation thread"
 msgstr ""
 
-msgid "Stop calibration"
-msgstr ""
-
-msgid "Start calibration"
-msgstr ""
-
 msgid ""
 "Use headphones for live listening. Speakers can feed back into the "
 "microphone; TG-Expert cannot detect whether headphones are connected."
@@ -1029,6 +1023,12 @@ msgstr ""
 msgid "unknown error"
 msgstr ""
 
+msgid "Stop calibration"
+msgstr ""
+
+msgid "Start calibration"
+msgstr ""
+
 msgid ""
 "Timegrapher for mechanical watches, using a microphone and the computer's "
 "sound card."
@@ -1121,22 +1121,13 @@ msgstr ""
 msgid "Import recording…"
 msgstr ""
 
-msgid "Analyze a WAV or FLAC recording instead of the live input."
-msgstr ""
-
 msgid "Save as…"
 msgstr ""
 
 msgid "Export data…"
 msgstr ""
 
-msgid "Export the Trend of the selected tab as CSV."
-msgstr ""
-
 msgid "Export report…"
-msgstr ""
-
-msgid "Write a PDF report of the session."
 msgstr ""
 
 msgid "Quit"
@@ -1149,17 +1140,7 @@ msgstr ""
 msgid "Delete run or snapshot…"
 msgstr ""
 
-msgid ""
-"Delete the run or snapshot of the selected tab. A run is deleted with its "
-"snapshots."
-msgstr ""
-
 msgid "Correct watch or lift angle…"
-msgstr ""
-
-msgid ""
-"Give the run or snapshot of the selected tab the watch or the lift angle it "
-"should have been measured with: its amplitudes are recalculated."
 msgstr ""
 
 msgid "Project and notes panel"
@@ -1171,39 +1152,13 @@ msgstr ""
 msgid "Algorithm configuration…"
 msgstr ""
 
-msgid ""
-"Measures the error of\n"
-"your sound card clock,\n"
-"using a quartz watch\n"
-"ticking once per second\n"
-"as reference.\n"
-"\n"
-"Takes about 15 minutes\n"
-"with default settings.\n"
-"The result is stored\n"
-"in the cal field."
-msgstr ""
-
 msgid "Guided measurement…"
-msgstr ""
-
-msgid ""
-"Measure the watch in a sequence of positions, one after the other, with the "
-"settling and the time chosen, in one run."
 msgstr ""
 
 msgid "Positional evaluation…"
 msgstr ""
 
-msgid ""
-"Check the rates of the positions in the Trend of the selected tab against "
-"the COSC chronometer criteria, for orientation."
-msgstr ""
-
 msgid "User manual"
-msgstr ""
-
-msgid "Open the user manual (PDF)."
 msgstr ""
 
 msgid "Use this watch"
@@ -1440,16 +1395,6 @@ msgstr ""
 msgid "Snapshot"
 msgstr ""
 
-msgid "Save watch"
-msgstr ""
-
-#, c-format
-msgid "Save the current settings (%s, lift angle %g deg) as:"
-msgstr ""
-
-msgid "Watch name"
-msgstr ""
-
 #, c-format
 msgid "Please enter a name of up to %d characters, without '[' or ']'."
 msgstr ""
@@ -1458,6 +1403,16 @@ msgstr ""
 msgid ""
 "A watch named \"%s\" already exists.\n"
 "Replace it with the current settings?"
+msgstr ""
+
+msgid "Save watch"
+msgstr ""
+
+#, c-format
+msgid "Save the current settings (%s, lift angle %g deg) as:"
+msgstr ""
+
+msgid "Watch name"
 msgstr ""
 
 #, c-format
@@ -2188,7 +2143,18 @@ msgstr ""
 msgid "%s: final state"
 msgstr ""
 
+msgid ""
+"This build cannot write PDF files: the Cairo PDF backend is not available."
+msgstr ""
+
+msgid ""
+"The report could not be written. The previous file, if any, was not changed."
+msgstr ""
+
 msgid "Export report"
+msgstr ""
+
+msgid "Current state"
 msgstr ""
 
 #. TRANSLATORS: button of the Export report dialog
@@ -2232,17 +2198,6 @@ msgstr ""
 
 #. TRANSLATORS: Export report dialog; unchecked by default
 msgid "Include the owner"
-msgstr ""
-
-msgid "Current state"
-msgstr ""
-
-msgid ""
-"This build cannot write PDF files: the Cairo PDF backend is not available."
-msgstr ""
-
-msgid ""
-"The report could not be written. The previous file, if any, was not changed."
 msgstr ""
 
 msgid "Elapsed time (s)"

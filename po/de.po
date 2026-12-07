@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-07 17:19+0100\n"
+"POT-Creation-Date: 2026-12-07 18:57+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -1017,12 +1017,6 @@ msgstr ""
 msgid "Failed to restart computation thread"
 msgstr "Berechnungs-Thread konnte nicht neu gestartet werden"
 
-msgid "Stop calibration"
-msgstr "Kalibrierung beenden"
-
-msgid "Start calibration"
-msgstr "Kalibrierung starten"
-
 msgid ""
 "Use headphones for live listening. Speakers can feed back into the "
 "microphone; TG-Expert cannot detect whether headphones are connected."
@@ -1239,6 +1233,12 @@ msgstr "Das Handbuch konnte nicht geöffnet werden (%s): %s"
 msgid "unknown error"
 msgstr "unbekannter Fehler"
 
+msgid "Stop calibration"
+msgstr "Kalibrierung beenden"
+
+msgid "Start calibration"
+msgstr "Kalibrierung starten"
+
 msgid ""
 "Timegrapher for mechanical watches, using a microphone and the computer's "
 "sound card."
@@ -1354,23 +1354,14 @@ msgstr "Zuletzt verwendet"
 msgid "Import recording…"
 msgstr "Audiodatei importieren…"
 
-msgid "Analyze a WAV or FLAC recording instead of the live input."
-msgstr "Eine WAV- oder FLAC-Audiodatei statt des Live-Eingangs analysieren."
-
 msgid "Save as…"
 msgstr "Speichern unter…"
 
 msgid "Export data…"
 msgstr "Daten exportieren…"
 
-msgid "Export the Trend of the selected tab as CSV."
-msgstr "Den Verlauf des gewählten Reiters als CSV exportieren."
-
 msgid "Export report…"
 msgstr "Bericht exportieren…"
-
-msgid "Write a PDF report of the session."
-msgstr "Einen PDF-Bericht der Sitzung schreiben."
 
 msgid "Quit"
 msgstr "Beenden"
@@ -1382,23 +1373,8 @@ msgstr "Ausgewählten Zeitraum löschen"
 msgid "Delete run or snapshot…"
 msgstr "Abschnitt oder Aufnahme löschen…"
 
-msgid ""
-"Delete the run or snapshot of the selected tab. A run is deleted with its "
-"snapshots."
-msgstr ""
-"Löscht den Abschnitt oder die Aufnahme des gewählten Reiters. Ein Abschnitt "
-"wird mit seinen Aufnahmen gelöscht."
-
 msgid "Correct watch or lift angle…"
 msgstr "Uhr oder Hebungswinkel korrigieren…"
-
-msgid ""
-"Give the run or snapshot of the selected tab the watch or the lift angle it "
-"should have been measured with: its amplitudes are recalculated."
-msgstr ""
-"Gibt dem Abschnitt oder der Aufnahme des gewählten Reiters die Uhr oder den "
-"Hebungswinkel, mit dem gemessen werden sollte: die Amplituden werden neu "
-"berechnet."
 
 msgid "Project and notes panel"
 msgstr "Projekt- und Notizbereich"
@@ -1409,54 +1385,14 @@ msgstr "Audioeinstellungen…"
 msgid "Algorithm configuration…"
 msgstr "Algorithmuskonfiguration…"
 
-msgid ""
-"Measures the error of\n"
-"your sound card clock,\n"
-"using a quartz watch\n"
-"ticking once per second\n"
-"as reference.\n"
-"\n"
-"Takes about 15 minutes\n"
-"with default settings.\n"
-"The result is stored\n"
-"in the cal field."
-msgstr ""
-"Misst den Fehler des\n"
-"Taktes Ihrer Soundkarte\n"
-"mit einer Quarzuhr als\n"
-"Referenz, die einmal pro\n"
-"Sekunde tickt.\n"
-"\n"
-"Dauert mit den Standardeinstellungen\n"
-"etwa 15 Minuten.\n"
-"Das Ergebnis wird im\n"
-"Feld cal gespeichert."
-
 msgid "Guided measurement…"
 msgstr "Geführte Messung…"
-
-msgid ""
-"Measure the watch in a sequence of positions, one after the other, with the "
-"settling and the time chosen, in one run."
-msgstr ""
-"Misst die Uhr in einer Folge von Lagen, eine nach der anderen, mit der "
-"gewählten Stabilisierung und Zeit, in einem Abschnitt."
 
 msgid "Positional evaluation…"
 msgstr "Lagenbewertung…"
 
-msgid ""
-"Check the rates of the positions in the Trend of the selected tab against "
-"the COSC chronometer criteria, for orientation."
-msgstr ""
-"Vergleicht die Gangabweichungen der Lagen im Verlauf des gewählten Reiters "
-"mit den COSC-Chronometerkriterien, zur Orientierung."
-
 msgid "User manual"
 msgstr "Benutzerhandbuch"
-
-msgid "Open the user manual (PDF)."
-msgstr "Das Benutzerhandbuch (PDF) öffnen."
 
 msgid "Use this watch"
 msgstr "Diese Uhr verwenden"
@@ -1725,16 +1661,6 @@ msgstr "Aktueller Abschnitt:"
 msgid "Snapshot"
 msgstr "Aufnahme"
 
-msgid "Save watch"
-msgstr "Uhr speichern"
-
-#, c-format
-msgid "Save the current settings (%s, lift angle %g deg) as:"
-msgstr "Aktuelle Einstellungen (%s, Hebungswinkel %g deg) speichern als:"
-
-msgid "Watch name"
-msgstr "Name der Uhr"
-
 #, c-format
 msgid "Please enter a name of up to %d characters, without '[' or ']'."
 msgstr ""
@@ -1747,6 +1673,16 @@ msgid ""
 msgstr ""
 "Eine Uhr mit dem Namen \"%s\" existiert bereits.\n"
 "Mit den aktuellen Einstellungen ersetzen?"
+
+msgid "Save watch"
+msgstr "Uhr speichern"
+
+#, c-format
+msgid "Save the current settings (%s, lift angle %g deg) as:"
+msgstr "Aktuelle Einstellungen (%s, Hebungswinkel %g deg) speichern als:"
+
+msgid "Watch name"
+msgstr "Name der Uhr"
 
 #, c-format
 msgid ""
@@ -2582,8 +2518,23 @@ msgstr "%s: Stand beim Export"
 msgid "%s: final state"
 msgstr "%s: Endstand"
 
+msgid ""
+"This build cannot write PDF files: the Cairo PDF backend is not available."
+msgstr ""
+"Diese Version kann keine PDF-Dateien schreiben: Das PDF-Backend von Cairo "
+"ist nicht verfügbar."
+
+msgid ""
+"The report could not be written. The previous file, if any, was not changed."
+msgstr ""
+"Der Bericht konnte nicht geschrieben werden. Eine vorhandene Datei wurde "
+"nicht verändert."
+
 msgid "Export report"
 msgstr "Bericht exportieren"
+
+msgid "Current state"
+msgstr "Aktueller Stand"
 
 #. TRANSLATORS: button of the Export report dialog
 msgid "_Export"
@@ -2629,21 +2580,6 @@ msgstr "Schwarzweiß"
 #. TRANSLATORS: Export report dialog; unchecked by default
 msgid "Include the owner"
 msgstr "Eigentümer aufnehmen"
-
-msgid "Current state"
-msgstr "Aktueller Stand"
-
-msgid ""
-"This build cannot write PDF files: the Cairo PDF backend is not available."
-msgstr ""
-"Diese Version kann keine PDF-Dateien schreiben: Das PDF-Backend von Cairo "
-"ist nicht verfügbar."
-
-msgid ""
-"The report could not be written. The previous file, if any, was not changed."
-msgstr ""
-"Der Bericht konnte nicht geschrieben werden. Eine vorhandene Datei wurde "
-"nicht verändert."
 
 msgid "Elapsed time (s)"
 msgstr "Verstrichene Zeit (s)"
