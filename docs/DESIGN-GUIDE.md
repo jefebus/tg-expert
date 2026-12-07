@@ -109,28 +109,29 @@ have a tooltip and an accessible name.
 Target layout, top to bottom:
 
 ```
-┌ Header bar ──────────────────────────────────────────────────────┐
-│ [● Record/Pause]  [Snapshot]     tg-expert           [🎧] [☰]   │
-│                         caballero · 28800 bph · 50°              │
-├ Measurement bar (one row, grouped, md spacing) ──────────────────┤
-│ Watch [caballero ▾]  Beat [28800 ▾]  L.A. [50 ±] │ Cal [-1.7 ±]  │
-│                                       Position [not set ▾]       │
+┌ Title bar of the system ─────────────────────────────────────────┐
+│ File  Edit  View  Settings  Tools  Help                          │
+├ Measurement bar (grouped, md spacing) ───────────────────────────┤
+│ [● Pause] [Take Snapshot] [Listen LIVE] │ Watch [▾] BEAT L.A. │  │
+│ Recording: … cal [±] │ Position [▾]                              │
 ├ Readouts (unchanged drawing, 8 px radius, md margin) ────────────┤
 ├ Paper strip panel │ [Waveforms | Trend | Correlations] panel ────┤
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-- **Header bar** (`GtkHeaderBar`, set as titlebar). Title "tg-expert",
-  subtitle the current watch, bph and lift angle (and the run name when
-  recording). Start: Record/Pause (`destructive-action` while recording,
-  `suggested-action` while paused) and Take snapshot. End: Listen LIVE as a
-  toggle button with a headphones icon, then the primary menu (☰).
-- **Primary menu** replaces the menu bar. Same items and accelerators as
-  today (File, Settings, Tools, Help become sections or submenus).
-  Keyboard shortcuts must not change.
-- **Measurement bar**: the controls of today's toolbar, grouped with
-  `linked` boxes and short labels; the audio device label moves to the
-  Audio settings dialog and to a tooltip on the Listen button.
+- **Menu bar** (decision of 2026-12-07, replacing the header bar and the
+  main menu button of the first version of this guide): most users are on
+  Windows, where a menu bar at the top is what they expect; Alt+letter and
+  F10 open its menus. The window keeps the system title bar. The menu is a
+  GMenu model with window actions (phase 2), shown with
+  `gtk_menu_bar_new_from_model()` (GTK 4:
+  `gtk_popover_menu_bar_new_from_model()`).
+- **Measurement bar**: first the recording group, the buttons used all the
+  time: Record/Pause (`destructive-action` while recording,
+  `suggested-action` while paused), Take snapshot, Listen LIVE. Then the
+  controls of today's toolbar, grouped with `linked` boxes and short
+  labels; the audio device label stays, dimmed (it opens the audio
+  settings).
 - **Readouts**: same drawing, inside a frame with 8 px radius and
   `md` margins.
 - **Panels**: paper strip and the tab area become cards (`.tg-card`: base
@@ -277,8 +278,9 @@ Decide first: libadwaita gives the GNOME look on every platform, including
 Windows and macOS, and adds a dependency to all three packages. If that is
 accepted:
 
-1. `AdwApplication`, `AdwApplicationWindow`, `AdwToolbarView`,
-   `AdwHeaderBar`, `AdwViewSwitcher`.
+1. `AdwApplication`, `AdwApplicationWindow`, `AdwViewSwitcher`. Whether
+   libadwaita keeps the menu bar (it can: `AdwToolbarView` with a
+   `GtkPopoverMenuBar` as top bar) is to be decided then.
 2. Dialogs to `AdwPreferencesDialog` / `AdwAlertDialog`; notices to
    `AdwToast`.
 3. Readouts and panels keep their drawings; cards use `.card`.

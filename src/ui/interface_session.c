@@ -270,10 +270,8 @@ void session_update_title(struct main_window *w)
 	int dirty = session_is_modified(w);
 	w->title_dirty_shown = dirty;
 	gchar *title = session_window_title(&w->project, w->session_path, dirty);
-	g_object_set_data_full(G_OBJECT(w->window), SESSION_TITLE_KEY, g_strdup(title), g_free);
 	gtk_window_set_title(GTK_WINDOW(w->window), title);
 	g_free(title);
-	header_update(w);
 }
 
 void session_mark_changed(struct main_window *w)

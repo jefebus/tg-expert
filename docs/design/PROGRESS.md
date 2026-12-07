@@ -139,6 +139,18 @@ For phase 3:
 - Dialogs: GtkDialog is deprecated in GTK 4.10 but works; GtkMessageDialog
   too. `tg_dialog_open()` keeps working on the "response" signal.
 
+## Menu bar instead of header bar (2026-12-07, on `uiredesign-phase2`)
+
+Decision: most users are on Windows and expect a menu bar at the top. The
+header bar and the main menu button of phase 1 are gone: the window has the
+system title bar, then the menu bar (built from the same GMenu model, so
+shortcuts, the calibration locks and Open recent are unchanged; Alt+letter
+and F10 open the menus again), then the measurement bar, which starts with
+Record/Pause, Take Snapshot and Listen LIVE. Edit > Delete selected range
+follows the selection of the Trend with each refresh of the window.
+`make_screenshots.py` walks the menu bar again, as on master. The manual is
+updated at the end (its text still describes the header bar of phase 1).
+
 ## Conflicts with the guide
 
 - Guide 4.1 asked for Listen LIVE as an icon-only toggle. It keeps its text
@@ -148,5 +160,5 @@ For phase 3:
   settings and it says when a recording is the input.
 - Guide 3 asked for the named colours in `render.h`; they are at the top of
   `output_panel.c`, with the other colours of that file.
-- Mnemonics of the old menu bar (Alt+F, Alt+E, ...) no longer open a menu
-  directly: F10 opens the main menu and the mnemonics work inside it.
+- (Phase 1 only) Mnemonics of the menu bar no longer opened a menu
+  directly; solved by going back to a menu bar.

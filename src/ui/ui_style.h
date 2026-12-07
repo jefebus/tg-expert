@@ -39,7 +39,7 @@
 #define TG_CLASS_CAPTION "tg-caption"	       /**< Title above a panel */
 #define TG_CLASS_BOXED_LIST "tg-boxed-list"    /**< GtkListBox shown as a card of rows */
 #define TG_CLASS_HEADING "tg-heading"	       /**< Section heading in a dialog */
-#define TG_CLASS_MEASURE_BAR "tg-measure-bar"  /**< The bar under the header bar */
+#define TG_CLASS_MEASURE_BAR "tg-measure-bar"  /**< The bar under the menu bar */
 #define TG_CLASS_COMPACT "compact"	       /**< Spin button with small +/- buttons */
 #define TG_CLASS_MODIFIED "algorithm-modified" /**< Parameter changed from its default */
 

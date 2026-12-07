@@ -38,7 +38,6 @@ void watch_update_buttons(struct main_window *w)
 	gtk_widget_set_sensitive(w->watch_combo_box, enabled);
 	gtk_widget_set_sensitive(w->watch_save_button, enabled);
 	gtk_widget_set_sensitive(w->watch_delete_button, enabled && selected_watch(w));
-	header_update(w);
 }
 
 /* Select a watch by name without applying it (NULL selects "(none)") */

@@ -132,7 +132,7 @@ static void handle_manual(GtkWidget *m, struct main_window *w)
 	g_free(path);
 }
 
-/* The measurement bar, under the header bar, is three groups (watch, audio
+/* The measurement bar, under the menu bar, is four groups (recording, watch, audio
  * and position) in a flow box: side by side when the window is wide,
  * wrapping to more rows when it is narrow. */
 static GtkWidget *make_bar(struct main_window *w)
@@ -222,7 +222,6 @@ MENU_HANDLER(guided, guided_window_open(w))
 MENU_HANDLER(positional, positional_window_open(w))
 MENU_HANDLER(manual, handle_manual(NULL, w))
 MENU_HANDLER(about, handle_about(NULL, w))
-MENU_HANDLER(main_menu, gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(w->menu_button), TRUE))
 MENU_HANDLER(snapshot, snapshot_shortcut(w))
 
 /* File > Open recent: the entry carries the path of its session */
@@ -246,42 +245,6 @@ void calibration_menu_update(struct main_window *w)
 		g_menu_append(w->cal_section, label, "win.calibration");
 	}
 	g_free(current);
-}
-
-/* "tg-expert 0.14.0 — Project (file.tgj) *" (session_window_title) without
- * the program and version: the title of the header bar */
-static gchar *header_title(const char *window_title)
-{
-	const char *program = PROGRAM_NAME " " VERSION;
-	const char *dash = " \xE2\x80\x94 ";
-	if(!window_title || !g_str_has_prefix(window_title, program))
-		return g_strdup(PROGRAM_NAME);
-	const char *rest = window_title + strlen(program);
-	if(g_str_has_prefix(rest, dash)) return g_strdup(rest + strlen(dash));
-	return g_strconcat(PROGRAM_NAME, rest, NULL); // "tg-expert" or "tg-expert *"
-}
-
-void header_update(struct main_window *w)
-{
-	if(!w->header_bar) return;
-	GtkHeaderBar *bar = GTK_HEADER_BAR(w->header_bar);
-	// Not gtk_window_get_title(): the header bar sets the window title to its own
-	gchar *title = header_title(g_object_get_data(G_OBJECT(w->window), SESSION_TITLE_KEY));
-	if(g_strcmp0(title, gtk_header_bar_get_title(bar))) gtk_header_bar_set_title(bar, title);
-	g_free(title);
-
-	// The watch being measured: "caballero · 28800 bph · L.A. 52°"
-	GString *s = g_string_new(NULL);
-	const char *watch = selected_watch(w);
-	if(watch) g_string_append_printf(s, "%s \xC2\xB7 ", watch);
-	if(w->bph > 0)
-		g_string_append_printf(s, "%d bph", w->bph);
-	else
-		g_string_append_printf(s, "bph %s", _("guess"));
-	g_string_append_printf(s, " \xC2\xB7 L.A. %.0f\xC2\xB0", w->la);
-	if(g_strcmp0(s->str, gtk_header_bar_get_subtitle(bar)))
-		gtk_header_bar_set_subtitle(bar, s->str);
-	g_string_free(s, TRUE);
 }
 
 #define PROJECT_URL "https://github.com/jefebus/tg-expert"
@@ -373,15 +336,16 @@ static struct output_panel *selected_output_panel(struct main_window *w)
 	return op ? op : w->active_panel;
 }
 
-/* The main menu opens: Edit > Delete selected range follows the selection
- * of the Trend shown */
-static void main_menu_toggled(GtkToggleButton *button, struct main_window *w)
+/* Edit > Delete selected range follows the selection of the Trend shown
+ * (called with each refresh of the window) */
+void delete_range_update(struct main_window *w)
 {
-	if(!gtk_toggle_button_get_active(button)) return;
+	if(!w->delete_range_action) return;
 	struct output_panel *op = selected_output_panel(w);
 	int enabled = op && op->trend_delete_button &&
 		gtk_widget_get_sensitive(op->trend_delete_button);
-	set_menu_item_enabled(w, w->delete_range_action, enabled);
+	if(menu_item_wanted(w->delete_range_action) != enabled)
+		set_menu_item_enabled(w, w->delete_range_action, enabled);
 }
 
 static void handle_delete_range(GtkWidget *item, struct main_window *w)
@@ -405,56 +369,11 @@ void init_main_window(struct main_window *w)
 	gtk_window_set_title(GTK_WINDOW(w->window), PROGRAM_NAME " " VERSION);
 	gtk_window_set_icon_name(GTK_WINDOW(w->window), ICON_NAME);
 
-	// Header bar: the session in the title, the watch in the subtitle
-	// (header_update); Record/Pause and Take Snapshot at the start, the main
-	// menu and Listen LIVE at the end
-	w->header_bar = gtk_header_bar_new();
-	gtk_header_bar_set_show_close_button(GTK_HEADER_BAR(w->header_bar), TRUE);
-	gtk_header_bar_set_has_subtitle(GTK_HEADER_BAR(w->header_bar), TRUE);
-	gtk_header_bar_set_title(GTK_HEADER_BAR(w->header_bar), PROGRAM_NAME);
-	gtk_window_set_titlebar(GTK_WINDOW(w->window), w->header_bar);
-
-	// Record / Pause: the session is recorded in runs (no keyboard shortcut)
-	w->record_button = gtk_button_new_with_label("");
-	gtk_header_bar_pack_start(GTK_HEADER_BAR(w->header_bar), w->record_button);
-	g_signal_connect(w->record_button, "clicked", G_CALLBACK(handle_record), w);
-
-	// Snapshot button
-	w->snapshot_button = gtk_button_new_with_label(_("Take Snapshot"));
-	gtk_button_set_image(GTK_BUTTON(w->snapshot_button),
-		gtk_image_new_from_icon_name("camera-photo-symbolic", GTK_ICON_SIZE_BUTTON));
-	gtk_button_set_always_show_image(GTK_BUTTON(w->snapshot_button), TRUE);
-	gtk_widget_set_tooltip_text(w->snapshot_button,
-		_("Keep the current\n"
-		  "measurement in a\n"
-		  "new tab.\n"
-		  "\n"
-		  "Shortcut: Ctrl+Space"));
-	gtk_header_bar_pack_start(GTK_HEADER_BAR(w->header_bar), w->snapshot_button);
-	gtk_widget_set_sensitive(w->snapshot_button, FALSE);
-	g_signal_connect(w->snapshot_button, "clicked", G_CALLBACK(handle_snapshot), w);
-
-	// The main menu (filled below), also opened with F10 as the menu bar was
-	w->menu_button = gtk_menu_button_new();
-	gtk_button_set_image(GTK_BUTTON(w->menu_button),
-		gtk_image_new_from_icon_name("open-menu-symbolic", GTK_ICON_SIZE_BUTTON));
-	gtk_widget_set_tooltip_text(w->menu_button, _("Main menu (F10)"));
-	g_signal_connect(w->menu_button, "toggled", G_CALLBACK(main_menu_toggled), w);
-	gtk_header_bar_pack_end(GTK_HEADER_BAR(w->header_bar), w->menu_button);
-
-	w->listen_button = gtk_toggle_button_new_with_label(_("Listen LIVE"));
-	gtk_button_set_image(GTK_BUTTON(w->listen_button),
-		gtk_image_new_from_icon_name("audio-headphones-symbolic", GTK_ICON_SIZE_BUTTON));
-	gtk_button_set_always_show_image(GTK_BUTTON(w->listen_button), TRUE);
-	gtk_widget_set_tooltip_text(w->listen_button,
-		_("Listen to the live input through headphones. Speakers can feed back into the microphone."));
-	gtk_header_bar_pack_end(GTK_HEADER_BAR(w->header_bar), w->listen_button);
-	g_signal_connect(w->listen_button, "toggled", G_CALLBACK(handle_listen_toggled), w);
-
 	GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 	gtk_container_add(GTK_CONTAINER(w->window), outer);
 
-	// Measurement bar: watch, beat and lift angle; audio input and cal;
+	// Measurement bar, under the menu bar: recording (Record/Pause, Take
+	// Snapshot, Listen LIVE); watch, beat and lift angle; audio input and cal;
 	// position of the watch (or the name of the run or snapshot shown)
 	GtkWidget *top_strip =
 		tg_add_class(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), TG_CLASS_MEASURE_BAR);
@@ -472,8 +391,40 @@ void init_main_window(struct main_window *w)
 	gtk_container_set_border_width(GTK_CONTAINER(vbox), TG_SPACE_MD);
 	gtk_box_pack_start(GTK_BOX(outer), vbox, TRUE, TRUE, 0);
 
-	// Watch group
+	// Recording group: the buttons used all the time
 	GtkWidget *hbox = make_bar(w);
+
+	// Record / Pause: the session is recorded in runs (no keyboard shortcut)
+	w->record_button = gtk_button_new_with_label("");
+	gtk_box_pack_start(GTK_BOX(hbox), w->record_button, FALSE, FALSE, 0);
+	g_signal_connect(w->record_button, "clicked", G_CALLBACK(handle_record), w);
+
+	// Snapshot button
+	w->snapshot_button = gtk_button_new_with_label(_("Take Snapshot"));
+	gtk_button_set_image(GTK_BUTTON(w->snapshot_button),
+		gtk_image_new_from_icon_name("camera-photo-symbolic", GTK_ICON_SIZE_BUTTON));
+	gtk_button_set_always_show_image(GTK_BUTTON(w->snapshot_button), TRUE);
+	gtk_widget_set_tooltip_text(w->snapshot_button,
+		_("Keep the current\n"
+		  "measurement in a\n"
+		  "new tab.\n"
+		  "\n"
+		  "Shortcut: Ctrl+Space"));
+	gtk_box_pack_start(GTK_BOX(hbox), w->snapshot_button, FALSE, FALSE, 0);
+	gtk_widget_set_sensitive(w->snapshot_button, FALSE);
+	g_signal_connect(w->snapshot_button, "clicked", G_CALLBACK(handle_snapshot), w);
+
+	w->listen_button = gtk_toggle_button_new_with_label(_("Listen LIVE"));
+	gtk_button_set_image(GTK_BUTTON(w->listen_button),
+		gtk_image_new_from_icon_name("audio-headphones-symbolic", GTK_ICON_SIZE_BUTTON));
+	gtk_button_set_always_show_image(GTK_BUTTON(w->listen_button), TRUE);
+	gtk_widget_set_tooltip_text(w->listen_button,
+		_("Listen to the live input through headphones. Speakers can feed back into the microphone."));
+	gtk_box_pack_start(GTK_BOX(hbox), w->listen_button, FALSE, FALSE, 0);
+	g_signal_connect(w->listen_button, "toggled", G_CALLBACK(handle_listen_toggled), w);
+
+	// Watch group
+	hbox = make_bar(w);
 
 	// Saved watch selector (populated once bph and lift angle widgets exist),
 	// with its save and delete buttons joined to it
@@ -701,16 +652,16 @@ void init_main_window(struct main_window *w)
 	section = menu_section(help_menu);
 	menu_action(w, section, "about", _("About tg-expert"), G_CALLBACK(act_about));
 
-	// Ctrl+Space takes a snapshot (no menu entry: the button is in the header bar)
+	// Ctrl+Space takes a snapshot (no menu entry: the button is in the measurement bar)
 	menu_action(w, NULL, "snapshot", NULL, G_CALLBACK(act_snapshot));
 	menu_accel(w, "win.snapshot", "<Control>space");
 
-	// The main menu itself opens with F10, as the menu bar did
-	menu_action(w, NULL, "main-menu", NULL, G_CALLBACK(act_main_menu));
-	menu_accel(w, "win.main-menu", "F10");
-	gtk_menu_button_set_use_popover(GTK_MENU_BUTTON(w->menu_button), FALSE);
-	gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(w->menu_button), G_MENU_MODEL(main_menu));
+	// The menu bar along the top edge (F10 and Alt+letter open its menus);
+	// GTK 4: gtk_popover_menu_bar_new_from_model() with the same model
+	GtkWidget *menu_bar = gtk_menu_bar_new_from_model(G_MENU_MODEL(main_menu));
 	g_object_unref(main_menu);
+	gtk_box_pack_start(GTK_BOX(outer), menu_bar, FALSE, FALSE, 0);
+	gtk_box_reorder_child(GTK_BOX(outer), menu_bar, 0);
 
 	// Notice about the watch of an opened session, hidden until then
 	w->session_bar = gtk_info_bar_new();

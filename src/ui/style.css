@@ -6,13 +6,7 @@
  * keep their own colours. Spacing follows the scale of ui_style.h:
  * 3, 6, 12, 18, 24 px. GTK 3 names; GTK 4 renames them (guide, section 3). */
 
-/* The header bar: Record/Pause and Snapshot at the start, Listen and the
- * menu at the end. The subtitle names the watch being measured. */
-headerbar .subtitle {
-	font-feature-settings: "tnum";
-}
-
-/* The bar of measurement settings under the header bar */
+/* The bar under the menu bar: recording buttons and measurement settings */
 .tg-measure-bar {
 	padding: 6px 12px;
 	border-bottom: 1px solid @borders;

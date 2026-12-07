@@ -128,15 +128,14 @@ def press(*keys, delay=0.25):
 
 
 def menu_item(app, menu, item, tries=3):
-    """Activate item `item` of menu `menu` of the main menu (both from 0) and
+    """Activate item `item` of menu `menu` of the menu bar (both from 0) and
     return the dialog it opens. Keyboard only, so independent of the language:
-    F10 opens the main menu of the header bar, Home selects its first entry,
-    Down moves to the menu, Right opens it with its first item selected, and
-    Down selects the item (insensitive items are skipped)."""
+    F10 opens the first menu, Right moves along the bar, Down selects an item
+    (sometimes the first is already selected) and Home goes back to the first."""
     before = process_windows(app.proc.pid)
     for _ in range(tries):
         focus(app.main)
-        press("f10", "home", *["down"] * menu, "right", "home", *["down"] * item, "enter")
+        press("f10", *["right"] * menu, "down", "home", *["down"] * item, "enter")
         try:
             return app.new_window(before, timeout=4)
         except TimeoutError:

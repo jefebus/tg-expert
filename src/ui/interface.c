@@ -47,7 +47,7 @@ void refresh_results(struct main_window *w)
 	w->active_snapshot->la = w->la;
 	w->active_snapshot->cal = w->cal;
 	compute_results(w->active_snapshot);
-	header_update(w);
+	delete_range_update(w);
 }
 
 /* The bph in a combo box made by bph_combo_new(): 0 for "guess" or any text
@@ -1002,9 +1002,7 @@ static void start_interface(GApplication *app, void *p)
 	w->file_updating = 0;
 	w->file_end_pending = 0;
 	w->file_end_handled = 0;
-	w->header_bar = NULL;
 	w->discard_dialog = NULL;
-	w->menu_button = NULL;
 	w->audio_button = NULL;
 	w->audio_button_label = NULL;
 	w->listen_button = NULL;
