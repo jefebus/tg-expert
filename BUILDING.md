@@ -189,6 +189,32 @@ When a chapter changes in English, update the same file in `es/` and `de/`.
 The terms are in `po/GLOSSARY.md`, and the names of buttons and menus must
 match the translations in `po/es.po` and `po/de.po`.
 
+### Screenshots
+
+The screenshots are in the repository, in `docs/manual/images/` (English and
+the pictures without text), `images/es/` and `images/de/`. `make` never makes
+them. When the interface changes, make them again, look at them and commit them:
+
+```sh
+make -j4 screenshots    # all; without -j4, one language after another
+make screenshots-es     # one: -en, -es, -de or -common
+```
+
+`tests/manual_shots.c` runs the real program with the sound of a synthetic watch
+and invented data, and saves what GTK draws. It takes about 15 minutes, needs a
+display (`xvfb-run` on a Linux without one) and Typst, and does not use your
+settings or your sound card. You can go on using the computer. To try one scene
+only, with the pictures in another folder:
+
+```sh
+make tests/manual_shots po/stamp-locale    # tests/manual_shots.exe on Windows
+tests/manual_shots es /tmp/shots guided
+```
+
+The scenes are `measuring`, `guided`, `session`, `calibration` and `recording`.
+The invented names and notes are in the table at the top of the file, in each
+language. The drawings are not screenshots: they are in `docs/manual/diagrams.typ`.
+
 On Windows, winget installs Typst outside the MSYS2 PATH. Add its folder to
 the PATH in the MINGW64 shell, or build the PDF from PowerShell.
 

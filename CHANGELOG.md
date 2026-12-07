@@ -33,6 +33,8 @@
 
 - Tic and toc keep their polarity through brief signal loss and ambiguous
   phase estimates, preventing them from swapping places.
+- In the PDF report, the amplitudes of tic and toc and the legend of the
+  waveforms fit in their place.
 
 ### Development
 
@@ -42,6 +44,7 @@
 - Quality tooling: a coding guide with `make format`, `make lint`,
   `make check-headers`, complexity metrics, coverage, AddressSanitizer and
   Valgrind runs, and a CI workflow that checks them all.
+- `make screenshots` makes the screenshots of the manual in each language.
 - More tests, including the audio devices on a simulated PortAudio, the
   settings file and the sessions. Memory errors found in reading damaged
   `.tgj` files were fixed.

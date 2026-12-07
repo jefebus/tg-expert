@@ -284,6 +284,28 @@ pages/tg-expert-manual-de.html: $(MANUAL_DE)
 	$(TYPST) compile $(TYPST_HTML_FLAGS) "$(MANUAL_DIR)/main-de.typ" "$@"
 
 pages: $(PAGES_HTML) $(MANUAL_HTML)
+
+# The screenshots of the manual, made by tests/manual_shots.c. They are in the
+# repository, and no other target makes them: it takes about 15 minutes and
+# needs a display. Each language can be made alone. The pictures are copied
+# when all those of the language are done.
+SCREENSHOTS = screenshots-en screenshots-es screenshots-de screenshots-common
+screenshots: $(SCREENSHOTS)
+$(SCREENSHOTS): tests/manual_shots$(EXEEXT) po/stamp-locale
+	@set -e; \
+	lang=$(@:screenshots-%=%); new=tmp/$@; \
+	case $$lang in \
+	en|common) images="$(MANUAL_DIR)/images";; \
+	*) images="$(MANUAL_DIR)/images/$$lang";; \
+	esac; \
+	rm -rf $$new; $(MKDIR_P) $$new "$$images"; \
+	./tests/manual_shots$(EXEEXT) $$lang $$new; \
+	if test $$lang != common; then \
+		cp "$(MANUAL_DIR)/report-page.typ" $$new; \
+		$(TYPST) compile --ppi 200 $$new/report-page.typ $$new/pdf-export.png; \
+	fi; \
+	cp $$new/*.png "$$images"; \
+	rm -rf $$new
 else
 manual:
 	@echo "Typst was not found when configure ran. Install it (https://typst.app)" >&2
@@ -293,8 +315,12 @@ pages:
 	@echo "Typst was not found when configure ran. Install it (https://typst.app)" >&2
 	@echo "and run ./configure again to build web pages." >&2
 	@exit 1
+screenshots:
+	@echo "Typst was not found when configure ran. Install it (https://typst.app)" >&2
+	@echo "and run ./configure again to make the screenshots." >&2
+	@exit 1
 endif
-.PHONY: manual pages
+.PHONY: manual pages screenshots $(SCREENSHOTS)
 
 EXTRA_DIST = autogen.sh \
 	     icons \
