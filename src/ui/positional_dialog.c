@@ -266,14 +266,14 @@ void positional_window_open(struct main_window *w)
 	gtk_window_set_position(GTK_WINDOW(window), GTK_WIN_POS_CENTER_ON_PARENT);
 	g_signal_connect(window, "destroy", G_CALLBACK(window_destroyed), w);
 
-	GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
-	gtk_container_set_border_width(GTK_CONTAINER(outer), 12);
+	GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_MD);
+	gtk_container_set_border_width(GTK_CONTAINER(outer), TG_SPACE_LG);
 	gtk_container_add(GTK_CONTAINER(window), outer);
 
 	w->positional_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
 	gtk_box_pack_start(GTK_BOX(outer), w->positional_box, TRUE, TRUE, 0);
 
-	GtkWidget *note = text_label("");
+	GtkWidget *note = tg_add_class(text_label(""), TG_CLASS_DIM);
 	char *text = g_markup_printf_escaped("<small>%s</small>", positional_disclaimer());
 	gtk_label_set_markup(GTK_LABEL(note), text);
 	g_free(text);

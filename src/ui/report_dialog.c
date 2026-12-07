@@ -61,12 +61,7 @@ static void message(
 
 static GtkWidget *section_label(const char *text)
 {
-	GtkWidget *l = gtk_label_new(NULL);
-	char *markup = g_markup_printf_escaped("<b>%s</b>", text);
-	gtk_label_set_markup(GTK_LABEL(l), markup);
-	g_free(markup);
-	gtk_label_set_xalign(GTK_LABEL(l), 0);
-	return l;
+	return tg_heading_new(text);
 }
 
 static GtkWidget *check(
@@ -245,8 +240,8 @@ void report_dialog_open(struct main_window *w)
 	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
 	tg_mark_response(dialog, GTK_RESPONSE_ACCEPT, TG_CLASS_SUGGESTED);
 	GtkWidget *area = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
-	gtk_container_set_border_width(GTK_CONTAINER(area), 12);
-	gtk_box_set_spacing(GTK_BOX(area), 6);
+	gtk_container_set_border_width(GTK_CONTAINER(area), TG_SPACE_LG);
+	gtk_box_set_spacing(GTK_BOX(area), TG_SPACE_SM);
 
 	/* TRANSLATORS: Export report dialog: the parts of the report */
 	gtk_box_pack_start(GTK_BOX(area), section_label(_("Contents")), FALSE, FALSE, 0);

@@ -427,7 +427,7 @@ static void build_done(struct guided_ui *ui, GtkWidget *box)
 	struct positional_eval e;
 	if(positional_evaluate(live_trend(ui->w), &e)) positional_build_evaluation(box, &e);
 	char *note = g_markup_printf_escaped("<small>%s</small>", positional_disclaimer());
-	add_label(box, note);
+	tg_add_class(add_label(box, note), TG_CLASS_DIM);
 	g_free(note);
 	GtkWidget *buttons = button_row(box);
 	ui->action_button = add_button(buttons, _("_Close"), G_CALLBACK(handle_finish), ui);
@@ -564,8 +564,8 @@ void guided_window_open(struct main_window *w)
 	g_signal_connect(window, "delete-event", G_CALLBACK(window_delete), ui);
 	g_signal_connect(window, "destroy", G_CALLBACK(window_destroyed), ui);
 
-	ui->box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width(GTK_CONTAINER(ui->box), 12);
+	ui->box = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
+	gtk_container_set_border_width(GTK_CONTAINER(ui->box), TG_SPACE_LG);
 	gtk_container_add(GTK_CONTAINER(window), ui->box);
 	rebuild(ui);
 	gtk_widget_show_all(window);
