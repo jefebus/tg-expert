@@ -406,7 +406,7 @@ void handle_snapshot(GtkButton *b, struct main_window *w)
 	s->snap = next_snap_number(w, s->run);
 	// Titled by its numbers ("2.3"); the user may add a name
 	struct output_panel *op = add_new_tab(s, NULL, w);
-	// A snapshot is the moment: waveforms and paper strip. The recording goes
+	// A snapshot is the moment: waveforms and paperstrip. The recording goes
 	// on, so its Trend belongs to the run, not to the snapshot.
 	op->trend = NULL;
 	op_update_trend_pages(op);

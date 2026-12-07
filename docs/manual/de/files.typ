@@ -1,139 +1,246 @@
 #import "../lib.typ": *
 
-= Dateien <files>
-Messungen werden in Dateien mit der Endung `.tgj` gespeichert.
+= Sitzungen und Dateien <files>
 
 == Sitzungen
-Eine Sitzung ist eine `.tgj`-Datei mit allem, was an einer Uhr gemessen wurde: die Projektangaben, die Uhr, ihre Abschnitte und ihre Aufnahmen (siehe @runs). Die Titelleiste zeigt den Projektnamen und die Datei; `*` bedeutet, dass es ungespeicherte Änderungen gibt.
 
-- #ui[Neue Sitzung] beginnt eine leere Sitzung für die in der Messleiste gewählte Uhr.
-- #ui[Sitzung öffnen…] ersetzt die aktuelle Sitzung durch die einer Datei.
-- #ui[Speichern] schreibt die ganze Sitzung in ihre Datei, gleich welcher Reiter angezeigt wird. Beim ersten Mal wirkt es wie #ui[Speichern unter…].
-- #ui[Speichern unter…] schreibt die Sitzung in eine andere Datei, die dann zur Sitzungsdatei wird.
+Eine Sitzung ist eine `.tgj`-Datei mit allem, was an einer Uhr gemessen wurde: den Projektangaben,
+der Uhr, ihren Abschnitten und ihren Aufnahmen. Die Titelleiste zeigt den Projektnamen und die
+Datei; `*` bedeutet, dass es ungespeicherte Änderungen gibt.
 
-Bevor eine Sitzung mit ungespeicherten Änderungen ersetzt oder das Programm beendet wird, fragt das Programm, ob sie gespeichert werden sollen. Änderungen sind neue Abschnitte und Aufnahmen, umbenannte oder mit einer anderen Lage versehene Aufnahmen, gelöschte Abschnitte und Aufnahmen und die Projektangaben; wird in einer Sitzung mit Abschnitten, Aufnahmen oder Datei aufgezeichnet, auch neue Echtzeit-Messwerte. Das Beobachten des pausierten Echtzeit-Reiters ist keine Änderung.
+/ Neue Sitzung: beginnt eine leere Sitzung für die in der oberen Leiste gewählte Uhr.
+/ Sitzung öffnen…: ersetzt die aktuelle Sitzung durch die einer Datei.
+/ Speichern: schreibt die ganze Sitzung in ihre Datei, gleich welcher Reiter angezeigt wird. Beim
+  ersten Mal wirkt es wie #ui[Speichern unter…].
+/ Speichern unter…: schreibt die Sitzung in eine andere Datei, die dann zur Sitzungsdatei wird.
+
+Das Programm fragt nach ungespeicherten Änderungen, bevor es eine Sitzung schließt oder ersetzt.
+Jede Änderung an den Abschnitten, den Aufnahmen oder den Projektangaben zählt. Auch neue Messwerte
+zählen, während in einer Sitzung mit Abschnitten, Aufnahmen oder Datei aufgezeichnet wird. Das
+Beobachten des pausierten Echtzeit-Reiters zählt nicht.
 
 == Abschnitte und Aufnahmen <runs>
-Das Programm zeichnet in *Abschnitten* auf. Ein Abschnitt ist eine Zeit ununterbrochener Aufzeichnung: Er beginnt mit #ui[Aufzeichnen] und endet mit #ui[Pause], beides über die Schaltfläche neben #ui[Messung festhalten]. Der Titel des Echtzeit-Reiters zeigt den Zustand: #ui[Echtzeit ● Abschnitt 2] während der Aufzeichnung, #ui[Echtzeit ❚❚ pausiert] sonst.
 
-- Beim Programmstart und mit #ui[Neue Sitzung] beginnt die Aufzeichnung von Abschnitt 1. Eine geöffnete Sitzung ist pausiert.
-- #ui[Pause] beendet den Abschnitt. Er kommt in einen eigenen Reiter, #ui[Abschnitt 1], #ui[Abschnitt 2]…, mit seinen Seiten Verlauf und Korrelationen und dem Echtzeit-Reiter, wie er am Ende war. Seine Messung bleibt, wie sie ist: Er lässt sich keiner anderen Lage zuordnen. Sein Titel enthält keine Lage, da ein Abschnitt in mehreren gemessen werden kann; sein Verlauf zeigt sie. Er kann mit seinen Aufnahmen gelöscht werden (siehe @delete). Im Feld #ui[Aktueller Abschnitt] kann er einen Namen erhalten, der nach seiner Nummer steht: #ui[Abschnitt 2 nach dem Regulieren].
-- #ui[Aufzeichnen] beginnt einen neuen Abschnitt. Sein Verlauf beginnt bei null: Abschnitte sind getrennte Messungen und werden nie zusammengeführt, auch wenn sie aufeinander folgen. Nach einer Pause von mehr als 10 Minuten zeigt ein Hinweis ihre Dauer.
-- In der Pause analysiert der Echtzeit-Reiter weiter den Klang, um Uhr und Mikrofon auszurichten, aber es wird nichts aufgezeichnet und keine Aufnahme gemacht.
+=== Abschnitte
 
-Eine *Aufnahme* hält den Moment fest: Messwerte, Gangdiagramm und Signalformen. Sie unterbricht die Aufzeichnung nicht und hat daher keinen eigenen Verlauf; der Verlauf gehört zu ihrem Abschnitt, den der Tooltip ihres Reiters nennt. Von älteren Versionen mit Verlauf gespeicherte Aufnahmen behalten ihn.
+Ein Abschnitt ist eine Zeit ununterbrochener Aufzeichnung. #ui[Aufzeichnen] beginnt ihn und
+#ui[Pause] beendet ihn, beides auf derselben Schaltfläche. Der Titel des Echtzeit-Reiters zeigt den
+Zustand: #ui[Echtzeit ● Abschnitt 2] während der Aufzeichnung, #ui[Echtzeit ❚❚ pausiert] sonst.
 
-Aufnahmen werden innerhalb ihres Abschnitts nummeriert: #ui[2.1], #ui[2.2]… sind die erste und zweite Aufnahme von Abschnitt 2, gefolgt von der Lage, falls gesetzt, wie in #ui[2.3 (DU)]. Ein im Feld #ui[Aktuelle Aufnahme] eingegebener Name steht nach der Nummer: #ui[2.3 nach dem Regulieren (DU)]. Die Nummer bleibt: Das Löschen einer Aufnahme nummeriert die anderen nicht neu. Aufnahmen aus Dateien älterer Versionen, die keinen Abschnitt haben, behalten ihren Namen.
+- *Beginn.* Das Programm und #ui[Neue Sitzung] beginnen von selbst mit der Aufzeichnung von
+  Abschnitt 1. Eine geöffnete Sitzung ist pausiert.
+- *#ui[Pause]* beendet den Abschnitt und legt ihn in einen eigenen Reiter, #ui[Abschnitt 1],
+  #ui[Abschnitt 2]…, mit seinem Verlauf, seinen Korrelationen und dem Echtzeit-Reiter, wie er am
+  Ende war.
+- *#ui[Aufzeichnen]* beginnt einen neuen Abschnitt mit leerem Verlauf. Abschnitte sind getrennte
+  Messungen und werden nie zusammengeführt. Nach einer Unterbrechung von mehr als 10 Minuten nennt
+  ein Hinweis ihre Dauer.
+- *In der Pause* analysiert der Echtzeit-Reiter weiter den Klang, damit Sie Uhr und Mikrofon
+  ausrichten können, aber es wird nichts aufgezeichnet, und Sie können keine Aufnahmen machen.
 
-Die Reiter folgen nach #ui[Echtzeit] in fester Reihenfolge: zuerst die Aufnahmen des laufenden Abschnitts, dann der neueste Abschnitt mit seinen Aufnahmen, dann der vorherige Abschnitt und so weiter. In jeder Gruppe kommt die neueste Aufnahme zuerst. Aufnahme-Reiter zeigen eine Kamera. Aufnahmen aus Dateien älterer Versionen, die keinen Abschnitt haben, stehen am Ende.
+Ein beendeter Abschnitt lässt sich löschen und im Feld #ui[Aktueller Abschnitt] benennen, wie in
+#ui[Abschnitt 2 nach dem Regulieren]. Seine Lage lässt sich nicht ändern, da ein Abschnitt in
+mehreren gemessen werden kann; sein Verlauf zeigt sie.
 
-Jeder Abschnitt und jede Aufnahme hat eigene Notizen, die auf der Seite #ui[Messung] des Notizbereichs geschrieben werden (siehe @notes-panel). Im Echtzeit-Reiter enthält diese Seite die Notizen des laufenden Abschnitts: Sie gehen bei #ui[Pause] mit dem Abschnitt in seinen Reiter und beim #ui[Speichern] in die Datei.
+=== Aufnahmen
+
+Eine Aufnahme behält einen Moment: Messwerte, Gangdiagramm und Signalformen. Sie beendet die
+Aufzeichnung nicht.
+
+#note[Eine Aufnahme hat keinen Verlauf. Der Verlauf gehört zum Abschnitt. Um ihn zu behalten,
+speichern Sie die Sitzung.]
+
+Aufnahmen werden innerhalb ihres Abschnitts nummeriert: #ui[2.1] und #ui[2.2] sind die erste und
+die zweite Aufnahme von Abschnitt 2. Ist eine Lage gesetzt, folgt sie, wie in #ui[2.3 (DU)], und ein
+Name steht nach der Nummer: #ui[2.3 nach dem Regulieren (DU)].
+
+=== Reihenfolge der Reiter
+
+Nach #ui[Echtzeit] kommen die Aufnahmen des laufenden Abschnitts, dann der neueste Abschnitt mit
+seinen Aufnahmen, dann der vorherige und so weiter. Die neueste Aufnahme jedes Abschnitts kommt
+zuerst. Aufnahme-Reiter zeigen eine Kamera, und ihr Tooltip nennt den Abschnitt.
+
+#shot("tabs.png", [Eine pausierte Sitzung mit zwei Abschnitten. Gewählt ist der Reiter der
+ersten Aufnahme von Abschnitt 2.], width: 100%)
 
 == Abschnitte und Aufnahmen löschen <delete>
-Ein Abschnitt oder eine Aufnahme, die nicht gebraucht wird, lässt sich auf drei Arten aus der Sitzung löschen, die alle dasselbe tun:
 
-- das #ui[✕] auf ihrem Reiter;
-- die Löschen-Schaltfläche neben dem Feld #ui[Aktueller Abschnitt] oder #ui[Aktuelle Aufnahme], für den angezeigten Reiter;
-- #ui[Abschnitt oder Aufnahme löschen…] im Menü #ui[Datei], für den angezeigten Reiter.
+Es gibt drei Wege, die alle dasselbe tun:
 
-Ein Reiter wird nie nur geschlossen: Das Schließen löscht seinen Abschnitt oder seine Aufnahme. Das gilt für alle Abschnitte und Aufnahmen, auch für die aus einer Datei geöffneten.
+- das × auf dem Reiter;
+- die Löschen-Schaltfläche neben dem Feld #ui[Aktueller Abschnitt] oder #ui[Aktuelle Aufnahme];
+- #ui[Abschnitt oder Aufnahme löschen…] im Menü #ui[Bearbeiten].
 
-- Das Programm fragt vorher, mit dem Titel des Abschnitts oder der Aufnahme. #ui[Abbrechen] lässt alles, wie es war.
-- Eine Aufnahme wird allein gelöscht: Die anderen Aufnahmen ihres Abschnitts und der Abschnitt bleiben.
-- Ein Abschnitt wird mit den in ihm gemachten Aufnahmen gelöscht; die Frage nennt ihre Anzahl.
-- Der laufende Abschnitt lässt sich nicht löschen: Er ist der Echtzeit-Reiter. Klicken Sie zuerst auf #ui[Pause]; dann hat er einen eigenen Reiter. Seine Aufnahmen lassen sich während der Aufzeichnung löschen.
-- Nichts wird neu nummeriert: Die anderen Abschnitte und Aufnahmen behalten ihre Nummern, und die Nummer eines gelöschten Abschnitts wird in der Sitzung nicht erneut vergeben.
-- Löschen ist eine Änderung der Sitzung (`*` im Titel). Die Datei auf dem Datenträger ändert sich erst beim nächsten #ui[Speichern]; bis dahin bringt erneutes Öffnen der Datei oder Schließen ohne Speichern die gelöschten Abschnitte und Aufnahmen zurück.
+#note[Ein Reiter wird nie nur geschlossen: Das Schließen löscht seinen Abschnitt oder seine Aufnahme
+aus der Sitzung. Das Programm fragt vorher.]
+
+- Beim Löschen einer Aufnahme bleiben ihr Abschnitt und die anderen Aufnahmen erhalten.
+- Beim Löschen eines Abschnitts werden auch seine Aufnahmen gelöscht. Die Frage nennt ihre Anzahl.
+- Der laufende Abschnitt lässt sich nicht löschen. Drücken Sie zuerst #ui[Pause].
+- Nichts wird neu nummeriert, und die Nummer eines gelöschten Abschnitts wird in der Sitzung nicht
+  erneut vergeben.
+- Die Datei ändert sich erst mit dem nächsten #ui[Speichern]. Bis dahin bringt erneutes Öffnen der
+  Datei zurück, was aus ihr gelöscht wurde.
 
 == Speichern
-#ui[Speichern] schreibt die Abschnitte, die Aufnahmen und den laufenden Abschnitt bis zu diesem Moment, mit dem Echtzeit-Reiter, wie er gerade ist. Erneutes Speichern schreibt den laufenden Abschnitt erneut: Er wird nicht verdoppelt. Während der Kalibrierung wird der Echtzeit-Reiter nicht gespeichert.
 
-Der Speicherdialog schlägt `JJJJ-MM-TT Projektname.tgj` (mit dem heutigen Datum) vor, oder den Uhrennamen, wenn es keinen Projektnamen gibt. Zeichen, die in Dateinamen nicht erlaubt sind, werden durch `_` ersetzt; der in der Sitzung gespeicherte Projektname bleibt unverändert. Die Endung `.tgj` wird bei Bedarf ergänzt.
+#ui[Speichern] schreibt die Abschnitte, die Aufnahmen und den laufenden Abschnitt mit seinem Verlauf
+bis zu diesem Moment. Sie können beliebig oft speichern: Der laufende Abschnitt wird nicht
+verdoppelt. Während der Kalibrierung wird der Echtzeit-Reiter nicht gespeichert.
 
-Die Datei wird zuerst in eine temporäre Datei im selben Ordner geschrieben und ersetzt die vorherige erst, wenn sie vollständig geschrieben ist. Schlägt das Speichern fehl, bleibt die vorherige Datei unverändert und die Sitzung behält ihre ungespeicherten Änderungen.
+Der vorgeschlagene Dateiname ist `JJJJ-MM-TT Projektname.tgj` mit dem heutigen Datum, oder der Name
+der Uhr, wenn es keinen Projektnamen gibt. Zeichen, die in Dateinamen nicht erlaubt sind, werden zu
+`_`.
 
-#note[Verwenden Sie kurze, dateisystemtaugliche Namen, wenn Dateien zwischen Windows, Linux und macOS ausgetauscht werden.]
+Schlägt das Speichern fehl, bleibt die vorherige Datei, wie sie war, und die Sitzung behält ihre
+ungespeicherten Änderungen.
 
 == Öffnen
-- #ui[Sitzung öffnen…] im Menü #ui[Datei];
-- #ui[Zuletzt verwendet] im Menü #ui[Datei]: die letzten 4 geöffneten oder gespeicherten Sitzungen, die neueste zuerst (siehe unten);
-- Doppelklick auf eine `.tgj`-Datei auf Systemen, in denen der Dateityp registriert ist (das Windows-Installationsprogramm und `make install` tun dies);
-- eine Datei auf der Kommandozeile angeben: `tg-expert file.tgj`. Eine Sitzung ist eine einzige Datei: Werden mehrere angegeben, wird nur die erste geöffnet.
 
-Jeder Abschnitt und jede Aufnahme öffnet sich in einem eigenen Reiter, und die Sitzung ist pausiert. Die Messungen der Datei bleiben, wie sie sind: Sie lassen sich keiner anderen Lage zuordnen, aber löschen (siehe @delete). Abschnitte und Aufnahmen lassen sich aber umbenennen; der Name gehört nicht zur Messung. Ein Abschnitt lässt sich nicht fortsetzen, da die internen Puffer nicht gespeichert werden.
+- #ui[Sitzung öffnen…] im Menü #ui[Datei].
+- #ui[Zuletzt verwendet] im Menü #ui[Datei]: die letzten 4 geöffneten oder gespeicherten Sitzungen,
+  die neueste zuerst. Der Tooltip zeigt den ganzen Pfad. Eine Datei, die nicht gefunden wird, bleibt
+  in der Liste, da sie auf einem nicht angeschlossenen Laufwerk liegen kann.
+- Doppelklick auf eine `.tgj`-Datei, auf Systemen, in denen der Dateityp registriert ist. Das
+  Windows-Installationsprogramm und `make install` tun dies.
+- Eine Datei auf der Kommandozeile angeben: `tg-expert datei.tgj`. Geben Sie mehrere an, wird nur die
+  erste geöffnet.
 
-#ui[Zuletzt verwendet] zeigt die Sitzungen mit ihrem Dateinamen; der Tooltip zeigt den ganzen Pfad. Eine geöffnete oder gespeicherte Sitzung, auch mit #ui[Speichern unter…], steht zuerst; war sie schon in der Liste, rückt sie nach vorn, statt doppelt zu erscheinen. Die Liste steht in der Einstellungsdatei und bleibt daher nach einem Neustart des Programms erhalten. Ein Eintrag öffnet die Sitzung wie #ui[Sitzung öffnen…] und fragt vorher nach ungespeicherten Änderungen. Ist die Datei nicht mehr vorhanden oder nicht lesbar, sagt eine Meldung das, und die aktuelle Sitzung bleibt, wie sie ist; der Eintrag bleibt in der Liste, da die Datei auf einem nicht angeschlossenen Laufwerk liegen kann.
+Jeder Abschnitt und jede Aufnahme öffnet sich in einem eigenen Reiter, und die Sitzung ist pausiert.
+Sie können sie umbenennen und löschen, aber ihre Lage nicht ändern.
 
-Um weiterzumessen, etwa nach einem unerwarteten Programmende, klicken Sie auf #ui[Aufzeichnen]: Ein neuer Abschnitt mit der nächsten Nummer beginnt, und neue Aufnahmen gehören zu ihm. Das nächste #ui[Speichern] behält alles aus der Datei und fügt den neuen Abschnitt und die neuen Aufnahmen hinzu.
+=== Eine Sitzung fortsetzen
 
-Das Öffnen einer Sitzung ändert weder die in der Messleiste gewählte Uhr noch ihre bph oder ihren Hebungswinkel noch die Kalibrierung. Ein Hinweis zeigt, wie die Uhr der Sitzung zu den gespeicherten Uhren steht: #ui[Diese Uhr verwenden] wählt sie, um mit ihren Einstellungen weiterzumessen. Hat die gespeicherte Uhr inzwischen andere Einstellungen als die Sitzung oder gibt es sie nicht, sagt der Hinweis das und es wird nichts geändert.
+Drücken Sie #ui[Aufzeichnen]. Ein neuer Abschnitt mit der nächsten Nummer beginnt; ein gespeicherter
+Abschnitt lässt sich nicht fortsetzen. Das nächste #ui[Speichern] behält alles aus der Datei und fügt
+den neuen Abschnitt und seine Aufnahmen hinzu.
+
+Das Öffnen einer Sitzung ändert weder die Uhr noch die Schlagzahl, den Hebungswinkel oder den Wert cal
+in der oberen Leiste. Ein Hinweis sagt Ihnen, ob die Uhr der Sitzung unter Ihren gespeicherten Uhren
+ist und dieselben Einstellungen hat. #ui[Diese Uhr verwenden] wählt sie, um weiterzumessen.
 
 == Die Uhr einer Sitzung
-Die Uhr einer Sitzung ist die in der Messleiste gewählte. Wird eine andere Uhr gewählt, wenn die Sitzung bereits Aufnahmen oder eine Datei hat, fragt das Programm, ob eine #ui[Neue Sitzung] für sie begonnen oder diese Sitzung mit ihr #ui[verknüpft] werden soll. In beiden Fällen behalten die Aufnahmen ihre Namen und ihre eigenen bph und Hebungswinkel.
+
+Die Uhr einer Sitzung ist die in der oberen Leiste gewählte. Wählen Sie eine andere, wenn die Sitzung
+bereits Aufnahmen oder eine Datei hat, fragt das Programm, ob für sie eine #ui[Neue Sitzung] begonnen
+oder diese Sitzung mit ihr verknüpft werden soll (#ui[Verknüpfen]). In beiden Fällen behalten die
+Aufnahmen ihren Namen, ihre Schlagzahl und ihren Hebungswinkel.
 
 == Uhr oder Hebungswinkel korrigieren <lift-angle-correction>
-Wurde ein Abschnitt oder eine Aufnahme mit der falschen Uhr oder einem falschen Hebungswinkel gemessen, wählen Sie seinen Reiter und im Menü #ui[Bearbeiten] #ui[Uhr oder Hebungswinkel korrigieren…]. Wählen Sie die richtige gespeicherte Uhr, deren Hebungswinkel dann verwendet wird, oder #ui[(nur Hebungswinkel)] und geben Sie den Hebungswinkel ein, und drücken Sie #ui[Anwenden]. Wurden andere Abschnitte und Aufnahmen der Sitzung mit demselben Hebungswinkel gemessen, können Sie nur diesen oder alle korrigieren. Mit einer gewählten Uhr macht #ui[Auch zur Uhr der Sitzung machen] (standardmäßig gewählt) sie zur Uhr der Projektangaben und des Berichts.
 
-Die Uhr muss die bph der Messung haben (oder #ui[Schätzung]): eine Uhr mit anderen bph kann nicht gewählt werden, und bei mehreren Messungen bleiben die mit anderen bph unverändert.
+Wenn Sie mit der falschen Uhr oder einem falschen Hebungswinkel gemessen haben, müssen Sie nicht neu
+messen:
 
-Die Amplitude ist proportional zum Hebungswinkel; die Amplituden des Abschnitts oder der Aufnahme und ihres Verlaufs werden daher exakt neu berechnet, auch die jeder Lage und die von Tick und Tack. Gangabweichung und Abfallfehler hängen nicht vom Hebungswinkel ab und ändern sich nicht. Eine Amplitude außerhalb des zulässigen Bereichs (von der Mindestamplitude des Algorithmus bis 360°) ist danach nicht verfügbar; beim Messen verworfene Amplituden lassen sich nicht zurückgewinnen. Eine Zeile in den Notizen hält die Korrektur fest. Die Datei ändert sich erst beim Speichern.
++ Wählen Sie den Reiter des Abschnitts oder der Aufnahme.
++ Wählen Sie #ui[Uhr oder Hebungswinkel korrigieren…] im Menü #ui[Bearbeiten].
++ Wählen Sie die richtige gespeicherte Uhr, oder #ui[(nur Hebungswinkel)] und geben Sie den
+  Hebungswinkel ein.
++ Wurden andere Abschnitte und Aufnahmen mit demselben Hebungswinkel gemessen, wählen Sie, ob nur diese
+  Messung oder alle korrigiert werden.
++ Haben Sie eine Uhr gewählt, lassen Sie #ui[Auch zur Uhr der Sitzung machen] markiert, um sie in den
+  Projektangaben und im Bericht zu verwenden.
++ Drücken Sie #ui[Anwenden] und speichern Sie dann die Sitzung.
 
-Die bph lassen sich nicht korrigieren: ein mit falschen bph gemessener Abschnitt muss neu gemessen werden. Der laufende Abschnitt wird mit dem Hebungswinkel in der Messleiste korrigiert, wodurch sein Verlauf neu beginnt.
+Was sich ändert:
 
-== Inhalt einer Datei
-Für jeden Abschnitt und jede Aufnahme:
-- den Aufnahmenamen und die Lage der Uhr;
-- Datum und Uhrzeit der Aufnahme oder Beginn und Ende des Abschnitts (Dateien älterer Versionen enthalten sie nicht);
-- die Ergebnisse: Gangabweichung, Amplitude, Abfallfehler, bph, Hebungswinkel und cal;
-- die im Gangdiagramm angezeigten Schläge einschließlich Tick/Tack-Zuordnung und Amplitudenverlauf;
-- die gemittelten Signalformen;
-- Zoom und Verschiebung des Gangdiagramms;
-- für einen Abschnitt seine Nummer, seine Langzeitstatistik und die Diagramme der Seite Verlauf; für eine Aufnahme den Abschnitt, in dem sie gemacht wurde, und ihre Nummer in diesem Abschnitt;
-- seine Notizen.
+- Die Amplituden werden exakt neu berechnet, auch im Verlauf, für jede Lage und für Tick und Tack.
+  Gangabweichung und Abfallfehler hängen nicht vom Hebungswinkel ab.
+- Eine Amplitude außerhalb des zulässigen Bereichs, vom eingestellten Minimum bis 360°, ist danach nicht
+  mehr verfügbar. Beim Messen verworfene Amplituden lassen sich nicht zurückgewinnen.
+- Eine Zeile in den Notizen hält die Korrektur fest.
 
-Die Datei enthält nicht die Audioaufnahme.
+#note[Die Schlagzahl lässt sich nicht korrigieren: Messen Sie neu. Deshalb können Sie nur eine Uhr mit
+der Schlagzahl der Messung oder mit #ui[auto] wählen, und Messungen mit einer anderen Schlagzahl
+bleiben, wie sie sind.]
 
-== Bericht (PDF)
-#ui[Bericht exportieren…] im Menü #ui[Datei] (Strg+P) schreibt einen PDF-Bericht der Sitzung auf A4-Seiten. Der Dialog zeigt die Abschnitte wie die Reiter, den neuesten zuerst, einschließlich des laufenden (#ui[Abschnitt 3 (läuft)]). Unter jedem Abschnitt:
+Um den laufenden Abschnitt zu korrigieren, ändern Sie den Hebungswinkel in der oberen Leiste. Sein
+Verlauf beginnt dann von vorn.
 
-- #ui[Verlauf]: was die Seiten Verlauf und Korrelationen für den Abschnitt zeigen: die Statistik, die Diagramme von Gangabweichung, Amplitude und Abfallfehler und die drei Korrelationsdiagramme, über den ganzen Abschnitt.
-- #ui[Endstand]: der Echtzeit-Reiter, wie er am Ende des Abschnitts oder beim Speichern der Sitzung war. Für den laufenden Abschnitt ist es der #ui[Stand beim Export]. Standardmäßig nur bei Abschnitten ohne Aufnahmen gewählt.
-- seine Aufnahmen, jede mit einem eigenen Kästchen.
+== Bericht (PDF) <report>
 
-Wird ein Abschnitt abgewählt, entfällt alles darunter. Unter den Abschnitten:
-
-- #ui[Aktueller Stand]: der Echtzeit-Reiter, wie er beim Export ist: Messwerte, Gangdiagramm und Signalformen. Standardmäßig nicht gewählt; ohne gültige Messung oder während der Kalibrierung nicht verfügbar.
-- #ui[Weitere Aufnahmen (ältere Dateien)]: die Aufnahmen aus Dateien, die vor Einführung der Abschnitte gespeichert wurden, sofern vorhanden.
-- #ui[Tabelle der Abschnitte auf der ersten Seite].
-
-Die Diagramme sind farbig oder schwarz und grau (#ui[Schwarzweiß]), zum Drucken. Der Eigentümer wird nur aufgenommen, wenn #ui[Eigentümer aufnehmen] gewählt ist.
-
-Der Bericht ist so aufgebaut:
-
-- Jede Seite hat einen Kopf mit dem Programmlogo, dem Berichtstitel (dem Projektnamen oder der Uhr), der Auftragsreferenz und dem Datum.
-- Die erste Seite hat ein Feld mit Projektname, Auftragsreferenz, Uhr, Datum der letzten Revision und Berichtsdatum, sofern vorhanden, die allgemeinen Notizen und die Tabelle der Abschnitte: für jeden Abschnitt Name, Zeitraum, Dauer, gemessene Lagen, mittlere Gangabweichung, mittlere Amplitude, mittlerer Abfallfehler und Zahl der Aufnahmen, und darunter eine Zeile für jede seiner Aufnahmen im Bericht, mit Lage, Datum und Uhrzeit und Messwerten.
-- Ebenfalls auf der ersten Seite, für jeden gewählten Abschnitt, dessen Verlauf zwei oder mehr ausreichend lange gemessene Lagen hat, seine Lagenbewertung (siehe @positional): die Tabelle der Lagen, die Tabelle der COSC-Kriterien und die weiteren Kennwerte. Abschnitte, die in nur einer Lage oder ohne eingestellte Lage gemessen wurden, entfallen.
-- Danach jeder gewählte Abschnitt in der Reihenfolge der Aufzeichnung (Abschnitt 1 zuerst), ab einer neuen Seite: Nummer und Name, Zeitraum und Dauer, seine Notizen, sein Verlauf, sein Endstand und seine Aufnahmen. Der Endstand und jede Aufnahme stehen auf einer eigenen Seite: zuerst ihre Notizen, dann Messwerte, Gangdiagramm, Signalformen und Zeitpunkt.
-- Am Ende der aktuelle Stand und die weiteren Aufnahmen.
+#ui[Bericht exportieren…] im Menü #ui[Datei] (Strg+P) schreibt einen PDF-Bericht der Sitzung auf
+A4-Seiten. Der Bericht ist kein Konformitätszertifikat nach irgendeiner Norm.
 
 #shot("pdf-export.png", [Beispiel der ersten Seite eines exportierten PDF-Berichts.],
-width: 85%)
+width: 70%)
 
-Die Daten werden beim Klick auf #ui[Exportieren] übernommen; der Bericht zeigt also einen einzigen Zeitpunkt, auch wenn die Messung weiterläuft. Er wird zuerst in eine temporäre Datei geschrieben und ersetzt eine vorhandene Datei erst, wenn er vollständig ist. Der Export ändert nie die Sitzung oder ihre Notizen.
+=== Den Inhalt wählen
 
-Die angezeigten bph, Hebungswinkel und cal sind die, mit denen jede Messung gemacht wurde. Die Signalformen einer Aufnahme sind der gemittelte Klang ihres eigenen Analysefensters, nicht eines ganzen Tests. Der Bericht ist kein Konformitätszertifikat nach irgendeiner Norm.
+Der Dialog listet die Abschnitte auf, den neuesten zuerst, einschließlich des laufenden. Wird ein
+Abschnitt abgewählt, entfällt alles darunter.
 
-=== Notizen im Bericht
-Notizen werden als reiner Text geschrieben und im Bericht mit diesem Teil von Markdown dargestellt:
+#table(columns: (34%, 66%),
+  table.header([Option], [Was sie enthält]),
+  [#ui[Verlauf]], [Die Statistik, die Diagramme von Gangabweichung, Amplitude und Abfallfehler und die Korrelationen, über den ganzen Abschnitt.],
+  [#ui[Endstand]], [Der Echtzeit-Reiter, wie er am Ende des Abschnitts oder beim Speichern der Sitzung war. Standardmäßig nur bei Abschnitten ohne Aufnahmen gewählt. Für den laufenden Abschnitt heißt er #ui[Stand beim Export].],
+  [Aufnahmen], [Ein Kästchen für jede Aufnahme des Abschnitts.],
+  [#ui[Aktueller Stand]], [Der Echtzeit-Reiter im Moment des Exports. Standardmäßig nicht gewählt; ohne gültige Messung oder während der Kalibrierung nicht verfügbar.],
+  [#ui[Weitere Aufnahmen (ältere Dateien)]], [Aufnahmen aus Dateien, die vor Einführung der Abschnitte gespeichert wurden, sofern vorhanden.],
+  [#ui[Tabelle der Abschnitte auf der ersten Seite]], [Eine Übersicht über jeden Abschnitt und seine Aufnahmen.],
+  [#ui[Schwarzweiß]], [Diagramme in Schwarz und Grau, zum Drucken.],
+  [#ui[Eigentümer aufnehmen]], [Der Name des Eigentümers, der sonst weggelassen wird.],
+)
 
-- eine Leerzeile beginnt einen neuen Absatz; ein einfacher Zeilenumbruch bleibt erhalten;
-- `#`, `##` und `###` am Zeilenanfang ergeben Überschriften;
-- `**fett**`, `*kursiv*` und `_kursiv_`;
-- Zeilen, die mit `-`, `*` oder `+` und einem Leerzeichen oder mit einer Zahl und einem Punkt (`1.`) beginnen, ergeben Listen.
+#shot("report-dialog.png", [Der Dialog zur Wahl des Berichtsinhalts.], width: 55%)
 
-Alles andere (Links, Tabellen, Code…) wird so gezeigt, wie es geschrieben ist: Kein Text wird ausgelassen.
+=== Aufbau
 
-== Kompatibilität
-Mit Tg und tg-timer gespeicherte Dateien lassen sich in tg-expert öffnen. Aufnahmen ohne Langzeitstatistik zeigen auf der Seite Verlauf eine Meldung statt der Statistik. Wird eine tg-expert-Datei in einem älteren Programm geöffnet und erneut gespeichert, können Verlaufsdaten verloren gehen.
++ *Erste Seite:* die Projektangaben, die allgemeinen Notizen und die Tabelle der Abschnitte. Für jeden
+  Abschnitt, der lange genug in zwei oder mehr Lagen gemessen wurde, auch seine Lagenbewertung (siehe
+  @positional).
++ *Jeder Abschnitt*, in der Reihenfolge der Aufzeichnung und ab einer neuen Seite: seine Angaben, seine
+  Notizen und sein Verlauf, dann sein Endstand und seine Aufnahmen, jeweils auf einer eigenen Seite.
++ *Am Ende:* der aktuelle Stand und die weiteren Aufnahmen.
 
-Eine Datei kann außerdem Projektangaben (Projektname, Auftragsreferenz, Uhrenbezeichnung, Eigentümer, Datum der letzten Revision und allgemeine Notizen) sowie Notizen zu jeder Aufnahme enthalten. Diese Felder sind optional. Dateien ohne sie öffnen sich wie bisher; ältere Programme überspringen sie beim Lesen, verwerfen sie aber, wenn sie die Datei erneut speichern. Ältere Programme zeigen einen Abschnitt als weitere Aufnahme, benannt #ui[Abschnitt 1], #ui[Abschnitt 2]… in der Sprache, in der gespeichert wurde. In Dateien, die tg-expert vor Einführung der Abschnitte gespeichert hat, öffnet sich jeder #ui[Stand beim Speichern] als Abschnitt. Aufnahmen eines Abschnitts, die vor Einführung ihrer Nummer gespeichert wurden, werden beim Öffnen in der Reihenfolge nummeriert, in der sie gemacht wurden. Mit älteren Versionen gespeicherte Dateien öffnen sich als Sitzung ohne Projektangaben; der Name ihrer Aufnahmen wird nie als Name einer Uhr übernommen. Die Uhrenbezeichnung wird als Text in der Datei gespeichert: Das Öffnen einer Datei legt keine gespeicherte Uhr an, ändert oder übernimmt keine und verändert die Kalibrierung nicht.
+Jede Messung wird mit ihrer eigenen Schlagzahl, ihrem Hebungswinkel und ihrem Wert cal gezeigt. Die
+Daten werden beim Drücken von #ui[Exportieren] übernommen; der Bericht zeigt also einen einzigen
+Moment, auch wenn die Messung weiterläuft. Der Export ändert nie die Sitzung.
+
+=== Notizen formatieren <report-notes>
+
+Der Bericht versteht in den Notizen diesen Teil von Markdown:
+
+#table(columns: (46%, 54%),
+  table.header([Was Sie eingeben], [Was Sie erhalten]),
+  [Eine Leerzeile], [Einen neuen Absatz. Ein einfacher Zeilenumbruch bleibt erhalten.],
+  [`#`, `##` oder `###` am Zeilenanfang], [Eine Überschrift.],
+  [`**fett**`], [Fetten Text.],
+  [`*kursiv*` oder `_kursiv_`], [Kursiven Text.],
+  [`-`, `*`, `+` oder `1.` und ein Leerzeichen am Zeilenanfang], [Eine Liste.],
+)
+
+Alles andere wird so gezeigt, wie Sie es eingegeben haben.
+
+== Was eine Datei enthält
+
+Für jeden Abschnitt und jede Aufnahme:
+
+- Nummer, Name und Notizen, bei einer Aufnahme auch die Lage;
+- den Zeitpunkt der Aufnahme oder Beginn und Ende des Abschnitts;
+- Gangabweichung, Amplitude, Abfallfehler, Schlagzahl, Hebungswinkel und Wert cal;
+- das Gangdiagramm mit Zoom und Verschiebung und die gemittelten Signalformen;
+- bei einem Abschnitt seine Statistik und seinen Verlauf.
+
+Die Datei enthält auch die Projektangaben und die allgemeinen Notizen. Den Ton enthält sie nicht.
+
+== Kompatibilität mit anderen Versionen
+
+*Ältere Dateien öffnen.* Mit Tg, tg-timer und älteren Versionen von tg-expert gespeicherte Dateien
+lassen sich in tg-expert öffnen. Einiges kann fehlen oder anders sein:
+
+- sie haben keine Projektangaben und möglicherweise kein Datum;
+- Aufnahmen ohne Abschnitt behalten ihren Namen und stehen am Ende der Reiter;
+- mit Verlauf gespeicherte Aufnahmen behalten ihn; ohne ihn zeigt die Seite #ui[Verlauf] eine
+  Meldung;
+- jeder #ui[Stand beim Speichern] öffnet sich als Abschnitt;
+- ohne Nummer gespeicherte Aufnahmen eines Abschnitts werden in der Reihenfolge nummeriert, in der sie
+  gemacht wurden.
+
+*Neue Dateien in älteren Programmen öffnen.* Ältere Programme zeigen einen Abschnitt als weitere
+Aufnahme und übergehen, was sie nicht kennen.
+
+#note[Speichert ein älteres Programm die Datei erneut, können die Projektangaben, die Notizen und der
+Verlauf verloren gehen. Arbeiten Sie mit einer Kopie.]
+
+Die Uhr wird als Text in der Datei gespeichert. Das Öffnen einer Datei fügt nie eine gespeicherte Uhr
+hinzu und ändert keine.

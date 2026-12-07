@@ -2,147 +2,143 @@
 
 = El algoritmo de medición <algorithm>
 
-TG-Expert utiliza el sonido del escape para medir la marcha y la amplitud
-del volante. Compara varios batidos para distinguir tic y toc, cuyos sonidos
-deben repetirse con claridad. Un buen contacto con el micrófono suele ayudar
+Este capítulo es para quien quiera saber cómo se obtienen las lecturas o necesite
+ajustar la detección. No hace falta para las mediciones habituales.
+
+tg-expert usa el sonido del escape para medir la marcha, el error de batido y la
+amplitud. Compara varios batidos para distinguir el tic del toc. Sus sonidos deben
+repetirse con suficiente claridad, así que un buen contacto del micrófono suele ayudar
 más que cambiar los ajustes del algoritmo.
 
 == Cómo se obtiene la medición
 
-=== La señal que se utiliza
+=== La señal que se mide
 
-Antes de medir, el programa filtra las vibraciones lentas y forma una
-envolvente que destaca los sonidos de cada batido. En modo completo también
-descarta tramos de energía inusualmente alta para reducir las interferencias.
-Esta supresión no distingue por sí sola entre ruido y un tic muy fuerte:
-si desaparecen batidos auténticos, conviene revisar su umbral.
+Antes de medir, el programa filtra las vibraciones lentas y forma una envolvente que
+destaca los sonidos de cada batido. El modo completo elimina además los pasajes de
+energía inusualmente alta, para reducir las interferencias. La supresión de ruido no
+puede distinguir por sí sola una interferencia de un tic muy fuerte: si desaparecen
+batidos auténticos, compruebe su umbral.
 
-La detección compara la señal con copias desplazadas en el tiempo para
-encontrar una repetición regular. Una grabación con más volumen no garantiza
-una medición mejor.
+La detección compara la señal con copias desplazadas en el tiempo para encontrar una
+repetición regular. Un sonido más fuerte no da necesariamente una medición mejor.
 
-=== El ritmo del reloj y la marcha
+=== Frecuencia de batido y marcha
 
-El período medido corresponde a un ciclo completo, de *tic a tic*:
-*7200/BPH segundos*. El intervalo medio entre batidos adyacentes es la mitad,
-*3600/BPH segundos*. Por ejemplo, a 14,400 BPH el ciclo dura 500 ms y entre
-tic y toc hay, en promedio, 250 ms.
+El período medido es un ciclo completo, de *tic a tic*: *7200/bph segundos*. El intervalo
+medio entre batidos contiguos es la mitad, *3600/bph segundos*. A 14400 bph, por ejemplo,
+el ciclo dura 500 ms, con una media de 250 ms entre el tic y el toc.
 
-Seleccione los BPH conocidos del movimiento para buscar cerca de su período.
-En automático se estima el ritmo y se asocia al BPH predefinido más próximo.
-Compruebe resultados inesperados: una estimación estable puede ser equivocada.
-Un candidato alternativo en manual no cambia los BPH seleccionados.
+Si conoce la frecuencia de batido del movimiento, selecciónela, para que el programa
+busque cerca de ese período. #ui[auto] estima el ritmo y lo asocia al valor más próximo
+de la lista. Compare un resultado inesperado con los datos del reloj: incluso una
+estimación estable puede corresponder a otro ritmo. La estimación marcada con \~ no
+cambia la frecuencia de batido seleccionada.
 
-La lectura RATE expresa cuánto adelanta o atrasa el reloj respecto a ese
-ritmo nominal. También depende de la precisión del reloj de la tarjeta de
-sonido; @calibration explica cómo corregir esa base de tiempo.
+RATE muestra cuánto adelanta o atrasa el reloj respecto a ese ritmo nominal. También
+depende de la exactitud del reloj de la tarjeta de sonido; @calibration explica cómo
+corregirla.
 
-El modo completo usa bloques de 2, 4, 8 y 16 segundos; el ligero, de
-1, 2, 4 y 8. Se eligen resultados por su estabilidad. Tras cambiar ajustes,
-espere a que los bloques se llenen: una lectura marcada como antigua no
-representa una nueva medición.
+El modo completo analiza los últimos 2, 4, 8 y 16 segundos de sonido; el modo ligero, los
+últimos 1, 2, 4 y 8. Los resultados se eligen por su estabilidad. Después de cambiar
+ajustes, espere a que esas ventanas se llenen de nuevo.
 
-=== Las formas de onda y el error de batido
+=== Formas de onda y error de batido
 
-Las formas de onda reúnen muchos ciclos en una sola imagen. Al promediarlos
-se descartan los valores más altos de cada posición para reducir el efecto
-de golpes aislados. Lo que aparece en pantalla es un sonido representativo,
-no la grabación de un único tic.
+Las formas de onda reúnen muchos ciclos en una sola imagen. Antes de promediar se
+descartan los valores más altos de cada posición, para reducir los golpes aislados. Lo
+que se muestra es un sonido representativo, no la grabación de un tic concreto.
 
-En esa imagen se localiza el toc cerca de la mitad del ciclo. Si los
-intervalos tic–toc y toc–tic no son iguales, aparece error de batido.
-Ampliar esta búsqueda puede ayudar con batidos realmente desiguales, pero
-no corrige una marcha que adelanta o atrasa de forma constante.
+El toc se localiza cerca de la mitad de ese ciclo. Si los intervalos de tic a toc y de
+toc a tic son desiguales, hay error de batido. Ampliar esta búsqueda puede ayudar con
+batidos realmente desiguales, pero no corrige un adelanto o un atraso constante.
 
-=== La amplitud y los puntos del diagrama
+=== Amplitud y puntos del diagrama de marcha
 
-La amplitud se estima con el tiempo de alzamiento acústico y el ángulo
-seleccionado, que debe corresponder al movimiento. Ambas estimaciones deben
-superar el mínimo, ser inferiores a 360° y no diferir demasiado. Una cifra
-plausible no demuestra que se hayan identificado los impulsos correctos.
+La amplitud se estima con el tiempo de alzamiento acústico y el ángulo de alzamiento
+seleccionado, que debe ser el del movimiento. El detector comprueba que las estimaciones
+del tic y del toc superen el mínimo, queden por debajo de 360° y no difieran demasiado.
+Aun así, una cifra verosímil no demuestra que se hayan identificado los impulsos
+correctos.
 
-Cuando se detectan, los tiempos de alzamiento también afinan B.E. y la
-posición temporal de los puntos del diagrama. Sin amplitud puede mostrarse
-el error de batido preliminar; sin separar tic y toc, la implementación
-actual no actualiza RATE. Los puntos se buscan individualmente, por lo que
-puede faltar alguno aunque el ritmo esté reconocido, especialmente si aún
-no hay suficiente audio alrededor del batido.
+Los tiempos de alzamiento detectados también afinan B.E. y los tiempos de los puntos del
+diagrama de marcha. Sin amplitud se muestra igualmente un error de batido preliminar. Si
+no se pueden separar el tic y el toc pero el período es estable, RATE se sigue
+actualizando ("Solo marcha"), sin error de batido, amplitud ni puntos nuevos.
 
-== Modos completo y ligero
+Los puntos se buscan uno a uno, así que pueden faltar algunos aunque el ritmo esté
+reconocido, sobre todo antes de que haya suficiente audio alrededor de un batido.
 
-El modo completo es la opción habitual y predeterminada. El ligero reduce
-la carga de cálculo y ofrece lecturas antes, pero suele ser menos estable
-y más sensible al ruido: procesa la mitad de las muestras y omite la
-supresión de interferencias.
+== Modo completo y modo ligero <modes>
 
-En ligero se deshabilitan los tres controles de supresión de ruido, sin
-borrar sus valores ni su ayuda. Volver al modo completo los habilita de nuevo.
-El resto de la detección sigue funcionando en ambos modos; los BPH y el
-ángulo de alzamiento no cambian.
+El modo completo es el predeterminado y el habitual. El modo ligero reduce la carga de
+cálculo y da lecturas antes, pero suele ser menos estable y más sensible al ruido:
+procesa la mitad de las muestras y omite la supresión de ruido.
+
+Para cambiar de modo, marque o desmarque #ui[Algoritmo ligero] en la pestaña #ui[Básico]
+de #ui[Configuración del algoritmo…]. En modo ligero, los tres controles de supresión de
+ruido están inactivos, pero conservan sus valores.
 
 == Parámetros de configuración <algorithm-configuration>
 
-#note(color: orange)[*Para usuarios con experiencia:* modifique los parámetros
-del algoritmo solo si entiende qué controla cada uno y cómo afecta a la
-detección. Si no conoce su significado, mantenga los valores predeterminados.
-Cambiarlos por ensayo y error puede producir lecturas incorrectas que parezcan
-plausibles.]
+#note(color: orange)[*Para usuarios con experiencia:* cambie los parámetros del algoritmo
+solo si entiende qué controlan y cómo afectan a la detección. Si no, déjelos en sus
+valores predeterminados. Cambiarlos por ensayo y error puede dar lecturas incorrectas que
+parezcan verosímiles.]
 
-=== Diálogo, niveles y aplicación de cambios
+=== Diálogo, niveles y aplicación de los cambios
 
-#ui[Configuración del algoritmo…], en el menú #ui[Ajustes], reúne estos ajustes. En
-#ui[Básico] puede elegir el modo ligero; en #ui[Avanzado] encontrará los
-seis controles de uso más habitual. Si necesita afinar una etapa concreta,
-#ui[Mostrar ajustes de experto] añade otros dieciséis bajo los mismos encabezados.
-Cambiar lo que se muestra no modifica ni aplica los valores.
+Abra #ui[Configuración del algoritmo…] en el menú #ui[Ajustes]. #ui[Básico] permite elegir
+el modo ligero; #ui[Avanzado] muestra los seis controles de movimiento más útiles. Para
+investigar una etapa concreta, #ui[Mostrar ajustes de experto] añade otros dieciséis bajo
+los mismos títulos. Cambiar los controles que se muestran no cambia ni aplica sus valores.
 
-Puede plegar cada grupo; pase el cursor por un parámetro o enfoque su control
-para ver su ayuda y valor predeterminado. Los valores que se apartan del predeterminado aparecen
-resaltados para facilitar su revisión. Los BPH, el ángulo de alzamiento y
-la frecuencia de muestreo siguen en sus controles habituales de movimiento
-y audio. Los ajustes de #ui[Calibración] tienen su propia pestaña y se
-explican en @calibration-parameters.
+Puede plegar cada grupo; pase el cursor por un parámetro, o ponga el foco en su control,
+para ver su ayuda y su valor predeterminado. Los valores distintos del predeterminado se
+resaltan para revisarlos con facilidad. La frecuencia de batido y el ángulo de alzamiento
+siguen en la barra superior, y la frecuencia de muestreo, en los ajustes de audio.
+#ui[Calibración] tiene su propia pestaña, descrita en @calibration-parameters.
 
-- #ui[Aplicar] aplica y guarda los cambios, manteniendo abierto el diálogo.
-- #ui[Guardar] también aplica y guarda, y después cierra el diálogo.
-- #ui[Restablecer valores predeterminados] reinicia los controles de movimiento
-  y el modo ligero en el diálogo. Solo reinicia calibración cuando su edición
-  está activada. El reinicio no se aplica hasta pulsar Aplicar o Guardar.
-- #ui[Cancelar] descarta cambios no aplicados, pero no deshace un Aplicar anterior.
+- #ui[Aplicar] aplica los cambios y los guarda, y deja abierto el diálogo.
+- #ui[Guardar] también los aplica y los guarda, y después cierra el diálogo.
+- #ui[Restablecer valores predeterminados] restablece los controles de movimiento y el
+  modo. Solo restablece los de calibración si su edición está activada. No se aplica hasta
+  que elige #ui[Aplicar] o #ui[Guardar].
+- #ui[Cancelar] descarta los cambios sin aplicar, pero no deshace un #ui[Aplicar]
+  anterior.
 
-Guarde una captura antes de aplicar si quiere comparar con la medición
-actual: los cambios reinician el análisis y borran la tendencia en tiempo
-real. Así se reconstruyen los filtros y los búferes con los nuevos valores.
-Si no se puede guardar la configuración, se muestra un error y no se aplica.
+#note[Al aplicar cambios, el análisis se reinicia y se borra la tendencia del tramo
+actual. Para conservarla, pulse antes #ui[Pausar]: el tramo pasa a su propia pestaña. Si
+solo quiere comparar lecturas, haga una captura.]
+
+Si no se puede guardar la configuración, se muestra un error y los cambios no se aplican.
 
 === Unidades, rangos y valores guardados
 
-Las tablas sirven de referencia para volver al valor original y conocer
-el margen de ajuste. Fíjese especialmente en *± ms*: 20 significa 20 ms a
-cada lado, no una búsqueda de 20 ms en total. Sin ±, los milisegundos indican
-la duración de una ventana o segmento. *×* es un multiplicador; el significado
-de cada porcentaje depende de la magnitud que se compara. La amplitud se
-expresa en grados. En calibración también aparecen segundos y s/día.
-Todos los valores numéricos utilizan punto decimal.
+Use las tablas para consultar el valor original y el rango de ajuste. Fíjese sobre todo
+en *± ms*: 20 significa 20 ms a cada lado, no una búsqueda de 20 ms en total. Sin ±, los
+milisegundos indican la duración de una ventana o de un segmento. *×* es un
+multiplicador; cada porcentaje se refiere a la magnitud que se compara. La amplitud está
+en grados, y la calibración usa también segundos y s/d. Todos los números usan el punto
+decimal.
 
-Un valor dentro del rango no siempre basta: al convertirlo en muestras,
-las ventanas deben caber en el audio disponible. El programa comprueba
-que quede al menos un segmento de referencia de ruido, que haya espacio para
-el suavizado y que las posiciones de calibración estén ordenadas dentro
-de la zona central del segundo plegado.
+No siempre basta con que un valor esté en su rango: una vez convertidas en muestras, las
+ventanas deben caber en el audio disponible. El programa comprueba que quede al menos un
+segmento de referencia de ruido, que haya espacio para el suavizado y que las posiciones
+de calibración estén ordenadas en la zona central del segundo plegado.
 
-El INI guarda las modificaciones en `[algorithm]`, con las claves de las
-tablas. Al volver al valor predeterminado se elimina esa entrada, de modo
-que solo quedan las personalizaciones. Se conservan los ajustes antiguos
-válidos y las claves desconocidas. Si un valor antiguo no es válido, el
-programa avisa y mide con el predeterminado. Guardar ajustes de movimiento
-no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
+El archivo de ajustes guarda los cambios en `[algorithm]`, con las claves de las tablas.
+Al devolver un parámetro a su valor predeterminado se elimina su entrada, de modo que solo
+quedan las personalizaciones. Los ajustes antiguos válidos y las claves desconocidas se
+conservan. Un valor antiguo no válido produce un aviso, y se mide con el predeterminado.
+Guardar los ajustes de movimiento no sobrescribe los valores de calibración bloqueados y
+sin editar.
 
 === Controles avanzados de movimiento
 
 #table(
   columns: (2.8fr, 1.2fr, 0.65fr, 0.95fr),
-  [Parámetro], [Clave INI], [Por defecto], [Rango],
+  table.header([Parámetro], [Clave en el archivo], [Valor pred.], [Rango]),
   [Frecuencia de corte del audio y la envolvente (Hz)], [`filter`], [3000], [500–5000],
   [Umbral de rechazo de ruido (× referencia)], [`noise_threshold`], [2], [1–3],
   [Semiancho de búsqueda del período (± ms)], [`guess_search`], [20], [10–30],
@@ -152,23 +148,22 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
 )
 
 / Frecuencia de corte del audio y la envolvente:
-  Si la grabación recoge vibraciones lentas, una frecuencia mayor puede
+  Si el micrófono recoge vibraciones lentas, una frecuencia mayor puede
   ayudar a rechazarlas y conservar un detalle más fino en la envolvente.
   El mismo valor se usa para el paso alto del audio y el paso bajo de la
-  envolvente; no es un control de volumen. Use Aplicar para reconstruir
-  los filtros con el nuevo corte.
+  envolvente; no es un control de volumen.
 / Umbral de rechazo de ruido:
-  En modo completo se silencian los tramos cuya energía supera este
+  En modo completo se silencian los pasajes cuya energía supera este
   múltiplo de la referencia. Si desaparecen tics auténticos e intensos,
   pruebe a subirlo: *un valor mayor silencia menos*. Bajarlo refuerza el
   rechazo. No tiene una opción de desactivación independiente y no actúa
   en modo ligero.
 / Semiancho de búsqueda del período:
   Da margen para encontrar un reloj cuyo período se aparta del nominal.
-  En manual, el centro es 7200/BPH segundos: a 14,400 BPH y ±20 ms se
+  Con una frecuencia de batido seleccionada, el centro es 7200/bph segundos: a 14400 bph y ±20 ms se
   busca entre 480 y 520 ms, no entre 230 y 270. Amplíelo si el ciclo real
-  queda fuera de esa ventana. También se usa al comprobar candidatos
-  en automático.
+  queda fuera de esa ventana. También se usa con #ui[auto], al comprobar
+  los candidatos.
 / Semiancho de búsqueda del batido opuesto:
   El toc se busca cerca de la mitad del ciclo medido. Darle más margen
   puede ayudar si tic y toc están realmente descompensados, pero también
@@ -192,7 +187,7 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
 
 #table(
   columns: (2.8fr, 1.2fr, 0.65fr, 0.95fr),
-  [Parámetro], [Clave INI], [Por defecto], [Rango],
+  table.header([Parámetro], [Clave en el archivo], [Valor pred.], [Rango]),
   [Ventana de energía del ruido (ms)], [`noise_window`], [20], [10–30],
   [Longitud del segmento de referencia del ruido (ms)], [`noise_segment`], [500], [300–700],
   [Semiancho de ajuste del período (± ms)], [`period_refine`], [20], [10–30],
@@ -214,7 +209,7 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
 / Ventana de energía del ruido:
   Indica cuánto audio entra en cada medida de energía local. Una ventana
   más larga hace que un impacto breve influya durante más tiempo. Úsela
-  junto al umbral de ruido para entender qué tramos se silencian; solo
+  junto al umbral de ruido para entender qué pasajes se silencian; solo
   interviene en modo completo.
 / Longitud del segmento de referencia del ruido:
   La referencia no es el volumen medio del micrófono: se toma la mayor
@@ -227,7 +222,7 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   pertenece a esa segunda búsqueda. Ampliarlo tiene sentido si el pico
   correcto queda fuera; si no, puede hacer que se elija un vecino.
 / Pico mínimo de período más corto:
-  Hace más o menos exigente la elección de un período automático más corto.
+  Con #ui[auto], hace más o menos exigente la elección de un período más corto.
   Su pico de correlación debe superar este porcentaje del pico original.
   Al subirlo pasan menos candidatos cortos. Se comparan picos de correlación,
   no el volumen de los sonidos captados por el micrófono.
@@ -236,9 +231,9 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   correlación cerca de 1.5 veces el período candidato con la de ese período;
   si la relación queda por debajo del umbral, se comprueba el doble.
   Subirlo hace esa prueba más probable, no establece otro umbral de volumen.
-  Este control y el anterior también intervienen en las estimaciones
-  alternativas de modo manual, pero no en su búsqueda principal alrededor
-  de los BPH seleccionados.
+  Este control y el anterior también intervienen en la estimación
+  marcada con \~, pero no en la búsqueda principal alrededor de la frecuencia
+  de batido seleccionada.
 / Suavizado de alineación tic/toc:
   Antes de fijar la referencia temporal se suaviza la envolvente combinada
   de tic y toc. Un suavizado mayor reduce detalles finos, pero puede desplazar
@@ -307,16 +302,96 @@ no sobrescribe los de calibración que estén bloqueados y no se hayan editado.
   se encontró. Con 0% se desactiva; un porcentaje mayor puede saltar un
   desbloqueo débil pero real que va seguido de un silencio.
 
+=== Controles de calibración <calibration-parameters>
+
+Normalmente no hace falta cambiar estos valores. Si necesita hacerlo, detenga primero la
+calibración. En la pestaña #ui[Calibración],
+#ui[Editar ajustes de calibración (Experto)] habilita los seis controles. Al desmarcarlo
+se bloquean, sin descartar ni aplicar los cambios. Mantenga activada la edición si quiere
+que #ui[Restablecer valores predeterminados] incluya estos controles.
+
+Estos ajustes pertenecen a la referencia de cuarzo, no al movimiento que medirá después.
+La referencia sigue dando un tic por segundo; el programa reúne esos sonidos en una forma
+de onda de un segundo y sigue su desplazamiento en el tiempo para calcular el valor cal.
+Compruebe la colocación y el ruido (consulte @calibration) antes de ajustar nada aquí.
+
+#table(
+  columns: (2.8fr, 1.2fr, 0.65fr, 0.95fr),
+  table.header([Parámetro], [Clave en el archivo], [Valor pred.], [Rango]),
+  [Número de observaciones], [`cal_count`], [900], [300–3600],
+  [Umbral de flanco de calibración (%)], [`cal_edge`], [5], [3–10],
+  [Intervalo mínimo entre observaciones (s)], [`cal_interval`], [0.9], [0.5–2],
+  [Precisión de aceptación del ajuste (s/d)], [`cal_precision`], [0.1], [0.1–0.5],
+  [Posición inferior en el segundo plegado (%)], [`cal_lock_low`], [40], [35–45],
+  [Posición superior en el segundo plegado (%)], [`cal_lock_high`], [60], [55–65],
+)
+
+/ Número de observaciones:
+  Indica cuántas observaciones válidas se reúnen antes de calcular el
+  ajuste. No es una duración en segundos: aumentar la cantidad obliga
+  normalmente a mantener la referencia estable durante más tiempo.
+/ Umbral de flanco de calibración:
+  Sirve para localizar el comienzo del impulso de referencia. El umbral
+  se sitúa por encima del máximo del fondo circundante, añadiendo este
+  porcentaje de la distancia hasta el pico del impulso plegado. No expresa
+  un volumen absoluto del micrófono ni una posición dentro del segundo.
+/ Intervalo mínimo entre observaciones:
+  Evita aceptar observaciones demasiado próximas. Debe transcurrir más
+  de este tiempo desde la anterior para admitir otra. No garantiza ese
+  ritmo de actualización: los impulsos que no se detectan o un intervalo
+  mayor alargan la recogida.
+/ Precisión de aceptación del ajuste:
+  Es el margen de incertidumbre que se admite para dar por buena la
+  calibración. La incertidumbre calculada debe quedar por debajo de él,
+  en s/d. Aumentarlo permite aceptar un ajuste menos preciso, pero no
+  mejora la referencia ni fija el valor cal.
+/ Posición inferior en el segundo plegado:
+  Marca el comienzo de la zona donde se admite el pico de referencia;
+  el flanco ascendente elegido debe quedar después de esa posición.
+  El 40% habitual corresponde a 400 ms dentro de la onda de un segundo,
+  no al tiempo entre observaciones.
+/ Posición superior en el segundo plegado:
+  Cierra la zona permitida para el pico de referencia. Con el 60%
+  predeterminado, el límite son 600 ms dentro de la onda de un segundo.
+  Junto al límite inferior delimita dónde se espera el pico; no añade
+  otro umbral para detectar el flanco.
+
+== La vista de diagnóstico <diagnostic-view>
+
+Mientras #ui[Configuración del algoritmo…] está abierto, la pestaña de tiempo real muestra
+cómo se procesa el sonido, etapa por etapa. Espere a la siguiente medición para verlo. Al
+cerrar el diálogo se restaura la vista anterior. La vista de diagnóstico consume más CPU y
+memoria, no se guarda y no cambia los resultados.
+
+#shot("algorithm-diagnostic.png", [La vista de diagnóstico de un reloj con buena señal.], width: 85%)
+
+- #ui[Opciones de visualización] selecciona las etapas que se muestran, cada una con su
+  color.
+- *El gráfico de tiempo* muestra como máximo el último segundo de sonido. Todas las etapas
+  comparten una escala. Los tiempos son relativos al tic o, si no se conoce, al final del
+  sonido. #ui[Ventana temporal] y el control deslizante de al lado eligen la parte
+  mostrada; las zonas sin sonido captado quedan en blanco. En modo ligero no hay etapa de
+  supresión de ruido.
+- *Los gráficos del tic y del toc* muestran la forma de onda plegada y la salida del
+  detector de amplitud, cada una con su propia escala vertical. El umbral mostrado es el
+  último probado, aunque la amplitud se haya rechazado.
+- #ui[Intervalo de alzamiento] muestra, con las amplitudes aceptadas, una flecha doble
+  sobre el tiempo de alzamiento medido, con la amplitud de ese batido. Va del pico
+  detectado cerca del desbloqueo al primer máximo local del grupo de impulsos final. Son
+  referencias acústicas: no demuestran qué suceso mecánico produjo el sonido.
+- *Autocorrelación* tiene su propio eje, el desplazamiento en el tiempo.
+
 == Pruebe un cambio cada vez
 
-1. Parta de los valores predeterminados, BPH y ángulo correctos, y audio limpio.
-  Mejore el contacto del micrófono antes de relajar la detección. Guarde una captura.
-2. Identifique la etapa que falla y toque un solo control pertinente. Aplique,
-  espere a que se llenen los bloques y compare lecturas estables, no solo
-  el primer número que parezca bueno.
-3. Conserve el cambio si ayuda; si no, restablezca y aplique de nuevo.
-  Para reiniciar calibración debe activar su casilla de edición.
+1. Parta de los valores predeterminados, la frecuencia de batido y el ángulo de alzamiento
+  correctos, y un audio limpio. Mejore el contacto del micrófono antes de relajar la
+  detección. Haga una captura para comparar.
+2. Identifique la etapa que falla y cambie un solo control relacionado. Aplíquelo, espere a
+  que las lecturas se estabilicen y compare: no se fíe de la primera cifra verosímil.
+3. Conserve el cambio solo si ayuda; si no, restablezca y aplique de nuevo. Para
+  restablecer la calibración debe estar marcada su casilla de edición.
 
-Para medir solo marcha, deje los controles de impulsos como están. Si la
-amplitud es realmente baja, pruebe primero el mínimo avanzado. Obtener
-un resultado aceptado no demuestra que sea preciso.
+Para medir solo la marcha, deje los controles de impulsos en sus valores predeterminados.
+Con un movimiento de amplitud realmente baja, pruebe primero el mínimo de #ui[Avanzado], en
+lugar de varios umbrales de impulsos. Que un resultado se acepte no demuestra que sea
+exacto.

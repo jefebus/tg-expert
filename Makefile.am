@@ -46,7 +46,8 @@ TG_HDRS = src/tg.h \
 	  src/ui/ui_gtk.h \
 	  src/ui/ui_style.h
 
-tg_expert_SOURCES = src/core/algo.c \
+# The program without its main() (src/ui/main.c): the tests of the window link it too
+APP_SOURCES = src/core/algo.c \
 		   src/ui/algorithm_dialog.c \
 		   src/core/algorithm_settings.c \
 		   src/core/audio.c \
@@ -86,8 +87,9 @@ tg_expert_SOURCES = src/core/algo.c \
 		   src/core/debug.c \
 		   src/core/measurement.c \
 		   src/core/error.c \
-		   src/core/format.c \
-		   $(TG_HDRS)
+		   src/core/format.c
+
+tg_expert_SOURCES = src/ui/main.c $(APP_SOURCES) $(TG_HDRS)
 
 # dr_wav and dr_flac (mackron/dr_libs, public domain or MIT-0) read WAV and
 # FLAC recordings in src/core/audio_file.c. They are not kept in the repository:
@@ -234,7 +236,8 @@ doc_DATA = $(MANUALS)
 CLEANFILES = $(MANUALS)
 MANUAL_DIR = $(srcdir)/docs/manual
 MANUAL_EN = $(srcdir)/version $(MANUAL_DIR)/main.typ $(MANUAL_DIR)/lib.typ \
-	    $(MANUAL_DIR)/chapters/introduction.typ $(MANUAL_DIR)/chapters/installation.typ \
+	    $(MANUAL_DIR)/chapters/introduction.typ $(MANUAL_DIR)/chapters/quick-start.typ \
+	    $(MANUAL_DIR)/chapters/installation.typ \
 	    $(MANUAL_DIR)/chapters/first-start.typ $(MANUAL_DIR)/chapters/microphone.typ \
 	    $(MANUAL_DIR)/chapters/main-window.typ $(MANUAL_DIR)/chapters/measuring.typ \
 	    $(MANUAL_DIR)/chapters/algorithm.typ \
@@ -243,7 +246,8 @@ MANUAL_EN = $(srcdir)/version $(MANUAL_DIR)/main.typ $(MANUAL_DIR)/lib.typ \
 	    $(MANUAL_DIR)/chapters/troubleshooting.typ \
 	    $(MANUAL_DIR)/chapters/appendix.typ
 MANUAL_ES = $(srcdir)/version $(MANUAL_DIR)/main-es.typ $(MANUAL_DIR)/lib.typ \
-	    $(MANUAL_DIR)/es/introduction.typ $(MANUAL_DIR)/es/installation.typ \
+	    $(MANUAL_DIR)/es/introduction.typ $(MANUAL_DIR)/es/quick-start.typ \
+	    $(MANUAL_DIR)/es/installation.typ \
 	    $(MANUAL_DIR)/es/first-start.typ $(MANUAL_DIR)/es/microphone.typ \
 	    $(MANUAL_DIR)/es/main-window.typ $(MANUAL_DIR)/es/measuring.typ \
 	    $(MANUAL_DIR)/es/algorithm.typ \
@@ -252,7 +256,8 @@ MANUAL_ES = $(srcdir)/version $(MANUAL_DIR)/main-es.typ $(MANUAL_DIR)/lib.typ \
 	    $(MANUAL_DIR)/es/troubleshooting.typ \
 	    $(MANUAL_DIR)/es/appendix.typ
 MANUAL_DE = $(srcdir)/version $(MANUAL_DIR)/main-de.typ $(MANUAL_DIR)/lib.typ \
-	    $(MANUAL_DIR)/de/introduction.typ $(MANUAL_DIR)/de/installation.typ \
+	    $(MANUAL_DIR)/de/introduction.typ $(MANUAL_DIR)/de/quick-start.typ \
+	    $(MANUAL_DIR)/de/installation.typ \
 	    $(MANUAL_DIR)/de/first-start.typ $(MANUAL_DIR)/de/microphone.typ \
 	    $(MANUAL_DIR)/de/main-window.typ $(MANUAL_DIR)/de/measuring.typ \
 	    $(MANUAL_DIR)/de/algorithm.typ \
@@ -299,6 +304,28 @@ pages/tg-expert-manual-de.html: $(MANUAL_DE)
 	$(TYPST) compile $(TYPST_HTML_FLAGS) "$(MANUAL_DIR)/main-de.typ" "$@"
 
 pages: $(PAGES_HTML) $(MANUAL_HTML)
+
+# The screenshots of the manual, made by tests/manual_shots.c. They are in the
+# repository, and no other target makes them: it takes about 15 minutes and
+# needs a display. Each language can be made alone. The pictures are copied
+# when all those of the language are done.
+SCREENSHOTS = screenshots-en screenshots-es screenshots-de screenshots-common
+screenshots: $(SCREENSHOTS)
+$(SCREENSHOTS): tests/manual_shots$(EXEEXT) po/stamp-locale
+	@set -e; \
+	lang=$(@:screenshots-%=%); new=tmp/$@; \
+	case $$lang in \
+	en|common) images="$(MANUAL_DIR)/images";; \
+	*) images="$(MANUAL_DIR)/images/$$lang";; \
+	esac; \
+	rm -rf $$new; $(MKDIR_P) $$new "$$images"; \
+	./tests/manual_shots$(EXEEXT) $$lang $$new; \
+	if test $$lang != common; then \
+		cp "$(MANUAL_DIR)/report-page.typ" $$new; \
+		$(TYPST) compile --ppi 200 $$new/report-page.typ $$new/pdf-export.png; \
+	fi; \
+	cp $$new/*.png "$$images"; \
+	rm -rf $$new
 else
 manual:
 	@echo "Typst was not found when configure ran. Install it (https://typst.app)" >&2
@@ -308,8 +335,12 @@ pages:
 	@echo "Typst was not found when configure ran. Install it (https://typst.app)" >&2
 	@echo "and run ./configure again to build web pages." >&2
 	@exit 1
+screenshots:
+	@echo "Typst was not found when configure ran. Install it (https://typst.app)" >&2
+	@echo "and run ./configure again to make the screenshots." >&2
+	@exit 1
 endif
-.PHONY: manual pages
+.PHONY: manual pages screenshots $(SCREENSHOTS)
 
 EXTRA_DIST = autogen.sh \
 	     icons \
@@ -337,8 +368,9 @@ EXTRA_DIST = autogen.sh \
 # and the debug build; "make test-run" also runs them all, then the built-in
 # tests of the debug build ("tg-expert-dbg test"), and fails if any fails.
 # Some include the source file they test (#include "../src/x.c"), so that
-# file is not linked again. The window is not linked by any test: tests/stubs_output.c
-# stands in for the two combo boxes of the output panel that correlations.c calls.
+# file is not linked again. Only the tests of the window (tests/ui_*.c) link the window;
+# in the others tests/stubs_output.c stands in for the two combo boxes of the output panel
+# that correlations.c calls.
 EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/algorithm_trace \
 		  tests/algorithm_trace_release \
@@ -361,7 +393,13 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/audio_device \
 		  tests/measurement \
 		  tests/config \
-		  tests/trend_delete
+		  tests/trend_delete \
+		  tests/ui_dialogs \
+		  tests/ui_session \
+		  tests/ui_runs \
+		  tests/ui_recording \
+		  tests/ui_panels \
+		  tests/manual_shots
 
 # What most tests link: the real error() and the names of the positions
 TEST_COMMON = src/core/error.c src/core/watch_position.c
@@ -430,6 +468,22 @@ tests_audio_device_SOURCES = tests/audio_device.c tests/pa_fake.c tests/pa_fake.
 		  $(TEST_COMMON) $(TEST_AUDIO)
 tests_trend_readings_SOURCES = tests/trend_readings.c $(TEST_COMMON) $(TEST_AUDIO) \
 		  src/core/computer.c src/core/trend.c
+# The window itself (tests/ui_harness.h): the whole program but its main(), on the fake
+# PortAudio and with the dialogs answered by the test. They need a display.
+TEST_UI = tests/ui_harness.c tests/ui_harness.h tests/pa_fake.c tests/pa_fake.h $(APP_SOURCES)
+tests_ui_dialogs_SOURCES = tests/ui_dialogs.c $(TEST_UI)
+tests_ui_session_SOURCES = tests/ui_session.c $(TEST_UI)
+tests_ui_runs_SOURCES = tests/ui_runs.c $(TEST_UI)
+tests_ui_recording_SOURCES = tests/ui_recording.c $(TEST_UI)
+tests_ui_panels_SOURCES = tests/ui_panels.c $(TEST_UI)
+# Not a test: it saves the screenshots of the manual (tests/manual_shots.c)
+tests_manual_shots_SOURCES = tests/manual_shots.c $(TEST_UI)
+# Apart from TEST_RUN: test-valgrind leaves them out (GTK is slow there, with leaks of its own)
+TEST_RUN_UI = tests/ui_dialogs$(EXEEXT) \
+	      tests/ui_session$(EXEEXT) \
+	      tests/ui_runs$(EXEEXT) \
+	      tests/ui_recording$(EXEEXT) \
+	      tests/ui_panels$(EXEEXT)
 # Run without arguments; render_preview is run apart, it writes two PDFs
 TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/algorithm_trace$(EXEEXT) \
@@ -454,7 +508,7 @@ TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/config$(EXEEXT) \
 	   tests/trend_delete$(EXEEXT)
 # Not "..._PROGRAMS": automake would take it for programs to install
-TEST_BUILD = $(TEST_RUN) tests/render_preview$(EXEEXT)
+TEST_BUILD = $(TEST_RUN) $(TEST_RUN_UI) tests/render_preview$(EXEEXT)
 MOSTLYCLEANFILES += render-preview.pdf report-preview.pdf
 
 # BUILT_SOURCES (dr_wav.h, dr_flac.h) are only made before all, check and
@@ -466,7 +520,7 @@ test-build: $(TEST_BUILD) tg-expert-dbg$(EXEEXT)
 
 test-run: test
 	@failed=""; \
-	for t in $(TEST_RUN); do \
+	for t in $(TEST_RUN) $(TEST_RUN_UI); do \
 		echo "== $$t"; \
 		./$$t || failed="$$failed $$t"; \
 	done; \

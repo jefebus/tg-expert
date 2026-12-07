@@ -171,7 +171,7 @@ void save_on_change(struct main_window *w)
  *   bph=25200
  *   lift_angle=47
  *
- * bph=0 means "guess". Group order in the file is the order shown in the UI.
+ * bph=0 means "auto". Group order in the file is the order shown in the UI.
  */
 
 #define WATCH_GROUP_PREFIX "watch:"

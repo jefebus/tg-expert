@@ -29,7 +29,7 @@ static gboolean watch_audio_monitor(struct main_window *w);
 static void computer_callback(void *w);
 
 /* What the core's error() does in the window: a line on stderr and a dialog
- * (registered in main with error_set_handler()) */
+ * (registered in interface_application_new()) */
 static void show_error_dialog(const char *message)
 {
 	fprintf(stderr, "%s\n", message);
@@ -50,7 +50,7 @@ void refresh_results(struct main_window *w)
 	delete_range_update(w);
 }
 
-/* The bph in a combo box made by bph_combo_new(): 0 for "guess" or any text
+/* The bph in a combo box made by bph_combo_new(): 0 for "auto" or any text
  * that is not a valid bph */
 int bph_combo_value(GtkWidget *combo)
 {
@@ -86,14 +86,14 @@ void handle_la_change(GtkSpinButton *b, struct main_window *w)
 	watch_sync_selection(w);
 }
 
-/* An editable list of beat rates: "guess" (0) and the presets */
+/* An editable list of beat rates: "auto" (0) and the presets */
 GtkWidget *bph_combo_new(void)
 {
 	GtkWidget *combo = gtk_combo_box_text_new_with_entry();
 	gtk_editable_set_width_chars(GTK_EDITABLE(gtk_combo_box_get_child(GTK_COMBO_BOX(combo))), 6);
 	/* TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
-	 * The program reads the entry back as a number and treats any non-numeric text as "guess". */
-	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo), _("guess"));
+	 * The program reads the entry back as a number and treats any non-numeric text as "auto". */
+	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo), _("auto"));
 	for(int i = 0; preset_bph[i]; i++) {
 		char s[32];
 		sprintf(s, "%d", preset_bph[i]);
@@ -102,7 +102,7 @@ GtkWidget *bph_combo_new(void)
 	return combo;
 }
 
-/* Show bph in a combo box made by bph_combo_new(): a preset entry, "guess" (0) or custom text */
+/* Show bph in a combo box made by bph_combo_new(): a preset entry, "auto" (0) or custom text */
 void bph_combo_show(GtkWidget *combo, int bph)
 {
 	int i, current = 0;
@@ -1221,99 +1221,13 @@ static void handle_open(GApplication *app, GFile **files, int cnt, char *hint, v
 	}
 }
 
-/* Folder with translations for the user's languages, or NULL. Debug builds
- * prefer po/locale, followed by LOCALEDIR and the system data folders. */
-static gchar *find_locale_dir(void)
+GtkApplication *interface_application_new(void)
 {
-	const gchar *const *langs = g_get_language_names();
-	const gchar *const *data_dirs = g_get_system_data_dirs();
-	int n = 0;
-	while(data_dirs[n])
-		n++;
-	gchar **dirs = g_new0(gchar *, n + 3);
-	int k = 0;
-#ifdef DEBUG
-	dirs[k++] = g_strdup("po/locale"); // built by make in the source tree
-#endif
-	dirs[k++] = g_strdup(LOCALEDIR);
-	for(int i = 0; i < n; i++)
-		dirs[k++] = g_build_filename(data_dirs[i], "locale", NULL);
-	gchar *found = NULL;
-	for(int d = 0; d < k && !found; d++) {
-		if(!dirs[d][0]) continue;
-		for(const gchar *const *l = langs; *l && !found; l++) {
-			gchar *mo = g_strconcat(PACKAGE, ".mo", NULL);
-			gchar *path = g_build_filename(dirs[d], *l, "LC_MESSAGES", mo, NULL);
-			if(g_file_test(path, G_FILE_TEST_IS_REGULAR)) found = g_strdup(dirs[d]);
-			g_free(path);
-			g_free(mo);
-		}
-	}
-	g_strfreev(dirs);
-	return found;
-}
-
-/* Interface text in the system language. Only the message category follows
- * the system: numbers keep the C locale, so the decimal separator is always
- * '.', on screen and in the .tgj files, which are parsed with scanf. That is
- * also why GTK is told not to set the locale itself. */
-static void setup_translations(void)
-{
-	gtk_disable_setlocale();
-	setlocale(LC_MESSAGES, "");
-	gchar *dir = find_locale_dir();
-	if(dir) {
-		bindtextdomain(PACKAGE, dir);
-		bind_textdomain_codeset(PACKAGE, "UTF-8");
-		textdomain(PACKAGE);
-		debug("Translations from %s\n", dir);
-		g_free(dir);
-	}
-}
-
-/**
- * @brief Start the graphical application.
- *
- * Configures interface translations and error reporting, handles the
- * debug-only test mode and the recording speed option, then creates and runs
- * the GTK application. The registered application callbacks initialize the
- * window, open requested files, and release application state on shutdown.
- * @param argc Number of command-line arguments.
- * @param argv Command-line arguments.
- * @return GTK application exit status.
- */
-int main(int argc, char **argv)
-{
-	setup_translations();
 	error_set_handler(show_error_dialog);
-
-#ifdef DEBUG
-	if(argc > 1 && !strcmp("test", argv[1])) {
-		testing = 1;
-		argv++;
-		argc--;
-	}
-#endif
-	/* --max-speed: recordings given on the command line are analysed as
-	 * fast as possible instead of in real time (TG-07) */
-	for(int i = 1; i < argc; i++) {
-		if(!strcmp(argv[i], "--max-speed")) {
-			audio_file_set_max_speed(1);
-			memmove(argv + i, argv + i + 1, (argc - i) * sizeof(*argv));
-			argc--;
-			break;
-		}
-	}
-
 	GtkApplication *app = gtk_application_new("li.ciovil.tg", G_APPLICATION_HANDLES_OPEN);
 	g_signal_connect(app, "startup", G_CALLBACK(start_interface), NULL);
 	g_signal_connect(app, "activate", G_CALLBACK(handle_activate), NULL);
 	g_signal_connect(app, "open", G_CALLBACK(handle_open), NULL);
 	g_signal_connect(app, "shutdown", G_CALLBACK(on_shutdown), NULL);
-	int ret = g_application_run(G_APPLICATION(app), argc, argv);
-	g_object_unref(app);
-
-	debug("Interface exited with status %d\n", ret);
-
-	return ret;
+	return app;
 }

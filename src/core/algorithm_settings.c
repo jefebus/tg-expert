@@ -62,7 +62,7 @@ const struct algorithm_parameter_info algorithm_parameter_info[ALG_COUNT] = {
 	{"cal_edge", N_("Calibration edge threshold (%)"), 0, GROUP_CALIBRATION, 0, 5, 3, 10, 1},
 	{"cal_interval", N_("Minimum observation interval (s)"), 0, GROUP_CALIBRATION, 1, 0.9, 0.5,
 		2, 0.1},
-	{"cal_precision", N_("Fit acceptance precision (s/day)"), 0, GROUP_CALIBRATION, 1, 0.1, 0.1,
+	{"cal_precision", N_("Fit acceptance precision (s/d)"), 0, GROUP_CALIBRATION, 1, 0.1, 0.1,
 		0.5, 0.1},
 	{"cal_lock_low", N_("Lower position in folded second (%)"), 1, GROUP_CALIBRATION, 0, 40, 35,
 		45, 1},

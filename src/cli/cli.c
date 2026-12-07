@@ -64,7 +64,7 @@ struct options {
 	const char *input; // as given (for messages)
 	gchar *input_utf8; // the recording, UTF-8
 	const char *watch; // a saved watch, or NULL
-	int bph;	   // 0 = guess, -1 = not given
+	int bph;	   // 0 = auto, -1 = not given
 	double la;	   // < 0 = not given
 	int cal;	   // 0.1 s/d
 	int channel;	   // AUDIO_FILE_MIX or from 0
@@ -86,7 +86,7 @@ static void usage(FILE *f)
 		"\n"
 		"The watch: either a saved watch, or its beat rate and lift angle\n"
 		"  -w, --watch NAME          a watch saved in tg-expert (its bph and lift angle)\n"
-		"  -b, --bph BPH             beats per hour (%d to %d), or \"guess\"\n"
+		"  -b, --bph BPH             beats per hour (%d to %d), or \"auto\"\n"
 		"  -l, --lift-angle DEG      lift angle in degrees (%d to %d)\n"
 		"\n"
 		"Calibration\n"
@@ -250,11 +250,12 @@ static int parse_options(int argc, char **argv, struct options *o)
 	if(!o->watch && (!bph || !la))
 		return usage_error("the watch is needed: --watch NAME, or --bph and --lift-angle");
 	if(bph) {
-		if(!g_ascii_strcasecmp(bph, "guess"))
+		// "guess" is its name in earlier versions
+		if(!g_ascii_strcasecmp(bph, "auto") || !g_ascii_strcasecmp(bph, "guess"))
 			o->bph = 0;
 		else if(parse_int(bph, MIN_BPH, MAX_BPH, &o->bph))
 			return usage_error(
-				"invalid --bph '%s': a whole number from %d to %d, or \"guess\"",
+				"invalid --bph '%s': a whole number from %d to %d, or \"auto\"",
 				bph, MIN_BPH, MAX_BPH);
 	}
 	if(la && (parse_double(la, &o->la) || o->la < MIN_LA || o->la > MAX_LA))
@@ -428,9 +429,9 @@ static void print_summary(const struct options *o, const struct audio_file_info 
 	if(a->bph)
 		printf("Beat rate:    %d bph\n", a->bph);
 	else if(t->count)
-		printf("Beat rate:    guess (%d bph detected)\n", t->bph);
+		printf("Beat rate:    auto (%d bph detected)\n", t->bph);
 	else
-		printf("Beat rate:    guess (not detected)\n");
+		printf("Beat rate:    auto (not detected)\n");
 	printf("Lift angle:   %g deg\n", a->la);
 	printf("Calibration:  %+.1f s/d\n", a->cal / 10.0);
 	printf("Algorithm:    %s, %s settings\n", is_light ? "light" : "full",

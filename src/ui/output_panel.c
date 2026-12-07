@@ -24,7 +24,7 @@
  *   beat error, axes and grids = white (solid = major, dotted = minor),
  *   error = red, status OK (watch icon, calibration done) = green.
  * A stale reading keeps its colour but is drawn faded.
- * The graphs (waveforms, paper strip, Trend, correlations) take their colours
+ * The graphs (waveforms, paperstrip, Trend, correlations) take their colours
  * from the screen theme in render.c, which holds the same values; the ones
  * below are for the results bar and the status icons drawn here. */
 cairo_pattern_t *black, *white, *red, *green;
@@ -665,7 +665,7 @@ static double guide_rate(struct output_panel *op)
 
 static int center_trace(struct output_panel *op);
 
-/* The paper strip is drawn by render_paperstrip() (paperstrip_render.c). The
+/* The paperstrip is drawn by render_paperstrip() (paperstrip_render.c). The
  * live display adds two things to the snapshot data: the trace is centred
  * once when it appears, and the rate guide follows a filtered rate. */
 static void paperstrip_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
@@ -1015,10 +1015,10 @@ static void handle_right(GtkButton *b, struct output_panel *op)
 }
 
 /* While calibrating, the waveform panels are meaningless: show instructions instead */
-/* TRANSLATORS: title of the paper strip panel */
-#define TITLE_PAPERSTRIP N_("Paper strip: beat timing over time")
-/* TRANSLATORS: title of the paper strip panel while calibrating */
-#define TITLE_PAPERSTRIP_CAL N_("Paper strip: reference ticks")
+/* TRANSLATORS: title of the paperstrip panel */
+#define TITLE_PAPERSTRIP N_("Paperstrip: beat timing over time")
+/* TRANSLATORS: title of the paperstrip panel while calibrating */
+#define TITLE_PAPERSTRIP_CAL N_("Paperstrip: reference ticks")
 
 /* ---- Trend page: long-term statistics recorded by trend.c ---- */
 
@@ -1462,7 +1462,7 @@ static GtkWidget *titled_frame(GtkWidget *child, const char *title)
 	return titled_panel(child, title, TG_CLASS_INSTRUMENT);
 }
 
-/* A paper strip button: a symbolic icon, or a short text when icon is NULL */
+/* A paperstrip button: a symbolic icon, or a short text when icon is NULL */
 static GtkWidget *strip_button(const char *icon, const char *text, const char *tooltip)
 {
 	GtkWidget *button = icon ? gtk_button_new_from_icon_name(icon)
@@ -1757,7 +1757,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	tg_box_pack(GTK_BOX(vbox2), op->paperstrip_frame, TRUE, TRUE, 0);
 	tg_set_draw_func(op->paperstrip_drawing_area, paperstrip_draw_event, op);
 
-	// Paper strip buttons: move the trace, center and clear it, and zoom,
+	// Paperstrip buttons: move the trace, center and clear it, and zoom,
 	// in three groups
 	GtkWidget *hbox3 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
 	tg_box_pack(GTK_BOX(vbox2), hbox3, FALSE, TRUE, 0);
@@ -1766,24 +1766,24 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	tg_box_pack(GTK_BOX(hbox3), move_box, FALSE, FALSE, 0);
 
 	GtkWidget *left_button = strip_button("pan-start-symbolic", NULL,
-		/* TRANSLATORS: tooltip of the paper strip button with a left arrow */
+		/* TRANSLATORS: tooltip of the paperstrip button with a left arrow */
 		_("Move the trace to the left"));
 	tg_box_pack(GTK_BOX(move_box), left_button, FALSE, FALSE, 0);
 	g_signal_connect(left_button, "clicked", G_CALLBACK(handle_left), op);
 
 	GtkWidget *right_button = strip_button("pan-end-symbolic", NULL,
-		/* TRANSLATORS: tooltip of the paper strip button with a right arrow */
+		/* TRANSLATORS: tooltip of the paperstrip button with a right arrow */
 		_("Move the trace to the right"));
 	tg_box_pack(GTK_BOX(move_box), right_button, FALSE, FALSE, 0);
 	g_signal_connect(right_button, "clicked", G_CALLBACK(handle_right), op);
 
-	/* TRANSLATORS: paper strip button: center the trace. Short, shown in a narrow button */
+	/* TRANSLATORS: paperstrip button: center the trace. Short, shown in a narrow button */
 	GtkWidget *center_button = gtk_button_new_with_label(_("Center"));
 	tg_box_pack(GTK_BOX(hbox3), center_button, TRUE, TRUE, 0);
 	g_signal_connect(center_button, "clicked", G_CALLBACK(handle_center_trace), op);
 
 	if(comp) {
-		/* TRANSLATORS: paper strip button: erase the trace. Short, shown in a narrow button */
+		/* TRANSLATORS: paperstrip button: erase the trace. Short, shown in a narrow button */
 		op->clear_button = gtk_button_new_with_label(_("Clear"));
 		tg_box_pack(GTK_BOX(hbox3), op->clear_button, TRUE, TRUE, 0);
 		g_signal_connect(op->clear_button, "clicked", G_CALLBACK(handle_clear_trace), op);
@@ -1795,26 +1795,26 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	tg_box_pack_end(GTK_BOX(hbox3), zoom_box, FALSE, FALSE, 0);
 
 	GtkWidget *zoom_out_button = strip_button("value-decrease-symbolic", NULL,
-		/* TRANSLATORS: tooltip of the paper strip zoom button with a minus sign */
+		/* TRANSLATORS: tooltip of the paperstrip zoom button with a minus sign */
 		_("Zoom out"));
 	tg_box_pack(GTK_BOX(zoom_box), zoom_out_button, FALSE, FALSE, 0);
 	g_signal_connect(zoom_out_button, "clicked", G_CALLBACK(handle_zoom_out), op);
 
 	GtkWidget *zoom_reset_button = strip_button(NULL, "1x",
-		/* TRANSLATORS: tooltip of the paper strip zoom button "1x" */
+		/* TRANSLATORS: tooltip of the paperstrip zoom button "1x" */
 		_("Zoom to the original size"));
 	tg_box_pack(GTK_BOX(zoom_box), zoom_reset_button, FALSE, FALSE, 0);
 	g_signal_connect(zoom_reset_button, "clicked", G_CALLBACK(handle_zoom_reset), op);
 
 	GtkWidget *zoom_in_button = strip_button("value-increase-symbolic", NULL,
-		/* TRANSLATORS: tooltip of the paper strip zoom button with a plus sign */
+		/* TRANSLATORS: tooltip of the paperstrip zoom button with a plus sign */
 		_("Zoom in"));
 	tg_box_pack(GTK_BOX(zoom_box), zoom_in_button, FALSE, FALSE, 0);
 	g_signal_connect(zoom_in_button, "clicked", G_CALLBACK(handle_zoom_in), op);
 
 	GtkWidget *settings_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
 	tg_box_pack(GTK_BOX(vbox2), settings_box, FALSE, TRUE, 0);
-	/* TRANSLATORS: paper strip setting: time between marks on the vertical (Y) axis. Short */
+	/* TRANSLATORS: paperstrip setting: time between marks on the vertical (Y) axis. Short */
 	GtkWidget *tick_label = tg_add_class(gtk_label_new(_("Y mark (s)")), TG_CLASS_DIM);
 	tg_box_pack(GTK_BOX(settings_box), tick_label, FALSE, FALSE, 0);
 	op->paperstrip_tick_spin = gtk_spin_button_new_with_range(0.01, 3600, 1);
@@ -1828,7 +1828,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	g_signal_connect(op->paperstrip_tick_spin, "value_changed",
 		G_CALLBACK(handle_paperstrip_setting_change), op);
 
-	/* TRANSLATORS: paper strip setting: time span shown on the vertical (Y) axis. Short */
+	/* TRANSLATORS: paperstrip setting: time span shown on the vertical (Y) axis. Short */
 	GtkWidget *window_label = tg_add_class(gtk_label_new(_("Y window (s)")), TG_CLASS_DIM);
 	gtk_widget_set_margin_start(window_label, TG_SPACE_SM);
 	tg_box_pack(GTK_BOX(settings_box), window_label, FALSE, FALSE, 0);
@@ -1870,7 +1870,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		GTK_SCROLLED_WINDOW(trend_scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
 	tg_container_add(trend_scroll, op->trend_drawing_area);
 	tg_box_pack(GTK_BOX(trend_page),
-		titled_frame(trend_scroll, _("Trend: rate, amplitude, and BE over time")), TRUE,
+		titled_frame(trend_scroll, _("Trend: rate, amplitude, and B.E. over time")), TRUE,
 		TRUE, 0);
 	tg_set_draw_func(op->trend_drawing_area, trend_draw_event, op);
 	// Dragging over the graphs chooses a range to delete (TG-45); Escape forgets it

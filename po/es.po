@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-07 19:08+0100\n"
+"POT-Creation-Date: 2026-12-08 00:06+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -132,7 +132,7 @@ msgstr ""
 "ventana mayor puede reducir ondulaciones, pero también unir elementos "
 "acústicos cercanos."
 
-#, fuzzy, c-format
+#, no-c-format
 msgid ""
 "Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
 "waveform; 100% uses the full smoothing. Higher values can reduce ripples but "
@@ -169,7 +169,7 @@ msgstr ""
 "son un sonido continuo; un valor mayor acepta más de un sonido temprano como "
 "parte de él."
 
-#, fuzzy, c-format
+#, no-c-format
 msgid ""
 "A sound shorter than this percentage of the shortest possible lift time (the "
 "one of a 360° amplitude), followed by a silence, is skipped as noise before "
@@ -454,8 +454,8 @@ msgstr "Umbral de flanco de calibración (%)"
 msgid "Minimum observation interval (s)"
 msgstr "Intervalo mínimo entre observaciones (s)"
 
-msgid "Fit acceptance precision (s/day)"
-msgstr "Precisión de aceptación del ajuste (s/día)"
+msgid "Fit acceptance precision (s/d)"
+msgstr "Precisión de aceptación del ajuste (s/d)"
 
 msgid "Lower position in folded second (%)"
 msgstr "Posición inferior en el segundo plegado (%)"
@@ -783,6 +783,7 @@ msgstr "Todo"
 msgid "Show"
 msgstr "Mostrar"
 
+#. TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column
 msgid "B.E."
 msgstr "B.E."
 
@@ -977,8 +978,8 @@ msgstr ""
 "El tramo ha terminado, porque se pausó o se empezó o abrió otra sesión."
 
 #. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
-#. * The program reads the entry back as a number and treats any non-numeric text as "guess".
-msgid "guess"
+#. * The program reads the entry back as a number and treats any non-numeric text as "auto".
+msgid "auto"
 msgstr "auto"
 
 msgid "No audio input could be opened."
@@ -1119,10 +1120,10 @@ msgstr "Relojes guardados (bph y ángulo de alzamiento)"
 
 msgid ""
 "The beat rate of the watch in the recording,\n"
-"or \"guess\" to detect it."
+"or \"auto\" to detect it."
 msgstr ""
 "El ritmo del reloj del archivo de audio,\n"
-"o \"adivinar\" para detectarlo."
+"o \"auto\" para detectarlo."
 
 msgid "Beats per hour (bph)"
 msgstr "Frecuencia (bph)"
@@ -1131,7 +1132,7 @@ msgid "Lift angle (degrees)"
 msgstr "Ángulo de alzamiento (grados)"
 
 msgid "Calibration (s/d)"
-msgstr "Calibración (s/día)"
+msgstr "Calibración (s/d)"
 
 msgid ""
 "The calibration of the sound card the recording was made with. It is used "
@@ -1551,9 +1552,9 @@ msgstr ""
 "El reloj \"%s\" de esta sesión no está entre los relojes guardados. No se ha "
 "añadido ni cambiado nada."
 
-#. TRANSLATORS: "bph guess" is the text shown for automatic beat rate detection; it replaces %s in the next message
-msgid "bph guess"
-msgstr "bph automático"
+#. TRANSLATORS: "bph auto" is the text shown for automatic beat rate detection; it replaces %s in the next message
+msgid "bph auto"
+msgstr "bph auto"
 
 #, c-format
 msgid ""
@@ -1604,9 +1605,6 @@ msgstr "_Asociar"
 msgid "Could not create the export filename."
 msgstr "No se pudo crear el nombre del archivo de exportación."
 
-msgid "CSV format"
-msgstr "Formato CSV"
-
 msgid "Portable CSV (comma, decimal point)"
 msgstr "CSV portable (coma, punto decimal)"
 
@@ -1615,6 +1613,9 @@ msgstr "CSV localizado (punto y coma, coma decimal)"
 
 msgid "Export Trend as CSV"
 msgstr "Exportar tendencia como CSV"
+
+msgid "CSV format"
+msgstr "Formato CSV"
 
 msgid "Invalid CSV format."
 msgstr "Formato CSV no válido."
@@ -1846,12 +1847,12 @@ msgstr "Referencia tic no disponible; tiempo respecto al final del bloque"
 msgid "Noise suppression is inactive in Light mode."
 msgstr "La supresión de ruido está inactiva en modo ligero."
 
-#. TRANSLATORS: title of the paper strip panel
-msgid "Paper strip: beat timing over time"
+#. TRANSLATORS: title of the paperstrip panel
+msgid "Paperstrip: beat timing over time"
 msgstr "Diagrama de marcha: temporización del batido en el tiempo"
 
-#. TRANSLATORS: title of the paper strip panel while calibrating
-msgid "Paper strip: reference ticks"
+#. TRANSLATORS: title of the paperstrip panel while calibrating
+msgid "Paperstrip: reference ticks"
 msgstr "Diagrama de marcha: tics de referencia"
 
 #. TRANSLATORS: Trend page: the range chosen by dragging over the graphs, a time without readings (a silence); the %s are times since the start such as 1:05:30
@@ -1993,42 +1994,42 @@ msgstr "El ajuste de calibración falló; mejore la señal e inténtelo de nuevo
 msgid "Provisional estimate: ~%s s/d"
 msgstr "Estimación provisional: ~%s s/d"
 
-#. TRANSLATORS: tooltip of the paper strip button with a left arrow
+#. TRANSLATORS: tooltip of the paperstrip button with a left arrow
 msgid "Move the trace to the left"
 msgstr "Desplazar el trazo a la izquierda"
 
-#. TRANSLATORS: tooltip of the paper strip button with a right arrow
+#. TRANSLATORS: tooltip of the paperstrip button with a right arrow
 msgid "Move the trace to the right"
 msgstr "Desplazar el trazo a la derecha"
 
-#. TRANSLATORS: paper strip button: center the trace. Short, shown in a narrow button
+#. TRANSLATORS: paperstrip button: center the trace. Short, shown in a narrow button
 msgid "Center"
 msgstr "Centrar"
 
-#. TRANSLATORS: paper strip button: erase the trace. Short, shown in a narrow button
+#. TRANSLATORS: paperstrip button: erase the trace. Short, shown in a narrow button
 msgid "Clear"
 msgstr "Borrar"
 
-#. TRANSLATORS: tooltip of the paper strip zoom button with a minus sign
+#. TRANSLATORS: tooltip of the paperstrip zoom button with a minus sign
 msgid "Zoom out"
 msgstr "Alejar"
 
-#. TRANSLATORS: tooltip of the paper strip zoom button "1x"
+#. TRANSLATORS: tooltip of the paperstrip zoom button "1x"
 msgid "Zoom to the original size"
 msgstr "Volver al tamaño original"
 
-#. TRANSLATORS: tooltip of the paper strip zoom button with a plus sign
+#. TRANSLATORS: tooltip of the paperstrip zoom button with a plus sign
 msgid "Zoom in"
 msgstr "Acercar"
 
-#. TRANSLATORS: paper strip setting: time between marks on the vertical (Y) axis. Short
+#. TRANSLATORS: paperstrip setting: time between marks on the vertical (Y) axis. Short
 msgid "Y mark (s)"
 msgstr "Marca Y (s)"
 
 msgid "Time between marks on the vertical axis, in seconds."
 msgstr "Tiempo entre marcas en el eje vertical, en segundos."
 
-#. TRANSLATORS: paper strip setting: time span shown on the vertical (Y) axis. Short
+#. TRANSLATORS: paperstrip setting: time span shown on the vertical (Y) axis. Short
 msgid "Y window (s)"
 msgstr "Ventana Y (s)"
 
@@ -2042,7 +2043,7 @@ msgstr "Formas de onda"
 msgid "Trend"
 msgstr "Tendencia"
 
-msgid "Trend: rate, amplitude, and BE over time"
+msgid "Trend: rate, amplitude, and B.E. over time"
 msgstr "Tendencia: marcha, amplitud y B.E. a lo largo del tiempo"
 
 msgid ""
@@ -2085,10 +2086,10 @@ msgid "Auto"
 msgstr "Auto"
 
 msgid "±10 s/d"
-msgstr "±10 s/día"
+msgstr "±10 s/d"
 
 msgid "±50 s/d"
-msgstr "±50 s/día"
+msgstr "±50 s/d"
 
 msgid ""
 "Seconds to wait at startup and after a position change; 0 disables settling."
@@ -2169,29 +2170,29 @@ msgstr "Detección tic (escalas independientes)"
 msgid "Autocorrelation (lag)"
 msgstr "Autocorrelación (retardo)"
 
-#. TRANSLATORS: legend of the paper strip, short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip, short, shown in a narrow row
 msgid "reference tick"
 msgstr "tic de referencia"
 
-#. TRANSLATORS: legend of the paper strip, short, shown in a narrow row. "cal" is the calibration value and stays as is
+#. TRANSLATORS: legend of the paperstrip, short, shown in a narrow row. "cal" is the calibration value and stays as is
 msgid "current cal"
 msgstr "cal actual"
 
-#. TRANSLATORS: legend of the paper strip: the first sound of a watch beat (tic-toc). Short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip: the first sound of a watch beat (tic-toc). Short, shown in a narrow row
 #. TRANSLATORS: legend of the waveform graphs in the report: the first sound of a beat. Short
 msgid "tic"
 msgstr "tic"
 
-#. TRANSLATORS: legend of the paper strip: the second sound of a watch beat (tic-toc). Short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip: the second sound of a watch beat (tic-toc). Short, shown in a narrow row
 #. TRANSLATORS: legend of the waveform graphs in the report: the second sound of a beat. Short
 msgid "toc"
 msgstr "toc"
 
-#. TRANSLATORS: legend of the paper strip, short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip, short, shown in a narrow row
 msgid "amplitude"
 msgstr "amplitud"
 
-#. TRANSLATORS: legend of the paper strip: dashed guide line showing the rate. Short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip: dashed guide line showing the rate. Short, shown in a narrow row
 msgid "rate guide"
 msgstr "guía de marcha"
 
@@ -2553,6 +2554,7 @@ msgstr "Tabla de los tramos en la primera página"
 msgid "Colour"
 msgstr "Color"
 
+#. TRANSLATORS: Export report dialog: graphs in black and grey, for printing
 msgid "Monochrome"
 msgstr "Monocromo"
 
@@ -2652,7 +2654,7 @@ msgstr "rango"
 
 #. TRANSLATORS: Trend page row: rate in seconds per day (s/d). Short, shown in a narrow column
 msgid "Rate s/d"
-msgstr "Marcha s/día"
+msgstr "Marcha s/d"
 
 #. TRANSLATORS: Trend page row: amplitude in degrees. Keep the degree sign. Short, shown in a narrow column
 msgid "Ampl. °"
@@ -2660,11 +2662,11 @@ msgstr "Ampl. °"
 
 #. TRANSLATORS: Trend page row: tic amplitude in degrees. Keep the degree sign. Short, shown in a narrow column
 msgid "  tic °"
-msgstr ""
+msgstr "  tic °"
 
 #. TRANSLATORS: Trend page row: toc amplitude in degrees. Keep the degree sign. Short, shown in a narrow column
 msgid "  toc °"
-msgstr ""
+msgstr "  toc °"
 
 #. TRANSLATORS: Trend page row: beat error in milliseconds (ms). Short, shown in a narrow column
 msgid "Beat err. ms"
@@ -2681,7 +2683,7 @@ msgstr "%s desde el inicio, %.0f %% con señal"
 #. TRANSLATORS: Trend page: the settings used for the readings. "cal" is the calibration value and stays as is
 #, c-format
 msgid "%d bph, lift angle %.0f°, cal %+.1f s/d"
-msgstr "%d bph, ángulo de alzamiento %.0f°, cal %+.1f s/día"
+msgstr "%d bph, ángulo de alzamiento %.0f°, cal %+.1f s/d"
 
 #. TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column
 msgid "time"
@@ -2695,13 +2697,9 @@ msgstr "marcha"
 msgid "ampl."
 msgstr "ampl."
 
-#. TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column
-msgid "BE"
-msgstr "EB"
-
 #, c-format
 msgid "Positional error (largest difference in rate): %.1f s/d"
-msgstr "Error posicional (mayor diferencia de marcha): %.1f s/día"
+msgstr "Error posicional (mayor diferencia de marcha): %.1f s/d"
 
 msgid "Measure more positions to see the positional error."
 msgstr "Mida más posiciones para ver el error posicional."
@@ -2712,11 +2710,11 @@ msgstr ""
 
 #, c-format
 msgid "Rate (s/d), dashed: average %+.1f"
-msgstr "Marcha (s/día), línea discontinua: media %+.1f"
+msgstr "Marcha (s/d), línea discontinua: media %+.1f"
 
-#, fuzzy, c-format
+#, c-format
 msgid "Amplitude (°), dashed: average %.1f (%.1f/%.1f)"
-msgstr "Amplitud (°), línea discontinua: media %.1f"
+msgstr "Amplitud (°), línea discontinua: media %.1f (%.1f/%.1f)"
 
 #, c-format
 msgid "Amplitude (°), dashed: average %.1f"
@@ -2761,5 +2759,6 @@ msgstr "periodo completo"
 msgid "lift pulse"
 msgstr "impulso de elevación"
 
+#. TRANSLATORS: legend of the waveform graphs: the amplitude scale in degrees at the top. Short
 msgid "amplitude scale (deg)"
 msgstr "escala de amplitud (grados)"

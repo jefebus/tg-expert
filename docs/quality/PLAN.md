@@ -28,7 +28,7 @@ true when they were written; they are kept as the record of what each phase buil
 | `src/core` | analysis, measurement data, files, settings, session logic | no widgets, but it still uses glib types and `struct main_window` in `config.c`, `algorithm_settings.c` and `session.c` |
 | `src/core/audio.c` | the PortAudio adapter | still in the core; it goes out with the lib (phase 6) |
 | `src/cli` | `cli.c` | links the core only |
-| `src/ui` | the window, its dialogs, the output panel | `interface.c` is split in seven files (`interface_*.c`); what they share is in `interface_internal.h` |
+| `src/ui` | the window, its dialogs, the output panel | `interface.c` is split in seven files (`interface_*.c`); what they share is in `interface_internal.h`. `main()` is alone in `main.c`, so that the tests link the rest |
 | `src/ui/render` | drawing from the data alone, the PDF report | uses cairo, not GTK widgets, except `correlations.c` |
 | `src/tg.h` | umbrella header | every `.c` still includes it |
 
@@ -89,10 +89,10 @@ that is wanted (today: tags and by hand).
 | Item | State |
 |---|---|
 | `audio_file.c`: open, pause, position, read errors | needs a short FLAC fixture (only WAV is exercised) |
-| `computer.c`: calibration path (`compute_update_cal`, `compute_events_cal`, `copy_calibration_estimate`) | no test |
+| `computer.c`: calibration path (`compute_update_cal`, `compute_events_cal`, `copy_calibration_estimate`) | **done**: `tests/ui_recording.c` plays a quartz clock and checks the value |
 | `config.c`: `load_config()` | not tested: it reads the user's folder; make the path a parameter |
-| The dialogs (about 1100 lines, 0 to 7 %) | smoke test: open each one under `xvfb` in `tg-expert-dbg test` |
-| Raise `min_coverage` in `tools/quality/thresholds.json` | after the next `make coverage`; it only goes up |
+| The window and its dialogs | **done**: `tests/ui_*.c` run the whole program on a fake sound card and answer its dialogs (`tests/ui_harness.h`). `ui` went from 39.5 % to 96.7 % (MSYS2, 7 December 2026), no file under 90 %. Left, in `render`: the tooltip and the position selector of `correlations.c` (85 %) |
+| Raise `min_coverage` in `tools/quality/thresholds.json` | `ui` raised to 93, to be checked in the next CI run (measured on MSYS2 only); `core`, `render` and `cli` still have the first minimums |
 | `audio.c` measured apart | `tests/audio_device` exists; check its number in the next coverage run |
 
 ### 0.3 Housekeeping before merging the branch
@@ -443,7 +443,7 @@ The minimums are one point below the measurement, to absorb differences between 
 | 5 | `audio_file.c` | 83 | `audio_file_open()`, pause, position, read errors (needs a short FLAC fixture) | |
 | 6 | `computer.c` | 95 | calibration path, end of the computing thread | |
 | 7 | `audio.c` | 566 | New `tests/audio_push.c` (includes `audio.c`, no sound card): `push_frames()` in every mode (mono, stereo, past the end of the buffer, silence, light with its odd/even state, level), the copy that is heard (mean of channels, full ring), both device callbacks (`paudio_callback()`, `monitor_callback()` with its gain ramp, clipping, underrun, stop and the clock-drift correction), and the functions that only keep a setting. The light algorithm also goes through the CLI (`light_algorithm=1` in the `.ini`) | written, not run. What stays low until phase 4 is the PortAudio layer (`start_portaudio()`, lists of devices and APIs, the monitor stream), which needs a fake PortAudio: it becomes the adapter test once `audio.c` is split |
-| 8 | the dialogs | ~1100 | smoke test under `xvfb` | |
+| 8 | the dialogs | ~1100 | used as a person would, with their results checked | **done**: `tests/ui_dialogs.c` (93 to 100 % each), see 0.2 |
 
 Notes:
 

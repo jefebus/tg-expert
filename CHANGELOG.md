@@ -39,12 +39,17 @@
   below the provisional estimate.
 - The Trend keeps the tic and toc amplitudes of each position.
 - The Trend page scrolls instead of hiding its graphs when they do not fit.
+- The setting of BEAT that detects the beat rate is called `auto` in every
+  language. `tg-expert-cli --bph` takes `auto` too; `guess` still works.
+- B.E. and s/d are written the same in every language.
 - Run tabs no longer show a position in their title; snapshots still do.
 
 ### Fixed
 
 - Tic and toc keep their polarity through brief signal loss and ambiguous
   phase estimates, preventing them from swapping places.
+- In the PDF report, the amplitudes of tic and toc and the legend of the
+  waveforms fit in their place.
 
 ### Development
 
@@ -54,6 +59,7 @@
 - Quality tooling: a coding guide with `make format`, `make lint`,
   `make check-headers`, complexity metrics, coverage, AddressSanitizer and
   Valgrind runs, and a CI workflow that checks them all.
+- `make screenshots` makes the screenshots of the manual in each language.
 - More tests, including the audio devices on a simulated PortAudio, the
   settings file and the sessions. Memory errors found in reading damaged
   `.tgj` files were fixed.

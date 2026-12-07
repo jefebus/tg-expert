@@ -109,6 +109,15 @@ and `tests/algorithm_settings` open GTK, so they need a desktop session (or
 `correlations.c` calls. `tests/audio_device` runs `src/core/audio.c` on a fake
 PortAudio (`tests/pa_fake.c`), so it needs no sound card.
 
+`tests/ui_dialogs`, `tests/ui_session`, `tests/ui_runs`, `tests/ui_recording`
+(recordings and calibration) and `tests/ui_panels` run the whole program (all of
+`src/` but `src/ui/main.c`) with its window, on the same fake PortAudio, and
+need a display (`xvfb-run` on a Linux without one). Each test says which dialogs
+come and how they are answered; any other dialog is a failure, so they never
+wait for a person. The settings go to a temporary folder, not to yours. What
+they share is in `tests/ui_harness.h`. `make test-valgrind` leaves them out.
+They print the name of each test and `All passed` at the end.
+
 The sources are in `src/core` (the analysis, no widgets), `src/cli`, `src/ui`
 (the window) and `src/ui/render` (drawing from the data alone); `src/tg.h`
 includes all the headers. A file includes `"x.h"` whatever the folder of `x.h`,
@@ -181,6 +190,32 @@ typst compile --root . docs/manual/main-de.typ tg-expert-manual-de.pdf
 When a chapter changes in English, update the same file in `es/` and `de/`.
 The terms are in `po/GLOSSARY.md`, and the names of buttons and menus must
 match the translations in `po/es.po` and `po/de.po`.
+
+### Screenshots
+
+The screenshots are in the repository, in `docs/manual/images/` (English and
+the pictures without text), `images/es/` and `images/de/`. `make` never makes
+them. When the interface changes, make them again, look at them and commit them:
+
+```sh
+make -j4 screenshots    # all; without -j4, one language after another
+make screenshots-es     # one: -en, -es, -de or -common
+```
+
+`tests/manual_shots.c` runs the real program with the sound of a synthetic watch
+and invented data, and saves what GTK draws. It takes about 15 minutes, needs a
+display (`xvfb-run` on a Linux without one) and Typst, and does not use your
+settings or your sound card. You can go on using the computer. To try one scene
+only, with the pictures in another folder:
+
+```sh
+make tests/manual_shots po/stamp-locale    # tests/manual_shots.exe on Windows
+tests/manual_shots es /tmp/shots guided
+```
+
+The scenes are `measuring`, `guided`, `session`, `calibration` and `recording`.
+The invented names and notes are in the table at the top of the file, in each
+language. The drawings are not screenshots: they are in `docs/manual/diagrams.typ`.
 
 On Windows, winget installs Typst outside the MSYS2 PATH. Add its folder to
 the PATH in the MINGW64 shell, or build the PDF from PowerShell.

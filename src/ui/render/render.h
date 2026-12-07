@@ -50,7 +50,7 @@ struct render_theme {
 	double line_scale;		       // multiplies line widths
 	double symbol_scale;		       // multiplies the size of the position symbols
 	struct render_rgb position[POS_COUNT]; // symbol colours of the positions
-	/* Series and scales of the Trend graphs, waveforms and paper strip */
+	/* Series and scales of the Trend graphs, waveforms and paperstrip */
 	struct render_rgb axis; // grids, scales and secondary text, with an alpha
 	double axis_major_alpha, axis_minor_alpha;
 	struct render_rgb rate, amp, be;

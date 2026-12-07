@@ -1,6 +1,6 @@
 #import "../lib.typ": *
 
-= Installation
+= Installation <installation>
 
 == Windows
 
@@ -10,14 +10,10 @@ and run it. The installer puts tg-expert in its own folder under
 `Program Files`, adds Start menu entries for the program and for this manual,
 and associates `.tgj` files with the program.
 
-On every system, #ui[User manual] in the #ui[Help] menu opens this manual. If the
-manual isn't installed, it opens the releases page, where the PDF can be
-downloaded.
+To uninstall it, use *Settings > Apps* in Windows.
 
-To uninstall, use *Settings > Apps* in Windows.
-
-#note[Windows may ask whether to allow the program to use the microphone. If
-the microphone was denied, see @troubleshooting.]
+Windows may ask whether to allow the program to use the microphone. If access
+was denied, see @troubleshooting.
 
 == Linux
 
@@ -39,18 +35,26 @@ first start, macOS asks for microphone permission for the program or for the
 terminal it was started from. Allow it in *System Settings > Privacy &
 Security > Microphone*.
 
-== Settings file
+== This manual
 
-tg-expert keeps its settings in `tg-expert.ini`, in the user configuration
-folder (`%LOCALAPPDATA%` on Windows, `~/.config` on Linux). It stores the
-window size, the audio settings, the cal value, the saved watches and the
-paperstrip settings. Deleting it resets the program to its defaults.
+#ui[User manual] in the #ui[Help] menu (F1) opens this manual. If it isn't
+installed, the program opens the releases page, where you can download the PDF.
+
+== Settings file <settings-file>
+
+tg-expert keeps its settings in a *settings file*, `tg-expert.ini`, in the user
+configuration folder (`%LOCALAPPDATA%` on Windows, `~/.config` on Linux). It
+stores the window size, the audio settings, the cal value, the saved watches,
+the paperstrip settings and the algorithm parameters you changed.
+
+#note[Deleting the settings file resets the program to its defaults. Your
+saved watches and the cal value are lost.]
 
 == Language
 
 The program shows its texts in the language of the operating system:
 English, Spanish or German. For any other language it uses English.
-#ui[User manual] in the menu opens the manual in the same language.
+The manual opens in the same language.
 
 Some things stay the same in every language, so that readings can be
 compared with any timegrapher:

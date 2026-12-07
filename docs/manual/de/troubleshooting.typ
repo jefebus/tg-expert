@@ -1,60 +1,70 @@
 #import "../lib.typ": *
 
 = Fehlersuche <troubleshooting>
+
 == Kein Eingang
-*Beim Start erscheint die Meldung "Es konnte kein Audioeingang geöffnet
-werden."*
-- Die Audioeinstellungen öffnen und ein anderes Audiosystem oder
-  Eingabegerät wählen.
-- Prüfen, ob das Betriebssystem das Mikrofon erkennt und ob es nicht
-  stummgeschaltet oder deaktiviert ist.
-- Prüfen, dass kein anderes Programm den Eingang exklusiv belegt.
-*Die Pegelanzeige in den Audioeinstellungen bewegt sich nicht.*
-- Es ist das falsche Gerät gewählt, oder seine Verstärkung steht auf null. Auf
-  das Mikrofon klopfen und prüfen, ob die Anzeige reagiert.
-*Windows: Mikrofonzugriff.* Windows 10 und 11 können Desktop-Programmen den
-Zugriff auf das Mikrofon sperren. *Einstellungen > Datenschutz und Sicherheit
-> Mikrofon* öffnen und sowohl *Mikrofonzugriff* als auch *Zulassen, dass
-Desktop-Apps auf Ihr Mikrofon zugreifen* einschalten. Danach tg-expert neu
-starten.
-*Windows: WDM-KS-Eingänge.* Das Audiosystem WDM-KS listet viele Eingänge auf,
-von denen sich einige nicht öffnen lassen oder sich öffnen, aber Stille
-liefern. Schlägt ein Eingang unter WDM-KS fehl, stattdessen dasselbe Gerät
-unter WASAPI oder MME wählen. MME ist die kompatibelste Wahl.
-*Windows: "Verbesserungen".* Einige Treiber wenden auf das Mikrofon
-Rauschunterdrückung oder automatische Verstärkung an. Diese in den
-Geräteeigenschaften in den Windows-Soundeinstellungen ausschalten.
-*Linux: Gerät belegt.* Läuft JACK oder PipeWire-JACK, können ALSA-Geräte
-belegt sein. JACK als Audiosystem wählen oder JACK beenden.
-*macOS: kein Eingang.* Den Mikrofonzugriff unter *Systemeinstellungen >
-Datenschutz & Sicherheit > Mikrofon* für tg-expert oder für das Terminal, aus
-dem es gestartet wurde, erlauben.
-== Falsche bph
-*Die Spalte BEAT zeigt einen mit \~ markierten Wert, oder die
-Gangabweichung ist absurd (Hunderte von s/t).*
-- Mit #ui[Schätzung] kann das Programm bei schwachem Signal auf eine falsche
-  Schlagzahl einrasten. Ist die bph bekannt, sollte sie von Hand eingestellt
-  werden.
-- Ist die bph von Hand eingestellt, mit den Werkdaten vergleichen. 21600 und
-  28800 sind die häufigsten Werte. Ein Werk mit 18000 bph, das auf 21600
-  eingestellt ist, zeigt eine Gangabweichung von Tausenden s/t.
-- Das Statussymbol zeigt *!*, wenn bei der gewählten bph kein gültiger
-  Rhythmus vorliegt.
+
+*Beim Start erscheint die Meldung "Es konnte kein Audioeingang geöffnet werden."*
+
+- Öffnen Sie die Audioeinstellungen und wählen Sie ein anderes Audiosystem oder Eingabegerät.
+- Prüfen Sie, ob das Betriebssystem das Mikrofon erkennt und ob es nicht stummgeschaltet oder deaktiviert ist.
+- Prüfen Sie, dass kein anderes Programm den Eingang exklusiv belegt.
+
+*Die Anzeige in den Audioeinstellungen bewegt sich nicht.*
+
+- Das falsche Gerät ist gewählt, oder seine Verstärkung steht auf null. Klopfen Sie auf das Mikrofon und
+  prüfen Sie, ob die Anzeige reagiert.
+
+*Windows: Mikrofonzugriff.* Windows 10 und 11 können Desktop-Programmen den Zugriff auf das Mikrofon sperren.
+Öffnen Sie *Einstellungen > Datenschutz und Sicherheit > Mikrofon* und schalten Sie sowohl *Mikrofonzugriff*
+als auch *Zulassen, dass Desktop-Apps auf Ihr Mikrofon zugreifen* ein. Starten Sie tg-expert danach neu.
+
+*Windows: WDM-KS-Eingänge.* Das Audiosystem WDM-KS listet viele Eingänge auf, von denen sich einige nicht
+öffnen lassen oder nur Stille liefern. Schlägt ein Eingang unter WDM-KS fehl, wählen Sie dasselbe Gerät unter
+WASAPI oder MME. MME ist die kompatibelste Wahl.
+
+*Windows: "Verbesserungen".* Einige Treiber wenden auf das Mikrofon Rauschunterdrückung oder automatische
+Verstärkung an. Schalten Sie sie in den Geräteeigenschaften in den Windows-Soundeinstellungen aus.
+
+*Linux: Gerät belegt.* Läuft JACK oder PipeWire-JACK, können ALSA-Geräte belegt sein. Wählen Sie JACK als
+Audiosystem, oder beenden Sie JACK.
+
+*macOS: kein Eingang.* Erlauben Sie den Mikrofonzugriff unter *Systemeinstellungen > Datenschutz & Sicherheit
+\> Mikrofon* für tg-expert oder für das Terminal, aus dem es gestartet wurde.
+
+== Falsche Schlagzahl
+
+*Das Uhrsymbol zeigt "!", BEAT zeigt einen mit \~ markierten Wert, oder die Gangabweichung ist absurd
+(Hunderte von s/d).*
+
+- Mit #ui[auto] kann das Programm bei schwachem Signal auf eine falsche Schlagzahl einrasten. Stellen Sie
+  sie von Hand ein, wenn Sie sie kennen.
+- Haben Sie die Schlagzahl von Hand eingestellt, vergleichen Sie sie mit den Werkdaten. 21600 und 28800 bph
+  sind die häufigsten Werte. Ein Werk mit 18000 bph, das auf 21600 eingestellt ist, liegt außerhalb des
+  Bereichs, in dem das Programm sucht; es zeigt dann normalerweise *!* und keine Gangabweichung.
+- Ein mit \~ markierter Wert ist die Schlagzahl, die das Programm selbst findet. Vergleichen Sie sie mit den
+  Werkdaten.
+
 == Instabile Messwerte
-*Die Gangabweichung springt, oder das Gangdiagramm ist verstreut.*
-- Zuerst das Signal verbessern: das Mikrofon in Kontakt mit dem Gehäuse
-  bringen, Raumgeräusche verringern und die Verstärkung anpassen. Siehe
-  @microphone.
-- Die Signalform-Anzeigen prüfen. Scharfe, getrennte Klicks bedeuten ein gutes
-  Signal.
-- Die Option #ui[Leichter Algorithmus] unter #ui[Algorithmuskonfiguration…] ausschalten, falls sie eingeschaltet ist.
-- Die Uhr und den Tisch während der Messung nicht berühren.
-- Etwas Instabilität liegt an der Uhr selbst. Ein verschlissenes oder
-  verschmutztes Werk schwankt von Schlag zu Schlag. Das σ auf der Seite
-  #ui[Verlauf] zeigt, wie stark.
+
+*Die Gangabweichung springt, oder die Punkte im Gangdiagramm sind verstreut.*
+
+- Verbessern Sie zuerst das Signal: Bringen Sie das Mikrofon in Kontakt mit dem Gehäuse, verringern Sie die
+  Raumgeräusche und passen Sie die Verstärkung an. Siehe @microphone.
+- Prüfen Sie die Signalform-Anzeigen. Scharfe, getrennte Klicks bedeuten ein gutes Signal.
+- Schalten Sie den leichten Modus aus, falls er eingeschaltet ist (siehe @modes).
+- Berühren Sie während der Messung weder die Uhr noch den Tisch.
+- Etwas Instabilität liegt an der Uhr selbst. Ein verschlissenes oder verschmutztes Werk schwankt von Schlag zu
+  Schlag. Das σ auf der Seite #ui[Verlauf] zeigt, wie stark.
+
 *Die Amplitude fehlt oder ist unplausibel.*
-- Den Hebungswinkel prüfen.
-- Für die Amplitude muss die akustische Hebungszeit zuverlässig messbar sein: Der Beginn der Auslösung und die starke Schlussreferenz aus Sperrung/Anschlag müssen erkennbar sein. Ein schwaches oder verrauschtes Signal kann eine stabile Gangabweichung, aber keine zuverlässige Amplitude liefern.
-*Die Gangabweichung weicht durchgehend vom tatsächlichen Gang der Uhr ab.*
-- Die Soundkarte kalibrieren (siehe @calibration) und nach jeder Änderung des
-  Audioeingangs oder der Abtastrate erneut kalibrieren.
+
+- Prüfen Sie den Hebungswinkel.
+- Verbessern Sie den Mikrofonkontakt. Für die Amplitude müssen das erste, schwache Geräusch jedes Schlags (die
+  Auslösung) und das letzte, starke (die Sperrung) deutlich sein. Ein schwaches oder verrauschtes Signal kann
+  eine stabile Gangabweichung, aber keine zuverlässige Amplitude liefern.
+
+*Die Gangabweichung ist stabil, entspricht aber nicht dem, was die Uhr wirklich vor- oder nachgeht.*
+
+- Kalibrieren Sie die Soundkarte (siehe @calibration), und kalibrieren Sie nach einem Wechsel des Audioeingangs
+  oder der Abtastrate erneut.

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-07 19:08+0100\n"
+"POT-Creation-Date: 2026-12-08 00:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -94,7 +94,7 @@ msgid ""
 "window can reduce ripples but can also merge nearby acoustic features."
 msgstr ""
 
-#, c-format
+#, no-c-format
 msgid ""
 "Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
 "waveform; 100% uses the full smoothing. Higher values can reduce ripples but "
@@ -117,7 +117,7 @@ msgid ""
 "part of it."
 msgstr ""
 
-#, c-format
+#, no-c-format
 msgid ""
 "A sound shorter than this percentage of the shortest possible lift time (the "
 "one of a 360° amplitude), followed by a silence, is skipped as noise before "
@@ -362,7 +362,7 @@ msgstr ""
 msgid "Minimum observation interval (s)"
 msgstr ""
 
-msgid "Fit acceptance precision (s/day)"
+msgid "Fit acceptance precision (s/d)"
 msgstr ""
 
 msgid "Lower position in folded second (%)"
@@ -646,6 +646,7 @@ msgstr ""
 msgid "Show"
 msgstr ""
 
+#. TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column
 msgid "B.E."
 msgstr ""
 
@@ -815,8 +816,8 @@ msgid ""
 msgstr ""
 
 #. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
-#. * The program reads the entry back as a number and treats any non-numeric text as "guess".
-msgid "guess"
+#. * The program reads the entry back as a number and treats any non-numeric text as "auto".
+msgid "auto"
 msgstr ""
 
 msgid "No audio input could be opened."
@@ -936,7 +937,7 @@ msgstr ""
 
 msgid ""
 "The beat rate of the watch in the recording,\n"
-"or \"guess\" to detect it."
+"or \"auto\" to detect it."
 msgstr ""
 
 msgid "Beats per hour (bph)"
@@ -1304,8 +1305,8 @@ msgid ""
 "added or changed."
 msgstr ""
 
-#. TRANSLATORS: "bph guess" is the text shown for automatic beat rate detection; it replaces %s in the next message
-msgid "bph guess"
+#. TRANSLATORS: "bph auto" is the text shown for automatic beat rate detection; it replaces %s in the next message
+msgid "bph auto"
 msgstr ""
 
 #, c-format
@@ -1349,9 +1350,6 @@ msgstr ""
 msgid "Could not create the export filename."
 msgstr ""
 
-msgid "CSV format"
-msgstr ""
-
 msgid "Portable CSV (comma, decimal point)"
 msgstr ""
 
@@ -1359,6 +1357,9 @@ msgid "Localized CSV (semicolon, decimal comma)"
 msgstr ""
 
 msgid "Export Trend as CSV"
+msgstr ""
+
+msgid "CSV format"
 msgstr ""
 
 msgid "Invalid CSV format."
@@ -1566,12 +1567,12 @@ msgstr ""
 msgid "Noise suppression is inactive in Light mode."
 msgstr ""
 
-#. TRANSLATORS: title of the paper strip panel
-msgid "Paper strip: beat timing over time"
+#. TRANSLATORS: title of the paperstrip panel
+msgid "Paperstrip: beat timing over time"
 msgstr ""
 
-#. TRANSLATORS: title of the paper strip panel while calibrating
-msgid "Paper strip: reference ticks"
+#. TRANSLATORS: title of the paperstrip panel while calibrating
+msgid "Paperstrip: reference ticks"
 msgstr ""
 
 #. TRANSLATORS: Trend page: the range chosen by dragging over the graphs, a time without readings (a silence); the %s are times since the start such as 1:05:30
@@ -1677,42 +1678,42 @@ msgstr ""
 msgid "Provisional estimate: ~%s s/d"
 msgstr ""
 
-#. TRANSLATORS: tooltip of the paper strip button with a left arrow
+#. TRANSLATORS: tooltip of the paperstrip button with a left arrow
 msgid "Move the trace to the left"
 msgstr ""
 
-#. TRANSLATORS: tooltip of the paper strip button with a right arrow
+#. TRANSLATORS: tooltip of the paperstrip button with a right arrow
 msgid "Move the trace to the right"
 msgstr ""
 
-#. TRANSLATORS: paper strip button: center the trace. Short, shown in a narrow button
+#. TRANSLATORS: paperstrip button: center the trace. Short, shown in a narrow button
 msgid "Center"
 msgstr ""
 
-#. TRANSLATORS: paper strip button: erase the trace. Short, shown in a narrow button
+#. TRANSLATORS: paperstrip button: erase the trace. Short, shown in a narrow button
 msgid "Clear"
 msgstr ""
 
-#. TRANSLATORS: tooltip of the paper strip zoom button with a minus sign
+#. TRANSLATORS: tooltip of the paperstrip zoom button with a minus sign
 msgid "Zoom out"
 msgstr ""
 
-#. TRANSLATORS: tooltip of the paper strip zoom button "1x"
+#. TRANSLATORS: tooltip of the paperstrip zoom button "1x"
 msgid "Zoom to the original size"
 msgstr ""
 
-#. TRANSLATORS: tooltip of the paper strip zoom button with a plus sign
+#. TRANSLATORS: tooltip of the paperstrip zoom button with a plus sign
 msgid "Zoom in"
 msgstr ""
 
-#. TRANSLATORS: paper strip setting: time between marks on the vertical (Y) axis. Short
+#. TRANSLATORS: paperstrip setting: time between marks on the vertical (Y) axis. Short
 msgid "Y mark (s)"
 msgstr ""
 
 msgid "Time between marks on the vertical axis, in seconds."
 msgstr ""
 
-#. TRANSLATORS: paper strip setting: time span shown on the vertical (Y) axis. Short
+#. TRANSLATORS: paperstrip setting: time span shown on the vertical (Y) axis. Short
 msgid "Y window (s)"
 msgstr ""
 
@@ -1725,7 +1726,7 @@ msgstr ""
 msgid "Trend"
 msgstr ""
 
-msgid "Trend: rate, amplitude, and BE over time"
+msgid "Trend: rate, amplitude, and B.E. over time"
 msgstr ""
 
 msgid ""
@@ -1839,29 +1840,29 @@ msgstr ""
 msgid "Autocorrelation (lag)"
 msgstr ""
 
-#. TRANSLATORS: legend of the paper strip, short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip, short, shown in a narrow row
 msgid "reference tick"
 msgstr ""
 
-#. TRANSLATORS: legend of the paper strip, short, shown in a narrow row. "cal" is the calibration value and stays as is
+#. TRANSLATORS: legend of the paperstrip, short, shown in a narrow row. "cal" is the calibration value and stays as is
 msgid "current cal"
 msgstr ""
 
-#. TRANSLATORS: legend of the paper strip: the first sound of a watch beat (tic-toc). Short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip: the first sound of a watch beat (tic-toc). Short, shown in a narrow row
 #. TRANSLATORS: legend of the waveform graphs in the report: the first sound of a beat. Short
 msgid "tic"
 msgstr ""
 
-#. TRANSLATORS: legend of the paper strip: the second sound of a watch beat (tic-toc). Short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip: the second sound of a watch beat (tic-toc). Short, shown in a narrow row
 #. TRANSLATORS: legend of the waveform graphs in the report: the second sound of a beat. Short
 msgid "toc"
 msgstr ""
 
-#. TRANSLATORS: legend of the paper strip, short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip, short, shown in a narrow row
 msgid "amplitude"
 msgstr ""
 
-#. TRANSLATORS: legend of the paper strip: dashed guide line showing the rate. Short, shown in a narrow row
+#. TRANSLATORS: legend of the paperstrip: dashed guide line showing the rate. Short, shown in a narrow row
 msgid "rate guide"
 msgstr ""
 
@@ -2190,6 +2191,7 @@ msgstr ""
 msgid "Colour"
 msgstr ""
 
+#. TRANSLATORS: Export report dialog: graphs in black and grey, for printing
 msgid "Monochrome"
 msgstr ""
 
@@ -2332,10 +2334,6 @@ msgstr ""
 msgid "ampl."
 msgstr ""
 
-#. TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column
-msgid "BE"
-msgstr ""
-
 #, c-format
 msgid "Positional error (largest difference in rate): %.1f s/d"
 msgstr ""
@@ -2397,5 +2395,6 @@ msgstr ""
 msgid "lift pulse"
 msgstr ""
 
+#. TRANSLATORS: legend of the waveform graphs: the amplitude scale in degrees at the top. Short
 msgid "amplitude scale (deg)"
 msgstr ""

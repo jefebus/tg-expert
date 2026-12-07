@@ -36,18 +36,19 @@ be busy. Choose JACK as the audio system, or stop JACK.
 *macOS: no input.* Allow microphone access in *System Settings > Privacy &
 Security > Microphone* for tg-expert or for the terminal that started it.
 
-== Wrong bph
+== Wrong beat rate
 
-*The BEAT column shows a value marked with \~, or the rate is absurd (hundreds
-of s/d).*
+*The clock icon shows "!", BEAT shows a value marked with \~, or the rate is
+absurd (hundreds of s/d).*
 
-- With #ui[guess], the program may lock on the wrong beat rate when the
-  signal is weak. Set the bph by hand if it is known.
-- If the bph is set by hand, check it against the movement's data. 21600 and
-  28800 are the most common values. An 18000 bph movement set to 21600 shows
-  a rate of thousands of s/d.
-- The status icon shows *!* when there is no valid rhythm at the selected
-  bph.
+- With #ui[auto], the program may lock on the wrong beat rate when the
+  signal is weak. Set the beat rate by hand if you know it.
+- If you set the beat rate by hand, check it against the movement's data. 21600
+  and 28800 bph are the most common values. An 18000 bph movement set to 21600
+  is outside the range the program searches, so it normally shows *!* and no
+  rate.
+- A value marked with \~ is the beat rate the program finds by itself. Compare
+  it with the movement's data.
 
 == Unstable readings
 
@@ -56,17 +57,19 @@ of s/d).*
 - Improve the signal first: move the microphone into contact with the case,
   reduce room noise, and adjust the gain. See @microphone.
 - Check the waveform panels. Sharp, separate clicks mean a good signal.
-- Turn off the #ui[Light algorithm] in #ui[Algorithm configuration…] if it is on.
+- Turn off Light mode if it is on (see @modes).
 - Don't touch the watch or the desk during the measurement.
 - Some instability is the watch itself. A worn or dirty movement varies from
-  beat to beat. The Trend page's σ shows how much.
+  beat to beat. The σ on the #ui[Trend] page shows how much.
 
 *The amplitude is missing or implausible.*
 
 - Check the lift angle.
-- Amplitude needs a reliable acoustic lift-time measurement: the unlocking onset and the strong final locking/banking reference must be detectable. A weak or noisy signal may give a stable rate but no reliable amplitude.
+- Improve the microphone contact. The amplitude needs both the first, weak sound
+  of each beat (unlocking) and the last, strong one (locking) to be clear. A
+  weak or noisy signal can give a stable rate but no reliable amplitude.
 
-*The rate is consistently off compared with the watch's real behavior.*
+*The rate is steady, but does not match what the watch really gains or loses.*
 
 - Calibrate the sound card (see @calibration), and calibrate again after
   changing the audio input or the sample rate.

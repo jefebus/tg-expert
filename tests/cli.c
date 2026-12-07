@@ -345,8 +345,8 @@ static void test_silence(void)
 	CHECK(strstr(out, "no data"));
 	g_free(out);
 	/* With the beat rate to guess and no signal, nothing is detected */
-	CHECK(run_cli(&out, "-b", "guess", "-l", "52", "-c", "0", wav, NULL) == EXIT_OK);
-	CHECK(strstr(out, "Beat rate:    guess (not detected)"));
+	CHECK(run_cli(&out, "-b", "auto", "-l", "52", "-c", "0", wav, NULL) == EXIT_OK);
+	CHECK(strstr(out, "Beat rate:    auto (not detected)"));
 	g_free(out);
 	/* Nothing to save */
 	char *tgj = path_in("silence.tgj");
@@ -403,9 +403,12 @@ static void test_watch(void)
 	g_free(saved_row);
 	g_free(out);
 
-	/* guess finds the beat rate */
+	/* auto finds the beat rate; guess, its earlier name, too */
+	CHECK(run_cli(&out, "-b", "auto", "-l", "52", "-c", "0", wav, NULL) == EXIT_OK);
+	CHECK(strstr(out, "auto (21600 bph detected)"));
+	g_free(out);
 	CHECK(run_cli(&out, "-b", "guess", "-l", "52", "-c", "0", wav, NULL) == EXIT_OK);
-	CHECK(strstr(out, "guess (21600 bph detected)"));
+	CHECK(strstr(out, "auto (21600 bph detected)"));
 	g_free(out);
 
 	/* The TGJ: one run, named after the recording, which opens again */

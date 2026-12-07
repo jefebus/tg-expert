@@ -1,105 +1,210 @@
 #import "../lib.typ": *
+#import "../diagrams.typ": pulses-diagram, sound-diagram
 
-= Interpretación del sonido del escape suizo de áncora
-Este capítulo explica qué representa la forma de onda de tg-expert, cómo se relaciona con el escape suizo de áncora y qué referencias acústicas usa el programa para obtener la marcha, el error de batido y la amplitud.
+= El sonido del escape suizo de áncora <swiss-lever>
 
-Un tic o un toc no es un único golpe. Cada batido contiene varias acciones mecánicas muy próximas. En el sonido suelen distinguirse tres pulsos principales. tg-expert procesa el conjunto y extrae referencias temporales repetibles.
+Este capítulo explica qué representan las formas de onda, cómo se relacionan con el escape suizo de áncora y cómo saber si una medición es fiable. Es una lectura de fondo: no hace falta para las mediciones habituales.
 
-== Funcionamiento del escape y formación del tic-toc
-El escape suizo conecta el tren de rodaje, que entrega energía desde el muelle real, con el órgano regulador formado por el volante y la espiral. En cada batido, la elipse mueve el áncora, la rueda de escape se desbloquea, se transmite el impulso y la rueda vuelve a quedar bloqueada. En el batido siguiente la secuencia se repite sobre la paleta opuesta.
+La idea principal es que un tic o un toc no es un único golpe. Cada batido contiene varias acciones mecánicas muy próximas. En el sonido suelen distinguirse tres impulsos acústicos principales. tg-expert procesa todo el sonido del batido y extrae de él referencias de tiempo repetibles.
+
+== Cómo produce el escape el tic y el toc
+
+El escape suizo de áncora conecta el tren de rodaje, que entrega la energía del muelle real, con el órgano regulador formado por el volante y la espiral. En cada batido, la elipse del volante mueve el áncora, la rueda de escape se desbloquea, se transmite un impulso y la rueda de escape vuelve a quedar bloqueada. En el batido siguiente se repite la misma secuencia en la paleta opuesta.
 
 === Las cinco fases mecánicas
+
 #table(
   columns: (25mm, 50mm, 50mm, 50mm),
-  table.header([*Fase*], [*Qué ocurre*], [*Manifestación acústica probable*], [*Diagrama*]),
-  [*1. Desbloqueo*], [La elipse entra en contacto con la horquilla. El áncora comienza a girar y el diente abandona la cara de bloqueo de la piedra de paleta.], [Primer sonido, normalmente preciso pero más débil que el final.], [#shot("fase_1.png", [], width: 50%)],
-  [*2. Impulso*], [El diente recorre la cara de impulso. La energía pasa de la rueda de escape a la paleta, al áncora, a la elipse y finalmente al volante.], [Pulso distribuido e irregular que puede mezclarse con el desbloqueo.], [#shot("fase_2.png", [], width: 50%)],
-  [*3. Caída*], [Al terminar el impulso, la rueda de escape gira libremente un pequeño ángulo hasta que el siguiente diente alcanza la paleta opuesta.], [El movimiento libre produce poco sonido; el sonido asociado a la caída aparece principalmente al final.], [#shot("fase_3.png", [], width: 50%)],
-  [*4. Bloqueo*], [El siguiente diente golpea la cara de bloqueo de la paleta opuesta y detiene la rueda de escape.], [Impacto fuerte y abrupto.], [#shot("fase_4.png", [], width: 50%)],
-  [*5. Recorrido hasta el tope*], [Después del primer contacto de bloqueo, el diente se asienta y el áncora recorre todavía un pequeño ángulo hasta su tope.], [Ocurre muy cerca del bloqueo; ambos suelen formar un mismo paquete acústico fuerte.], [#shot("fase_5.png", [], width: 50%)],
+  inset: 5pt,
+  stroke: rgb("B7C1CA"),
+  align: (left, left, left, left),
+  table.header(
+    [Fase], [Qué ocurre], [Sonido probable], [Diagrama]
+  ),
+
+  [*1. Desbloqueo*],
+  [La elipse entra en contacto con la horquilla del áncora. El áncora empieza a girar y el diente de la rueda de escape abandona la cara de bloqueo de la paleta.],
+  [Primer sonido, normalmente bien definido en el tiempo pero más débil que el final.],
+  [#align(center, image("../images/fase_1.png", width: 50%))],
+
+  [*2. Impulso*],
+  [El diente recorre la cara de impulso. La energía pasa de la rueda de escape a la paleta, al áncora, a la elipse y, por último, al volante.],
+  [Un impulso repartido e irregular, que puede fundirse con el sonido del desbloqueo.],
+  [#align(center, image("../images/fase_2.png", width: 50%))],
+
+  [*3. Caída*],
+  [Al terminar el impulso, la rueda de escape gira libremente un pequeño ángulo hasta que el siguiente diente alcanza la paleta opuesta.],
+  [El movimiento libre produce poco sonido. El sonido que se suele asociar a la caída se produce sobre todo al final de esta fase.],
+  [#align(center, image("../images/fase_3.png", width: 50%))],
+
+  [*4. Bloqueo*],
+  [El siguiente diente golpea la cara de bloqueo de la paleta opuesta y detiene la rueda de escape.],
+  [Un golpe fuerte y brusco.],
+  [#align(center, image("../images/fase_4.png", width: 50%))],
+
+  [*5. Recorrido hasta el tope*],
+  [Tras el primer contacto de bloqueo, el diente se asienta y el áncora recorre todavía un pequeño ángulo hasta llegar al tope.],
+  [Ocurre muy cerca del bloqueo. El bloqueo y el tope suelen formar un solo impulso fuerte.],
+  [#align(center, image("../images/fase_5.png", width: 50%))],
 )
 
-El orden es *desbloqueo -> impulso -> caída -> contacto de bloqueo -> recorrido hasta el tope*. El bloqueo comienza antes de que el áncora alcance el tope, pero ambos fenómenos están tan próximos que sus vibraciones se solapan en una grabación normal.
+La secuencia exacta es:
 
-=== Los tres pulsos acústicos
-+ *Desbloqueo.* La elipse entra en la horquilla e inicia el movimiento del áncora. Es una referencia temporal precisa, aunque puede ser relativamente débil.
-+ *Impulso.* El diente recorre la cara de impulso y el áncora transmite energía al volante. Es menos regular y no siempre aparece como un pico aislado.
-+ *Bloqueo y tope.* La caída termina cuando el siguiente diente alcanza la cara de bloqueo; inmediatamente después, el áncora completa su recorrido hasta el tope. Este tercer paquete suele ser el más fuerte.
+#align(center)[
+  #box(fill: rgb("F3F5F7"), inset: 9pt, radius: 3pt)[
+    *desbloqueo → impulso → caída → bloqueo → recorrido hasta el tope*
+  ]
+]
 
-#shot("waveform_3_pulses.png", [Representación conceptual de la envolvente de un tic o un toc.], width: 50%)
-La onda real contiene oscilaciones bipolares, rebotes y colas de resonancia. La altura de cada pico depende del contacto mecánico, pero también de la caja, el punto de apoyo, la posición del reloj, la presión del micrófono y la respuesta del sistema de captura.
-#note[No interprete cada pico como una pieza concreta. La forma de onda es la respuesta conjunta del escape, el movimiento, la caja, el soporte y el micrófono.]
+El bloqueo empieza antes de que el áncora alcance el tope. Son sucesos consecutivos, pero el intervalo entre ellos es muy corto y sus vibraciones se solapan en una grabación acústica convencional.
 
-=== Diferencias entre tic y toc
-Tic y toc corresponden a acciones alternas sobre las paletas de entrada y salida. Sus tiempos deberían ser simétricos alrededor de la posición de equilibrio del volante, pero su forma y nivel acústico pueden diferir. Una diferencia de altura entre tic y toc no implica por sí sola un defecto; son más importantes la estabilidad temporal y la repetibilidad.
+=== Los tres impulsos acústicos
 
-=== Parámetros obtenidos del sonido
-#shot("parameters_from_sound.png", [Cómo se obtienen los parámetros a partir de la forma de onda.], width: 100%)
+La literatura sobre medición de relojes suele describir tres impulsos acústicos principales en cada tic o toc:
+
++ *Desbloqueo.* La elipse entra en la horquilla e inicia el movimiento del áncora. Este primer sonido da una referencia de tiempo precisa, aunque puede ser relativamente débil.
++ *Impulso.* El diente de la rueda de escape recorre la cara de impulso y el áncora transmite energía al volante. El sonido es menos regular y no siempre aparece como un pico aislado.
++ *Bloqueo y tope.* La caída termina cuando el siguiente diente de la rueda de escape alcanza la cara de bloqueo. Inmediatamente después, el áncora completa su recorrido contra el tope. Este tercer impulso suele ser el más fuerte.
+
+#pulses-diagram([Los tres impulsos acústicos de un tic o un toc, simplificados.])
+
+La forma de onda real contiene oscilaciones bipolares, rebotes y colas de resonancia. Un golpe mecánico breve excita muchas frecuencias en el movimiento, los puentes, la platina, la caja, el cristal y el propio sensor. Por eso la altura de cada pico no depende solo del contacto mecánico, sino también del punto de contacto, la posición del reloj, la presión del micrófono y la respuesta en frecuencia del sistema de grabación.
+
+#note[No interprete cada pico como una pieza concreta. La forma de onda es la respuesta conjunta del escape, el movimiento, la caja, el soporte y el micrófono. El desbloqueo, el impulso y el bloqueo se identifican por sus tiempos. Una oscilación aislada de la forma de onda no se puede atribuir sin ambigüedad a un contacto mecánico concreto.]
+
+=== Diferencias entre el tic y el toc
+
+El tic y el toc corresponden a las acciones alternas de las paletas de entrada y de salida. Lo ideal es que sus tiempos sean simétricos respecto a la posición de equilibrio del volante, pero su forma acústica y su nivel eléctrico pueden diferir. Las causas posibles son las diferencias geométricas entre las paletas, la profundidad del bloqueo, la posición del reloj y una transmisión desigual de las vibraciones al micrófono.
+
+Una diferencia de altura entre los picos del tic y del toc no indica por sí sola un defecto. Son más importantes la estabilidad en el tiempo, la repetibilidad en cada sentido y la separación correcta entre los dos sucesos.
+
+=== Qué se mide en el sonido
+
+#sound-diagram([Cómo se obtienen del sonido la marcha, el error de batido y la amplitud.])
 
 == Cómo procesa el sonido tg-expert
-El algoritmo procede de Tg. No reconoce piezas ni etiqueta las fases mecánicas. Convierte el audio en una envolvente, busca la repetición periódica del patrón y mide referencias temporales.
 
-=== Cadena de procesamiento
-#table(columns: (12mm, 45mm, 99mm),
-  table.header([*N.º*], [*Operación*], [*Finalidad*]),
-  [1], [Filtro paso alto], [Reduce deriva, vibraciones lentas y ruido de manipulación.],
-  [2], [Supresión de ruido], [Descarta intervalos mantenidos con energía anormalmente alta.],
-  [3], [Rectificación], [`fabs()` convierte la señal bipolar en una magnitud positiva.],
-  [4], [Filtro paso bajo], [Extrae la envolvente temporal del paquete acústico.],
-  [5], [Autocorrelación mediante FFT], [Busca periodicidad sin necesitar una forma de tic fija.],
-  [6], [Plegado de ciclos], [Alinea múltiples tic y toc para crear una forma de onda representativa.],
-  [7], [Media recortada], [Descarta el 20 % superior para reducir golpes accidentales.],
-  [8], [Separación Tic-Toc], [Busca el batido opuesto cerca de la mitad del período.],
-  [9], [Tiempo de alzamiento], [Localiza el inicio detectable del paquete acústico antes de la referencia final.],
-  [10], [Correlación con plantilla], [Localiza los batidos individuales usados en el diagrama de marcha.],
+El algoritmo de tg-expert procede del programa de código abierto tg. No clasifica piezas mecánicas ni fases del escape. Convierte el audio en una envolvente, busca la repetición periódica del patrón y mide referencias de tiempo. @algorithm describe los ajustes de cada paso.
+
+=== Pasos del proceso
+
+#table(
+  columns: (12mm, 45mm, 99mm),
+  inset: 5pt,
+  stroke: rgb("B7C1CA"),
+  table.header([N.º], [Operación], [Finalidad]),
+  [1], [Filtro paso alto], [Reduce la deriva, las vibraciones lentas y el ruido de manipulación.],
+  [2], [Supresión de ruido], [Silencia los pasajes de energía anormalmente alta. Solo en modo completo.],
+  [3], [Rectificación], [Hace positiva toda la señal.],
+  [4], [Filtro paso bajo], [Extrae la envolvente temporal del sonido.],
+  [5], [Autocorrelación mediante FFT], [Encuentra la periodicidad sin necesitar una forma de tic fija.],
+  [6], [Plegado de ciclos], [Alinea muchos ciclos para crear una forma de onda representativa.],
+  [7], [Media recortada], [Descarta los valores más altos (el 20 % de forma predeterminada) para reducir el efecto de los golpes accidentales.],
+  [8], [Separación tic/toc], [Busca el batido opuesto cerca de la mitad del período.],
+  [9], [Tiempo de alzamiento], [Localiza el principio y el final del alzamiento en cada batido.],
+  [10], [Correlación con plantilla], [Localiza los batidos individuales que se dibujan en el diagrama de marcha.],
 )
 
-=== Acondicionamiento y envolvente
-El filtro paso alto conserva los impactos rápidos y reduce movimientos lentos. La rectificación elimina el signo de la vibración y el filtro paso bajo produce una envolvente. La detección posterior trabaja principalmente con esta envolvente, no con cada oscilación rápida del audio original.
+=== Filtrado y envolvente
+
+El filtro paso alto conserva los golpes rápidos y reduce los movimientos lentos y la deriva. La rectificación elimina el signo de la vibración. El filtro paso bajo suaviza la señal rectificada y produce una envolvente de energía. La detección posterior trabaja sobre todo con esta envolvente, no con cada oscilación de alta frecuencia de la señal de audio original.
+
+Esta transformación hace más robusta la detección, pero también significa que tg-expert no intenta separar de forma explícita el desbloqueo, el impulso, la caída, el bloqueo y el tope.
 
 === Marcha y período
-La autocorrelación busca cuánto tarda en repetirse un batido equivalente. A 28800 bph hay ocho batidos por segundo: un Tic y el Toc siguiente están separados aproximadamente 0.125 s, mientras que dos Tic consecutivos están separados aproximadamente 0.25 s. Este período Tic-a-Tic es la referencia principal para la marcha.
 
-#note[Una buena medida de marcha no valida automáticamente la amplitud. La periodicidad puede ser estable aunque el inicio débil del desbloqueo no se detecte bien.]
+El programa calcula la autocorrelación de la envolvente. Una señal periódica se parece a sí misma cuando se desplaza un número de muestras igual a su período, así que la autocorrelación contiene picos repetidos.
+
+Cuando se selecciona la frecuencia de batido, el algoritmo busca alrededor del período esperado. Un reloj de 28800 bph hace ocho batidos por segundo:
+
+$ 28800 / 3600 = 8 " batidos/s" $
+
+La separación entre un tic y el toc siguiente es aproximadamente:
+
+$ 1 / 8 = 0.125 " s" $
+
+El período, de un tic al tic siguiente, es de unos 0.25 s. El programa mide este período y busca el toc cerca de su mitad.
+
+La medición de la marcha depende sobre todo de que el patrón se repita de manera uniforme. Por eso un sonido puede dar una marcha convincente aunque el primer sonido, el del desbloqueo, no se distinga del todo bien.
+
+#note(
+  [Una buena medición de la marcha no valida automáticamente la de la amplitud. El algoritmo puede seguir la periodicidad con una parte fuerte y estable del sonido. La amplitud, en cambio, depende de que se localicen bien los límites del intervalo de alzamiento.]
+)
 
 === Error de batido
-El error de batido describe la asimetría temporal entre los dos semiperíodos alternos: del Tic al Toc siguiente y del Toc al Tic siguiente. tg-expert compara ambos intervalos y muestra B.E. como un valor positivo en milisegundos.
 
-=== Cálculo de amplitud
-La amplitud no se deduce de la altura del pico. tg-expert estima el tiempo de alzamiento a partir de la onda y lo combina con el ángulo de alzamiento configurado. El modelo supone un movimiento aproximadamente sinusoidal del volante: para el mismo ángulo de alzamiento, un tiempo de alzamiento más corto corresponde a una amplitud mayor.
+El error de batido describe cuánto difieren los dos intervalos alternos: del tic al toc, y del toc al tic siguiente. tg-expert los compara y muestra B.E. como un valor positivo en milisegundos.
 
-El algoritmo suaviza la onda con una ventana configurable. Para cada tic y toc encuentra un máximo local temprano tras superar el umbral del impulso de alzamiento. También identifica el grupo alrededor del pico más fuerte cercano, delimitado por un porcentaje configurable de ese pico, y usa el primer máximo local del grupo como extremo final. El intervalo entre ambos da el tiempo acústico de alzamiento. Si no puede separar alguno de los grupos finales dentro de la ventana de búsqueda, la amplitud no está disponible. Este extremo es una estimación acústica, no una prueba del instante exacto del bloqueo o del tope.
+=== Amplitud
 
-#note[Si el desbloqueo queda bajo el umbral, tg-expert comienza demasiado tarde. El tiempo de alzamiento se acorta y la amplitud puede resultar artificialmente alta.]
+La amplitud no se calcula con la altura de la forma de onda. tg-expert estima el tiempo que tarda el volante en recorrer el ángulo de alzamiento y lo combina con el ángulo de alzamiento configurado para el movimiento.
 
-El ángulo de alzamiento también es crítico. Un valor incorrecto produce una amplitud incorrecta, aunque no afecta a RATE ni B.E.
+El cálculo supone un movimiento aproximadamente sinusoidal del volante. Con el mismo ángulo de alzamiento, un volante que oscila con una amplitud alta cruza la zona central *a mayor velocidad*. Por tanto:
+
+- un tiempo de alzamiento corto corresponde a una amplitud mayor;
+- un tiempo de alzamiento largo corresponde a una amplitud menor.
+
+El tiempo de alzamiento de cada batido se mide en una forma de onda suavizada:
+
++ *Principio:* un máximo local temprano, después de que el sonido supere un umbral.
+  Normalmente está cerca del desbloqueo.
++ *Final:* el primer máximo local del grupo de impulsos final. El grupo más fuerte no
+  siempre es el último, así que se comparan hasta cuatro grupos por batido y se usan los
+  grupos del tic y del toc cuyas amplitudes coinciden mejor.
+
+Si no se encuentra una pareja aceptable, la amplitud no está disponible. Los dos puntos
+son estimaciones acústicas, no una prueba del instante exacto del desbloqueo, del bloqueo
+o del tope.
+
+#note(
+  [*Si no se detecta el sonido del desbloqueo, la amplitud sale demasiado alta.* Si el primer sonido queda por debajo del umbral de detección, tg-expert empieza a medir demasiado tarde. El tiempo de alzamiento estimado se acorta y la fórmula da una amplitud artificialmente alta. El valor puede seguir pareciendo razonable.]
+)
+
+El ángulo de alzamiento también es decisivo. Como multiplica directamente en la ecuación, un error del 4 % en el ángulo introducido produce un error de alrededor del 4 % en la amplitud calculada, con el mismo tiempo de alzamiento medido.
 
 === Qué distingue el algoritmo
-#table(columns: (70mm, 86mm),
-  table.header([*Elemento*], [*Tratamiento en tg-expert*]),
-  [Tic frente a Toc], [Sí. Ambos sentidos se localizan y se mantienen separados.],
-  [Tres pulsos acústicos], [No se clasifican individualmente; forman una envolvente compuesta.],
-  [Altura del pico], [Influye en la detección, pero no determina la amplitud.],
-  [Tiempo de alzamiento], [Sí. Se estima a partir de las referencias acústicas detectables.],
-  [Amplitud], [Se infiere del tiempo de alzamiento, el período y el ángulo de alzamiento configurado.],
+
+#table(
+  columns: (70mm, 86mm),
+  inset: 5pt,
+  stroke: rgb("B7C1CA"),
+  table.header([Elemento], [Tratamiento en tg-expert]),
+  [Tic y toc], [Se localizan y se mantienen separados.],
+  [Tres impulsos acústicos], [No se clasifican uno a uno. Forman parte de una envolvente compuesta.],
+  [Altura del pico], [Influye en la detección y en los umbrales, pero no determina la amplitud.],
+  [Tiempo de alzamiento], [Se estima con el principio del sonido y su grupo de impulsos final.],
+  [Amplitud del volante], [Se deduce del tiempo de alzamiento, el período y el ángulo de alzamiento configurado.],
 )
 
-== Evaluación de la calidad de la medición
-#table(columns: (35mm, 61mm, 60mm),
-  table.header([*Indicador*], [*Buena medición*], [*Medición dudosa*]),
-  [Fondo], [Bajo y estable entre batidos.], [Ruido continuo, golpes o nivel variable.],
+== ¿Es fiable la medición?
+
+Compruébelo antes de interpretar las cifras.
+
+#table(
+  columns: (35mm, 61mm, 60mm),
+  inset: 5pt,
+  stroke: rgb("B7C1CA"),
+  table.header([Indicador], [Buena medición], [Medición dudosa]),
+  [Fondo], [Bajo y estable entre batidos.], [Ruido continuo, golpes o nivel de ruido variable.],
   [Desbloqueo], [Inicio visible, limpio y repetible.], [Inicio enterrado, intermitente o variable.],
-  [Pulso final], [Fuerte pero sin recorte.], [Techo plano, saturación o resonancia excesiva.],
-  [Tic y Toc], [Ambos se detectan de forma estable.], [Uno desaparece o cambia continuamente.],
-  [Traza], [Línea definida, sin eventos duplicados.], [Nubes, saltos o doble disparo.],
-  [Marcha], [Estable durante varias ventanas.], [Cambios bruscos sin cambio físico del reloj.],
-  [Amplitud], [Plausible y coherente.], [Saltos grandes mientras la marcha permanece estable.],
+  [Impulso final], [Fuerte, pero sin recorte.], [Pico plano, saturación o cola de resonancia excesiva.],
+  [Tic y toc], [Ambos se detectan siempre.], [Uno desaparece o cambia continuamente.],
+  [Diagrama de marcha], [Líneas bien definidas.], [Nubes, saltos o líneas duplicadas.],
+  [Marcha], [Estable durante varias ventanas de medición.], [Cambios bruscos sin un cambio físico en el reloj.],
+  [Amplitud], [Verosímil y coherente en ventanas de medición equivalentes.], [Saltos grandes mientras la marcha sigue estable.],
 )
 
-== Límites de interpretación
-La forma de onda permite evaluar periodicidad, estabilidad y calidad de detección. Puede relacionarse de forma general el inicio con el desbloqueo, la zona intermedia con el impulso y el paquete final con el bloqueo y el tope. No permite diagnosticar una pieza concreta sólo por una resonancia ni sustituye la inspección directa del escape cuando aparecen anomalías persistentes.
+== Lo que el sonido no puede decirle
+
+La forma de onda de tg-expert sirve para valorar la periodicidad, la estabilidad y la calidad de la detección. También permite relacionar, en general, el principio del sonido con el desbloqueo, la zona intermedia con el impulso y el impulso final con el bloqueo y el tope. Sin embargo, por sí sola no puede diagnosticar una pieza concreta a partir de una resonancia acústica, ni sustituye la inspección directa del escape cuando la señal muestra anomalías persistentes.
 
 == Referencias
-1. Witschi Electronic AG. _Testing Methods for Mechanical Watches_. Büren an der Aare, 2025. Secciones “Acoustic Measurement”, “The Beat Noise of the Swiss Lever Escapement”, “Rate Measurement”, “Beat Error” y “Amplitude”.
-2. Israel, Robin. “The Swiss lever escapement - Part 1: For everyone”. _R.I.O. Uhrenwerkstätte_, 28 de octubre de 2026.
-3. Velásquez Enriquez, Guido Alfonso. “The Beat Noise Of The Swiss Lever Escapement”. Vídeo, 21 de octubre de 2013.
+
+1. Witschi Electronic AG. _Testing Methods for Mechanical Watches_. Büren an der Aare, 2025. Secciones “Acoustic Measurement”, “The Beat Noise of the Swiss Lever Escapement”, “Rate Measurement”, “Beat Error” y “Amplitude”.\
+   #link("https://www.witschi.com/wp-content/uploads/firmwares/8Z1UtLGf/20251118_witschi_testing-methods-for-mechanical-watches_en.pdf")
+
+2. Israel, Robin. “The Swiss lever escapement - Part 1: For everyone”. _R.I.O. Uhrenwerkstätte_, 28 de octubre de 2026.\
+   #link("https://www.rio-uhren.de/en/blog/2026/10/28/schweizer-ankerhemmung/")
+
+3. Velásquez Enriquez, Guido Alfonso. “The Beat Noise Of The Swiss Lever Escapement”. Vídeo, 21 de octubre de 2013. Fuente secundaria basada, según su descripción, en documentación de Witschi, Audemars Piguet y manuales de cronocomparadores.\
+   #link("https://www.youtube.com/watch?v=_h6s_-78IwY")

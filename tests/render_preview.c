@@ -143,7 +143,7 @@ static struct snapshot *synthetic_snapshot(void)
 	s.la = 52;
 	s.amp = 280;
 
-	// A minute of beats for the paper strip: +8 s/d, so that the trace leans
+	// A minute of beats for the paperstrip: +8 s/d, so that the trace leans
 	// right; tic and toc alternate, with a small beat error. The amplitude
 	// drops slowly and, for a few readings, below the scale (not drawn).
 	static uint64_t events[360];
@@ -528,7 +528,7 @@ static void edge_trend_page(void)
 	trend_free(full);
 }
 
-/* The paper strip with the rate guide, other tick labels, in calibration and where it cannot
+/* The paperstrip with the rate guide, other tick labels, in calibration and where it cannot
  * be drawn */
 static void edge_paperstrip(void)
 {
@@ -655,7 +655,7 @@ int main(int argc, char **argv)
 		cairo_restore(cr);
 		cairo_show_page(cr);
 
-		// Second page: one snapshot laid out as on screen, the paper strip
+		// Second page: one snapshot laid out as on screen, the paperstrip
 		// on the left and the tic, toc and full period waveforms stacked on
 		// the right, with the waveform legend below them
 		struct snapshot *snap = synthetic_snapshot();
@@ -694,7 +694,7 @@ int main(int argc, char **argv)
 		render_set_rgb(cr, th->background, 1);
 		cairo_rectangle(cr, wave_x, wy - 11, wave_w, 15);
 		cairo_fill(cr);
-		render_waveform_legend(cr, th, wave_x + 6, wy, 8);
+		render_waveform_legend(cr, th, wave_x + 6, wy, wave_w - 12, 8);
 		cairo_show_page(cr);
 	}
 	cairo_destroy(cr);

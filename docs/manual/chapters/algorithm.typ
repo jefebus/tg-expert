@@ -2,8 +2,11 @@
 
 = The measurement algorithm <algorithm>
 
-TG-Expert uses the escapement's sound to measure timekeeping and balance
-amplitude. It compares several beats to distinguish tic from toc.
+This chapter is for readers who want to know how the readings are obtained, or
+need to adjust the detection. You don't need it for everyday measurements.
+
+tg-expert uses the sound of the escapement to measure the rate, the beat error
+and the amplitude. It compares several beats to distinguish tic from toc.
 Their sounds must repeat clearly enough, so good microphone contact
 often helps more than changing algorithm settings.
 
@@ -20,26 +23,28 @@ check its threshold.
 Detection compares the signal with time-shifted copies to find regular
 repetition. A louder recording does not necessarily give a better measurement.
 
-=== Beat rate and timekeeping
+=== Beat rate and rate
 
-The measured period is a complete *tic-to-tic* cycle: *7200/BPH seconds*.
-The average interval between adjacent beats is half that, *3600/BPH seconds*.
-At 14,400 BPH, for example, the cycle lasts 500 ms, with an average 250 ms
+The measured period is a complete *tic-to-tic* cycle: *7200/bph seconds*.
+The average interval between adjacent beats is half that, *3600/bph seconds*.
+At 14400 bph, for example, the cycle lasts 500 ms, with an average 250 ms
 between tic and toc.
 
-If you know the movement's BPH, select it so the program searches near that
-period. Auto estimates the rhythm and matches it to the nearest BPH preset.
+If you know the beat rate of the movement, select it, so that the program
+searches near that period. #ui[auto] estimates the rhythm and matches it to the
+nearest preset.
 Check an unexpected result against the watch's specifications: even a stable
-estimate can represent the wrong rhythm. An alternative candidate shown in
-manual mode does not change your selected BPH.
+estimate can represent the wrong rhythm. The estimate marked with \~
+does not change the beat rate you selected.
 
 RATE shows how much the watch gains or loses relative to that nominal
 rhythm. It also depends on the sound card's clock accuracy; @calibration
-explains how to correct this time base.
+explains how to correct for it.
 
-Full mode uses 2, 4, 8 and 16 second blocks; Light uses 1, 2, 4 and 8.
-Results are selected for stability. After changing settings, let the blocks
-refill: a previous reading marked as old is not a fresh measurement.
+Full mode analyzes the last 2, 4, 8 and 16 seconds of sound; Light mode the last
+1, 2, 4 and 8.
+Results are selected for stability. After changing settings, wait until
+these windows have filled again.
 
 === Waveforms and beat error
 
@@ -59,20 +64,22 @@ exceed the minimum, stay below 360° and do not disagree too much.
 Even so, a plausible number does not prove that the right pulses were identified.
 
 Detected lift times also refine B.E. and the timing of paperstrip dots.
-Without amplitude, preliminary beat error can still be displayed; without
-tic/toc separation, the current implementation does not update RATE.
+Without amplitude, a preliminary beat error is still shown. If tic and toc
+cannot be separated but the period is stable, RATE is still updated ("Rate
+only"), without beat error, amplitude or new dots.
+
 Dots are found individually, so some may be missing even with a recognized
 rhythm, particularly before enough audio is available around a beat.
 
-== Full and Light modes
+== Full and Light modes <modes>
 
-Full is the usual choice and the default. Light reduces processing load
+Full mode is the default and the usual choice. Light mode reduces processing load
 and gives earlier readings, but is generally less stable and more sensitive
 to noise: it processes half the samples and skips interference suppression.
 
-Light grays out the three noise-suppression controls without deleting their
-values or help. Returning to Full enables them again. The rest of detection
-still works in both modes; BPH and lift angle remain unchanged.
+To change the mode, check or uncheck #ui[Light algorithm] on the #ui[Basic] tab
+of #ui[Algorithm configuration…]. In Light mode the three noise suppression
+controls are inactive, but keep their values.
 
 == Configuration parameters <algorithm-configuration>
 
@@ -84,28 +91,30 @@ incorrect readings that still look plausible.]
 === Dialog, levels and applying changes
 
 Open #ui[Algorithm configuration…] from the #ui[Settings] menu to find these settings.
-#ui[Basic] lets you choose Light mode; #ui[Advanced] shows the six more
+#ui[Basic] has the choice of Light mode; #ui[Advanced] shows the six more
 commonly useful movement controls. To investigate a particular stage,
 #ui[Show Expert settings] adds sixteen more under the same headings.
 Changing which controls are shown does not change or apply their values.
 
 You can fold each group; hover over a parameter or focus its control for its
 help and default value. Values that differ from their defaults are highlighted for easy
-review. BPH, lift angle and sample rate remain in the usual movement and
-audio controls. #ui[Calibration] has its own tab, described in
+review. The beat rate and the lift angle stay in the top bar, and the
+sample rate in the audio settings. #ui[Calibration] has its own tab, described in
 @calibration-parameters.
 
 - #ui[Apply] applies changes and saves them, leaving the dialog open.
 - #ui[Save] also applies and saves, then closes the dialog.
-- #ui[Reset to defaults] resets movement controls and Light in the dialog.
+- #ui[Reset to defaults] resets the movement controls and the mode.
   It resets calibration controls only while calibration editing is enabled.
-  The reset is not applied until you choose Apply or Save.
-- #ui[Cancel] discards unapplied edits, but cannot undo an earlier Apply.
+  The reset is not applied until you choose #ui[Apply] or #ui[Save].
+- #ui[Cancel] discards unapplied edits, but cannot undo an earlier #ui[Apply].
 
-Save a snapshot before applying if you want to compare with the current
-measurement: changes restart analysis and clear the live Trend. Filters
-and buffers are then rebuilt with the new values. If the configuration
-cannot be saved, an error is shown and the changes are not applied.
+#note[Applying changes restarts the analysis and clears the Trend of the current
+run. To keep that Trend, press #ui[Pause] first: the run then goes to its own
+tab. To compare readings only, take a snapshot.]
+
+If the configuration cannot be saved, an error is shown and the changes are not
+applied.
 
 === Units, ranges and stored values
 
@@ -114,14 +123,15 @@ range. Pay particular attention to *± ms*: 20 means 20 ms on each side,
 not a 20 ms search in total. Without ±, milliseconds describe a window or
 segment length. *×* is a multiplier; each percentage refers to the quantity
 being compared. Amplitude is in degrees, while calibration also uses seconds
-and s/day. All numeric values use a decimal point.
+and s/d. All numeric values use a decimal point.
 
 A value within its range is not always enough: after conversion to samples,
 the windows must fit the available audio. The program checks that at least
 one noise reference segment remains, that there is room for smoothing, and
 that calibration positions are ordered within the middle of the folded second.
 
-The INI file stores changes under `[algorithm]`, using the table's keys.
+The settings file stores changes under `[algorithm]`, using the keys in the
+tables.
 Returning a parameter to its default removes that entry, leaving only
 customizations. Valid older settings and unknown keys are retained.
 An invalid older value produces a warning and measurement uses the default.
@@ -131,7 +141,7 @@ Saving movement settings does not overwrite locked, unedited calibration values.
 
 #table(
   columns: (2.8fr, 1.2fr, 0.65fr, 0.95fr),
-  [Parameter], [INI key], [Default], [Range],
+  table.header([Parameter], [Settings file key], [Default], [Range]),
   [Audio and envelope cutoff (Hz)], [`filter`], [3000], [500–5000],
   [Noise rejection threshold (× reference)], [`noise_threshold`], [2], [1–3],
   [Period search half-width (± ms)], [`guess_search`], [20], [10–30],
@@ -144,17 +154,16 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   If the recording picks up slow vibration, a higher cutoff can help reject
   it while retaining finer envelope detail. The same value controls the
   audio high-pass and envelope low-pass; it is not a volume control.
-  Use Apply to rebuild the filters with the new cutoff.
 / Noise rejection threshold:
   Full mode mutes passages whose energy exceeds this multiple of the
   reference. If strong genuine ticks disappear, try raising it:
   *higher values mute less*. Lowering it strengthens rejection.
   There is no independent Off setting, and it has no effect in Light mode.
 / Period search half-width:
-  Allows for a watch whose period differs from nominal. In manual mode,
-  the center is 7200/BPH seconds: at 14,400 BPH and ±20 ms, the search
+  Allows for a watch whose period differs from nominal. With a
+  selected beat rate, the center is 7200/bph seconds: at 14400 bph and ±20 ms, the search
   covers 480–520 ms, not 230–270. Widen it if the real cycle falls outside
-  that window. It is also used when checking automatic candidates.
+  that window. It is also used with #ui[auto], to check the candidates.
 / Opposite-beat search half-width:
   Toc is sought near the middle of the measured cycle. More room may help
   with genuinely uneven tic/toc timing, but also allows an unrelated peak
@@ -177,7 +186,7 @@ Saving movement settings does not overwrite locked, unedited calibration values.
 
 #table(
   columns: (2.8fr, 1.2fr, 0.65fr, 0.95fr),
-  [Parameter], [INI key], [Default], [Range],
+  table.header([Parameter], [Settings file key], [Default], [Range]),
   [Noise energy window (ms)], [`noise_window`], [20], [10–30],
   [Noise reference segment length (ms)], [`noise_segment`], [500], [300–700],
   [Period refinement half-width (± ms)], [`period_refine`], [20], [10–30],
@@ -212,7 +221,7 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   search. Widening it makes sense if the correct peak is outside; otherwise
   it may allow a neighboring peak to be chosen.
 / Minimum shorter-period peak:
-  Makes the choice of a shorter automatic period more or less demanding.
+  With #ui[auto], makes the choice of a shorter period more or less demanding.
   Its correlation peak must exceed this percentage of the original peak.
   Raising the percentage lets fewer shorter candidates through.
   These are correlation peaks, not the volume of microphone sounds.
@@ -222,8 +231,8 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   a ratio below the threshold requests the doubled-period check.
   Raising it makes that check more likely, rather than setting another
   volume threshold. This control and the preceding one also affect
-  alternative estimates in manual mode, but not its main search around
-  the selected BPH.
+  the estimate marked with \~, but not the main search around a selected
+  beat rate.
 / Tic/toc alignment smoothing:
   The combined tic/toc envelope is smoothed before the timing reference
   is chosen. More smoothing removes fine detail but can move the alignment
@@ -292,12 +301,90 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   a higher percentage can skip a weak but real unlocking that is followed
   by a silence.
 
+=== Calibration controls <calibration-parameters>
+
+You normally do not need to change these values. If you do, stop calibration
+first. On the #ui[Calibration] tab,
+#ui[Edit calibration settings (Expert)] enables the six controls.
+Unchecking it locks them without discarding or applying edits.
+Keep editing enabled if you want #ui[Reset to defaults] to include these
+controls.
+
+These settings belong to the quartz reference, not the movement you will
+measure afterwards. The reference still ticks once per second; the program
+combines those sounds into a one-second waveform and follows their timing
+drift to calculate the cal value. Check the placement and the noise (see
+@calibration) before adjusting anything here.
+
+#table(
+  columns: (2.8fr, 1.2fr, 0.65fr, 0.95fr),
+  table.header([Parameter], [Settings file key], [Default], [Range]),
+  [Observation count], [`cal_count`], [900], [300–3600],
+  [Calibration edge threshold (%)], [`cal_edge`], [5], [3–10],
+  [Minimum observation interval (s)], [`cal_interval`], [0.9], [0.5–2],
+  [Fit acceptance precision (s/d)], [`cal_precision`], [0.1], [0.1–0.5],
+  [Lower position in folded second (%)], [`cal_lock_low`], [40], [35–45],
+  [Upper position in folded second (%)], [`cal_lock_high`], [60], [55–65],
+)
+
+/ Observation count:
+  This is how many valid observations are collected before calculating
+  the fit. It is not a duration in seconds: increasing the count usually
+  means keeping the reference undisturbed for longer.
+/ Calibration edge threshold:
+  Helps locate the start of the reference pulse. The threshold is placed
+  above the surrounding background maximum by adding this percentage
+  of the gap to the folded pulse peak. It is neither absolute microphone
+  volume nor a position within the second.
+/ Minimum observation interval:
+  Prevents observations from being accepted too close together. More than
+  this time must pass since the previous one. It does not guarantee that
+  update rate: missed pulses or a longer interval extend collection.
+/ Fit acceptance precision:
+  This is the uncertainty allowed for accepting calibration. The calculated
+  uncertainty must fall below it, in s/d. Raising it permits a less
+  precise fit, but neither improves the reference nor sets the cal value.
+/ Lower position in folded second:
+  Marks the beginning of the region that may contain the reference peak;
+  the selected rising edge must come after this position. The usual 40%
+  means 400 ms into the one-second waveform, not the time between observations.
+/ Upper position in folded second:
+  Closes the allowed region for the reference peak. The default 60% means
+  600 ms into the one-second waveform. Together with the lower bound,
+  it defines where the peak is expected, rather than adding another
+  edge-detection threshold.
+
+== The diagnostic view <diagnostic-view>
+
+While #ui[Algorithm configuration…] is open, the real-time tab shows how the
+sound is processed, stage by stage. Wait for the next measurement to see it.
+Closing the dialog restores the previous view. The diagnostic view uses more
+CPU and memory, is not saved, and does not change the results.
+
+#shot("algorithm-diagnostic.png", [The diagnostic view of a watch with a good signal.], width: 85%)
+
+- #ui[Display options] selects the stages to show, each with its color.
+- *The time graph* shows up to the last second of sound. All stages share one
+  scale. Times are relative to the tic or, if it is not known, to the end of
+  the sound. #ui[Time window] and the slider beside it choose the part shown;
+  areas without captured sound are blank. In Light mode there is no noise
+  suppression stage.
+- *The tic and toc graphs* show the folded waveform and the output of the
+  amplitude detector, each on its own vertical scale. The threshold shown is the
+  last one tested, even if the amplitude was rejected.
+- #ui[Lift interval] shows, for accepted amplitudes, a double arrow over the
+  measured lift time, with the amplitude of that beat. It goes from the detected
+  peak near unlocking to the first local maximum of the final pulse group. These
+  are acoustic references: they do not prove which mechanical event made the
+  sound.
+- *Autocorrelation* has its own axis, the time shift.
+
 == Try one change at a time
 
-1. Start with defaults, correct BPH and lift angle, and clean audio. Improve
-  microphone contact before relaxing detection. Save a snapshot for comparison.
-2. Identify the failing stage and change one relevant control. Apply, let
-  the blocks refill, then compare stable readings—not just the first plausible number.
+1. Start with the defaults, the correct beat rate and lift angle, and clean audio. Improve
+  microphone contact before relaxing detection. Take a snapshot for comparison.
+2. Identify the failing stage and change one relevant control. Apply it,
+  wait for stable readings, then compare: don't trust the first plausible number.
 3. Keep the change only if it helps; otherwise reset and apply again.
   Calibration resets require its edit checkbox to be enabled.
 

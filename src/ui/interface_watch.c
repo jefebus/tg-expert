@@ -226,8 +226,8 @@ void handle_watch_save(GtkButton *b, struct main_window *w)
 	tg_set_margin(area, 10);
 	gtk_box_set_spacing(GTK_BOX(area), 6);
 
-	/* TRANSLATORS: "bph guess" is the text shown for automatic beat rate detection; it replaces %s in the next message */
-	gchar *bph_text = w->bph ? g_strdup_printf("%d bph", w->bph) : g_strdup(_("bph guess"));
+	/* TRANSLATORS: "bph auto" is the text shown for automatic beat rate detection; it replaces %s in the next message */
+	gchar *bph_text = w->bph ? g_strdup_printf("%d bph", w->bph) : g_strdup(_("bph auto"));
 	gchar *text = g_strdup_printf(
 		_("Save the current settings (%s, lift angle %g deg) as:"), bph_text, w->la);
 	GtkWidget *label = gtk_label_new(text);
