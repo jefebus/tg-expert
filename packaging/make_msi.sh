@@ -68,6 +68,20 @@ STAGE="$TARGET/resources-stage"
 mkdir -p "$STAGE"
 cp -r "$RESOURCES"/. "$STAGE"
 
+# A DLL of MSYS2 that the programs load and the resources lack (a library
+# added since make_msi_resources.sh ran) is taken from MSYS2 too
+for exe in tg-expert.exe tg-expert-cli.exe
+do
+	ldd "$exe" | sed -n 's|.*=> \(.*mingw64/bin/[^ ]*\.dll\).*|\1|Ip' | while read -r dll
+	do
+		if test ! -f "$STAGE/$(basename "$dll")"
+		then
+			echo "Added (needed by $exe, missing from $RESOURCES): $(basename "$dll")"
+			cp "$dll" "$STAGE/"
+		fi
+	done
+done
+
 NOTICES="$ABSDIR/third-party"
 test -s "$NOTICES/THIRD-PARTY-NOTICES.txt" || {
     echo "Error: falta el catálogo de avisos en $NOTICES" >&2

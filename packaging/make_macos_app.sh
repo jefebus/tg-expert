@@ -39,6 +39,7 @@ prefix=$(brew --prefix)
 while IFS= read -r path || [[ -n "$path" ]]; do
     path=${path%$'\r'}
     path=${path//\\//}
+    path=${path#\?} # copied if it exists, as on Windows
     case "$path" in
         */icon-theme.cache) continue ;;
         share/icons/*|share/locale/*) ;;

@@ -2,9 +2,10 @@
 
 ## Dependencies
 
-Runtime and build: GTK+ 3, GLib 2.0, PortAudio, FFTW3 (single precision,
+Runtime and build: GTK 4 (4.8 or later, as in Debian 12), GLib 2.0 with
+`glib-compile-resources`, PortAudio, FFTW3 (single precision,
 `fftw3f`), pthread, libm. The PDF report also needs Cairo with its PDF
-backend (`cairo-pdf`) and PangoCairo (`pangocairo`). Both come with GTK 3 in
+backend (`cairo-pdf`) and PangoCairo (`pangocairo`). Both come with GTK 4 in
 every package list below; `configure` checks for them and stops if the PDF
 backend is missing.
 
@@ -46,14 +47,14 @@ Windows installer: the [WiX Toolset v3](https://wixtoolset.org) (`heat`,
 Install [MSYS2](https://www.msys2.org), open the "MSYS2 MINGW64" shell and run:
 
 ```sh
-pacman -S --needed mingw-w64-x86_64-gcc make pkg-config mingw-w64-x86_64-gtk3 \
+pacman -S --needed mingw-w64-x86_64-gcc make pkg-config mingw-w64-x86_64-gtk4 \
   mingw-w64-x86_64-portaudio mingw-w64-x86_64-fftw git autoconf automake libtool
 ```
 
 ### Debian and Ubuntu
 
 ```sh
-sudo apt-get install libgtk-3-dev libjack-jackd2-dev portaudio19-dev \
+sudo apt-get install libgtk-4-dev libjack-jackd2-dev portaudio19-dev \
   libfftw3-dev git autoconf automake libtool
 ```
 
@@ -62,13 +63,13 @@ sudo apt-get install libgtk-3-dev libjack-jackd2-dev portaudio19-dev \
 ### Fedora
 
 ```sh
-sudo dnf install fftw-devel portaudio-devel gtk3-devel git autoconf automake libtool
+sudo dnf install fftw-devel portaudio-devel gtk4-devel git autoconf automake libtool
 ```
 
 ### macOS (Homebrew)
 
 ```sh
-brew install gtk+3 portaudio fftw pkg-config autoconf automake libtool
+brew install gtk4 portaudio fftw pkg-config autoconf automake libtool
 ```
 
 The macOS package list is unverified. The program needs microphone
@@ -101,7 +102,8 @@ them as `tests/<name>` and `make test-run` runs them from the build folder.
 They print nothing when they pass, and `line N: ...` or an assertion when a
 check fails. `tests/render_preview` writes `render-preview.pdf` and
 `report-preview.pdf` in the folder it runs in. `tests/detection_status`
-opens GTK, so it needs a desktop session. The tests link the real files of
+and `tests/algorithm_settings` open GTK, so they need a desktop session (or
+`xvfb-run`). The tests link the real files of
 `src/core` (`error.c`, `watch_position.c`, `format.c`); the only stub left is
 `tests/stubs_output.c`, the two combo boxes of `output_panel.c` that
 `correlations.c` calls. `tests/audio_device` runs `src/core/audio.c` on a fake
@@ -122,7 +124,7 @@ a file (see the list of sources of each test in `Makefile.am`, `tests_<name>_SOU
 
 ```sh
 gcc -g $INC -DPROGRAM_NAME='"tg-expert"' -DVERSION='"test"' -o session_file \
-    tests/session_file.c $(pkg-config --cflags --libs gtk+-3.0)
+    tests/session_file.c $(pkg-config --cflags --libs gtk4)
 ./session_file
 
 # The graphs in the three themes and a PDF report of synthetic data:
@@ -132,7 +134,7 @@ gcc -g $INC -DPROGRAM_NAME='"tg-expert"' -DVERSION='"test"' -o render_preview \
     tests/render_preview.c src/core/audio_clock.c src/core/format.c \
     src/core/positional.c src/core/serializer.c src/core/session.c src/core/trend.c \
     src/core/watch_position.c src/ui/render/*.c \
-    $(pkg-config --cflags --libs gtk+-3.0 cairo-pdf pangocairo) -lm
+    $(pkg-config --cflags --libs gtk4 cairo-pdf pangocairo) -lm
 ./render_preview render-preview.pdf
 ```
 
@@ -199,8 +201,11 @@ Build the installer in the MSYS2 MINGW64 shell, from the source folder:
    ```
 
    This copies the files listed in `packaging/tg-expert_resources` from
-   `C:\msys64\mingw64` into `msi-resources/`. It expects MSYS2 in
-   `C:\msys64`.
+   `C:\msys64\mingw64` into `msi-resources/`, and every DLL they load
+   (found with `ldd`), so the list names only the main libraries. A line
+   starting with `?` is copied only if MSYS2 has the file. It expects MSYS2
+   in `C:\msys64`. `make_msi.sh` checks again with `ldd` that the programs
+   find all their DLLs and takes any missing one from MSYS2.
 3. Build the MSI:
 
    ```sh

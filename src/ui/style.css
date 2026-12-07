@@ -4,7 +4,8 @@
  * ui_style_init(). Chrome uses the theme's colours only, so that it follows
  * light and dark themes; the drawings (readouts, paper strip, waveforms)
  * keep their own colours. Spacing follows the scale of ui_style.h:
- * 3, 6, 12, 18, 24 px. GTK 3 names; GTK 4 renames them (guide, section 3). */
+ * 3, 6, 12, 18, 24 px. The colour names (@theme_bg_color, @borders...) are
+ * the GTK 3 ones, which the GTK 4 themes still define. */
 
 /* The bar under the menu bar: recording buttons and measurement settings */
 .tg-measure-bar {

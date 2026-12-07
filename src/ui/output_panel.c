@@ -1162,8 +1162,8 @@ static int trend_time_at(GtkWidget *widget, struct output_panel *op, double x, d
 
 /* Choosing a range of the Trend with the mouse: press, drag, release with
  * the first button at x (pixels in the area), and Escape. Each returns 1 if
- * it used the event. The GTK 3 event handlers below only pass the events on;
- * in GTK 4 a GtkGestureDrag and a GtkEventControllerKey will. */
+ * it used the event. A GtkGestureDrag and a GtkEventControllerKey (below)
+ * pass the events on. */
 static int trend_press(GtkWidget *area, struct output_panel *op, double x)
 {
 	double tm;

@@ -21,7 +21,7 @@
  *       src/core/trend.c src/ui/render/trend_render.c src/ui/render/waveform_render.c src/ui/render/paperstrip_render.c \
  *       src/ui/render/report.c src/core/session.c src/core/serializer.c \
  *       -DPROGRAM_NAME='"tg-expert"' -DVERSION='"preview"' \
- *       $(pkg-config --cflags --libs gtk+-3.0 cairo-pdf pangocairo) -lm
+ *       $(pkg-config --cflags --libs gtk4 cairo-pdf pangocairo) -lm
  * The few functions of the rest of the program that these need are stubbed
  * below. */
 #include <assert.h>

@@ -26,6 +26,10 @@ do
 	file=${file%$'\r'}
 	file=${file//\\//}
 	test -n "$file" || continue
+	case "$file" in \#*) continue ;; esac
+	# ?path: copied only if it exists (files that some versions do not have)
+	optional=
+	case "$file" in \?*) optional=1; file=${file#\?} ;; esac
 
 	case "$file" in
 		/*|*:*|.|..|./*|../*|*/./*|*/../*|*/.|*/..)
@@ -36,11 +40,34 @@ do
 
 	if test ! -f "$SOURCE/$file"
 	then
+		test -n "$optional" && { echo "Skipped (not installed): $file"; continue; }
 		echo "Error: source file not found: $SOURCE/$file" >&2
 		exit 1
 	fi
 	files+=("$file")
 done < "$LIST"
+
+# Every DLL of MSYS2 that the listed programs and libraries load, and the
+# ones these load in turn: the list needs to name only the main libraries
+declare -A listed
+for file in "${files[@]}"; do listed[$file]=1; done
+pending=("${files[@]}")
+while test "${#pending[@]}" -gt 0
+do
+	file=${pending[0]}
+	pending=("${pending[@]:1}")
+	case "$file" in *.dll|*.exe) ;; *) continue ;; esac
+	while read -r dll
+	do
+		dep="bin/$dll"
+		test -z "${listed[$dep]:-}" || continue
+		test -f "$SOURCE/$dep" || continue
+		listed[$dep]=1
+		files+=("$dep")
+		pending+=("$dep")
+		echo "Added (needed by $file): $dep"
+	done < <(ldd "$SOURCE/$file" | sed -n 's|.*=> .*mingw64/bin/\([^ ]*\.dll\).*|\1|Ip')
+done
 
 if test "${#files[@]}" -eq 0
 then

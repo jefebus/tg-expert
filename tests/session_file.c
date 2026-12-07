@@ -2,7 +2,7 @@
  *
  * Build: it includes src/core/session.c and only needs GLib (and the GTK headers
  * pulled in by tg.h), e.g. in MSYS2:
- *   gcc -o session_file tests/session_file.c $(pkg-config --cflags --libs gtk+-3.0) */
+ *   gcc -o session_file tests/session_file.c $(pkg-config --cflags --libs gtk4) */
 #include <assert.h>
 #include <glib/gstdio.h>
 
