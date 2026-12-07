@@ -469,9 +469,9 @@ static void session_show_watch_notice(
 			_("The watch \"%s\" of this session is not among the saved watches. Nothing was added or changed."),
 			label);
 	} else if(have_ref && (bph != ref_bph || fabs(la - ref_la) >= 0.05)) {
-		gchar *now = bph ? g_strdup_printf("%d bph", bph) : g_strdup(_("bph guess"));
+		gchar *now = bph ? g_strdup_printf("%d bph", bph) : g_strdup(_("bph auto"));
 		gchar *then =
-			ref_bph ? g_strdup_printf("%d bph", ref_bph) : g_strdup(_("bph guess"));
+			ref_bph ? g_strdup_printf("%d bph", ref_bph) : g_strdup(_("bph auto"));
 		type = GTK_MESSAGE_WARNING;
 		text = g_strdup_printf(
 			_("The saved watch \"%s\" has other settings (%s, lift angle %g\xC2\xB0) than the last measurement of this session (%s, lift angle %g\xC2\xB0). Nothing was changed."),

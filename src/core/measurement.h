@@ -81,7 +81,7 @@ int measurement_next_snap(const struct snapshot *const *s, int n, int run, int l
 int measurement_bph(const struct snapshot *s);
 
 /* A saved watch fits a measurement if its bph is that of the measurement (or
- * "guess"): only the lift angle can be corrected, a wrong bph cannot */
+ * "auto"): only the lift angle can be corrected, a wrong bph cannot */
 /**
  * @brief Test whether a saved watch's beat rate fits a measurement.
  * @param watch_bph Watch beat rate, or the value for guessing.

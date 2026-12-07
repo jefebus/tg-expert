@@ -7,7 +7,7 @@ Keep them consistent.
 |---|---|---|
 | Lift angle | Ángulo de alzamiento | Hebungswinkel |
 | Beat error | Error de batido | Abfallfehler |
-| Rate (s/d) | Marcha (s/día) | Gangabweichung (s/t); narrow places: Gangabw. |
+| Rate (s/d) | Marcha (s/d) | Gangabweichung (s/d); narrow places: Gangabw. |
 | Amplitude | Amplitud | Amplitude |
 | Paperstrip | Diagrama de marcha | Gangdiagramm |
 | Positional error | Error posicional | Lagenfehler |
@@ -21,13 +21,13 @@ Keep them consistent.
 
 ## Kept in English in every language
 
-- Results table headers: RATE, AMP., B.E., L.A., BEAT, and the units shown
-  there (s/d, ms, °).
+- Results table headers: RATE, AMP., B.E., L.A., BEAT.
 - The abbreviation B.E., wherever the English text uses it. The full term is
   translated.
 - Position codes: DU, DD, CU, CD, CL, CR.
 - Calibration status: cal (wait), cal (acq.), cal (done), cal (fail).
-- Units outside the Trend page: ms, °, bph, dBFS, kHz.
+- The setting of BEAT that detects the beat rate: auto.
+- Units: s/d, ms, °, bph, dBFS, kHz.
 
 ## Numbers
 

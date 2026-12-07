@@ -58,9 +58,9 @@ static const char *parameter_help(int i)
 	case ALG_AMP_SMOOTH:
 		return _(
 			"Sets the smoothing window used before looking for lift pulses. A wider window can reduce ripples but can also merge nearby acoustic features.");
-	/* xgettext:no-c-format */
 	case ALG_AMP_SMOOTH_STRENGTH:
 		return _(
+			/* xgettext:no-c-format */
 			"Controls smoothing before looking for lift pulses. 0% uses the unsmoothed waveform; 100% uses the full smoothing. Higher values can reduce ripples but may also merge nearby acoustic features, such as a short unlocking sound with the impulse after it.");
 	case ALG_AMP_FALL_THRESHOLD:
 		return _(
@@ -68,9 +68,9 @@ static const char *parameter_help(int i)
 	case ALG_AMP_ONSET_GAP:
 		return _(
 			"A sound that falls back to the background level for this long before the beat is a separate sound, not the start of the lift. Unlocking and impulse are one continuous sound; a longer value accepts more of an early sound as part of it.");
-	/* xgettext:no-c-format */
 	case ALG_AMP_ONSET_BURST:
 		return _(
+			/* xgettext:no-c-format */
 			"A sound shorter than this percentage of the shortest possible lift time (the one of a 360° amplitude), followed by a silence, is skipped as noise before the beat, and the lift onset is searched after it. 0% turns this off. Higher values skip longer sounds, which can skip a weak but real unlocking.");
 	case ALG_AMP_INITIAL:
 		return _(

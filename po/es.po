@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-06 00:40+0100\n"
+"POT-Creation-Date: 2026-12-07 23:01+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -132,7 +132,7 @@ msgstr ""
 "ventana mayor puede reducir ondulaciones, pero también unir elementos "
 "acústicos cercanos."
 
-#, fuzzy, c-format
+#, no-c-format
 msgid ""
 "Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
 "waveform; 100% uses the full smoothing. Higher values can reduce ripples but "
@@ -169,7 +169,7 @@ msgstr ""
 "son un sonido continuo; un valor mayor acepta más de un sonido temprano como "
 "parte de él."
 
-#, fuzzy, c-format
+#, no-c-format
 msgid ""
 "A sound shorter than this percentage of the shortest possible lift time (the "
 "one of a 360° amplitude), followed by a silence, is skipped as noise before "
@@ -454,8 +454,8 @@ msgstr "Umbral de flanco de calibración (%)"
 msgid "Minimum observation interval (s)"
 msgstr "Intervalo mínimo entre observaciones (s)"
 
-msgid "Fit acceptance precision (s/day)"
-msgstr "Precisión de aceptación del ajuste (s/día)"
+msgid "Fit acceptance precision (s/d)"
+msgstr "Precisión de aceptación del ajuste (s/d)"
 
 msgid "Lower position in folded second (%)"
 msgstr "Posición inferior en el segundo plegado (%)"
@@ -775,6 +775,7 @@ msgstr "Todo"
 msgid "Show"
 msgstr "Mostrar"
 
+#. TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column
 msgid "B.E."
 msgstr "B.E."
 
@@ -969,8 +970,8 @@ msgstr ""
 "El tramo ha terminado, porque se pausó o se empezó o abrió otra sesión."
 
 #. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
-#. * The program reads the entry back as a number and treats any non-numeric text as "guess".
-msgid "guess"
+#. * The program reads the entry back as a number and treats any non-numeric text as "auto".
+msgid "auto"
 msgstr "auto"
 
 msgid "No audio input could be opened."
@@ -1117,10 +1118,10 @@ msgstr "Reloj"
 
 msgid ""
 "The beat rate of the watch in the recording,\n"
-"or \"guess\" to detect it."
+"or \"auto\" to detect it."
 msgstr ""
 "El ritmo del reloj del archivo de audio,\n"
-"o \"adivinar\" para detectarlo."
+"o \"auto\" para detectarlo."
 
 msgid "Beats per hour (bph)"
 msgstr "Frecuencia (bph)"
@@ -1129,7 +1130,7 @@ msgid "Lift angle (degrees)"
 msgstr "Ángulo de alzamiento (grados)"
 
 msgid "Calibration (s/d)"
-msgstr "Calibración (s/día)"
+msgstr "Calibración (s/d)"
 
 msgid ""
 "The calibration of the sound card the recording was made with. It is used "
@@ -1343,16 +1344,6 @@ msgstr ""
 msgid "Save as…"
 msgstr "Guardar como…"
 
-msgid "Delete run or snapshot…"
-msgstr "Eliminar tramo o captura…"
-
-msgid ""
-"Delete the run or snapshot of the selected tab. A run is deleted with its "
-"snapshots."
-msgstr ""
-"Elimina el tramo o la captura de la pestaña seleccionada. Un tramo se "
-"elimina con sus capturas."
-
 msgid "Export data…"
 msgstr "Exportar datos…"
 
@@ -1367,6 +1358,33 @@ msgstr "Escribir un informe PDF de la sesión."
 
 msgid "Quit"
 msgstr "Salir"
+
+#. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
+msgid "Delete selected range"
+msgstr "Borrar intervalo seleccionado"
+
+msgid "Delete run or snapshot…"
+msgstr "Eliminar tramo o captura…"
+
+msgid ""
+"Delete the run or snapshot of the selected tab. A run is deleted with its "
+"snapshots."
+msgstr ""
+"Elimina el tramo o la captura de la pestaña seleccionada. Un tramo se "
+"elimina con sus capturas."
+
+msgid "Correct watch or lift angle…"
+msgstr "Corregir el reloj o el ángulo de alzamiento…"
+
+msgid ""
+"Give the run or snapshot of the selected tab the watch or the lift angle it "
+"should have been measured with: its amplitudes are recalculated."
+msgstr ""
+"Asigna al tramo o la captura de la pestaña seleccionada el reloj o el ángulo "
+"de alzamiento con que debió medirse: sus amplitudes se recalculan."
+
+msgid "Project and notes panel"
+msgstr "Panel de proyecto y notas"
 
 msgid "Audio settings…"
 msgstr "Ajustes de audio…"
@@ -1397,19 +1415,6 @@ msgstr ""
 "El resultado se guarda\n"
 "en el campo cal."
 
-msgid "Project and notes panel"
-msgstr "Panel de proyecto y notas"
-
-msgid "Positional evaluation…"
-msgstr "Evaluación por posiciones…"
-
-msgid ""
-"Check the rates of the positions in the Trend of the selected tab against "
-"the COSC chronometer criteria, for orientation."
-msgstr ""
-"Compara las marchas de las posiciones en la tendencia de la pestaña "
-"seleccionada con los criterios de cronómetro COSC, como orientación."
-
 msgid "Guided measurement…"
 msgstr "Medición guiada…"
 
@@ -1420,15 +1425,15 @@ msgstr ""
 "Mide el reloj en una secuencia de posiciones, una tras otra, con la "
 "estabilización y el tiempo elegidos, en un solo tramo."
 
-msgid "Correct watch or lift angle…"
-msgstr "Corregir el reloj o el ángulo de alzamiento…"
+msgid "Positional evaluation…"
+msgstr "Evaluación por posiciones…"
 
 msgid ""
-"Give the run or snapshot of the selected tab the watch or the lift angle it "
-"should have been measured with: its amplitudes are recalculated."
+"Check the rates of the positions in the Trend of the selected tab against "
+"the COSC chronometer criteria, for orientation."
 msgstr ""
-"Asigna al tramo o la captura de la pestaña seleccionada el reloj o el ángulo "
-"de alzamiento con que debió medirse: sus amplitudes se recalculan."
+"Compara las marchas de las posiciones en la tendencia de la pestaña "
+"seleccionada con los criterios de cronómetro COSC, como orientación."
 
 msgid "User manual"
 msgstr "Manual de usuario"
@@ -1603,9 +1608,9 @@ msgstr ""
 "El reloj \"%s\" de esta sesión no está entre los relojes guardados. No se ha "
 "añadido ni cambiado nada."
 
-#. TRANSLATORS: "bph guess" is the text shown for automatic beat rate detection; it replaces %s in the next message
-msgid "bph guess"
-msgstr "bph automático"
+#. TRANSLATORS: "bph auto" is the text shown for automatic beat rate detection; it replaces %s in the next message
+msgid "bph auto"
+msgstr "bph auto"
 
 #, c-format
 msgid ""
@@ -1992,9 +1997,9 @@ msgid ""
 "\n"
 "<b>4. Finish</b>\n"
 "When it shows <b>done</b>, click the <b>Stop calibration</b> button above or "
-"choose it in the menu to return to normal measurement. Repeat once to confirm "
-"the result is consistent, and calibrate again whenever you change the audio "
-"input or the sample rate."
+"choose it in the menu to return to normal measurement. Repeat once to "
+"confirm the result is consistent, and calibrate again whenever you change "
+"the audio input or the sample rate."
 msgstr ""
 "<span size='x-large' weight='bold'>Calibración en curso</span>\n"
 "\n"
@@ -2025,9 +2030,9 @@ msgstr ""
 "<b>4. Finalizar</b>\n"
 "Cuando aparezca <b>done</b>, pulse el botón <b>Detener calibración</b> del "
 "panel de calibración o elija esa opción en el menú para volver a la medición "
-"normal. Repita una vez para confirmar que el "
-"resultado es coherente, y vuelva a calibrar siempre que cambie la entrada de "
-"audio o la frecuencia de muestreo."
+"normal. Repita una vez para confirmar que el resultado es coherente, y "
+"vuelva a calibrar siempre que cambie la entrada de audio o la frecuencia de "
+"muestreo."
 
 msgid "Provisional estimate: insufficient data"
 msgstr "Estimación provisional: datos insuficientes"
@@ -2074,7 +2079,7 @@ msgstr "Formas de onda"
 msgid "Trend"
 msgstr "Tendencia"
 
-msgid "Trend: rate, amplitude, and BE over time"
+msgid "Trend: rate, amplitude, and B.E. over time"
 msgstr "Tendencia: marcha, amplitud y B.E. a lo largo del tiempo"
 
 msgid ""
@@ -2084,10 +2089,6 @@ msgstr ""
 "Arrastre sobre las gráficas, en cualquier sentido, para seleccionar un "
 "intervalo.\n"
 "Un clic o Esc cancela la selección."
-
-#. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
-msgid "Delete selected range"
-msgstr "Borrar intervalo seleccionado"
 
 msgid ""
 "Cut the selected range out of the session, after asking: its readings,\n"
@@ -2121,10 +2122,10 @@ msgid "Auto"
 msgstr "Auto"
 
 msgid "±10 s/d"
-msgstr "±10 s/día"
+msgstr "±10 s/d"
 
 msgid "±50 s/d"
-msgstr "±50 s/día"
+msgstr "±50 s/d"
 
 msgid ""
 "Seconds to wait at startup and after a position change; 0 disables settling."
@@ -2688,7 +2689,7 @@ msgstr "rango"
 
 #. TRANSLATORS: Trend page row: rate in seconds per day (s/d). Short, shown in a narrow column
 msgid "Rate s/d"
-msgstr "Marcha s/día"
+msgstr "Marcha s/d"
 
 #. TRANSLATORS: Trend page row: amplitude in degrees. Keep the degree sign. Short, shown in a narrow column
 msgid "Ampl. °"
@@ -2717,7 +2718,7 @@ msgstr "%s desde el inicio, %.0f %% con señal"
 #. TRANSLATORS: Trend page: the settings used for the readings. "cal" is the calibration value and stays as is
 #, c-format
 msgid "%d bph, lift angle %.0f°, cal %+.1f s/d"
-msgstr "%d bph, ángulo de alzamiento %.0f°, cal %+.1f s/día"
+msgstr "%d bph, ángulo de alzamiento %.0f°, cal %+.1f s/d"
 
 #. TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column
 msgid "time"
@@ -2731,13 +2732,9 @@ msgstr "marcha"
 msgid "ampl."
 msgstr "ampl."
 
-#. TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column
-msgid "BE"
-msgstr "B.E."
-
 #, c-format
 msgid "Positional error (largest difference in rate): %.1f s/d"
-msgstr "Error posicional (mayor diferencia de marcha): %.1f s/día"
+msgstr "Error posicional (mayor diferencia de marcha): %.1f s/d"
 
 msgid "Measure more positions to see the positional error."
 msgstr "Mida más posiciones para ver el error posicional."
@@ -2748,7 +2745,7 @@ msgstr ""
 
 #, c-format
 msgid "Rate (s/d), dashed: average %+.1f"
-msgstr "Marcha (s/día), línea discontinua: media %+.1f"
+msgstr "Marcha (s/d), línea discontinua: media %+.1f"
 
 #, c-format
 msgid "Amplitude (°), dashed: average %.1f (%.1f/%.1f)"

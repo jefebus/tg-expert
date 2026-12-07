@@ -406,7 +406,7 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 				/* TRANSLATORS: Trend page column head: average amplitude in this position. Short, shown in a narrow column */
 				N_("ampl."),
 				/* TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column */
-				N_("BE")};
+				N_("B.E.")};
 			render_set_rgb(c, th->axis, 0.6);
 			/* TRANSLATORS: Trend page column head over the list of watch positions. Short, shown in a narrow column */
 			trend_text(c, x0 + 4, y, 0, _("Position"));
@@ -568,7 +568,7 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 	if(t->rate.n)
 		snprintf(s, sizeof(s), _("Rate (s/d), dashed: average %+.1f"), mean);
 	else
-		snprintf(s, sizeof(s), "%s", _("Rate (s/day)"));
+		snprintf(s, sizeof(s), "%s", _("Rate (s/d)"));
 	trend_graph_title(c, th, gx, gw, rate_top - font * 0.4, font, th->rate, s, off);
 
 	// Expand the amplitude scale for readings below the usual 120 degrees.

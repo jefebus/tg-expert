@@ -1743,7 +1743,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		GTK_SCROLLED_WINDOW(trend_scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
 	gtk_container_add(GTK_CONTAINER(trend_scroll), op->trend_drawing_area);
 	gtk_box_pack_start(GTK_BOX(trend_page),
-		titled_frame(trend_scroll, _("Trend: rate, amplitude, and BE over time")), TRUE,
+		titled_frame(trend_scroll, _("Trend: rate, amplitude, and B.E. over time")), TRUE,
 		TRUE, 0);
 	g_signal_connect(op->trend_drawing_area, "draw", G_CALLBACK(trend_draw_event), op);
 	// Dragging over the graphs chooses a range to delete (TG-45); Escape forgets it

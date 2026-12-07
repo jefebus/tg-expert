@@ -52,7 +52,7 @@ void refresh_results(struct main_window *w)
 	compute_results(w->active_snapshot);
 }
 
-/* The bph in a combo box made by bph_combo_new(): 0 for "guess" or any text
+/* The bph in a combo box made by bph_combo_new(): 0 for "auto" or any text
  * that is not a valid bph */
 int bph_combo_value(GtkWidget *combo)
 {
@@ -88,14 +88,14 @@ void handle_la_change(GtkSpinButton *b, struct main_window *w)
 	watch_sync_selection(w);
 }
 
-/* An editable list of beat rates: "guess" (0) and the presets */
+/* An editable list of beat rates: "auto" (0) and the presets */
 GtkWidget *bph_combo_new(void)
 {
 	GtkWidget *combo = gtk_combo_box_text_new_with_entry();
 	gtk_entry_set_width_chars(GTK_ENTRY(gtk_bin_get_child(GTK_BIN(combo))), 6);
 	/* TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
-	 * The program reads the entry back as a number and treats any non-numeric text as "guess". */
-	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo), _("guess"));
+	 * The program reads the entry back as a number and treats any non-numeric text as "auto". */
+	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo), _("auto"));
 	for(int i = 0; preset_bph[i]; i++) {
 		char s[32];
 		sprintf(s, "%d", preset_bph[i]);
@@ -104,7 +104,7 @@ GtkWidget *bph_combo_new(void)
 	return combo;
 }
 
-/* Show bph in a combo box made by bph_combo_new(): a preset entry, "guess" (0) or custom text */
+/* Show bph in a combo box made by bph_combo_new(): a preset entry, "auto" (0) or custom text */
 void bph_combo_show(GtkWidget *combo, int bph)
 {
 	int i, current = 0;

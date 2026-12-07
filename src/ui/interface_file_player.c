@@ -208,7 +208,7 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 	gtk_widget_set_halign(r.bph, GTK_ALIGN_START);
 	gtk_widget_set_tooltip_text(r.bph,
 		_("The beat rate of the watch in the recording,\n"
-		  "or \"guess\" to detect it."));
+		  "or \"auto\" to detect it."));
 	dialog_grid_row(grid, row++, _("Beats per hour (bph)"), r.bph);
 
 	r.la = gtk_spin_button_new_with_range(MIN_LA, MAX_LA, 1);

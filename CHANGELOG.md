@@ -24,6 +24,9 @@
   below the provisional estimate.
 - The Trend keeps the tic and toc amplitudes of each position.
 - The Trend page scrolls instead of hiding its graphs when they do not fit.
+- The setting of BEAT that detects the beat rate is called `auto` in every
+  language. `tg-expert-cli --bph` takes `auto` too; `guess` still works.
+- B.E. and s/d are written the same in every language.
 - Run tabs no longer show a position in their title; snapshots still do.
 
 ### Fixed

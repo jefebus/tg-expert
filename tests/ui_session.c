@@ -418,7 +418,7 @@ static void test_watch_of_session(struct main_window *w)
 	watch_populate(w, NULL);
 	open_session(w, path);
 	CHECK_SHOWN(w->session_bar,
-		"has other settings (bph guess, lift angle 51°) than the last measurement of this "
+		"has other settings (bph auto, lift angle 51°) than the last measurement of this "
 		"session (18000 bph, lift angle 49°)");
 	CHECK(!gtk_widget_get_visible(w->session_bar_use));
 	CHECK(w->bph == 0 && w->la == DEFAULT_LA);

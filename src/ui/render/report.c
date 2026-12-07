@@ -790,13 +790,15 @@ static void results_table(struct report *r, const struct snapshot *s)
 	if(s->bph)
 		snprintf(v[3], sizeof(v[3]), "%d", s->bph);
 	else
-		snprintf(v[3], sizeof(v[3]), "%d (%s)", s->guessed_bph, _("guess"));
+		snprintf(v[3], sizeof(v[3]), "%d (%s)", s->guessed_bph, _("auto"));
 	snprintf(v[4], sizeof(v[4]), "%.0f\xC2\xB0", s->la);
 	snprintf(v[5], sizeof(v[5]), "%+.1f s/d", s->cal / 10.0);
 
 	// A table as in the manual: navy head row with white bold text, thin
 	// grey borders, the values below
-	const double head_h = 15, value_h = 22, inset = 5, col = CONTENT_W / 6;
+	const double head_h = 15, value_h = 22, inset = 5;
+	// AMP. has the most room: it can show tic and toc too
+	static const double share[6] = {.16, .25, .15, .18, .10, .16};
 	ensure(r, head_h + value_h + 8);
 	const double top = r->y;
 	render_set_rgb(r->cr, r->st->head_fill, 1);
@@ -805,13 +807,16 @@ static void results_table(struct report *r, const struct snapshot *s)
 	cairo_set_line_width(r->cr, .35);
 	render_set_rgb(r->cr, r->st->line, 1);
 	cairo_rectangle(r->cr, MARGIN_X, top, CONTENT_W, head_h + value_h);
-	for(int i = 1; i < 6; i++) {
-		cairo_move_to(r->cr, MARGIN_X + i * col, top);
-		cairo_line_to(r->cr, MARGIN_X + i * col, top + head_h + value_h);
+	double x = MARGIN_X;
+	for(int i = 0; i < 5; i++) {
+		x += share[i] * CONTENT_W;
+		cairo_move_to(r->cr, x, top);
+		cairo_line_to(r->cr, x, top + head_h + value_h);
 	}
 	cairo_stroke(r->cr);
+	x = MARGIN_X;
 	for(int i = 0; i < 6; i++) {
-		double x = MARGIN_X + i * col;
+		const double col = share[i] * CONTENT_W;
 		PangoLayout *l = layout_new(r, SIZE_SMALL, 1, 0, col);
 		pango_layout_set_alignment(l, PANGO_ALIGN_CENTER);
 		pango_layout_set_text(l, heads[i], -1);
@@ -826,6 +831,7 @@ static void results_table(struct report *r, const struct snapshot *s)
 		cairo_move_to(r->cr, x, top + head_h + inset - 1);
 		pango_cairo_show_layout(r->cr, l);
 		g_object_unref(l);
+		x += col;
 	}
 	r->y = top + head_h + value_h + 8;
 }
@@ -1081,7 +1087,7 @@ static void runs_summary(struct report *r)
 	enum {
 		COLS = 8
 	};
-	static const double share[COLS] = {.08, .25, .11, .13, .12, .10, .10, .11};
+	static const double share[COLS] = {.11, .22, .11, .13, .12, .10, .10, .11};
 	double w[COLS];
 	for(int c = 0; c < COLS; c++)
 		w[c] = share[c] * CONTENT_W;
@@ -1198,7 +1204,7 @@ static void positional_summary(struct report *r)
 		enum {
 			PCOLS = 7
 		};
-		static const double pshare[PCOLS] = {.22, .10, .11, .08, .17, .10, .22};
+		static const double pshare[PCOLS] = {.21, .09, .185, .07, .155, .10, .19};
 		double pw[PCOLS];
 		for(int c = 0; c < PCOLS; c++)
 			pw[c] = pshare[c] * CONTENT_W;

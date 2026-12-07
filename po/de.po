@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-06 00:40+0100\n"
+"POT-Creation-Date: 2026-12-07 23:01+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -135,7 +135,7 @@ msgstr ""
 "breiteres Fenster kann Welligkeit verringern, aber auch benachbarte "
 "akustische Merkmale verbinden."
 
-#, fuzzy, c-format
+#, no-c-format
 msgid ""
 "Controls smoothing before looking for lift pulses. 0% uses the unsmoothed "
 "waveform; 100% uses the full smoothing. Higher values can reduce ripples but "
@@ -172,7 +172,7 @@ msgstr ""
 "Auslösung und Impuls sind ein zusammenhängendes Geräusch; ein längerer Wert "
 "lässt mehr von einem frühen Geräusch als Teil davon gelten."
 
-#, fuzzy, c-format
+#, no-c-format
 msgid ""
 "A sound shorter than this percentage of the shortest possible lift time (the "
 "one of a 360° amplitude), followed by a silence, is skipped as noise before "
@@ -459,8 +459,8 @@ msgstr "Kalibrierungsflankenschwelle (%)"
 msgid "Minimum observation interval (s)"
 msgstr "Mindestabstand der Beobachtungen (s)"
 
-msgid "Fit acceptance precision (s/day)"
-msgstr "Akzeptanzgenauigkeit der Anpassung (s/Tag)"
+msgid "Fit acceptance precision (s/d)"
+msgstr "Akzeptanzgenauigkeit der Anpassung (s/d)"
 
 msgid "Lower position in folded second (%)"
 msgstr "Untere Position in der gefalteten Sekunde (%)"
@@ -711,7 +711,7 @@ msgid "Amplitude (°)"
 msgstr "Amplitude (°)"
 
 msgid "Rate (s/d)"
-msgstr "Gangabweichung (s/Tag)"
+msgstr "Gangabweichung (s/d)"
 
 msgid "Beat error (ms)"
 msgstr "Abfallfehler (ms)"
@@ -775,6 +775,7 @@ msgstr "Alle"
 msgid "Show"
 msgstr "Zeige"
 
+#. TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column
 msgid "B.E."
 msgstr "B.E."
 
@@ -972,9 +973,9 @@ msgstr ""
 "begonnen oder geöffnet wurde."
 
 #. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
-#. * The program reads the entry back as a number and treats any non-numeric text as "guess".
-msgid "guess"
-msgstr "Schätzung"
+#. * The program reads the entry back as a number and treats any non-numeric text as "auto".
+msgid "auto"
+msgstr "auto"
 
 msgid "No audio input could be opened."
 msgstr "Es konnte kein Audioeingang geöffnet werden."
@@ -1126,10 +1127,10 @@ msgstr "Uhr"
 
 msgid ""
 "The beat rate of the watch in the recording,\n"
-"or \"guess\" to detect it."
+"or \"auto\" to detect it."
 msgstr ""
 "Die Schlagzahl der Uhr in der Audiodatei,\n"
-"oder \"raten\", um sie zu erkennen."
+"oder \"auto\", um sie zu erkennen."
 
 msgid "Beats per hour (bph)"
 msgstr "Schläge pro Stunde (bph)"
@@ -1138,7 +1139,7 @@ msgid "Lift angle (degrees)"
 msgstr "Hebungswinkel (Grad)"
 
 msgid "Calibration (s/d)"
-msgstr "Kalibrierung (s/Tag)"
+msgstr "Kalibrierung (s/d)"
 
 msgid ""
 "The calibration of the sound card the recording was made with. It is used "
@@ -1349,16 +1350,6 @@ msgstr "Eine WAV- oder FLAC-Audiodatei statt des Live-Eingangs analysieren."
 msgid "Save as…"
 msgstr "Speichern unter…"
 
-msgid "Delete run or snapshot…"
-msgstr "Abschnitt oder Aufnahme löschen…"
-
-msgid ""
-"Delete the run or snapshot of the selected tab. A run is deleted with its "
-"snapshots."
-msgstr ""
-"Löscht den Abschnitt oder die Aufnahme des gewählten Reiters. Ein Abschnitt "
-"wird mit seinen Aufnahmen gelöscht."
-
 msgid "Export data…"
 msgstr "Daten exportieren…"
 
@@ -1373,6 +1364,34 @@ msgstr "Einen PDF-Bericht der Sitzung schreiben."
 
 msgid "Quit"
 msgstr "Beenden"
+
+#. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
+msgid "Delete selected range"
+msgstr "Ausgewählten Zeitraum löschen"
+
+msgid "Delete run or snapshot…"
+msgstr "Abschnitt oder Aufnahme löschen…"
+
+msgid ""
+"Delete the run or snapshot of the selected tab. A run is deleted with its "
+"snapshots."
+msgstr ""
+"Löscht den Abschnitt oder die Aufnahme des gewählten Reiters. Ein Abschnitt "
+"wird mit seinen Aufnahmen gelöscht."
+
+msgid "Correct watch or lift angle…"
+msgstr "Uhr oder Hebungswinkel korrigieren…"
+
+msgid ""
+"Give the run or snapshot of the selected tab the watch or the lift angle it "
+"should have been measured with: its amplitudes are recalculated."
+msgstr ""
+"Gibt dem Abschnitt oder der Aufnahme des gewählten Reiters die Uhr oder den "
+"Hebungswinkel, mit dem gemessen werden sollte: die Amplituden werden neu "
+"berechnet."
+
+msgid "Project and notes panel"
+msgstr "Projekt- und Notizbereich"
 
 msgid "Audio settings…"
 msgstr "Audioeinstellungen…"
@@ -1403,19 +1422,6 @@ msgstr ""
 "Das Ergebnis wird im\n"
 "Feld cal gespeichert."
 
-msgid "Project and notes panel"
-msgstr "Projekt- und Notizbereich"
-
-msgid "Positional evaluation…"
-msgstr "Lagenbewertung…"
-
-msgid ""
-"Check the rates of the positions in the Trend of the selected tab against "
-"the COSC chronometer criteria, for orientation."
-msgstr ""
-"Vergleicht die Gangabweichungen der Lagen im Verlauf des gewählten Reiters "
-"mit den COSC-Chronometerkriterien, zur Orientierung."
-
 msgid "Guided measurement…"
 msgstr "Geführte Messung…"
 
@@ -1426,16 +1432,15 @@ msgstr ""
 "Misst die Uhr in einer Folge von Lagen, eine nach der anderen, mit der "
 "gewählten Stabilisierung und Zeit, in einem Abschnitt."
 
-msgid "Correct watch or lift angle…"
-msgstr "Uhr oder Hebungswinkel korrigieren…"
+msgid "Positional evaluation…"
+msgstr "Lagenbewertung…"
 
 msgid ""
-"Give the run or snapshot of the selected tab the watch or the lift angle it "
-"should have been measured with: its amplitudes are recalculated."
+"Check the rates of the positions in the Trend of the selected tab against "
+"the COSC chronometer criteria, for orientation."
 msgstr ""
-"Gibt dem Abschnitt oder der Aufnahme des gewählten Reiters die Uhr oder den "
-"Hebungswinkel, mit dem gemessen werden sollte: die Amplituden werden neu "
-"berechnet."
+"Vergleicht die Gangabweichungen der Lagen im Verlauf des gewählten Reiters "
+"mit den COSC-Chronometerkriterien, zur Orientierung."
 
 msgid "User manual"
 msgstr "Benutzerhandbuch"
@@ -1610,9 +1615,9 @@ msgstr ""
 "Die Uhr \"%s\" dieser Sitzung ist nicht unter den gespeicherten Uhren. Es "
 "wurde nichts hinzugefügt oder geändert."
 
-#. TRANSLATORS: "bph guess" is the text shown for automatic beat rate detection; it replaces %s in the next message
-msgid "bph guess"
-msgstr "bph-Schätzung"
+#. TRANSLATORS: "bph auto" is the text shown for automatic beat rate detection; it replaces %s in the next message
+msgid "bph auto"
+msgstr "bph auto"
 
 #, c-format
 msgid ""
@@ -2005,9 +2010,9 @@ msgid ""
 "\n"
 "<b>4. Finish</b>\n"
 "When it shows <b>done</b>, click the <b>Stop calibration</b> button above or "
-"choose it in the menu to return to normal measurement. Repeat once to confirm "
-"the result is consistent, and calibrate again whenever you change the audio "
-"input or the sample rate."
+"choose it in the menu to return to normal measurement. Repeat once to "
+"confirm the result is consistent, and calibrate again whenever you change "
+"the audio input or the sample rate."
 msgstr ""
 "<span size='x-large' weight='bold'>Kalibrierung läuft</span>\n"
 "\n"
@@ -2038,9 +2043,9 @@ msgstr ""
 "<b>4. Abschluss</b>\n"
 "Sobald <b>done</b> angezeigt wird, klicken Sie im Kalibrierungsbereich auf "
 "<b>Kalibrierung beenden</b> oder wählen Sie den Eintrag im Menü, um zur "
-"normalen Messung zurückzukehren. Wiederholen Sie die "
-"Kalibrierung einmal, um zu prüfen, ob das Ergebnis konsistent ist, und "
-"kalibrieren Sie erneut, wenn Sie den Audioeingang oder die Abtastrate ändern."
+"normalen Messung zurückzukehren. Wiederholen Sie die Kalibrierung einmal, um "
+"zu prüfen, ob das Ergebnis konsistent ist, und kalibrieren Sie erneut, wenn "
+"Sie den Audioeingang oder die Abtastrate ändern."
 
 msgid "Provisional estimate: insufficient data"
 msgstr "Vorläufige Schätzung: unzureichende Daten"
@@ -2091,7 +2096,7 @@ msgstr "Signalformen"
 msgid "Trend"
 msgstr "Verlauf"
 
-msgid "Trend: rate, amplitude, and BE over time"
+msgid "Trend: rate, amplitude, and B.E. over time"
 msgstr "Verlauf: Gangabweichung, Amplitude und B.E. über die Zeit"
 
 msgid ""
@@ -2101,10 +2106,6 @@ msgstr ""
 "Über die Diagramme ziehen, in beliebiger Richtung, um einen Zeitraum "
 "auszuwählen.\n"
 "Ein Klick oder Esc hebt die Auswahl auf."
-
-#. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
-msgid "Delete selected range"
-msgstr "Ausgewählten Zeitraum löschen"
 
 msgid ""
 "Cut the selected range out of the session, after asking: its readings,\n"
@@ -2138,10 +2139,10 @@ msgid "Auto"
 msgstr "Auto"
 
 msgid "±10 s/d"
-msgstr "±10 s/t"
+msgstr "±10 s/d"
 
 msgid "±50 s/d"
-msgstr "±50 s/t"
+msgstr "±50 s/d"
 
 msgid ""
 "Seconds to wait at startup and after a position change; 0 disables settling."
@@ -2706,7 +2707,7 @@ msgstr "Spanne"
 
 #. TRANSLATORS: Trend page row: rate in seconds per day (s/d). Short, shown in a narrow column
 msgid "Rate s/d"
-msgstr "Gangabw. s/t"
+msgstr "Gangabw. s/d"
 
 #. TRANSLATORS: Trend page row: amplitude in degrees. Keep the degree sign. Short, shown in a narrow column
 msgid "Ampl. °"
@@ -2735,7 +2736,7 @@ msgstr "%s seit dem Start, %.0f %% mit Signal"
 #. TRANSLATORS: Trend page: the settings used for the readings. "cal" is the calibration value and stays as is
 #, c-format
 msgid "%d bph, lift angle %.0f°, cal %+.1f s/d"
-msgstr "%d bph, Hebungswinkel %.0f°, cal %+.1f s/t"
+msgstr "%d bph, Hebungswinkel %.0f°, cal %+.1f s/d"
 
 #. TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column
 msgid "time"
@@ -2749,13 +2750,9 @@ msgstr "Gangabw."
 msgid "ampl."
 msgstr "Ampl."
 
-#. TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column
-msgid "BE"
-msgstr "B.E."
-
 #, c-format
 msgid "Positional error (largest difference in rate): %.1f s/d"
-msgstr "Lagenfehler (größte Gangdifferenz): %.1f s/t"
+msgstr "Lagenfehler (größte Gangdifferenz): %.1f s/d"
 
 msgid "Measure more positions to see the positional error."
 msgstr "Messen Sie weitere Lagen, um den Lagenfehler zu sehen."
@@ -2766,7 +2763,7 @@ msgstr ""
 
 #, c-format
 msgid "Rate (s/d), dashed: average %+.1f"
-msgstr "Gangabweichung (s/t), gestrichelt: Mittelw. %+.1f"
+msgstr "Gangabweichung (s/d), gestrichelt: Mittelw. %+.1f"
 
 #, c-format
 msgid "Amplitude (°), dashed: average %.1f (%.1f/%.1f)"
