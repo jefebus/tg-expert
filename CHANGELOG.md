@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- New look of the main window: a header bar with Record/Pause, Take
+  Snapshot, Listen LIVE and the main menu (F10), with the session in the
+  title and the watch, bph and lift angle under it; the measurement bar
+  below it; the readouts and the graphs in rounded black panels with their
+  titles above them; the paper strip buttons in groups with icons.
+- Audio settings and Import recording show one setting per row, in groups.
+- The main action of a dialog is highlighted; Discard and Delete are shown
+  in red.
+
 ## 0.14.0
 
 ### Added
