@@ -44,7 +44,9 @@ struct main_window {
 	GtkApplication *app;
 
 	GtkWidget *window;
-	GtkWidget *bar_flow; // the bars, side by side or in rows when narrow
+	GtkWidget *header_bar;	// title, Record/Pause, Snapshot, Listen and the menu
+	GtkWidget *menu_button; // the main menu (File, Edit, View, Settings, Tools, Help)
+	GtkWidget *bar_flow;	// the bars, side by side or in rows when narrow
 	GtkWidget *watch_combo_box;
 	GtkWidget *watch_save_button;
 	GtkWidget *watch_delete_button;

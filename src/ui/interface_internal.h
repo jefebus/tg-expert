@@ -437,5 +437,10 @@ int menu_item_wanted(GtkWidget *item);
  * @param w Main window to initialize.
  */
 void init_main_window(struct main_window *w);
+/** @brief Show the session in the title of the header bar and the watch,
+ * bph and lift angle in its subtitle. Cheap when nothing changed.
+ * @param w Main window.
+ */
+void header_update(struct main_window *w);
 
 #endif

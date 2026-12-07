@@ -253,6 +253,7 @@ void session_update_title(struct main_window *w)
 	gchar *title = session_window_title(&w->project, w->session_path, dirty);
 	gtk_window_set_title(GTK_WINDOW(w->window), title);
 	g_free(title);
+	header_update(w);
 }
 
 void session_mark_changed(struct main_window *w)

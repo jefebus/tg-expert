@@ -382,6 +382,12 @@ void record_update(struct main_window *w)
 			GTK_ICON_SIZE_BUTTON);
 		gtk_button_set_image(GTK_BUTTON(w->record_button), image);
 		gtk_button_set_always_show_image(GTK_BUTTON(w->record_button), TRUE);
+		// Red while a run is being recorded, the accent colour while paused
+		GtkStyleContext *style = gtk_widget_get_style_context(w->record_button);
+		gtk_style_context_remove_class(
+			style, w->recording ? TG_CLASS_SUGGESTED : TG_CLASS_DESTRUCTIVE);
+		gtk_style_context_add_class(
+			style, w->recording ? TG_CLASS_DESTRUCTIVE : TG_CLASS_SUGGESTED);
 		gtk_widget_set_tooltip_text(w->record_button,
 			w->recording ? _("Stop recording.\n"
 					 "The run ends and is\n"
