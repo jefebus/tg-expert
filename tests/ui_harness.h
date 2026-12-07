@@ -1,12 +1,13 @@
 /* What the tests of the window (tests/ui_*.c) share.
  *
  * They run the real program (every file of src/ but src/ui/main.c): its window, its computing
- * thread and its settings file. Only three things are not real:
+ * thread and its settings file. Only four things are not real:
  *  - the sound card: tests/pa_fake.c, which is given the sound of a synthetic watch;
  *  - the modal dialogs: gtk_dialog_run() is replaced. Each test says beforehand which dialogs
  *    come and how they are answered (ui_expect*); another dialog, or one that does not come,
  *    is a failure, and nothing waits for a person;
- *  - the folders of the user: the settings and the recent files go to a temporary folder.
+ *  - the folders of the user: the settings and the recent files go to a temporary folder;
+ *  - the programs that open a link: gtk_show_uri_on_window() only keeps it (ui_shown_uri).
  *
  * A test needs a display (xvfb-run on a Linux without one). */
 #ifndef TG_EXPERT_UI_HARNESS_H_INCLUDED
@@ -61,6 +62,13 @@ void ui_signal(struct main_window *w);
 /* count Trend readings, 2 s apart, as the computing thread gives them */
 void ui_readings(struct main_window *w, int count, double rate, double amp);
 void ui_advance(struct main_window *w, int seconds);
+/* One cycle of the analysis, with all the sound played so far, and its results shown */
+void ui_cycle(struct main_window *w);
+/* More of the same watch after ui_signal(), a second at a time, each analysed. ui_signal() plays
+ * too much at once for its beats to be put on the strip. */
+void ui_play(struct main_window *w, int seconds);
+/* Write a WAV file (16 bits, 44100 Hz) of the same watch. Only its first channel has it. */
+void ui_write_recording(const char *path, int seconds, int channels);
 
 /* ---- Dialogs, in the order they come ---- */
 
@@ -74,6 +82,9 @@ void ui_expect_file(const char *title, const char *path);
 /* All of the dialogs expected came */
 #define CHECK_DIALOGS_DONE() CHECK(ui_dialogs_pending() == 0)
 int ui_dialogs_pending(void);
+/* The link opened last, NULL if none; with ui_show_uri_fails, it cannot be opened */
+extern char *ui_shown_uri;
+extern int ui_show_uri_fails;
 
 /* ---- Widgets ---- */
 
@@ -90,6 +101,15 @@ GtkWidget *ui_menu_item(struct main_window *w, const char *label);
 GtkWidget *ui_window(const char *title);
 /* The window's close button (the delete-event) */
 void ui_close_window(GtkWidget *window);
+/* A mouse event of button 1 (GDK_BUTTON_PRESS, GDK_MOTION_NOTIFY or GDK_BUTTON_RELEASE) at x.
+ * Returns whether the widget handled it. */
+int ui_mouse(GtkWidget *widget, GdkEventType type, double x);
+/* Press at x0, move to x1 and release there */
+void ui_drag(GtkWidget *widget, double x0, double x1);
+/* Wait until a widget just shown has its place in the window; returns its width */
+int ui_width(GtkWidget *widget);
+/* A checksum of how the widget is drawn now: different if it looks different */
+guint ui_picture(GtkWidget *widget);
 /* The text of the visible labels of root, one per line; g_free() it */
 char *ui_text(GtkWidget *root);
 void ui_check_text(const char *text, const char *part, const char *file, int line);

@@ -117,6 +117,21 @@ gboolean gtk_file_chooser_set_current_folder(GtkFileChooser *chooser, const gcha
 	return g_file_test(path, G_FILE_TEST_IS_DIR);
 }
 
+char *ui_shown_uri;
+int ui_show_uri_fails;
+
+/* In place of GTK's, which would start a browser or a PDF viewer */
+gboolean gtk_show_uri_on_window(GtkWindow *parent, const char *uri, guint32 timestamp_, GError **error)
+{
+	UNUSED(parent);
+	UNUSED(timestamp_);
+	g_free(ui_shown_uri);
+	ui_shown_uri = g_strdup(uri);
+	if(!ui_show_uri_fails) return TRUE;
+	g_set_error(error, G_IO_ERROR, G_IO_ERROR_FAILED, "no viewer");
+	return FALSE;
+}
+
 /* ---- The program ---- */
 
 static void remove_folder(const char *path)
@@ -149,6 +164,8 @@ void ui_init(void)
 	// Not the files of the user, whatever the system
 	CHECK(!strcmp(g_get_user_config_dir(), folder));
 	CHECK(!strcmp(g_get_user_data_dir(), folder));
+	// A wrong call to GTK is a failure too
+	g_log_set_always_fatal(G_LOG_FATAL_MASK | G_LOG_LEVEL_CRITICAL);
 	gtk_disable_setlocale(); // as main() does: numbers with a point
 }
 
@@ -159,6 +176,8 @@ void ui_finish(void)
 	folder = NULL;
 	g_free(chosen_file);
 	chosen_file = NULL;
+	g_free(ui_shown_uri);
+	ui_shown_uri = NULL;
 	printf("All passed\n");
 }
 
@@ -270,6 +289,66 @@ static int measured(struct main_window *w)
 	return s->pb && !s->is_old && !s->rate_only && gtk_widget_get_sensitive(w->snapshot_button);
 }
 
+/* A whole cycle of the analysis, started now */
+static void analyse(struct main_window *w)
+{
+	lock_computer(w->computer);
+	uint64_t cycle = ++w->computer->cycles_requested;
+	w->computer->recompute = 1;
+	unlock_computer(w->computer);
+	CHECK(computer_wait_cycle(w->computer, cycle, WAIT_S * 1000));
+}
+
+void ui_cycle(struct main_window *w)
+{
+	analyse(w);
+	refresh(w);
+	ui_settle();
+}
+
+void ui_play(struct main_window *w, int seconds)
+{
+	int rate = (int)pa_fake.input->rate;
+	float *x = watch_signal(rate, pa_fake.input->channels, rate); // whole beats: they follow on
+	for(int i = 0; i < seconds; i++) {
+		pa_fake_feed(x, (unsigned long)rate);
+		ui_cycle(w);
+	}
+	g_free(x);
+}
+
+static void put(FILE *f, unsigned v, int bytes)
+{
+	for(int i = 0; i < bytes; i++)
+		fputc((int)(v >> 8 * i & 0xff), f);
+}
+
+void ui_write_recording(const char *path, int seconds, int channels)
+{
+	const int rate = 44100;
+	long n = (long)seconds * rate;
+	unsigned size = (unsigned)(2 * n * channels);
+	float *x = watch_signal(n, channels, rate);
+	FILE *f = g_fopen(path, "wb");
+	CHECK(f);
+	fwrite("RIFF", 1, 4, f);
+	put(f, 36 + size, 4);
+	fwrite("WAVEfmt ", 1, 8, f);
+	put(f, 16, 4);
+	put(f, 1, 2); // PCM
+	put(f, (unsigned)channels, 2);
+	put(f, (unsigned)rate, 4);
+	put(f, (unsigned)(2 * rate * channels), 4);
+	put(f, (unsigned)(2 * channels), 2);
+	put(f, 16, 2);
+	fwrite("data", 1, 4, f);
+	put(f, size, 4);
+	for(long i = 0; i < n * channels; i++)
+		put(f, (unsigned)lrint(CLAMP(x[i], -1, 1) * 32767), 2);
+	CHECK(!fclose(f));
+	g_free(x);
+}
+
 void ui_signal(struct main_window *w)
 {
 	CHECK(pa_fake.input && pa_fake.input->active);
@@ -282,11 +361,7 @@ void ui_signal(struct main_window *w)
 	CHECK(w->active_snapshot->guessed_bph == WATCH_BPH);
 	/* The sound just played gives readings too, some of them still to come: a whole cycle
 	 * computes all that are due, and they are thrown away */
-	lock_computer(w->computer);
-	uint64_t cycle = ++w->computer->cycles_requested;
-	w->computer->recompute = 1;
-	unlock_computer(w->computer);
-	CHECK(computer_wait_cycle(w->computer, cycle, WAIT_S * 1000));
+	analyse(w);
 	lock_computer(w->computer);
 	struct snapshot *s;
 	while((s = computer_take_reading(w->computer)))
@@ -439,6 +514,67 @@ void ui_close_window(GtkWidget *window)
 	if(!handled) gtk_widget_destroy(window);
 	g_object_unref(window);
 	ui_settle();
+}
+
+int ui_mouse(GtkWidget *widget, GdkEventType type, double x)
+{
+	gboolean handled = FALSE;
+	GdkEvent *e = gdk_event_new(type);
+	if(type == GDK_MOTION_NOTIFY) {
+		e->motion.x = e->motion.x_root = x;
+		g_signal_emit_by_name(widget, "motion-notify-event", e, &handled);
+	} else {
+		e->button.button = 1;
+		e->button.x = e->button.x_root = x;
+		g_signal_emit_by_name(widget,
+			type == GDK_BUTTON_PRESS ? "button-press-event" : "button-release-event", e,
+			&handled);
+	}
+	gdk_event_free(e);
+	ui_settle();
+	return handled;
+}
+
+void ui_drag(GtkWidget *widget, double x0, double x1)
+{
+	CHECK(ui_mouse(widget, GDK_BUTTON_PRESS, x0));
+	CHECK(ui_mouse(widget, GDK_MOTION_NOTIFY, x1));
+	CHECK(ui_mouse(widget, GDK_BUTTON_RELEASE, x1));
+}
+
+int ui_width(GtkWidget *widget)
+{
+	ui_settle();
+	// GTK does it with the next frame
+	for(int i = 0; i < WAIT_S * 100 && gtk_widget_get_allocated_width(widget) <= 1; i++) {
+		g_usleep(10000);
+		ui_settle();
+	}
+	CHECK(gtk_widget_get_allocated_width(widget) > 1);
+	return gtk_widget_get_allocated_width(widget);
+}
+
+guint ui_picture(GtkWidget *widget)
+{
+	int width = ui_width(widget);
+	int height = gtk_widget_get_allocated_height(widget);
+	CHECK(height > 1);
+	// What changed its size (a text, for instance) takes effect now, not with the next frame
+	gtk_container_check_resize(GTK_CONTAINER(gtk_widget_get_toplevel(widget)));
+	cairo_surface_t *s = cairo_image_surface_create(CAIRO_FORMAT_RGB24, width, height);
+	cairo_t *c = cairo_create(s);
+	gtk_widget_draw(widget, c);
+	cairo_destroy(c);
+	cairo_surface_flush(s);
+	const unsigned char *data = cairo_image_surface_get_data(s);
+	guint sum = 5381;
+	for(int y = 0; y < height; y++) {
+		const guint32 *row = (const guint32 *)(const void *)(data + (size_t)y * cairo_image_surface_get_stride(s));
+		for(int x = 0; x < width; x++)
+			sum = sum * 33 + (row[x] & 0xffffff);
+	}
+	cairo_surface_destroy(s);
+	return sum;
 }
 
 static void add_text(GtkWidget *widget, gpointer data)

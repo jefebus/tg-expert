@@ -89,10 +89,10 @@ that is wanted (today: tags and by hand).
 | Item | State |
 |---|---|
 | `audio_file.c`: open, pause, position, read errors | needs a short FLAC fixture (only WAV is exercised) |
-| `computer.c`: calibration path (`compute_update_cal`, `compute_events_cal`, `copy_calibration_estimate`) | no test |
+| `computer.c`: calibration path (`compute_update_cal`, `compute_events_cal`, `copy_calibration_estimate`) | **done**: `tests/ui_recording.c` plays a quartz clock and checks the value |
 | `config.c`: `load_config()` | not tested: it reads the user's folder; make the path a parameter |
-| The window and its dialogs | **done** for the dialogs, sessions, runs, tabs and watches: `tests/ui_*.c` run the whole program on a fake sound card and answer its dialogs (`tests/ui_harness.h`). `ui` went from 39.5 % to 82.9 % (MSYS2, 7 December 2026). Left: `interface_file_player.c` (26 %), the mouse actions of `output_panel.c` (72 %), `notes_panel.c` (78 %), the calibration and the menus |
-| Raise `min_coverage` in `tools/quality/thresholds.json` | `ui` raised to 80, to be checked in the next CI run (measured on MSYS2 only); `core`, `render` and `cli` still have the first minimums |
+| The window and its dialogs | **done**: `tests/ui_*.c` run the whole program on a fake sound card and answer its dialogs (`tests/ui_harness.h`). `ui` went from 39.5 % to 96.7 % (MSYS2, 7 December 2026), no file under 90 %. Left, in `render`: the tooltip and the position selector of `correlations.c` (85 %) |
+| Raise `min_coverage` in `tools/quality/thresholds.json` | `ui` raised to 93, to be checked in the next CI run (measured on MSYS2 only); `core`, `render` and `cli` still have the first minimums |
 | `audio.c` measured apart | `tests/audio_device` exists; check its number in the next coverage run |
 
 ### 0.3 Housekeeping before merging the branch

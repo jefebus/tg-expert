@@ -107,12 +107,13 @@ opens GTK, so it needs a desktop session. The tests link the real files of
 `correlations.c` calls. `tests/audio_device` runs `src/core/audio.c` on a fake
 PortAudio (`tests/pa_fake.c`), so it needs no sound card.
 
-`tests/ui_dialogs`, `tests/ui_session` and `tests/ui_runs` run the whole program
-(all of `src/` but `src/ui/main.c`) with its window, on the same fake PortAudio,
-and need a display (`xvfb-run` on a Linux without one). Each test says which
-dialogs come and how they are answered; any other dialog is a failure, so they
-never wait for a person. The settings go to a temporary folder, not to yours.
-What they share is in `tests/ui_harness.h`. `make test-valgrind` leaves them out.
+`tests/ui_dialogs`, `tests/ui_session`, `tests/ui_runs`, `tests/ui_recording`
+(recordings and calibration) and `tests/ui_panels` run the whole program (all of
+`src/` but `src/ui/main.c`) with its window, on the same fake PortAudio, and
+need a display (`xvfb-run` on a Linux without one). Each test says which dialogs
+come and how they are answered; any other dialog is a failure, so they never
+wait for a person. The settings go to a temporary folder, not to yours. What
+they share is in `tests/ui_harness.h`. `make test-valgrind` leaves them out.
 They print the name of each test and `All passed` at the end.
 
 The sources are in `src/core` (the analysis, no widgets), `src/cli`, `src/ui`

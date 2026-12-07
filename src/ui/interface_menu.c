@@ -226,8 +226,9 @@ static void handle_about(GtkMenuItem *m, struct main_window *w)
 	gchar *title = g_strdup(_("About tg-expert"));
 	// Without the icon GTK would show its "missing image" picture
 	GdkPixbuf *logo = program_icon(128);
-	gtk_show_about_dialog(GTK_WINDOW(w->window), "title", title, "program-name", PROGRAM_NAME,
-		"version", VERSION, "logo", logo, "comments", comments, "copyright",
+	// The title after the name and version: GTK changes it, in its own language, when they are set
+	gtk_show_about_dialog(GTK_WINDOW(w->window), "program-name", PROGRAM_NAME, "version",
+		VERSION, "title", title, "logo", logo, "comments", comments, "copyright",
 		"\xC2\xA9 2015 Marcello Mamino (tg)\n\xC2\xA9 2026 jefebus (tg-expert)", "website",
 		PROJECT_URL, "website-label", _("Source code and releases on GitHub"), NULL);
 	if(logo) g_object_unref(logo);
