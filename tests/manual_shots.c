@@ -1,7 +1,10 @@
 /* The screenshots of the manual: not a test. It runs the real program (see ui_harness.h) in the
  * language given, with the sound of a synthetic watch and invented data, and saves PNG files.
  *
- *     tests/manual_shots en|es|de FOLDER
+ *     tests/manual_shots en|es|de|common FOLDER [SCENE]
+ *
+ * "common" is for the pictures without text, the same in every language. The report is saved
+ * as the PDF that the program writes.
  *
  * Run it from the build folder, where make leaves the translations (po/locale). The pictures
  * are drawn by GTK, not taken from the screen: they have no title bar, and it does not matter
@@ -20,12 +23,62 @@
 
 static const char *out_folder;
 
+/* The invented data that depends on the language */
+static const struct texts {
+	const char *language, *locale;
+	const char *microphone, *headphones, *webcam;
+	const char *project, *owner, *notes;
+	const char *run_names[2];
+	const char *snapshot_notes;
+} all_texts[] = {
+	{"en", "en_US.UTF-8", "USB Microphone", "Headphones", "Webcam", "Aurora 38, regulation", "A. Example",
+		"### Before and after regulating\n\n"
+		"Fully wound, and measured after one hour.\n\n"
+		"- Run 1: as received.\n"
+		"- Run 2: after regulating the rate and the beat error.",
+		{"As received", "Regulated"},
+		"Regulated from +14 to +4 s/d. Good amplitude and low beat error.\n\n"
+		"Measure it again in 24 hours."},
+	{"es", "es_ES.UTF-8", "Micrófono USB", "Auriculares", "Cámara web", "Aurora 38, ajuste", "A. Ejemplo",
+		"### Antes y después del ajuste\n\n"
+		"Con toda la cuerda, y medido al cabo de una hora.\n\n"
+		"- Tramo 1: como llegó.\n"
+		"- Tramo 2: tras ajustar la marcha y el error de batido.",
+		{"Como llegó", "Ajustado"},
+		"Ajustado de +14 a +4 s/d. Buena amplitud y poco error de batido.\n\n"
+		"Volver a medirlo dentro de 24 horas."},
+	{"de", "de_DE.UTF-8", "USB-Mikrofon", "Kopfhörer", "Webcam", "Aurora 38, Regulierung", "A. Beispiel",
+		"### Vor und nach der Regulierung\n\n"
+		"Voll aufgezogen und nach einer Stunde gemessen.\n\n"
+		"- Abschnitt 1: wie erhalten.\n"
+		"- Abschnitt 2: nach der Regulierung von Gang und Abfallfehler.",
+		{"Wie erhalten", "Reguliert"},
+		"Von +14 auf +4 s/d reguliert. Gute Amplitude und geringer Abfallfehler.\n\n"
+		"In 24 Stunden erneut messen."},
+};
+static const struct texts *texts = all_texts;
+
 /* ---- The sound ---- */
 
 /* What the program has to measure */
-static struct {
-	double rate, amp, be; // s/d, degrees, ms
-} movement = {4.2, 292, 0.12};
+struct movement {
+	double rate, amp, be;	    // s/d, degrees, ms
+	double irregularity, noise; // ms from a beat to another; of the full scale
+};
+#define STEADY 0.03, 0.003
+
+static const struct movement regulated[POS_COUNT] = {
+	[POS_DU] = {4.2, 292, 0.12, STEADY},
+	[POS_DD] = {5.0, 288, 0.15, STEADY},
+	[POS_CU] = {1.8, 266, 0.22, STEADY},
+	[POS_CD] = {-0.6, 262, 0.28, STEADY},
+	[POS_CL] = {2.4, 264, 0.19, STEADY},
+};
+static const struct movement received[POS_COUNT] = {
+	[POS_DU] = {14.2, 271, 0.62, STEADY},
+	[POS_CD] = {7.9, 241, 0.74, STEADY},
+};
+static struct movement movement;
 
 static gint64 played; // frames
 
@@ -75,14 +128,19 @@ static float *movement_sound(long n, int channels, int rate)
 	if(!noise) noise = g_rand_new_with_seed(38);
 	float *x = g_new0(float, n *channels);
 	for(long i = 0; i < n; i++)
-		x[i * channels] = (float)g_rand_double_range(noise, -0.003, 0.003);
+		x[i * channels] = (float)g_rand_double_range(noise, -movement.noise, movement.noise);
+	if(movement.amp <= 0) { // no watch
+		played += n;
+		return x;
+	}
 	// Two beats, in frames of a sound card whose error is CAL
 	const double period = 7200.0 * rate * (1 + CAL / 864000.0) /
 		(ui_watch.bph * (1 + movement.rate / 86400));
 	const double ms = rate / 1000.0;
 	const double before = 15 * ms, after = 50 * ms;
 	for(gint64 b = MAX(0, (gint64)((played - after) / (period / 2)) - 1);; b++) {
-		double at = b * period / 2 + (b & 1 ? movement.be * ms : 0) + 0.03 * ms * vary(b, 4);
+		double at = b * period / 2 + (b & 1 ? movement.be * ms : 0) +
+			movement.irregularity * ms * vary(b, 4);
 		if(at - before > played + n) break;
 		// The amplitude of a real movement is never still
 		double seconds = at / rate;
@@ -98,15 +156,52 @@ static float *movement_sound(long n, int channels, int rate)
 	return x;
 }
 
+/* The tick of a quartz watch, once a second, for the calibration */
+static float *quartz_sound(long n, int channels, int rate)
+{
+	float *x = movement_sound(n, channels, rate); // without beats: only the noise
+	const double second = rate * (1 + CAL / 864000.0), ms = rate / 1000.0;
+	gint64 start = played - n;
+	for(gint64 tick = (gint64)(start / second);; tick++) {
+		double at = tick * second + 200 * ms;
+		if(at > played) break;
+		for(gint64 i = MAX(start, (gint64)ceil(at)); i < MIN(played, (gint64)(at + 30 * ms)); i++) {
+			double t = (i - at) / ms;
+			x[(i - start) * channels] += (float)(0.5 * exp(-t / 1.5) * sin(2 * M_PI * 4 * t));
+		}
+	}
+	return x;
+}
+
 /* ---- The pictures ---- */
 
-/* Save what the widget takes of its window, with a margin around it */
-static void save(GtkWidget *widget, int margin, const char *name)
+static int drawn_height; // of the window, if set: the system allows no more than the screen
+
+/* Save what the widget takes of its window, with a margin around it, or less of its right and
+ * of its bottom if the size (0 for all) is smaller */
+static void save_part(GtkWidget *widget, int margin, int part_width, int part_height, const char *name)
 {
 	GtkWidget *window = gtk_widget_get_toplevel(widget);
+	// What has changed is shown after some frames
+	for(int i = 0; i < 20; i++) {
+		g_usleep(10000);
+		ui_settle();
+	}
+	// As the window in use, also if it is not: the person may be using another
+	gtk_window_set_mnemonics_visible(GTK_WINDOW(window), FALSE);
+	gtk_widget_unset_state_flags(window, GTK_STATE_FLAG_BACKDROP);
 	int x = 0, y = 0, width = ui_width(widget), height = gtk_widget_get_allocated_height(widget);
 	gtk_container_check_resize(GTK_CONTAINER(window));
+	if(drawn_height) {
+		GtkAllocation a;
+		gtk_widget_get_allocation(window, &a);
+		a.height = drawn_height;
+		gtk_widget_size_allocate(window, &a);
+		height = gtk_widget_get_allocated_height(widget);
+	}
 	CHECK(gtk_widget_translate_coordinates(widget, window, 0, 0, &x, &y));
+	if(part_width) width = MIN(width, part_width);
+	if(part_height) height = MIN(height, part_height);
 	int right = MIN(x + width + margin, gtk_widget_get_allocated_width(window));
 	int bottom = MIN(y + height + margin, gtk_widget_get_allocated_height(window));
 	x = MAX(x - margin, 0);
@@ -128,6 +223,11 @@ static void save(GtkWidget *widget, int margin, const char *name)
 	cairo_surface_destroy(s);
 }
 
+static void save(GtkWidget *widget, int margin, const char *name)
+{
+	save_part(widget, margin, 0, 0, name);
+}
+
 static int has_size(struct main_window *w)
 {
 	int width, height;
@@ -143,6 +243,7 @@ static void set_size(struct main_window *w)
 	int least, natural;
 	gtk_widget_get_preferred_width(w->window, &least, &natural);
 	CHECK(least <= WINDOW_WIDTH); // the texts of a language may need more
+	g_object_set(gtk_settings_get_default(), "gtk-enable-animations", FALSE, NULL);
 	gtk_window_unmaximize(GTK_WINDOW(w->window));
 	ui_wait(w, has_size);
 }
@@ -153,45 +254,428 @@ static void sound_card(void)
 {
 	pa_fake.api_names[0] = "MME";
 	pa_fake.api_names[1] = "Windows WASAPI";
-	pa_fake.device_names[0] = "USB Microphone";
-	pa_fake.device_names[1] = "Headphones";
-	pa_fake.device_names[2] = "Webcam";
-	pa_fake.device_names[3] = "USB Microphone";
+	pa_fake.device_names[0] = texts->microphone;
+	pa_fake.device_names[1] = texts->headphones;
+	pa_fake.device_names[2] = texts->webcam;
+	pa_fake.device_names[3] = texts->microphone;
 	played = 0;
+	movement = regulated[POS_DU];
+	ui_watch = (struct ui_watch){28800, movement_sound};
 }
 
-/* A watch lying dial up, measured for more than a minute */
-static void measuring(struct main_window *w)
+static void set_position(struct main_window *w, int position)
+{
+	gtk_combo_box_set_active(GTK_COMBO_BOX(w->snapshot_position_combo), position);
+}
+
+static void show_page(struct output_panel *op, const char *name)
+{
+	gtk_stack_set_visible_child_full(GTK_STACK(op->right_stack), name, GTK_STACK_TRANSITION_TYPE_NONE);
+	ui_settle();
+}
+
+static GtkWidget *right_side(struct output_panel *op)
+{
+	return gtk_widget_get_parent(op->right_stack);
+}
+
+/* The window, with the watch chosen */
+static void set_up(struct main_window *w)
 {
 	set_size(w);
 	set_watch(w, WATCH, ui_watch.bph, LIFT_ANGLE);
 	watch_populate(w, NULL);
 	CHECK(gtk_combo_box_set_active_id(GTK_COMBO_BOX(w->watch_combo_box), WATCH));
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->cal_spin_button), CAL);
-	gtk_combo_box_set_active(GTK_COMBO_BOX(w->snapshot_position_combo), POS_DU);
-	ui_signal(w);
-	for(int i = 0; i < 75; i++) {
+}
+
+static void play(struct main_window *w, int seconds)
+{
+	for(int i = 0; i < seconds; i++) {
 		ui_play(w, 1);
 		ui_advance(w, 1);
 	}
+}
+
+/* Go on until the program shows what it has to: each result varies a little */
+static void play_until_close(struct main_window *w)
+{
+	const struct snapshot *s = w->active_snapshot;
+	for(int i = 0; i < 60 && (fabs(s->amp - movement.amp) > 3 || fabs(s->be - movement.be) > 0.04); i++) {
+		play(w, 1);
+		s = w->active_snapshot;
+	}
+	printf("  measured: %.1f s/d, %.0f deg, %.2f ms\n", s->rate, s->amp, s->be);
+}
+
+/* Several of vary() together: most are small */
+static double scatter(gint64 k, unsigned use)
+{
+	return (vary(k, use) + vary(k, use + 1) + vary(k, use + 2)) / 1.7;
+}
+
+/* Readings of the Trend for some time, from a time after the watch was turned, as those of a
+ * real watch: it settles, and then they wander a little. The sound would take as long as the
+ * measurement. */
+static void readings(struct main_window *w, const struct movement *m, int from, int seconds)
+{
+	static gint64 k; // of all the readings
+	for(int s = from; s < from + seconds; s += TREND_INTERVAL_S, k++) {
+		audio_clock_advance((uint64_t)TREND_INTERVAL_S * 1000);
+		double settling = exp(-s / 7.0);
+		double wander = sin(2 * M_PI * s / 150) + 0.6 * sin(2 * M_PI * s / 60);
+		double amp_change = 2.5 * wander + 2.5 * scatter(k, 20);
+		double amp = m->amp + amp_change - 14 * settling;
+		double rate = m->rate + 0.06 * amp_change + 0.4 * scatter(k, 30) + 7 * settling;
+		double be = fabs(m->be + 0.04 * scatter(k, 40) + 0.1 * settling);
+		double difference = 1.5 + vary(k, 50); // of the tic from the mean
+
+		CHECK(w->active_snapshot->pb);
+		struct snapshot *r = snapshot_clone(w->active_snapshot);
+		struct processing_buffers *p = r->pb;
+		// What compute_results() turns into these values
+		double sample_rate = r->nominal_sr * (1 + (double)w->cal / (10 * 3600 * 24));
+		p->period = 7200 * sample_rate / (ui_watch.bph * (1 + rate / (24 * 3600)));
+		p->amp = amp / w->la;
+		p->be = be * sample_rate / 1000;
+		p->tic_fall_offset = p->toc_fall_offset = 0;
+		p->tic_pulse = p->period / M_PI * asin(w->la / 2 / (amp + difference));
+		p->toc_pulse = p->period / M_PI * asin(w->la / 2 / (amp - difference));
+		r->is_old = r->rate_only = 0;
+		r->reading_us = audio_clock_us();
+		lock_computer(w->computer);
+		g_queue_push_tail(&w->computer->readings, r);
+		unlock_computer(w->computer);
+		refresh(w);
+	}
+	ui_settle();
+}
+
+/* The column "now" of the Trend takes the tic and the toc from the sound, which is another */
+static void show_last_reading(struct output_panel *op)
+{
+	const struct trend_sample *last = &op->trend->samples[op->trend->count - 1];
+	op->snst->tic_amp = last->tic_amp;
+	op->snst->toc_amp = last->toc_amp;
+}
+
+/* A watch lying dial up, measured for more than a minute */
+static void measuring(struct main_window *w)
+{
+	set_up(w);
+	set_position(w, POS_DU);
+	ui_signal(w);
+	play(w, 75);
+	play_until_close(w);
 	save(w->window, 0, "main-window");
 	save(gtk_widget_get_parent(w->active_panel->paperstrip_frame), 4, "paper-strip");
-	save(gtk_widget_get_parent(w->active_panel->right_stack), 4, "waveform-panels");
+	save(right_side(w->active_panel), 4, "waveform-panels");
 
 	ui_menu(w, _("Audio settings…"));
 	GtkWidget *dialog = ui_window(_("Audio settings"));
 	CHECK(dialog);
 	save(dialog, 0, "audio-settings");
 	ui_close_window(dialog);
+
+	ui_menu(w, _("Algorithm configuration…"));
+	play(w, 2);
+	save(right_side(w->active_panel), 4, "algorithm-diagnostic");
+	gtk_widget_destroy(w->algorithm_dialog);
+	ui_settle();
 }
 
-/* As main() of the program does, for a language that need not be the one of the system */
-static void set_language(const char *language)
+/* The five positions of COSC, 5 minutes each after 30 s of settling */
+static void guided(struct main_window *w)
 {
-	char *lang = g_strdup_printf("%s.UTF-8",
-		!strcmp(language, "es") ? "es_ES" : !strcmp(language, "de") ? "de_DE" : "en_US");
-	g_setenv("LANGUAGE", language, TRUE);
-	g_setenv("LANG", lang, TRUE);
+	const int minutes = 5, settling = 30;
+	set_up(w);
+	ui_signal(w);
+	ui_menu(w, _("Guided measurement…"));
+	GtkWidget *window = ui_window(_("Guided measurement"));
+	CHECK(window);
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(ui_nth(window, GTK_TYPE_SPIN_BUTTON, 0)), minutes);
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(ui_nth(window, GTK_TYPE_SPIN_BUTTON, 1)), settling);
+	ui_click(ui_button(window, _("_Start")));
+	for(int step = 0; w->guided_hold && w->guided_ui && guided_window_active(w) && step < 5; step++) {
+		const struct movement *m = &regulated[w->live_position];
+		CHECK(m->amp > 0);
+		ui_click(ui_button(window, _("Start _measuring now")));
+		int s = settling + 130;
+		readings(w, m, 0, s);
+		if(step == 2) {
+			gtk_window_resize(GTK_WINDOW(window), 1, 1); // without the room of the first page
+			save(window, 0, "guided");
+		}
+		for(; s < 600 && !w->guided_hold; s += TREND_INTERVAL_S)
+			readings(w, m, s, TREND_INTERVAL_S);
+		CHECK(w->guided_hold); // the position is complete
+	}
+	ui_click(ui_button(window, _("_Close")));
+
+	struct output_panel *run = ui_select_tab(w, 1);
+	CHECK(run && run->trend->pos_rate[POS_CL].n > 100);
+	show_page(run, "trend");
+	show_last_reading(run);
+	drawn_height = 1300; // the five positions and the graphs, without scrolling
+	save(right_side(run), 4, "trend");
+	drawn_height = 0;
+	show_page(run, "correlations");
+	save(right_side(run), 4, "correlations");
+	ui_menu(w, _("Positional evaluation…"));
+	window = ui_window(_("Positional evaluation"));
+	CHECK(window);
+	save(window, 0, "positional");
+	ui_close_window(window);
+}
+
+static GtkTextBuffer *notes(struct main_window *w, int n)
+{
+	return gtk_text_view_get_buffer(
+		GTK_TEXT_VIEW(ui_nth(notes_panel_widget(w->notes), GTK_TYPE_TEXT_VIEW, n)));
+}
+
+/* Three minutes in a position. The sound changes with the run on hold, until it is the only one
+ * in the buffers. */
+static void measure_position(struct main_window *w, const struct movement *m, int position)
+{
+	w->guided_hold = 1;
+	movement = m[position];
+	play(w, 20);
+	ui_click(w->active_panel->clear_button);
+	play(w, 65);
+	play_until_close(w);
+	w->guided_hold = 0;
+	set_position(w, position);
+	readings(w, &m[position], 60, 180);
+	ui_click(w->snapshot_button);
+}
+
+static void save_dialog(GtkWidget *dialog, void *name)
+{
+	save(dialog, 0, name);
+}
+
+/* Choose everything, also the owner */
+static void report_dialog(GtkWidget *dialog, void *name)
+{
+	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ui_button(dialog, _("Include the owner"))), TRUE);
+	ui_settle();
+	save(dialog, 0, name);
+}
+
+/* A watch before and after regulating it: two runs, and a snapshot of each position */
+static void session(struct main_window *w)
+{
+	set_up(w);
+	ui_signal(w);
+	measure_position(w, received, POS_DU);
+	measure_position(w, received, POS_CD);
+	ui_click(w->record_button);
+	ui_click(w->record_button);
+	measure_position(w, regulated, POS_DU);
+	ui_click(w->record_button);
+
+	/* As if it had taken its time, until some minutes ago */
+	const gint64 now = g_get_real_time() / G_USEC_PER_SEC;
+	struct output_panel *last = NULL;
+	for(int i = 1; i < ui_tabs(w); i++) {
+		struct output_panel *op = ui_select_tab(w, i);
+		struct snapshot *s = op->snst;
+		gint64 start = now - (s->run == 1 ? 40 : 10) * 60;
+		if(s->saved_state) {
+			s->run_start = start;
+			s->wall_time = start + (s->run == 1 ? 7 : 4) * 60;
+			gtk_entry_set_text(GTK_ENTRY(w->snapshot_name_entry), texts->run_names[s->run - 1]);
+		} else {
+			s->wall_time = start + 200 * s->snap;
+			if(s->run == 2) last = op;
+		}
+	}
+	CHECK(last && ui_tabs(w) == 6);
+
+	const char *fields[] = {texts->project, "2026-014", texts->owner, "2021-05"};
+	ui_menu(w, _("Project and notes panel"));
+	GtkWidget *panel = notes_panel_widget(w->notes);
+	gtk_widget_set_size_request(panel, 480, -1);
+	for(int i = 0; i < (int)G_N_ELEMENTS(fields); i++)
+		gtk_entry_set_text(GTK_ENTRY(ui_nth(panel, GTK_TYPE_ENTRY, i)), fields[i]);
+	gtk_text_buffer_set_text(notes(w, 0), texts->notes, -1);
+	gtk_notebook_set_current_page(GTK_NOTEBOOK(w->notebook),
+		gtk_notebook_page_num(GTK_NOTEBOOK(w->notebook), last->panel));
+	ui_settle();
+	gtk_text_buffer_set_text(notes(w, 1), texts->snapshot_notes, -1);
+	GtkWidget *pages = ui_nth(panel, GTK_TYPE_STACK, 0);
+	CHECK(pages);
+	GList *children = gtk_container_get_children(GTK_CONTAINER(pages));
+	CHECK(g_list_length(children) == 2);
+	gtk_window_set_focus(GTK_WINDOW(w->window), NULL);
+	gtk_stack_set_transition_type(GTK_STACK(pages), GTK_STACK_TRANSITION_TYPE_NONE);
+	gtk_stack_set_visible_child(GTK_STACK(pages), children->data);
+	ui_settle();
+	save_part(panel, 0, 0, 640, "notes_project");
+	gtk_stack_set_visible_child(GTK_STACK(pages), children->next->data);
+	ui_settle();
+	save_part(panel, 0, 0, 260, "notes_measurement");
+	g_list_free(children);
+	ui_menu(w, _("Project and notes panel"));
+	save_part(w->window, 0, 0, 480, "tabs");
+
+	char *pdf = g_build_filename(out_folder, "pdf-export.pdf", NULL);
+	g_remove(pdf);
+	ui_expect_do(_("Export report"), GTK_RESPONSE_ACCEPT, report_dialog, "report-dialog");
+	ui_expect_file(_("Export report"), pdf);
+	ui_menu(w, _("Export report…"));
+	CHECK(g_file_test(pdf, G_FILE_TEST_EXISTS));
+	printf("  %s\n", pdf);
+	g_free(pdf);
+}
+
+static int calibrating(struct main_window *w)
+{
+	return w->active_snapshot->calibrate;
+}
+
+static int not_calibrating(struct main_window *w)
+{
+	return !w->calibration_stop_pending && !w->active_snapshot->calibrate;
+}
+
+static void calibration(struct main_window *w)
+{
+	set_size(w);
+	movement.amp = 0; // the quartz watch
+	ui_watch.sound = quartz_sound;
+	ui_play(w, 20);
+	ui_menu(w, _("Start calibration"));
+	ui_wait(w, calibrating);
+	for(int i = 0; i < 600 && w->active_snapshot->cal_percent < 40; i++)
+		ui_play(w, 1);
+	CHECK(w->active_snapshot->cal_percent == 40);
+	save(w->window, 0, "calibration");
+	ui_expect("", GTK_RESPONSE_CANCEL); // it is not complete: keep the previous value
+	ui_menu(w, _("Stop calibration"));
+	ui_wait(w, not_calibrating);
+}
+
+static int ready(struct main_window *w)
+{
+	return !w->restart_audio;
+}
+
+static int half_played(struct main_window *w)
+{
+	UNUSED(w);
+	return audio_file_position() > 50;
+}
+
+static void import_dialog(GtkWidget *dialog, void *name)
+{
+	GtkComboBox *channel = GTK_COMBO_BOX(ui_nth(dialog, GTK_TYPE_COMBO_BOX, 0));
+	CHECK(gtk_combo_box_set_active_id(channel, "0"));
+	ui_settle();
+	save_dialog(dialog, name);
+}
+
+static void recording(struct main_window *w)
+{
+	set_up(w);
+	char *path = ui_path("aurora_du.wav");
+	ui_write_recording(path, 120, 2);
+	ui_expect_file(_("Import recording"), path);
+	ui_expect_do(_("Import recording"), GTK_RESPONSE_ACCEPT, import_dialog, "import-recording");
+	ui_menu(w, _("Import recording…"));
+	ui_wait(w, ready);
+	ui_wait(w, half_played);
+	file_player_update(w);
+	save(w->file_player, 0, "recording-player");
+	g_free(path);
+}
+
+/* ---- The pictures without text ---- */
+
+static const char *strip_name;
+static struct movement strip_movement;
+static const char *only_scene; // NULL for all
+
+static void run_scene(const char *name, void (*scene)(struct main_window *w))
+{
+	if(!only_scene || !strcmp(only_scene, name)) ui_run(name, scene);
+}
+
+static void strip(struct main_window *w)
+{
+	set_up(w);
+	ui_signal(w); // a good one: the poor one would not be recognized
+	movement = strip_movement;
+	play(w, 20);
+	ui_click(w->active_panel->clear_button);
+	play(w, 65);
+	ui_click(ui_button(w->active_panel->panel, _("Center")));
+	GtkWidget *area = w->active_panel->paperstrip_drawing_area;
+	ui_width(area);
+	// Without the legend
+	save_part(area, 0, 0, gtk_widget_get_allocated_height(area) - 34, strip_name);
+}
+
+static int expected_status;
+
+static int has_status(struct main_window *w)
+{
+	ui_picture(w->active_panel->output_drawing_area);
+	return w->active_panel->audio_status == expected_status;
+}
+
+static void save_icon(struct main_window *w, int status, const char *name)
+{
+	expected_status = status;
+	ui_wait(w, has_status);
+	save_part(w->active_panel->output_drawing_area, 0, 112, 0, name);
+}
+
+static void icons(struct main_window *w)
+{
+	set_size(w);
+	movement.amp = movement.noise = 0;
+	ui_play(w, 30); // silence: the level falls slowly
+	save_icon(w, AUDIO_STATUS_NO_INPUT, "icon-no-input");
+	movement.noise = 0.1;
+	ui_play(w, 20);
+	save_icon(w, AUDIO_STATUS_BPH_UNKNOWN, "icon-no-beat");
+	set_up(w);
+	ui_play(w, 2);
+	save_icon(w, AUDIO_STATUS_BPH_UNCONFIRMED, "icon-other-beat");
+	movement = regulated[POS_DU];
+	ui_play(w, 20);
+	save_icon(w, AUDIO_STATUS_OK, "icon-ok");
+}
+
+static void common(void)
+{
+	static const struct {
+		const char *name;
+		struct movement m;
+	} strips[] = {
+		{"strip-on-time", {0, 290, 0, STEADY}},
+		{"strip-gains", {20, 290, 0, STEADY}},
+		{"strip-loses", {-20, 290, 0, STEADY}},
+		{"strip-beat-error", {0, 290, 3, STEADY}},
+		{"strip-poor-signal", {4, 290, 0.2, 2, 0.08}},
+	};
+	for(int i = 0; i < (int)G_N_ELEMENTS(strips); i++) {
+		strip_name = strips[i].name;
+		strip_movement = strips[i].m;
+		run_scene(strip_name, strip);
+	}
+	run_scene("icons", icons);
+}
+
+/* ---- */
+
+/* As main() of the program does, for a language that need not be the one of the system */
+static void set_language(void)
+{
+	g_setenv("LANGUAGE", texts->language, TRUE);
+	g_setenv("LANG", texts->locale, TRUE);
 	g_unsetenv("LC_ALL");
 	g_unsetenv("LC_MESSAGES");
 	setlocale(LC_MESSAGES, "");
@@ -199,24 +683,36 @@ static void set_language(const char *language)
 	bind_textdomain_codeset(PACKAGE, "UTF-8");
 	textdomain(PACKAGE);
 	// Not English by mistake, without the translations
-	CHECK(!strcmp(language, "en") == !strcmp(_("Quit"), "Quit"));
-	g_free(lang);
+	CHECK(!strcmp(texts->language, "en") == !strcmp(_("Quit"), "Quit"));
 }
 
 int main(int argc, char **argv)
 {
-	if(argc != 3 || (strcmp(argv[1], "en") && strcmp(argv[1], "es") && strcmp(argv[1], "de"))) {
-		fprintf(stderr, "usage: %s en|es|de FOLDER\n", argv[0]);
+	int is_common = argc > 2 && !strcmp(argv[1], "common"), found = is_common;
+	for(int i = 0; argc > 2 && i < (int)G_N_ELEMENTS(all_texts); i++)
+		if(!strcmp(argv[1], all_texts[i].language)) {
+			texts = &all_texts[i];
+			found = 1;
+		}
+	if(!found) {
+		fprintf(stderr, "usage: %s en|es|de|common FOLDER [SCENE]\n", argv[0]);
 		return 2;
 	}
 	out_folder = argv[2];
+	only_scene = argc > 3 ? argv[3] : NULL;
 	CHECK(!g_mkdir_with_parents(out_folder, 0755));
 	ui_init();
-	set_language(argv[1]);
-	ui_watch.bph = 28800;
-	ui_watch.sound = movement_sound;
+	set_language();
 	ui_before_start = sound_card;
-	ui_run("measuring", measuring);
+	if(is_common)
+		common();
+	else {
+		run_scene("measuring", measuring);
+		run_scene("guided", guided);
+		run_scene("session", session);
+		run_scene("calibration", calibration);
+		run_scene("recording", recording);
+	}
 	ui_finish();
 	return 0;
 }
