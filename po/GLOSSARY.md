@@ -23,6 +23,8 @@ Keep them consistent.
 
 - Results table headers: RATE, AMP., B.E., L.A., BEAT, and the units shown
   there (s/d, ms, °).
+- The abbreviation B.E., wherever the English text uses it. The full term is
+  translated.
 - Position codes: DU, DD, CU, CD, CL, CR.
 - Calibration status: cal (wait), cal (acq.), cal (done), cal (fail).
 - Units outside the Trend page: ms, °, bph, dBFS, kHz.

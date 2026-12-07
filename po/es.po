@@ -2733,7 +2733,7 @@ msgstr "ampl."
 
 #. TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column
 msgid "BE"
-msgstr "EB"
+msgstr "B.E."
 
 #, c-format
 msgid "Positional error (largest difference in rate): %.1f s/d"

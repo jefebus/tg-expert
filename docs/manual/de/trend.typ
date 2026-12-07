@@ -192,7 +192,7 @@ Linie mit dem Lagenkürzel (DU, DD, ...) markiert jeden Lagenwechsel. Die Bedien
 legen fest:
 
 / Gangabweichung: den senkrechten Bereich des Gangabweichungs-Diagramms: #ui[Auto], ±10 s/t oder ±50 s/t.
-/ Abfallfehler: #ui[Alle] skaliert den Abfallfehler automatisch; < 1 ms und < 2 ms legen einen festen
+/ B.E.: #ui[Alle] skaliert den Abfallfehler automatisch; < 1 ms und < 2 ms legen einen festen
   senkrechten Bereich fest. Größere Werte erscheinen am Rand; die aufgezeichneten Daten und die Statistik
   bleiben unverändert. Die Einstellung gilt auch für die Korrelationen.
 / Zeige: den angezeigten Zeitraum: #ui[Alle] oder die letzten 1, 6 oder 24 Stunden.
@@ -221,7 +221,7 @@ Während der Kalibrierung und einer geführten Messung ist das Löschen nicht m�
 == Korrelationen
 
 Die Seite #ui[Korrelationen] verwendet dieselben aufgezeichneten Messwerte. Ihre drei Streudiagramme zeigen
-Amplitude → Gangabweichung, Abfallfehler → Gangabweichung und Abfallfehler → Amplitude. Die Punkte werden
+Amplitude → Gangabweichung, B.E. → Gangabweichung und B.E. → Amplitude. Die Punkte werden
 nicht verbunden, und ein Zusammenhang beweist keine Ursache. Die Lagenauswahl zeigt alle Lagen als getrennte
 Reihen oder eine einzelne Lage. Farben und Symbole sind in allen Diagrammen gleich. #ui[(nicht gesetzt)] ist
 eine unbekannte Lage, keine weitere physische.
@@ -232,7 +232,7 @@ Die Zeitauswahl #ui[Zeige] und die Achsenbereiche werden mit der Seite #ui[Verla
 Lagenfilter. Werte außerhalb dieser Bereiche erscheinen am Rand.
 
 Halten Sie den Mauszeiger über einen Punkt, um die vergangene Zeit, die aufgezeichnete Lage und die
-verfügbaren Werte zu sehen. Ein Messwert ohne Amplitude kann im Diagramm Abfallfehler → Gangabweichung
+verfügbaren Werte zu sehen. Ein Messwert ohne Amplitude kann im Diagramm B.E. → Gangabweichung
 trotzdem erscheinen; null ist für beide ein gültiger Wert. Messwerte in Stabilisierung werden ausgelassen,
 zählen aber weiterhin für die Achsenbereiche des Verlaufs. Ältere Dateien markieren sie nicht.
 

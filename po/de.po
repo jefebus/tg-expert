@@ -743,10 +743,10 @@ msgid "Amplitude → rate"
 msgstr "Amplitude → Gangabweichung"
 
 msgid "B.E. → rate"
-msgstr "Abfallfehler → Gangabweichung"
+msgstr "B.E. → Gangabweichung"
 
 msgid "B.E. → amplitude"
-msgstr "Abfallfehler → Amplitude"
+msgstr "B.E. → Amplitude"
 
 msgid ""
 "Within one position, shows how rate changes with amplitude. Isochronism "
@@ -776,7 +776,7 @@ msgid "Show"
 msgstr "Zeige"
 
 msgid "B.E."
-msgstr "Abfallfehler"
+msgstr "B.E."
 
 #. TRANSLATORS: guided measurement: preset of two positions (dial up, crown down)
 msgid "2 positions"
@@ -2092,7 +2092,7 @@ msgid "Trend"
 msgstr "Verlauf"
 
 msgid "Trend: rate, amplitude, and BE over time"
-msgstr "Verlauf: Gangabweichung, Amplitude und Abfallfehler über die Zeit"
+msgstr "Verlauf: Gangabweichung, Amplitude und B.E. über die Zeit"
 
 msgid ""
 "Drag over the graphs, in either direction, to select a time range.\n"
@@ -2309,7 +2309,7 @@ msgid "Ampl. (°)"
 msgstr "Ampl. (°)"
 
 msgid "B.E. (ms)"
-msgstr "Abfallf. (ms)"
+msgstr "B.E. (ms)"
 
 #. TRANSLATORS: positional evaluation: heading of the table of COSC criteria
 msgid "COSC criteria (ISO 3159, movements over 20 mm)"
@@ -2489,7 +2489,7 @@ msgid "Mean amp."
 msgstr "Mittl. Amplitude"
 
 msgid "Mean B.E."
-msgstr "Mittl. Abfallfehler"
+msgstr "Mittl. B.E."
 
 msgid "Snapshots"
 msgstr "Aufnahmen"
@@ -2751,7 +2751,7 @@ msgstr "Ampl."
 
 #. TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column
 msgid "BE"
-msgstr "AF"
+msgstr "B.E."
 
 #, c-format
 msgid "Positional error (largest difference in rate): %.1f s/d"
