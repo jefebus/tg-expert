@@ -402,10 +402,8 @@ static void guided(struct main_window *w)
 		ui_click(ui_button(window, _("Start _measuring now")));
 		int s = settling + 130;
 		readings(w, m, 0, s);
-		if(step == 2) {
-			gtk_window_resize(GTK_WINDOW(window), 1, 1); // without the room of the first page
+		if(step == 2)
 			save(window, 0, "guided");
-		}
 		for(; s < 600 && !w->guided_hold; s += TREND_INTERVAL_S)
 			readings(w, m, s, TREND_INTERVAL_S);
 		CHECK(w->guided_hold); // the position is complete
