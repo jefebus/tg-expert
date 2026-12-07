@@ -483,5 +483,11 @@ void init_main_window(struct main_window *w);
  * @param w Main window.
  */
 void delete_range_update(struct main_window *w);
+/** @brief Update Edit > Delete selected range as soon as a range of the Trend
+ * of @p op is chosen or forgotten.
+ * @param w Main window.
+ * @param op Output panel with a Trend.
+ */
+void follow_trend_selection(struct main_window *w, struct output_panel *op);
 
 #endif

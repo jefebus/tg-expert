@@ -82,6 +82,8 @@ void handle_tab_changed(GtkNotebook *nbk, GtkWidget *panel, guint x, struct main
 {
 	UNUSED(nbk);
 	UNUSED(x);
+	// GTK 4 changes the page while the window is destroyed, its controls first
+	if(w->zombie) return;
 	// These are NULL for the Real Time tab
 	struct output_panel *op = g_object_get_data(G_OBJECT(panel), "op-pointer");
 	char *tab_name = g_object_get_data(G_OBJECT(panel), "tab-name");
@@ -329,6 +331,7 @@ struct output_panel *add_new_tab(struct snapshot *s, char *name, struct main_win
 	op_set_paperstrip_settings(op, w->active_panel->paperstrip_tick_seconds,
 		w->active_panel->paperstrip_window_seconds);
 	op_set_trend_changed_callback(op, handle_trend_changed, w);
+	follow_trend_selection(w, op);
 	g_object_set_data(G_OBJECT(op->panel), "main-window", w); // for its close button
 	GtkWidget *label = make_tab_label(name, op);
 	tg_show_all(op->panel);

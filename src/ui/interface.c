@@ -1153,6 +1153,7 @@ static void start_interface(GApplication *app, void *p)
 	op_set_settling_setting(
 		w->active_panel, w->settling_seconds, handle_settling_setting_changed, w);
 	op_set_trend_changed_callback(w->active_panel, handle_trend_changed, w);
+	follow_trend_selection(w, w->active_panel);
 	trend_start_settling(w->active_panel->trend, w->settling_seconds);
 
 	init_main_window(w);

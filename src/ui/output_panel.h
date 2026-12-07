@@ -82,6 +82,7 @@ struct output_panel {
 	int trend_selection;		     // a range is chosen (the pointer moved)
 	double trend_sel_from, trend_sel_to; // where the drag started and where it is
 	double trend_press_x;
+	double trend_drag_x0;		  // where the gesture began, in pixels of the area
 	gint64 trend_sel_origin;	  // op->trend->start_us of the range: another Trend clears it
 	int trend_editing;		  // deleting is allowed (op_set_trend_editing)
 	GtkWidget *trend_selection_label; // the range and its readings, or how to choose one

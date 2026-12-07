@@ -466,6 +466,8 @@ static void build_cancelled(struct guided_ui *ui, GtkWidget *box)
 
 static void rebuild(struct guided_ui *ui)
 {
+	// GTK 4 keeps the default button after it is removed
+	gtk_window_set_default_widget(GTK_WINDOW(ui->window), NULL);
 	container_clear(ui->box);
 	ui->preset_combo = ui->minutes_spin = ui->settling_spin = NULL;
 	ui->positions_label = ui->total_label = ui->run_label = ui->start_button = NULL;

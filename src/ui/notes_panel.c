@@ -61,8 +61,9 @@ struct notes_panel {
 	int updating;	       // the widgets are being filled from the session
 	int width;	       // px, chosen by dragging the grip at the left edge
 	int dragging;
-	double drag_x; // pointer x (root) and width when the drag started
+	double drag_x; // pointer x (window) and width when the drag started
 	int drag_width;
+	double drag_origin; // x of the grip in the window then
 };
 
 static char **entry_field(struct notes_panel *np, int i)
@@ -264,30 +265,29 @@ static int grip_release(struct notes_panel *np)
 	return 1;
 }
 
-/* The pointer of the gesture, in the coordinates of the window */
-static double gesture_window_x(GtkGesture *gesture)
+/* Where the grip is in the window: it moves as the panel gets wider */
+static double grip_origin(GtkGesture *gesture)
 {
 	GtkWidget *widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(gesture));
-	double x = 0, y = 0, wx = 0, wy = 0;
-	gtk_gesture_get_point(
-		gesture, gtk_gesture_single_get_current_sequence(GTK_GESTURE_SINGLE(gesture)), &x, &y);
+	double wx = 0, wy = 0;
 	gtk_widget_translate_coordinates(
-		widget, GTK_WIDGET(gtk_widget_get_root(widget)), x, y, &wx, &wy);
+		widget, GTK_WIDGET(gtk_widget_get_root(widget)), 0, 0, &wx, &wy);
 	return wx;
 }
 
 static void handle_grip_press(GtkGestureDrag *g, double x, double y, struct notes_panel *np)
 {
-	UNUSED(x);
 	UNUSED(y);
-	grip_press(np, gesture_window_x(GTK_GESTURE(g)));
+	np->drag_origin = grip_origin(GTK_GESTURE(g));
+	grip_press(np, np->drag_origin + x);
 }
 
+/* The gesture's offset is between points in the coordinates of the grip, which has moved
+ * since: in the window, the pointer is at the start + the offset + what the grip moved */
 static void handle_grip_motion(GtkGestureDrag *g, double dx, double dy, struct notes_panel *np)
 {
-	UNUSED(dx);
 	UNUSED(dy);
-	grip_drag(np, gesture_window_x(GTK_GESTURE(g)));
+	grip_drag(np, np->drag_x + dx + grip_origin(GTK_GESTURE(g)) - np->drag_origin);
 }
 
 static void handle_grip_release(GtkGestureDrag *g, double dx, double dy, struct notes_panel *np)

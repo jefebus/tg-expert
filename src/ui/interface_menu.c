@@ -350,6 +350,13 @@ void delete_range_update(struct main_window *w)
 		set_menu_item_enabled(w, w->delete_range_action, enabled);
 }
 
+void follow_trend_selection(struct main_window *w, struct output_panel *op)
+{
+	if(op->trend_delete_button)
+		g_signal_connect_swapped(op->trend_delete_button, "notify::sensitive",
+			G_CALLBACK(delete_range_update), w);
+}
+
 static void handle_delete_range(GtkWidget *item, struct main_window *w)
 {
 	UNUSED(item);

@@ -58,6 +58,21 @@ void tg_dialog_open(GtkWidget *dialog, tg_dialog_done done, void *data, GDestroy
 void tg_dialog_keep_open(GtkWidget *dialog);
 
 /**
+ * @brief If set, called by tg_dialog_open() in place of showing the dialog,
+ * and again each time it stays open after an answer (tg_dialog_keep_open).
+ * NULL in the program; the tests of the window (tests/ui_harness.c) answer
+ * the dialogs with it.
+ */
+extern void (*tg_dialog_opened)(GtkWidget *dialog);
+
+/**
+ * @brief Answer a dialog opened by tg_dialog_open() as its buttons do, without
+ * the checks of GTK's own dialog (a file chooser checks its file first). For
+ * the tests of the window.
+ */
+void tg_dialog_answer(GtkWidget *dialog, int response);
+
+/**
  * @brief Show a message with a Close button, without waiting for it.
  * @param parent Window it belongs to, or NULL.
  * @param type GTK_MESSAGE_ERROR, _WARNING, _INFO...

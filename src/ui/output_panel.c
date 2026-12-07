@@ -1215,29 +1215,24 @@ static GtkWidget *gesture_widget(GtkGestureDrag *g)
 	return gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(g));
 }
 
-static double drag_x(GtkGestureDrag *g, double dx)
-{
-	double x = 0, y = 0;
-	gtk_gesture_drag_get_start_point(g, &x, &y);
-	return x + dx;
-}
-
+/* The gesture gives where it began, then offsets from there */
 static void trend_drag_begin(GtkGestureDrag *g, double x, double y, struct output_panel *op)
 {
 	UNUSED(y);
+	op->trend_drag_x0 = x;
 	trend_press(gesture_widget(g), op, x);
 }
 
 static void trend_drag_update(GtkGestureDrag *g, double dx, double dy, struct output_panel *op)
 {
 	UNUSED(dy);
-	trend_drag(gesture_widget(g), op, drag_x(g, dx));
+	trend_drag(gesture_widget(g), op, op->trend_drag_x0 + dx);
 }
 
 static void trend_drag_end(GtkGestureDrag *g, double dx, double dy, struct output_panel *op)
 {
 	UNUSED(dy);
-	trend_release(gesture_widget(g), op, drag_x(g, dx));
+	trend_release(gesture_widget(g), op, op->trend_drag_x0 + dx);
 }
 
 static gboolean trend_key_pressed(GtkEventControllerKey *k, guint keyval, guint keycode,

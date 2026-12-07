@@ -249,7 +249,9 @@ void handle_lift_angle(GtkWidget *m, struct main_window *w)
 	gtk_grid_attach(GTK_GRID(grid), l, 0, 1, 1, 1);
 	ld->spin = gtk_spin_button_new_with_range(MIN_LA, MAX_LA, 1);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(ld->spin), old);
-	gtk_entry_set_activates_default(GTK_ENTRY(ld->spin), TRUE);
+	// Enter accepts: a spin button is no entry in GTK 4, its text is
+	gtk_text_set_activates_default(
+		GTK_TEXT(gtk_editable_get_delegate(GTK_EDITABLE(ld->spin))), TRUE);
 	gtk_grid_attach(GTK_GRID(grid), ld->spin, 1, 1, 1, 1);
 
 	ld->warning = gtk_label_new(NULL);
