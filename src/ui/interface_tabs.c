@@ -416,21 +416,15 @@ void handle_snapshot(GtkButton *b, struct main_window *w)
 	session_mark_changed(w);
 }
 
-/* Keyboard shortcut for the most frequent action: Ctrl+Space takes a snapshot.
- * A chord is used because a plain key would clash with typing in the entries
- * and with the focused button. It presses the button itself, so it is only
- * available when the button is: real-time tab, measurable signal, not calibrating. */
-gboolean handle_key_press(GtkWidget *widget, GdkEventKey *event, struct main_window *w)
+/* Keyboard shortcut for the most frequent action: Ctrl+Space takes a snapshot
+ * (the accelerator of win.snapshot). A chord is used because a plain key would
+ * clash with typing in the entries and with the focused button. It presses the
+ * button itself, so it is only available when the button is: real-time tab,
+ * measurable signal, not calibrating. */
+void snapshot_shortcut(struct main_window *w)
 {
-	UNUSED(widget);
-	guint mods = event->state & gtk_accelerator_get_default_mod_mask();
-	if(mods == GDK_CONTROL_MASK && event->keyval == GDK_KEY_space) {
-		if(gtk_widget_get_visible(w->snapshot_button) &&
-			gtk_widget_get_sensitive(w->snapshot_button))
-			gtk_button_clicked(GTK_BUTTON(w->snapshot_button));
-		return TRUE;
-	}
-	return FALSE;
+	if(gtk_widget_get_visible(w->snapshot_button) && gtk_widget_get_sensitive(w->snapshot_button))
+		gtk_button_clicked(GTK_BUTTON(w->snapshot_button));
 }
 
 /* The tab of a run or snapshot whose measurement is kept as it is: its

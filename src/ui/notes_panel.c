@@ -248,32 +248,50 @@ static void handle_grip_realize(GtkWidget *grip, gpointer data)
 	}
 }
 
+/* Dragging the grip with the first button; x is on the screen, since the
+ * grip moves with the panel. The panel is at the right: moving the grip left
+ * widens it. Shown live; the width is remembered on release. The GTK 3 event
+ * handlers below only pass the events on (GTK 4: a GtkGestureDrag). */
+static void grip_press(struct notes_panel *np, double x)
+{
+	np->dragging = 1;
+	np->drag_x = x;
+	np->drag_width = np->width;
+}
+
+static int grip_drag(struct notes_panel *np, double x)
+{
+	if(!np->dragging) return 0;
+	set_width(np, np->drag_width + (int)(np->drag_x - x));
+	return 1;
+}
+
+static int grip_release(struct notes_panel *np)
+{
+	if(!np->dragging) return 0;
+	np->dragging = 0;
+	g_key_file_set_integer(np->w->config_file, "tg", CONFIG_KEY_WIDTH, np->width);
+	return 1;
+}
+
 static gboolean handle_grip_press(GtkWidget *grip, GdkEventButton *e, struct notes_panel *np)
 {
 	UNUSED(grip);
 	if(e->button != 1) return FALSE;
-	np->dragging = 1;
-	np->drag_x = e->x_root;
-	np->drag_width = np->width;
+	grip_press(np, e->x_root);
 	return TRUE;
 }
 
-/* The panel is at the right: moving the grip left widens it. Shown live. */
 static gboolean handle_grip_motion(GtkWidget *grip, GdkEventMotion *e, struct notes_panel *np)
 {
 	UNUSED(grip);
-	if(!np->dragging) return FALSE;
-	set_width(np, np->drag_width + (int)(np->drag_x - e->x_root));
-	return TRUE;
+	return grip_drag(np, e->x_root);
 }
 
 static gboolean handle_grip_release(GtkWidget *grip, GdkEventButton *e, struct notes_panel *np)
 {
 	UNUSED(grip);
-	if(e->button != 1 || !np->dragging) return FALSE;
-	np->dragging = 0;
-	g_key_file_set_integer(np->w->config_file, "tg", CONFIG_KEY_WIDTH, np->width);
-	return TRUE;
+	return e->button == 1 && grip_release(np);
 }
 
 struct notes_panel *notes_panel_new(struct main_window *w)

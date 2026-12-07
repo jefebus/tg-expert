@@ -254,13 +254,10 @@ void tabs_reorder(struct main_window *w);
  * @param w Main window.
  */
 void handle_snapshot(GtkButton *b, struct main_window *w);
-/** @brief Handle measurement keyboard shortcuts.
- * @param widget Widget receiving the event.
- * @param event Key event.
+/** @brief Ctrl+Space: take a snapshot, when the button can.
  * @param w Main window.
- * @return GTK event-handling result.
  */
-gboolean handle_key_press(GtkWidget *widget, GdkEventKey *event, struct main_window *w);
+void snapshot_shortcut(struct main_window *w);
 /** @brief Mark a measurement tab to be kept.
  * @param op Output panel.
  */

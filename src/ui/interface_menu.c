@@ -223,6 +223,7 @@ MENU_HANDLER(positional, positional_window_open(w))
 MENU_HANDLER(manual, handle_manual(NULL, w))
 MENU_HANDLER(about, handle_about(NULL, w))
 MENU_HANDLER(main_menu, gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(w->menu_button), TRUE))
+MENU_HANDLER(snapshot, snapshot_shortcut(w))
 
 /* File > Open recent: the entry carries the path of its session */
 static void act_open_recent(GSimpleAction *a, GVariant *path, gpointer data)
@@ -400,7 +401,6 @@ void init_main_window(struct main_window *w)
 	gtk_widget_set_size_request(w->window, 950, 700);
 
 	g_signal_connect(w->window, "delete_event", G_CALLBACK(delete_event), w);
-	g_signal_connect(w->window, "key-press-event", G_CALLBACK(handle_key_press), w);
 
 	gtk_window_set_title(GTK_WINDOW(w->window), PROGRAM_NAME " " VERSION);
 	gtk_window_set_icon_name(GTK_WINDOW(w->window), ICON_NAME);
@@ -700,6 +700,10 @@ void init_main_window(struct main_window *w)
 	menu_accel(w, "win.manual", "F1");
 	section = menu_section(help_menu);
 	menu_action(w, section, "about", _("About tg-expert"), G_CALLBACK(act_about));
+
+	// Ctrl+Space takes a snapshot (no menu entry: the button is in the header bar)
+	menu_action(w, NULL, "snapshot", NULL, G_CALLBACK(act_snapshot));
+	menu_accel(w, "win.snapshot", "<Control>space");
 
 	// The main menu itself opens with F10, as the menu bar did
 	menu_action(w, NULL, "main-menu", NULL, G_CALLBACK(act_main_menu));

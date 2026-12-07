@@ -1174,51 +1174,73 @@ static int trend_time_at(GtkWidget *widget, struct output_panel *op, double x, d
 	return 1;
 }
 
-static gboolean trend_button_press(GtkWidget *widget, GdkEventButton *e, struct output_panel *op)
+/* Choosing a range of the Trend with the mouse: press, drag, release with
+ * the first button at x (pixels in the area), and Escape. Each returns 1 if
+ * it used the event. The GTK 3 event handlers below only pass the events on;
+ * in GTK 4 a GtkGestureDrag and a GtkEventControllerKey will. */
+static int trend_press(GtkWidget *area, struct output_panel *op, double x)
 {
 	double tm;
-	if(e->button != 1 || e->type != GDK_BUTTON_PRESS || !trend_time_at(widget, op, e->x, &tm))
-		return FALSE;
-	gtk_widget_grab_focus(widget); // for Escape
+	if(!trend_time_at(area, op, x, &tm)) return 0;
+	gtk_widget_grab_focus(area); // for Escape
 	op->trend_dragging = 1;
-	op->trend_press_x = e->x;
+	op->trend_press_x = x;
 	op->trend_sel_from = op->trend_sel_to = tm;
 	op->trend_sel_origin = op->trend->start_us;
 	op->trend_selection = 0; // a click forgets the range; a drag chooses a new one
 	trend_selection_changed(op);
-	return TRUE;
+	return 1;
 }
 
-static gboolean trend_motion(GtkWidget *widget, GdkEventMotion *e, struct output_panel *op)
+static int trend_drag(GtkWidget *area, struct output_panel *op, double x)
 {
 	double tm;
-	if(!op->trend_dragging || !trend_time_at(widget, op, e->x, &tm)) return FALSE;
+	if(!op->trend_dragging || !trend_time_at(area, op, x, &tm)) return 0;
 	op->trend_sel_to = tm;
-	if(fabs(e->x - op->trend_press_x) >= 3) op->trend_selection = 1;
+	if(fabs(x - op->trend_press_x) >= 3) op->trend_selection = 1;
 	trend_selection_changed(op);
-	return TRUE;
+	return 1;
 }
 
-static gboolean trend_button_release(GtkWidget *widget, GdkEventButton *e, struct output_panel *op)
+static int trend_release(GtkWidget *area, struct output_panel *op, double x)
 {
-	if(e->button != 1 || !op->trend_dragging) return FALSE;
+	if(!op->trend_dragging) return 0;
 	double tm;
-	if(trend_time_at(widget, op, e->x, &tm) && fabs(e->x - op->trend_press_x) >= 3) {
+	if(trend_time_at(area, op, x, &tm) && fabs(x - op->trend_press_x) >= 3) {
 		op->trend_sel_to = tm;
 		op->trend_selection = 1;
 	}
 	op->trend_dragging = 0;
 	trend_selection_changed(op);
-	return TRUE;
+	return 1;
+}
+
+static int trend_escape(struct output_panel *op)
+{
+	if(!(op->trend_selection || op->trend_dragging)) return 0;
+	op_clear_trend_selection(op);
+	return 1;
+}
+
+static gboolean trend_button_press(GtkWidget *widget, GdkEventButton *e, struct output_panel *op)
+{
+	return e->button == 1 && e->type == GDK_BUTTON_PRESS && trend_press(widget, op, e->x);
+}
+
+static gboolean trend_motion(GtkWidget *widget, GdkEventMotion *e, struct output_panel *op)
+{
+	return trend_drag(widget, op, e->x);
+}
+
+static gboolean trend_button_release(GtkWidget *widget, GdkEventButton *e, struct output_panel *op)
+{
+	return e->button == 1 && trend_release(widget, op, e->x);
 }
 
 static gboolean trend_key_press(GtkWidget *widget, GdkEventKey *e, struct output_panel *op)
 {
 	UNUSED(widget);
-	if(e->keyval != GDK_KEY_Escape || !(op->trend_selection || op->trend_dragging))
-		return FALSE;
-	op_clear_trend_selection(op);
-	return TRUE;
+	return e->keyval == GDK_KEY_Escape && trend_escape(op);
 }
 
 /* The range of the Trend whose deletion is asked */
