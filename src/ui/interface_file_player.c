@@ -68,14 +68,15 @@ void file_check_end(struct main_window *w)
 	if(w->recording && !w->calibrate && !w->calibration_stop_pending) run_close(w);
 }
 
-static GtkWidget *dialog_grid_row(GtkWidget *grid, int row, const char *title, GtkWidget *value)
+/* A row of the Import recording dialog: what the recording is (labels,
+ * dimmed) or a choice about it (controls) */
+static GtkWidget *dialog_row(GtkWidget *list, const char *title, GtkWidget *value)
 {
-	GtkWidget *label = gtk_label_new(title);
-	gtk_widget_set_halign(label, GTK_ALIGN_END);
-	gtk_grid_attach(GTK_GRID(grid), label, 0, row, 1, 1);
-	if(GTK_IS_LABEL(value)) gtk_label_set_xalign(GTK_LABEL(value), 0);
-	gtk_widget_set_hexpand(value, TRUE);
-	gtk_grid_attach(GTK_GRID(grid), value, 1, row, 1, 1);
+	if(GTK_IS_LABEL(value)) {
+		gtk_label_set_xalign(GTK_LABEL(value), 1);
+		tg_add_class(value, TG_CLASS_DIM);
+	}
+	tg_list_row(list, title, value);
 	return value;
 }
 
@@ -144,30 +145,30 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 		/* TRANSLATORS: button of the Import recording dialog */
 		_("_Cancel"), GTK_RESPONSE_CANCEL, _("_Import"), GTK_RESPONSE_ACCEPT, NULL);
 	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
+	tg_mark_response(dialog, GTK_RESPONSE_ACCEPT, TG_CLASS_SUGGESTED);
 	gtk_window_set_resizable(GTK_WINDOW(dialog), FALSE);
 
-	GtkWidget *grid = gtk_grid_new();
-	gtk_grid_set_row_spacing(GTK_GRID(grid), 8);
-	gtk_grid_set_column_spacing(GTK_GRID(grid), 10);
-	gtk_container_set_border_width(GTK_CONTAINER(grid), 12);
-	gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dialog))), grid);
-
-	int row = 0;
+	// What the recording is, then the watch in it and the calibration
+	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
+	gtk_container_set_border_width(GTK_CONTAINER(content), TG_SPACE_LG);
+	gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dialog))), content);
+	GtkWidget *grid = tg_boxed_list_new();
+	gtk_box_pack_start(GTK_BOX(content), grid, FALSE, FALSE, 0);
 	gchar *name = g_path_get_basename(info.path);
 	GtkWidget *name_label = gtk_label_new(name);
 	gtk_label_set_ellipsize(GTK_LABEL(name_label), PANGO_ELLIPSIZE_MIDDLE);
 	gtk_label_set_max_width_chars(GTK_LABEL(name_label), 50);
 	gtk_widget_set_tooltip_text(name_label, info.path);
-	dialog_grid_row(grid, row++, _("File"), name_label);
+	dialog_row(grid, _("File"), name_label);
 	g_free(name);
 
 	gchar *text = g_strdup_printf("%g kHz", info.sample_rate / 1000.0);
-	dialog_grid_row(grid, row++, _("Sample rate"), gtk_label_new(text));
+	dialog_row(grid, _("Sample rate"), gtk_label_new(text));
 	g_free(text);
 
 	char duration[32];
 	format_duration(duration, sizeof(duration), info.duration);
-	dialog_grid_row(grid, row++, _("Duration"), gtk_label_new(duration));
+	dialog_row(grid, _("Duration"), gtk_label_new(duration));
 
 	GtkWidget *channel_combo = NULL;
 	if(info.channels > 1) {
@@ -186,10 +187,15 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 		gtk_widget_set_tooltip_text(channel_combo,
 			_("Use one channel when only it has the microphone,\n"
 			  "or when the other one is noisier."));
-		dialog_grid_row(grid, row++, _("Channel"), channel_combo);
+		dialog_row(grid, _("Channel"), channel_combo);
 	}
 
 	// The watch in the recording: a wrong beat rate gives no results at all
+	GtkWidget *heading = tg_heading_new(_("Watch"));
+	gtk_widget_set_margin_top(heading, TG_SPACE_MD);
+	gtk_box_pack_start(GTK_BOX(content), heading, FALSE, FALSE, 0);
+	grid = tg_boxed_list_new();
+	gtk_box_pack_start(GTK_BOX(content), grid, FALSE, FALSE, 0);
 	struct recording_watch r = {.w = w, .updating = 1};
 	r.watch = gtk_combo_box_text_new();
 	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(r.watch), "", _(WATCH_NONE_LABEL));
@@ -201,21 +207,19 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 	if(!current_watch || !gtk_combo_box_set_active_id(GTK_COMBO_BOX(r.watch), current_watch))
 		gtk_combo_box_set_active_id(GTK_COMBO_BOX(r.watch), "");
 	gtk_widget_set_tooltip_text(r.watch, _("Saved watches (bph and lift angle)"));
-	dialog_grid_row(grid, row++, _("Watch"), r.watch);
+	dialog_row(grid, _("Watch"), r.watch);
 
 	r.bph = bph_combo_new();
 	bph_combo_show(r.bph, w->bph);
-	gtk_widget_set_halign(r.bph, GTK_ALIGN_START);
 	gtk_widget_set_tooltip_text(r.bph,
 		_("The beat rate of the watch in the recording,\n"
 		  "or \"guess\" to detect it."));
-	dialog_grid_row(grid, row++, _("Beats per hour (bph)"), r.bph);
+	dialog_row(grid, _("Beats per hour (bph)"), r.bph);
 
 	r.la = gtk_spin_button_new_with_range(MIN_LA, MAX_LA, 1);
 	gtk_entry_set_width_chars(GTK_ENTRY(r.la), 4);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(r.la), w->la);
-	gtk_widget_set_halign(r.la, GTK_ALIGN_START);
-	dialog_grid_row(grid, row++, _("Lift angle (degrees)"), r.la);
+	dialog_row(grid, _("Lift angle (degrees)"), r.la);
 	r.updating = 0;
 	g_signal_connect(r.watch, "changed", G_CALLBACK(recording_watch_changed), &r);
 	g_signal_connect(r.bph, "changed", G_CALLBACK(recording_values_changed), &r);
@@ -227,16 +231,14 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 	g_signal_connect(cal_spin, "output", G_CALLBACK(output_cal), NULL);
 	g_signal_connect(cal_spin, "input", G_CALLBACK(input_cal), NULL);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(cal_spin), w->cal);
-	dialog_grid_row(grid, row++, _("Calibration (s/d)"), cal_spin);
-	gtk_widget_set_halign(cal_spin, GTK_ALIGN_START);
+	dialog_row(grid, _("Calibration (s/d)"), cal_spin);
 
-	GtkWidget *help = gtk_label_new(
+	GtkWidget *help = tg_help_label_new(
 		_("The calibration of the sound card the recording was made with. "
 		  "It is used while the recording is the input; the input device keeps its own."));
-	gtk_label_set_xalign(GTK_LABEL(help), 0);
-	gtk_label_set_line_wrap(GTK_LABEL(help), TRUE);
 	gtk_label_set_max_width_chars(GTK_LABEL(help), 50);
-	gtk_grid_attach(GTK_GRID(grid), help, 0, row++, 2, 1);
+	gtk_widget_set_margin_top(help, TG_SPACE_XS);
+	gtk_box_pack_start(GTK_BOX(content), help, FALSE, FALSE, 0);
 
 	gtk_widget_show_all(dialog);
 	int response = gtk_dialog_run(GTK_DIALOG(dialog));
