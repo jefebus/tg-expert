@@ -2,10 +2,26 @@
 
 = Das Hauptfenster <main-window>
 #shot("main-window.png", [Das Hauptfenster bei der Messung einer Uhr mit 28800 bph.])
-Das Fenster besteht aus einer oberen Leiste, einer Reiterzeile, der
-Ergebnistabelle, links dem Gangdiagramm und rechts den Signalform-Anzeigen
-oder den Seiten Verlauf und Korrelationen.
-== Die obere Leiste
+Das Fenster besteht aus einer Kopfleiste, der Messleiste, einer Reiterzeile,
+der Ergebnistabelle, links dem Gangdiagramm und rechts den
+Signalform-Anzeigen oder den Seiten Verlauf und Korrelationen.
+== Die Kopfleiste
+/ Aufzeichnen / Pause: beginnt und beendet einen Abschnitt, eine Zeit
+  ununterbrochener Aufzeichnung (siehe @runs). Während ein Abschnitt
+  aufgezeichnet wird, ist die Schaltfläche rot.
+/ Messung festhalten: behält die aktuelle Messung in einem neuen Reiter, ohne
+  die Aufzeichnung zu unterbrechen. Nur während der Aufzeichnung. Das
+  Tastenkürzel ist Strg+Leertaste.
+/ Titel: die Sitzung (Projekt- oder Dateiname, mit \* solange es
+  ungespeicherte Änderungen gibt) und darunter die gemessene Uhr, bph und
+  Hebungswinkel.
+/ LIVE abhören: gibt den Live-Eingang über Kopfhörer wieder (siehe die
+  Audioeinstellungen).
+/ Hauptmenü: die Schaltfläche mit drei Strichen, oder F10. Es enthält die
+  sechs unten beschriebenen Menüs.
+Auf einem Abschnitt- oder Aufnahme-Reiter sind Aufzeichnen / Pause und
+Messung festhalten ausgeblendet.
+== Die Messleiste
 Von links nach rechts:
 / Uhr: eine Liste gespeicherter Uhren. Die Auswahl einer Uhr setzt deren bph
   und Hebungswinkel. Die Speichern-Schaltfläche legt die aktuellen bph und den
@@ -21,14 +37,9 @@ Von links nach rechts:
   Kalibrierung eingetragen und kann auch von Hand eingegeben werden.
 / Lage: die Lage der Uhr (Zifferblatt oben, Zifferblatt unten, Krone oben,
   Krone unten, Krone links, Krone rechts oder nicht gesetzt).
-/ Aufzeichnen / Pause: beginnt und beendet einen Abschnitt, eine Zeit
-  ununterbrochener Aufzeichnung (siehe @runs).
-/ Messung festhalten: behält die aktuelle Messung in einem neuen Reiter, ohne
-  die Aufzeichnung zu unterbrechen. Nur während der Aufzeichnung. Das
-  Tastenkürzel ist Strg+Leertaste.
 / Aktuelle Aufnahme: der Name des gewählten Aufnahme-Reiters, der bearbeitet
   werden kann.
-Die Menüleiste am oberen Fensterrand hat sechs Menüs:
+Das Hauptmenü am rechten Ende der Kopfleiste hat sechs Menüs:
 
 / Datei: #ui[Neue Sitzung], #ui[Sitzung öffnen…], #ui[Zuletzt verwendet],
   #ui[Audiodatei importieren…], #ui[Speichern], #ui[Speichern unter…],

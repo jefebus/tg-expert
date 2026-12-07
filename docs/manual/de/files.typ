@@ -6,7 +6,7 @@ Messungen werden in Dateien mit der Endung `.tgj` gespeichert.
 == Sitzungen
 Eine Sitzung ist eine `.tgj`-Datei mit allem, was an einer Uhr gemessen wurde: die Projektangaben, die Uhr, ihre Abschnitte und ihre Aufnahmen (siehe @runs). Die Titelleiste zeigt den Projektnamen und die Datei; `*` bedeutet, dass es ungespeicherte Änderungen gibt.
 
-- #ui[Neue Sitzung] beginnt eine leere Sitzung für die in der oberen Leiste gewählte Uhr.
+- #ui[Neue Sitzung] beginnt eine leere Sitzung für die in der Messleiste gewählte Uhr.
 - #ui[Sitzung öffnen…] ersetzt die aktuelle Sitzung durch die einer Datei.
 - #ui[Speichern] schreibt die ganze Sitzung in ihre Datei, gleich welcher Reiter angezeigt wird. Beim ersten Mal wirkt es wie #ui[Speichern unter…].
 - #ui[Speichern unter…] schreibt die Sitzung in eine andere Datei, die dann zur Sitzungsdatei wird.
@@ -66,10 +66,10 @@ Jeder Abschnitt und jede Aufnahme öffnet sich in einem eigenen Reiter, und die 
 
 Um weiterzumessen, etwa nach einem unerwarteten Programmende, klicken Sie auf #ui[Aufzeichnen]: Ein neuer Abschnitt mit der nächsten Nummer beginnt, und neue Aufnahmen gehören zu ihm. Das nächste #ui[Speichern] behält alles aus der Datei und fügt den neuen Abschnitt und die neuen Aufnahmen hinzu.
 
-Das Öffnen einer Sitzung ändert weder die in der oberen Leiste gewählte Uhr noch ihre bph oder ihren Hebungswinkel noch die Kalibrierung. Ein Hinweis zeigt, wie die Uhr der Sitzung zu den gespeicherten Uhren steht: #ui[Diese Uhr verwenden] wählt sie, um mit ihren Einstellungen weiterzumessen. Hat die gespeicherte Uhr inzwischen andere Einstellungen als die Sitzung oder gibt es sie nicht, sagt der Hinweis das und es wird nichts geändert.
+Das Öffnen einer Sitzung ändert weder die in der Messleiste gewählte Uhr noch ihre bph oder ihren Hebungswinkel noch die Kalibrierung. Ein Hinweis zeigt, wie die Uhr der Sitzung zu den gespeicherten Uhren steht: #ui[Diese Uhr verwenden] wählt sie, um mit ihren Einstellungen weiterzumessen. Hat die gespeicherte Uhr inzwischen andere Einstellungen als die Sitzung oder gibt es sie nicht, sagt der Hinweis das und es wird nichts geändert.
 
 == Die Uhr einer Sitzung
-Die Uhr einer Sitzung ist die in der oberen Leiste gewählte. Wird eine andere Uhr gewählt, wenn die Sitzung bereits Aufnahmen oder eine Datei hat, fragt das Programm, ob eine #ui[Neue Sitzung] für sie begonnen oder diese Sitzung mit ihr #ui[verknüpft] werden soll. In beiden Fällen behalten die Aufnahmen ihre Namen und ihre eigenen bph und Hebungswinkel.
+Die Uhr einer Sitzung ist die in der Messleiste gewählte. Wird eine andere Uhr gewählt, wenn die Sitzung bereits Aufnahmen oder eine Datei hat, fragt das Programm, ob eine #ui[Neue Sitzung] für sie begonnen oder diese Sitzung mit ihr #ui[verknüpft] werden soll. In beiden Fällen behalten die Aufnahmen ihre Namen und ihre eigenen bph und Hebungswinkel.
 
 == Uhr oder Hebungswinkel korrigieren <lift-angle-correction>
 Wurde ein Abschnitt oder eine Aufnahme mit der falschen Uhr oder einem falschen Hebungswinkel gemessen, wählen Sie seinen Reiter und im Menü #ui[Bearbeiten] #ui[Uhr oder Hebungswinkel korrigieren…]. Wählen Sie die richtige gespeicherte Uhr, deren Hebungswinkel dann verwendet wird, oder #ui[(nur Hebungswinkel)] und geben Sie den Hebungswinkel ein, und drücken Sie #ui[Anwenden]. Wurden andere Abschnitte und Aufnahmen der Sitzung mit demselben Hebungswinkel gemessen, können Sie nur diesen oder alle korrigieren. Mit einer gewählten Uhr macht #ui[Auch zur Uhr der Sitzung machen] (standardmäßig gewählt) sie zur Uhr der Projektangaben und des Berichts.
@@ -78,7 +78,7 @@ Die Uhr muss die bph der Messung haben (oder #ui[Schätzung]): eine Uhr mit ande
 
 Die Amplitude ist proportional zum Hebungswinkel; die Amplituden des Abschnitts oder der Aufnahme und ihres Verlaufs werden daher exakt neu berechnet, auch die jeder Lage und die von Tick und Tack. Gangabweichung und Abfallfehler hängen nicht vom Hebungswinkel ab und ändern sich nicht. Eine Amplitude außerhalb des zulässigen Bereichs (von der Mindestamplitude des Algorithmus bis 360°) ist danach nicht verfügbar; beim Messen verworfene Amplituden lassen sich nicht zurückgewinnen. Eine Zeile in den Notizen hält die Korrektur fest. Die Datei ändert sich erst beim Speichern.
 
-Die bph lassen sich nicht korrigieren: ein mit falschen bph gemessener Abschnitt muss neu gemessen werden. Der laufende Abschnitt wird mit dem Hebungswinkel in der oberen Leiste korrigiert, wodurch sein Verlauf neu beginnt.
+Die bph lassen sich nicht korrigieren: ein mit falschen bph gemessener Abschnitt muss neu gemessen werden. Der laufende Abschnitt wird mit dem Hebungswinkel in der Messleiste korrigiert, wodurch sein Verlauf neu beginnt.
 
 == Inhalt einer Datei
 Für jeden Abschnitt und jede Aufnahme:

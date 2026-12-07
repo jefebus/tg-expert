@@ -129,7 +129,7 @@ marcha.]
 El informe PDF incluye la evaluación en su primera página para cada tramo
 elegido medido en dos o más posiciones (véase @files).
 
-Para que la evaluación sea útil, indique la posición en la barra superior
+Para que la evaluación sea útil, indique la posición en la barra de medición
 antes de girar el reloj, use un tiempo de estabilización y mida cada posición
 durante varios minutos. #ui[Medición guiada…] lo hace paso a paso (véase
 @guided).

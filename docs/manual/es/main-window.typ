@@ -2,10 +2,24 @@
 
 = La ventana principal <main-window>
 #shot("main-window.png", [La ventana principal midiendo un reloj de 28800 bph.])
-La ventana tiene una barra superior, una fila de pestañas, la tabla de
-resultados, el diagrama de marcha a la izquierda y, a la derecha, los paneles
-de forma de onda, tendencia o correlaciones.
-== La barra superior
+La ventana tiene una barra de cabecera, la barra de medición, una fila de
+pestañas, la tabla de resultados, el diagrama de marcha a la izquierda y, a la
+derecha, los paneles de forma de onda, tendencia o correlaciones.
+== La barra de cabecera
+/ Grabar / Pausar: empieza y termina un tramo, un periodo de grabación
+  continua (véase @runs). Está en rojo mientras se graba un tramo.
+/ Capturar medición: conserva la medición actual en una pestaña nueva, sin
+  detener la grabación. Solo mientras se graba. El atajo es Ctrl+Espacio.
+/ Título: la sesión (nombre del proyecto o del archivo, con \* mientras haya
+  cambios sin guardar) y, debajo, el reloj, los bph y el ángulo de alzamiento
+  de la medición.
+/ Escuchar LIVE: reproduce la entrada en directo por los auriculares (véanse
+  los ajustes de audio).
+/ Menú principal: el botón de tres líneas, o F10. Contiene los seis menús que
+  se describen más abajo.
+En una pestaña de tramo o de captura, Grabar / Pausar y Capturar medición no
+se muestran.
+== La barra de medición
 De izquierda a derecha:
 / Reloj: una lista de relojes guardados. Al seleccionar uno se establecen sus
   bph y su ángulo de alzamiento. El botón de guardar almacena los bph y el
@@ -21,13 +35,10 @@ De izquierda a derecha:
 / Posición: la posición del reloj (esfera arriba, esfera abajo, corona
   arriba, corona abajo, corona a la izquierda, corona a la derecha, o sin
   definir).
-/ Grabar / Pausar: empieza y termina un tramo, un periodo de grabación
-  continua (véase @runs).
-/ Capturar medición: conserva la medición actual en una pestaña nueva, sin
-  detener la grabación. Solo mientras se graba. El atajo es Ctrl+Espacio.
 / Captura actual: el nombre de la pestaña de captura seleccionada, que puede
   editarse.
-La barra de menús, en la parte superior de la ventana, tiene seis menús:
+El menú principal, en el extremo derecho de la barra de cabecera, tiene seis
+menús:
 
 / Archivo: #ui[Nueva sesión], #ui[Abrir sesión…], #ui[Abrir reciente],
   #ui[Importar archivo de audio…], #ui[Guardar], #ui[Guardar como…],

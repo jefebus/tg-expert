@@ -4,10 +4,27 @@
 
 #shot("main-window.png", [The main window while measuring a 28800 bph watch.])
 
-The window has a top bar, a row of tabs, the results table, the paperstrip on
-the left and, on the right, the waveform, Trend or Correlations page.
+The window has a header bar, the measurement bar, a row of tabs, the results
+table, the paperstrip on the left and, on the right, the waveform, Trend or
+Correlations page.
 
-== The top bar
+== The header bar
+
+/ Record / Pause: starts and ends a run, a period of continuous recording
+  (see @runs). It is red while a run is being recorded.
+/ Take Snapshot: keeps the current measurement in a new tab, without
+  stopping the recording. Only while recording. The shortcut is Ctrl+Space.
+/ Title: the session (project name or file name, with \* while there are
+  unsaved changes) and, under it, the watch, bph and lift angle being
+  measured.
+/ Listen LIVE: plays the live input through headphones (see the audio
+  settings).
+/ Main menu: the button with three lines, or F10. It has the six menus
+  described below.
+
+On a run or snapshot tab, Record / Pause and Take Snapshot are hidden.
+
+== The measurement bar
 
 From left to right:
 
@@ -23,13 +40,9 @@ From left to right:
   calibration, and it can also be typed in.
 / Position: the watch position (dial up, dial down, crown up, crown down,
   crown left, crown right, or not set).
-/ Record / Pause: starts and ends a run, a period of continuous recording
-  (see @runs).
-/ Take Snapshot: keeps the current measurement in a new tab, without
-  stopping the recording. Only while recording. The shortcut is Ctrl+Space.
 / Current snapshot: the name of the selected snapshot tab, which can be
   edited.
-The menu bar at the top of the window has six menus:
+The main menu, at the right end of the header bar, has six menus:
 
 / File: #ui[New session], #ui[Open session…], #ui[Open recent],
   #ui[Import recording…], #ui[Save], #ui[Save as…], #ui[Export data…],

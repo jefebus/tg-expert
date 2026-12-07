@@ -37,7 +37,7 @@ balance differently. Timegraphers use these standard positions:
   [CR], [Crown right],
 )
 
-Select the position in the top bar before placing the watch in it. The
+Select the position in the measurement bar before placing the watch in it. The
 position is recorded with the readings and the snapshots. Wait about a
 minute after turning the watch, so the readings can settle.
 
@@ -53,7 +53,7 @@ In a snapshot tab:
 
 - a name can be added in the #ui[Current snapshot] field; it is shown after
   the number;
-- the position can be changed in the top bar;
+- the position can be changed in the measurement bar;
 - the tab is closed with the × in its title.
 
 A typical session: measure dial up, take a snapshot, turn the watch crown

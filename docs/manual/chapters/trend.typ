@@ -133,7 +133,7 @@ rate resumption cannot be evaluated.]
 A PDF report includes the evaluation on its first page for each chosen run
 measured in two or more positions (see @files).
 
-For a useful evaluation, set the position in the top bar before turning the
+For a useful evaluation, set the position in the measurement bar before turning the
 watch, use a settling time, and measure each position for several minutes.
 #ui[Guided measurement…] does this step by step (see @guided).
 
@@ -173,7 +173,7 @@ program remembers your choices.
 
 Then, for each position:
 
-1. The window shows the position and the program sets it in the top bar. The
+1. The window shows the position and the program sets it in the measurement bar. The
   run is on hold: nothing is recorded.
 2. Place or turn the watch, then press #ui[Start measuring now]. There is no
   automatic continuation: the program always waits for you.

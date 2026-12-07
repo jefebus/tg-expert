@@ -14,10 +14,10 @@ After choosing the file, a dialog shows its name, sample rate and duration, and 
 
 - #ui[Channel], for recordings with more than one channel: #ui[All channels mixed], or a single channel. Use one channel when only it has the microphone, or when the other one is noisier.
 - #ui[Watch]: one of the saved watches, which fills in its beat rate and lift angle. Changing either of them by hand leaves no watch selected.
-- #ui[Beats per hour (bph)] and #ui[Lift angle (degrees)] of the watch in the recording, as in the top bar. A wrong beat rate gives no results at all; #ui[guess] detects it.
+- #ui[Beats per hour (bph)] and #ui[Lift angle (degrees)] of the watch in the recording, as in the measurement bar. A wrong beat rate gives no results at all; #ui[guess] detects it.
 - #ui[Calibration (s/d)]: the calibration of the sound card the recording was made with, as measured in @calibration. It is filled with the current cal. It is used only while the recording is the input: the input device keeps its own, which is the one saved in the settings.
 
-The watch, beat rate and lift angle chosen are then those of the top bar.
+The watch, beat rate and lift angle chosen are then those of the measurement bar.
 
 The supported sample rates are 22.05, 32, 44.1 and 48 kHz. Recordings at other rates are refused with a message; convert them first with an audio editor. WAV files may be integer PCM or floating point; FLAC files of any bit depth are accepted.
 
@@ -38,7 +38,7 @@ While a recording is the input, a small #ui[Recording player] window with its co
 - #ui[Max speed] analyses the recording as fast as the computer can, instead of in real time (see below).
 - #ui[Close] closes the recording and goes back to the input device of the audio settings. Closing the window, or choosing another device in the audio settings, does the same.
 
-The top bar shows #ui[Recording: name · rate] instead of the input device. The cal field shows the cal of the recording; changing it changes only the cal of the recording.
+The measurement bar shows #ui[Recording: name · rate] instead of the input device. The cal field shows the cal of the recording; changing it changes only the cal of the recording.
 
 == Listening and maximum speed
 In real time, #ui[Listen LIVE] plays the recording through the output device, as it does with the microphone.

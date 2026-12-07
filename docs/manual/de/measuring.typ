@@ -33,7 +33,7 @@ Standardlagen:
   [CL], [Krone links],
   [CR], [Krone rechts],
 )
-Die Lage in der oberen Leiste wählen, bevor die Uhr in diese Lage gebracht
+Die Lage in der Messleiste wählen, bevor die Uhr in diese Lage gebracht
 wird. Die Lage wird mit den Messwerten und den Aufnahmen gespeichert. Nach dem
 Drehen der Uhr etwa eine Minute warten, damit sich die Messwerte einpendeln
 können.
@@ -47,7 +47,7 @@ Abschnitt, dessen Aufzeichnung weiterläuft.
 In einem Aufnahme-Reiter:
 - lässt sich im Feld #ui[Aktuelle Aufnahme] ein Name hinzufügen; er steht nach
   der Nummer;
-- lässt sich die Lage in der oberen Leiste ändern;
+- lässt sich die Lage in der Messleiste ändern;
 - wird der Reiter mit dem × in seinem Titel geschlossen.
 Ein typischer Ablauf: mit Zifferblatt oben messen, eine Aufnahme machen, die
 Uhr auf Krone unten drehen, warten, die nächste Aufnahme machen und so weiter.

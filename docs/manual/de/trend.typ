@@ -126,7 +126,7 @@ Ein PDF-Bericht enthält die Bewertung auf seiner ersten Seite für jeden
 gewählten Abschnitt, der in zwei oder mehr Lagen gemessen wurde (siehe
 @files).
 
-Für eine aussagekräftige Bewertung stellen Sie die Lage in der oberen Leiste
+Für eine aussagekräftige Bewertung stellen Sie die Lage in der Messleiste
 ein, bevor Sie die Uhr drehen, verwenden Sie eine Stabilisierungszeit und
 messen Sie jede Lage mehrere Minuten lang. #ui[Geführte Messung…] macht das
 Schritt für Schritt (siehe @guided).

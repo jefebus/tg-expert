@@ -6,7 +6,7 @@ Measurements are saved in files with the `.tgj` extension.
 == Sessions
 A session is one `.tgj` file with everything measured on a watch: the project details, the watch, its runs and its snapshots (see @runs). The title bar shows the project name and the file; `*` means there are unsaved changes.
 
-- #ui[New session] starts an empty session for the watch selected in the top bar.
+- #ui[New session] starts an empty session for the watch selected in the measurement bar.
 - #ui[Open session…] replaces the current session with the one in a file.
 - #ui[Save] writes the whole session to its file, whichever tab is shown. The first time, it works as #ui[Save as…].
 - #ui[Save as…] writes the session to another file, which becomes the session file.
@@ -66,10 +66,10 @@ Each run and each snapshot opens in its own tab, and the session is paused. The 
 
 To go on measuring, for example after the program closed unexpectedly, press #ui[Record]: a new run starts, with the next number, and new snapshots belong to it. The next #ui[Save] keeps everything from the file and adds the new run and snapshots.
 
-Opening a session does not change the watch selected in the top bar, its bph or lift angle, or the calibration. A notice says how the watch of the session relates to the saved watches: #ui[Use this watch] selects it to continue measuring with its settings. If the saved watch now has other settings than the session, or does not exist, the notice says so and nothing is changed.
+Opening a session does not change the watch selected in the measurement bar, its bph or lift angle, or the calibration. A notice says how the watch of the session relates to the saved watches: #ui[Use this watch] selects it to continue measuring with its settings. If the saved watch now has other settings than the session, or does not exist, the notice says so and nothing is changed.
 
 == The watch of a session
-The watch of a session is the one selected in the top bar. Choosing another watch when the session already has snapshots or a file asks whether to start a #ui[New session] for it or to #ui[Associate] this session with it. The snapshots keep their names and their own bph and lift angle either way.
+The watch of a session is the one selected in the measurement bar. Choosing another watch when the session already has snapshots or a file asks whether to start a #ui[New session] for it or to #ui[Associate] this session with it. The snapshots keep their names and their own bph and lift angle either way.
 
 == Correcting the watch or the lift angle <lift-angle-correction>
 If a run or snapshot was measured with the wrong watch selected, or with the wrong lift angle, select its tab and choose #ui[Correct watch or lift angle…] in the #ui[Edit] menu. Choose the right saved watch, whose lift angle is then used, or #ui[(lift angle only)] and type the lift angle, and press #ui[Apply]. When other runs and snapshots of the session were measured with the same lift angle, you can correct only this one or all of them. With a watch chosen, #ui[Also make it the watch of the session] (checked by default) makes it the watch in the project details and the report.
@@ -78,7 +78,7 @@ The watch must have the beat rate of the measurement (or #ui[guess]): a watch of
 
 The amplitude is proportional to the lift angle, so the amplitudes of the run or snapshot and of its Trend are recalculated exactly, also those of each position and of tic and toc. Rates and beat errors do not depend on the lift angle and do not change. An amplitude that falls outside the accepted range (from the minimum amplitude of the algorithm to 360°) becomes unavailable; amplitudes that were refused when measuring cannot be recovered. A line in the notes records the correction. The file changes only when you save.
 
-The beat rate cannot be corrected: a run measured with the wrong bph has to be measured again. The run being recorded is corrected with the lift angle in the top bar, which starts its Trend over.
+The beat rate cannot be corrected: a run measured with the wrong bph has to be measured again. The run being recorded is corrected with the lift angle in the measurement bar, which starts its Trend over.
 
 == What a file contains
 For each run and snapshot:

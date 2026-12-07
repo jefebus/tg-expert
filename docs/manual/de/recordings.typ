@@ -14,10 +14,10 @@ Nach der Wahl der Datei zeigt ein Dialog ihren Namen, ihre Abtastrate und ihre D
 
 - #ui[Kanal], bei Dateien mit mehr als einem Kanal: #ui[Alle Kanäle gemischt] oder ein einzelner Kanal. Verwenden Sie einen Kanal, wenn nur er das Mikrofon hat oder wenn der andere stärker rauscht.
 - #ui[Uhr]: eine der gespeicherten Uhren, die ihre Schlagzahl und ihren Hebungswinkel einträgt. Wird einer der beiden Werte von Hand geändert, ist keine Uhr mehr gewählt.
-- #ui[Schläge pro Stunde (bph)] und #ui[Hebungswinkel (Grad)] der Uhr in der Aufzeichnung, wie in der oberen Leiste. Eine falsche Schlagzahl ergibt gar keine Ergebnisse; #ui[Schätzung] erkennt sie.
+- #ui[Schläge pro Stunde (bph)] und #ui[Hebungswinkel (Grad)] der Uhr in der Aufzeichnung, wie in der Messleiste. Eine falsche Schlagzahl ergibt gar keine Ergebnisse; #ui[Schätzung] erkennt sie.
 - #ui[Kalibrierung (s/Tag)]: die Kalibrierung der Soundkarte, mit der die Aufzeichnung gemacht wurde, gemessen wie in @calibration. Sie ist mit der aktuellen Kalibrierung vorbelegt. Sie gilt nur, solange die Audiodatei der Eingang ist: Das Eingabegerät behält seine eigene, die in den Einstellungen gespeichert wird.
 
-Die gewählte Uhr, Schlagzahl und der Hebungswinkel werden dann die der oberen Leiste.
+Die gewählte Uhr, Schlagzahl und der Hebungswinkel werden dann die der Messleiste.
 
 Unterstützte Abtastraten sind 22.05, 32, 44.1 und 48 kHz. Dateien mit anderen Raten werden mit einer Meldung abgelehnt; wandeln Sie sie vorher mit einem Audioeditor um. WAV-Dateien können Ganzzahl- oder Gleitkomma-PCM enthalten; FLAC-Dateien werden in jeder Bittiefe angenommen.
 
@@ -38,7 +38,7 @@ Solange eine Audiodatei der Eingang ist, wird über dem Hauptfenster ein kleines
 - #ui[Max. Tempo] analysiert die Datei so schnell, wie der Computer kann, statt in Echtzeit (siehe unten).
 - #ui[Schließen] schließt die Audiodatei und kehrt zum Eingabegerät der Audioeinstellungen zurück. Das Schließen des Fensters oder die Wahl eines anderen Geräts in den Audioeinstellungen bewirkt dasselbe.
 
-Die obere Leiste zeigt #ui[Audiodatei: Name · Rate] statt des Eingabegeräts. Das Feld cal zeigt die Kalibrierung der Datei; eine Änderung ändert nur die Kalibrierung der Datei.
+Die Messleiste zeigt #ui[Audiodatei: Name · Rate] statt des Eingabegeräts. Das Feld cal zeigt die Kalibrierung der Datei; eine Änderung ändert nur die Kalibrierung der Datei.
 
 == Abhören und maximales Tempo
 In Echtzeit gibt #ui[LIVE abhören] die Datei über das Ausgabegerät wieder, wie beim Mikrofon.

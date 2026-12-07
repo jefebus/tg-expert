@@ -32,7 +32,7 @@ posiciones estándar:
   [CL], [Corona a la izquierda],
   [CR], [Corona a la derecha],
 )
-Seleccione la posición en la barra superior antes de colocar el reloj en ella.
+Seleccione la posición en la barra de medición antes de colocar el reloj en ella.
 La posición se registra junto con las lecturas y las capturas. Espere
 alrededor de un minuto después de girar el reloj, para que las lecturas se
 estabilicen.
@@ -46,7 +46,7 @@ tramo, que sigue grabándose.
 En una pestaña de captura:
 - puede añadirse un nombre en el campo #ui[Captura actual]; se muestra tras el
   número;
-- la posición puede cambiarse en la barra superior;
+- la posición puede cambiarse en la barra de medición;
 - la pestaña se cierra con la × de su título.
 Una sesión típica: mida con la esfera arriba, haga una captura, gire el reloj
 con la corona abajo, espere, haga otra captura, y así sucesivamente. Después

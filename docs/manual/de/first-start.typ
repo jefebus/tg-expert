@@ -7,7 +7,7 @@ Audioeingang geöffnet werden.] mit einer Schaltfläche zu den
 Audioeinstellungen.
 == Der Dialog Audioeinstellungen
 Er wird über #ui[Audioeinstellungen…] im Menü #ui[Einstellungen] geöffnet oder über die Audio-Schaltfläche in der
-oberen Leiste, die den aktuell verwendeten Eingang anzeigt.
+Messleiste, die den aktuell verwendeten Eingang anzeigt.
 #shot("audio-settings.png", [Der Dialog Audioeinstellungen. Die Zeile nahe dem
 unteren Rand zeigt den verwendeten Eingang.], width: 55%)
 / Audiosystem: das Soundsystem für Aufnahme und Live-Abhören. Unter Windows

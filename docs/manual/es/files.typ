@@ -6,7 +6,7 @@ Las mediciones se guardan en archivos con la extensión `.tgj`.
 == Sesiones
 Una sesión es un archivo `.tgj` con todo lo medido en un reloj: los datos del proyecto, el reloj, sus tramos y sus capturas (véase @runs). La barra de título muestra el nombre del proyecto y el archivo; `*` indica que hay cambios sin guardar.
 
-- #ui[Nueva sesión] comienza una sesión vacía para el reloj seleccionado en la barra superior.
+- #ui[Nueva sesión] comienza una sesión vacía para el reloj seleccionado en la barra de medición.
 - #ui[Abrir sesión…] sustituye la sesión actual por la de un archivo.
 - #ui[Guardar] escribe la sesión completa en su archivo, sea cual sea la pestaña visible. La primera vez funciona como #ui[Guardar como…].
 - #ui[Guardar como…] escribe la sesión en otro archivo, que pasa a ser el de la sesión.
@@ -66,10 +66,10 @@ Cada tramo y cada captura se abre en su propia pestaña, y la sesión queda en p
 
 Para seguir midiendo, por ejemplo tras un cierre inesperado del programa, pulse #ui[Grabar]: empieza un tramo nuevo, con el número siguiente, y las capturas nuevas pertenecen a él. El siguiente #ui[Guardar] conserva todo lo del archivo y añade el tramo y las capturas nuevos.
 
-Abrir una sesión no cambia el reloj seleccionado en la barra superior, sus bph ni su ángulo de alzamiento, ni la calibración. Un aviso indica cómo se relaciona el reloj de la sesión con los relojes guardados: #ui[Usar este reloj] lo selecciona para seguir midiendo con sus ajustes. Si el reloj guardado tiene ahora otros ajustes que la sesión, o no existe, el aviso lo indica y no se cambia nada.
+Abrir una sesión no cambia el reloj seleccionado en la barra de medición, sus bph ni su ángulo de alzamiento, ni la calibración. Un aviso indica cómo se relaciona el reloj de la sesión con los relojes guardados: #ui[Usar este reloj] lo selecciona para seguir midiendo con sus ajustes. Si el reloj guardado tiene ahora otros ajustes que la sesión, o no existe, el aviso lo indica y no se cambia nada.
 
 == El reloj de una sesión
-El reloj de una sesión es el seleccionado en la barra superior. Si se elige otro reloj cuando la sesión ya tiene capturas o archivo, el programa pregunta si se inicia una #ui[Sesión nueva] para él o se #ui[Asocia] esta sesión con él. En ambos casos las capturas conservan sus nombres y sus propios bph y ángulo de alzamiento.
+El reloj de una sesión es el seleccionado en la barra de medición. Si se elige otro reloj cuando la sesión ya tiene capturas o archivo, el programa pregunta si se inicia una #ui[Sesión nueva] para él o se #ui[Asocia] esta sesión con él. En ambos casos las capturas conservan sus nombres y sus propios bph y ángulo de alzamiento.
 
 == Corregir el reloj o el ángulo de alzamiento <lift-angle-correction>
 Si un tramo o una captura se midió con otro reloj seleccionado, o con un ángulo de alzamiento equivocado, seleccione su pestaña y elija #ui[Corregir el reloj o el ángulo de alzamiento…] en el menú #ui[Editar]. Elija el reloj guardado correcto, cuyo ángulo de alzamiento se usa entonces, o #ui[(solo el ángulo de alzamiento)] e introduzca el ángulo, y pulse #ui[Aplicar]. Si otros tramos y capturas de la sesión se midieron con el mismo ángulo, puede corregir solo este o todos. Con un reloj elegido, #ui[Hacerlo también el reloj de la sesión] (marcado por defecto) lo convierte en el reloj de los datos del proyecto y del informe.
@@ -78,7 +78,7 @@ El reloj debe tener los bph de la medición (o #ui[auto]): no puede elegirse un 
 
 La amplitud es proporcional al ángulo de alzamiento, así que las amplitudes del tramo o la captura y de su tendencia se recalculan de forma exacta, también las de cada posición y las de tic y toc. La marcha y el error de batido no dependen del ángulo de alzamiento y no cambian. Una amplitud que quede fuera del rango aceptado (de la amplitud mínima del algoritmo a 360°) deja de estar disponible; las amplitudes rechazadas al medir no pueden recuperarse. Una línea en las notas deja constancia de la corrección. El archivo solo cambia al guardar.
 
-Los bph no pueden corregirse: un tramo medido con bph equivocados debe medirse de nuevo. El tramo que se está grabando se corrige con el ángulo de alzamiento de la barra superior, lo que hace empezar de nuevo su tendencia.
+Los bph no pueden corregirse: un tramo medido con bph equivocados debe medirse de nuevo. El tramo que se está grabando se corrige con el ángulo de alzamiento de la barra de medición, lo que hace empezar de nuevo su tendencia.
 
 == Qué contiene un archivo
 Para cada tramo y captura:

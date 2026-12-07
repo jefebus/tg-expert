@@ -14,10 +14,10 @@ Tras elegir el archivo, un diálogo muestra su nombre, su frecuencia de muestreo
 
 - #ui[Canal], en archivos con más de un canal: #ui[Todos los canales mezclados] o un solo canal. Use un solo canal si solo ese lleva el micrófono, o si el otro tiene más ruido.
 - #ui[Reloj]: uno de los relojes guardados, que rellena su frecuencia y su ángulo de alzamiento. Si se cambia a mano cualquiera de los dos, deja de haber un reloj elegido.
-- #ui[Frecuencia (bph)] y #ui[Ángulo de alzamiento (grados)] del reloj de la grabación, como en la barra superior. Una frecuencia equivocada no da ningún resultado; #ui[auto] la detecta.
+- #ui[Frecuencia (bph)] y #ui[Ángulo de alzamiento (grados)] del reloj de la grabación, como en la barra de medición. Una frecuencia equivocada no da ningún resultado; #ui[auto] la detecta.
 - #ui[Calibración (s/día)]: la calibración de la tarjeta de sonido con la que se hizo la grabación, medida como en @calibration. Se rellena con la calibración actual. Solo se usa mientras el archivo de audio es la entrada: el dispositivo de entrada conserva la suya, que es la que se guarda en los ajustes.
 
-El reloj, la frecuencia y el ángulo de alzamiento elegidos pasan a ser los de la barra superior.
+El reloj, la frecuencia y el ángulo de alzamiento elegidos pasan a ser los de la barra de medición.
 
 Las frecuencias de muestreo admitidas son 22.05, 32, 44.1 y 48 kHz. Los archivos con otras frecuencias se rechazan con un mensaje; conviértalos antes con un editor de audio. Los archivos WAV pueden ser PCM de enteros o de coma flotante; se aceptan archivos FLAC de cualquier resolución.
 
@@ -38,7 +38,7 @@ Mientras un archivo de audio es la entrada, se muestra sobre la ventana principa
 - #ui[Velocidad máx.] analiza el archivo tan rápido como pueda el ordenador, en lugar de en tiempo real (véase más abajo).
 - #ui[Cerrar] cierra el archivo de audio y vuelve al dispositivo de entrada de los ajustes de audio. Cerrar la ventana, o elegir otro dispositivo en los ajustes de audio, hace lo mismo.
 
-La barra superior muestra #ui[Archivo de audio: nombre · frecuencia] en lugar del dispositivo de entrada. El campo cal muestra la calibración del archivo; cambiarlo solo cambia la calibración del archivo.
+La barra de medición muestra #ui[Archivo de audio: nombre · frecuencia] en lugar del dispositivo de entrada. El campo cal muestra la calibración del archivo; cambiarlo solo cambia la calibración del archivo.
 
 == Escucha y velocidad máxima
 En tiempo real, #ui[Escuchar LIVE] reproduce el archivo por el dispositivo de salida, igual que con el micrófono.
