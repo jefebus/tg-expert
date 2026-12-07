@@ -8,17 +8,17 @@ what is left and the conflicts found on the way.
 Occurrences in `src/ui` (`grep -oE '<call>\('`), the same count before and
 after each phase.
 
-| Call | Before phase 1 | After phase 1 | After phase 2 |
-|---|---:|---:|---:|
-| `gtk_dialog_run` | 30 | 30 | 0 |
-| `gtk_menu*` (GtkMenu, GtkMenuItem) | 57 | 59 | 0 |
-| `gtk_box_pack_*` | 160 | 174 | 174 |
-| `gtk_container_add` | 26 | 28 | 28 |
-| `gtk_widget_show_all` | 23 | 23 | 0 (22 `tg_show_all`) |
-| `gtk_widget_destroy` | 43 | 43 | 13 (windows only) |
-| `gtk_combo_box_text*` | 53 | 53 | 53 |
-| `"draw"` handlers | 12 | 12 | 0 (`tg_set_draw_func`) |
-| `GdkEvent*` in handlers | 10 | 10 | 10 (thin wrappers) |
+| Call | Before phase 1 | After phase 1 | After phase 2 | After phase 3 |
+|---|---:|---:|---:|---:|
+| `gtk_dialog_run` | 30 | 30 | 0 | 0 |
+| `gtk_menu*` (GtkMenu, GtkMenuItem) | 57 | 59 | 0 | 0 |
+| `gtk_box_pack_*` | 160 | 174 | 174 | 0 (`tg_box_pack`) |
+| `gtk_container_add` | 26 | 28 | 28 | 0 (`tg_container_add`) |
+| `gtk_widget_show_all` | 23 | 23 | 0 (22 `tg_show_all`) | 0 |
+| `gtk_widget_destroy` | 43 | 43 | 13 (windows only) | 0 (`gtk_window_destroy`) |
+| `gtk_combo_box_text*` | 53 | 53 | 53 | 50 (kept, see phase 3) |
+| `"draw"` handlers | 12 | 12 | 0 (`tg_set_draw_func`) | 0 |
+| `GdkEvent*` in handlers | 10 | 10 | 10 (thin wrappers) | 0 (event controllers) |
 
 Phase 1 adds a few packing calls (the new groups and cards). Phase 2 removes
 what GTK 4 cannot do at all; the mechanical renames (`gtk_box_pack_*`,
@@ -150,6 +150,52 @@ Record/Pause, Take Snapshot and Listen LIVE. Edit > Delete selected range
 follows the selection of the Trend with each refresh of the window.
 `make_screenshots.py` walks the menu bar again, as on master. The manual is
 updated at the end (its text still describes the header bar of phase 1).
+
+## Phase 3: GTK 4 (2026-12-07, on `uiredesign-phase3`)
+
+GTK 4.8 is the minimum, so that Debian 12 builds it: `configure.ac` sets
+`GDK_VERSION_MIN_REQUIRED` and `GDK_VERSION_MAX_ALLOWED` to 4.8, and
+`make lint-deprecated` keeps the code to that API. GtkComboBoxText, GtkDialog,
+GtkMessageDialog, GtkFileChooserDialog and GtkInfoBar are deprecated in 4.10
+but work in every GTK 4; replacing them (GtkDropDown, GtkAlertDialog,
+GtkFileDialog) needs 4.10 and is left for a later step.
+
+`ui_gtk.h` gives the GTK 3 idioms their GTK 4 equivalents, so most of the
+port was a rename: `tg_box_pack` (expand and fill as before; expand is set
+on the child explicitly, as GTK 4 propagates it), `tg_container_add`,
+`tg_remove` (a notebook page is removed through the notebook), `tg_show_all`,
+`tg_button_set_icon_label`, `tg_toggle_get`/`set` (radio buttons are grouped
+check buttons), `tg_queue_draw_tree` (GTK 4 does not redraw the drawing areas
+of a container queued for drawing).
+
+Other changes: drag gestures for the Trend selection and the notes grip, a
+key controller for Escape on the Trend; the menu bar is a
+GtkPopoverMenuBar from the same model; the CSV format of Export data is a
+choice of the file chooser; the recording player no longer takes the keyboard
+from the main window (`present` of the main window); the About logo is a
+texture; the manual opens with `g_app_info_launch_default_for_uri`.
+
+Checked under Xvfb (Adwaita): main window and readouts, menus (F10, Alt+F),
+Ctrl+Space, export report and data (PDF, CSV), audio settings, algorithm
+configuration, calibration, guided measurement, positional evaluation,
+Trend selection and Escape, notes panel and its grip, deleting a tab, save
+and open sessions, save watch, quit with unsaved changes. Tests, format,
+`lint-gcc`, `lint-deprecated`, `check-headers` and `check-metrics` pass;
+`lint-cppcheck` has only the finding of master (`algorithm_dialog.c:209`).
+
+Packaging: Debian (`libgtk-4-dev`, the .deb built and checked), Windows
+(`tg-expert_resources` with the GTK 4 libraries; `make_msi_resources.sh` adds
+the DLLs they load with `ldd`), macOS (`gtk4`), CI.
+
+Left to check on the real systems:
+
+- Windows: build the MSI in MSYS2 and run it; the list of icons and
+  translations (`?` lines are optional). The third-party notices
+  (`packaging/third-party`) still list GTK 3 and must be collected again
+  with `collect_msi_notices.sh` for the GTK 4 runtime (graphene, gtk4...).
+- macOS: the app bundle with Homebrew's gtk4.
+- The measurement bar wraps to two rows below about 1500 px wide (GTK 4
+  widgets are a little wider); it wrapped before too, at a smaller width.
 
 ## Conflicts with the guide
 
