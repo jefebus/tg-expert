@@ -309,11 +309,24 @@ void session_message(
  * @return Next run number.
  */
 int next_run_number(struct main_window *w);
-/** @brief Ask whether unsaved session changes may be discarded.
+/**
+ * @brief What to do when a step of the session (saving, discarding,
+ * opening, changing the watch) is over.
  * @param w Main window.
- * @return Nonzero if the operation may continue.
+ * @param ok Nonzero if it was done, 0 if cancelled or failed.
+ * @param data Data given with the callback.
  */
-int session_confirm_discard(struct main_window *w);
+typedef void (*session_done)(struct main_window *w, int ok, void *data);
+/** @brief Before the session is replaced or the program closed: ask whether
+ * to save the unsaved changes (and save them), without waiting.
+ * @param w Main window.
+ * @param done Called once: ok nonzero if the operation may go on. Called at
+ * once when there is nothing to save.
+ * @param data Passed to @p done.
+ * @param free_data Frees @p data after @p done, or NULL.
+ */
+void session_confirm_discard(
+	struct main_window *w, session_done done, void *data, GDestroyNotify free_data);
 /** @brief Handle the session information bar's response.
  * @param bar Information bar.
  * @param response Response identifier.
@@ -324,18 +337,28 @@ void handle_session_bar_response(GtkInfoBar *bar, gint response, struct main_win
  * @param w Main window.
  */
 void recent_menu_update(struct main_window *w);
-/** @brief Open a session and replace the current session on success.
+/** @brief Open a session and replace the current session on success, after
+ * asking about unsaved changes.
  * @param w Main window.
  * @param path Session path.
- * @return Nonzero on success.
+ * @param done Called once: ok nonzero if it was opened. May be NULL.
+ * @param data Passed to @p done.
+ * @param free_data Frees @p data after @p done, or NULL.
  */
-int session_open(struct main_window *w, const char *path);
-/** @brief Check whether a saved watch may be applied to the session.
+void session_open(struct main_window *w, const char *path, session_done done, void *data,
+	GDestroyNotify free_data);
+/** @brief The user chose another watch (name NULL: none): with measurements
+ * in the session, ask whether to start a new session or to associate this
+ * one with it. If cancelled, the selection goes back to the watch of the
+ * session.
  * @param w Main window.
  * @param name Watch name.
- * @return Nonzero if the change is allowed.
+ * @param done Called once: ok nonzero if the change is allowed. May be NULL.
+ * @param data Passed to @p done.
+ * @param free_data Frees @p data after @p done, or NULL.
  */
-int session_watch_change_allowed(struct main_window *w, const char *name);
+void session_watch_change(struct main_window *w, const char *name, session_done done,
+	void *data, GDestroyNotify free_data);
 /** @brief Start a new session from the menu.
  * @param m Activated menu item.
  * @param w Main window.
@@ -437,6 +460,8 @@ int menu_item_wanted(GtkWidget *item);
  * @param w Main window to initialize.
  */
 void init_main_window(struct main_window *w);
+/* Window data: the full title of the session (session_window_title) */
+#define SESSION_TITLE_KEY "tg-session-title"
 /** @brief Show the session in the title of the header bar and the watch,
  * bph and lift angle in its subtitle. Cheap when nothing changed.
  * @param w Main window.

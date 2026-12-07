@@ -44,9 +44,10 @@ struct main_window {
 	GtkApplication *app;
 
 	GtkWidget *window;
-	GtkWidget *header_bar;	// title, Record/Pause, Snapshot, Listen and the menu
-	GtkWidget *menu_button; // the main menu (File, Edit, View, Settings, Tools, Help)
-	GtkWidget *bar_flow;	// the bars, side by side or in rows when narrow
+	GtkWidget *discard_dialog; // the question about unsaved changes, while open
+	GtkWidget *header_bar;	   // title, Record/Pause, Snapshot, Listen and the menu
+	GtkWidget *menu_button;	   // the main menu (File, Edit, View, Settings, Tools, Help)
+	GtkWidget *bar_flow;	   // the bars, side by side or in rows when narrow
 	GtkWidget *watch_combo_box;
 	GtkWidget *watch_save_button;
 	GtkWidget *watch_delete_button;
@@ -283,18 +284,29 @@ struct snapshot *session_current_run(struct main_window *w);
  */
 GdkPixbuf *program_icon(int size);
 
-/* A save dialog returning the chosen path (UTF-8, with the
- * extension), after asking before replacing a file; NULL if cancelled */
 /**
- * @brief Choose a save path, confirming replacement when necessary.
+ * @brief What to do with the path chosen in a save dialog.
+ * @param w Main window.
+ * @param path UTF-8 path, with the extension; NULL if cancelled. Owned by
+ * the caller of the callback: copy it to keep it.
+ * @param choice The choice of the extra widget of the dialog (an index), or -1.
+ * @param data Data given with the callback.
+ */
+typedef void (*save_path_done)(struct main_window *w, const char *path, int choice, void *data);
+
+/**
+ * @brief Choose a save path, asking before replacing a file, without
+ * waiting: @p done is called once with the answer.
  * @param w Main window owning the chooser.
  * @param title Dialog title.
  * @param suggestion Suggested filename.
  * @param extension Extension to append when needed.
- * @return Allocated UTF-8 path, or NULL if cancelled; free with g_free().
+ * @param done Called with the path, or NULL.
+ * @param data Passed to @p done.
+ * @param free_data Frees @p data after @p done, or NULL.
  */
-char *choose_path_for_save(
-	struct main_window *w, const char *title, const char *suggestion, const char *extension);
+void choose_path_for_save(struct main_window *w, const char *title, const char *suggestion,
+	const char *extension, save_path_done done, void *data, GDestroyNotify free_data);
 
 /* Destroys every child of container (to rebuild its contents) */
 /**

@@ -473,20 +473,27 @@ static gboolean quit(struct main_window *w)
 	return FALSE;
 }
 
+/* The unsaved changes answered (saved or discarded): the program ends */
+static void quit_if_ok(struct main_window *w, int ok, void *data)
+{
+	UNUSED(data);
+	if(ok && !w->zombie) quit(w);
+}
+
 gboolean delete_event(GtkWidget *widget, GdkEvent *event, gpointer w)
 {
 	UNUSED(widget);
 	UNUSED(event);
 	debug("Received delete event\n");
 	struct main_window *mw = w;
-	if(!mw->zombie && session_confirm_discard(mw)) quit(mw);
-	return TRUE;
+	if(!mw->zombie) session_confirm_discard(mw, quit_if_ok, NULL, NULL);
+	return TRUE; // closed by quit(), once the unsaved changes are answered
 }
 
 void handle_quit(GtkMenuItem *m, struct main_window *w)
 {
 	UNUSED(m);
-	if(!w->zombie && session_confirm_discard(w)) quit(w);
+	if(!w->zombie) session_confirm_discard(w, quit_if_ok, NULL, NULL);
 }
 
 static void recompute(struct main_window *w)
@@ -1006,6 +1013,7 @@ static void start_interface(GApplication *app, void *p)
 	w->file_end_pending = 0;
 	w->file_end_handled = 0;
 	w->header_bar = NULL;
+	w->discard_dialog = NULL;
 	w->menu_button = NULL;
 	w->audio_button = NULL;
 	w->audio_button_label = NULL;
@@ -1187,6 +1195,13 @@ static int is_audio_file_name(const char *path)
 	return audio;
 }
 
+/* A session opened from the command line or the file manager: its last tab */
+static void show_last_tab(struct main_window *w, int ok, void *data)
+{
+	UNUSED(data);
+	if(ok) gtk_notebook_set_current_page(GTK_NOTEBOOK(w->notebook), -1);
+}
+
 static void handle_open(GApplication *app, GFile **files, int cnt, char *hint, void *p)
 {
 	UNUSED(hint);
@@ -1204,8 +1219,7 @@ static void handle_open(GApplication *app, GFile **files, int cnt, char *hint, v
 					_("The recording cannot be opened now."), NULL);
 			g_free(utf8);
 		} else if(path) {
-			if(session_open(w, path))
-				gtk_notebook_set_current_page(GTK_NOTEBOOK(w->notebook), -1);
+			session_open(w, path, show_last_tab, NULL, NULL);
 		}
 		g_free(path);
 		if(cnt > 1)

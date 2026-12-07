@@ -210,17 +210,17 @@ static void report_question_free(void *data)
 	g_free(q);
 }
 
-/* The report written to the file chosen */
-static void report_write(struct main_window *w, struct report_data *d)
+static void report_data_free_all(void *data)
 {
-	// "YYYY-MM-DD project.pdf", or the watch name without a project name
-	char day[16];
-	snprintf(day, sizeof(day), "%.10s", d->date);
-	const char *name =
-		d->project.title && *d->project.title ? d->project.title : d->project.watch_label;
-	char *suggestion = session_suggest_filename_ext(day, name, ".pdf");
-	char *path = choose_path_for_save(w, _("Export report"), suggestion, ".pdf");
-	g_free(suggestion);
+	report_data_free(data);
+	g_free(data);
+}
+
+/* The report written to the file chosen */
+static void report_path_chosen(struct main_window *w, const char *path, int choice, void *data)
+{
+	UNUSED(choice);
+	struct report_data *d = data;
 	if(path) {
 		GdkWindow *gw = gtk_widget_get_window(w->window);
 		GdkCursor *busy =
@@ -245,8 +245,21 @@ static void report_write(struct main_window *w, struct report_data *d)
 			if(uri) gtk_recent_manager_add_item(gtk_recent_manager_get_default(), uri);
 			g_free(uri);
 		}
-		g_free(path);
 	}
+}
+
+/* The copy of the session, then the file it goes to */
+static void report_write(struct main_window *w, struct report_data *d)
+{
+	// "YYYY-MM-DD project.pdf", or the watch name without a project name
+	char day[16];
+	snprintf(day, sizeof(day), "%.10s", d->date);
+	const char *name =
+		d->project.title && *d->project.title ? d->project.title : d->project.watch_label;
+	char *suggestion = session_suggest_filename_ext(day, name, ".pdf");
+	choose_path_for_save(w, _("Export report"), suggestion, ".pdf", report_path_chosen, d,
+		report_data_free_all);
+	g_free(suggestion);
 }
 
 /* Export: the chosen parts copied at once (the report shows this moment),
@@ -313,8 +326,9 @@ static void report_answered(GtkWidget *dialog, int response, void *data)
 					measurement_copy(op->snst, tab_title(q->other_tabs[i]));
 		}
 	}
-	report_write(w, &d);
-	report_data_free(&d);
+	struct report_data *copy = g_new(struct report_data, 1);
+	*copy = d;
+	report_write(w, copy); // freed once written
 }
 
 void report_dialog_open(struct main_window *w)

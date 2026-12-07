@@ -168,7 +168,8 @@ void header_update(struct main_window *w)
 {
 	if(!w->header_bar) return;
 	GtkHeaderBar *bar = GTK_HEADER_BAR(w->header_bar);
-	gchar *title = header_title(gtk_window_get_title(GTK_WINDOW(w->window)));
+	// Not gtk_window_get_title(): the header bar sets the window title to its own
+	gchar *title = header_title(g_object_get_data(G_OBJECT(w->window), SESSION_TITLE_KEY));
 	if(g_strcmp0(title, gtk_header_bar_get_title(bar))) gtk_header_bar_set_title(bar, title);
 	g_free(title);
 

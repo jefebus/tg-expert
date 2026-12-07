@@ -96,15 +96,12 @@ void watch_apply(struct main_window *w, int bph, double la)
 	gtk_widget_queue_draw(w->notebook);
 }
 
-void handle_watch_change(GtkComboBox *b, struct main_window *w)
+/* The watch picked in the selector, allowed for the session: its bph and
+ * lift angle are applied */
+static void watch_change_allowed(struct main_window *w, int ok, void *data)
 {
-	UNUSED(b);
-	if(w->watch_updating || !w->controls_active) return;
-	watch_update_buttons(w);
-
-	// The selected watch is the watch of the session: ask before changing it
-	// when the session already has measurements (or put the selection back)
-	if(!session_watch_change_allowed(w, selected_watch(w))) return;
+	UNUSED(data);
+	if(!ok) return;
 	const char *name = selected_watch(w);
 	if(!name) {
 		watch_remember(w, NULL);
@@ -119,6 +116,17 @@ void handle_watch_change(GtkComboBox *b, struct main_window *w)
 	}
 	watch_remember(w, name);
 	watch_apply(w, bph, la);
+}
+
+void handle_watch_change(GtkComboBox *b, struct main_window *w)
+{
+	UNUSED(b);
+	if(w->watch_updating || !w->controls_active) return;
+	watch_update_buttons(w);
+
+	// The selected watch is the watch of the session: ask before changing it
+	// when the session already has measurements (or put the selection back)
+	session_watch_change(w, selected_watch(w), watch_change_allowed, NULL, NULL);
 }
 
 /* A yes/no question about a watch; @p done gets GTK_RESPONSE_YES or another */
@@ -139,7 +147,7 @@ static void watch_save_as(struct main_window *w, const char *name)
 	watch_populate(w, name);
 	// The new watch is now selected: it becomes the watch of the session
 	// as if picked in the selector (it has the current bph and lift angle)
-	session_watch_change_allowed(w, name);
+	session_watch_change(w, name, NULL, NULL, NULL);
 }
 
 /* "Replace it?" for a name already saved, with the Save watch dialog open */

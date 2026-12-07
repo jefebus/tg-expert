@@ -112,19 +112,37 @@ static void recording_values_changed(GtkWidget *widget, struct recording_watch *
 	}
 }
 
-/* The watch, beat rate and lift angle chosen for a recording, set as if
- * chosen in the top bar. Returns 0 if the user cancels the change of the
- * watch of the session. */
-static int recording_use_watch(struct main_window *w, const char *watch, int bph, double la)
+/* What Import recording imports, once the watch is settled */
+struct recording_choice {
+	gchar *path; // UTF-8
+	int channel, cal;
+	gchar *watch; // NULL for none
+	int bph;
+	double la;
+	int watch_changed;
+};
+
+static void recording_choice_free(void *data)
 {
-	if(g_strcmp0(watch, selected_watch(w))) {
-		watch_select(w, watch);
-		if(!session_watch_change_allowed(w, watch)) return 0;
-		watch_remember(w, watch);
-	}
-	watch_apply(w, bph, la);
+	struct recording_choice *c = data;
+	g_free(c->path);
+	g_free(c->watch);
+	g_free(c);
+}
+
+/* The watch, beat rate and lift angle chosen for a recording are set as if
+ * chosen in the measurement bar, then the recording becomes the input.
+ * Nothing happens if the user cancelled the change of the watch of the
+ * session (ok 0). */
+static void recording_watch_settled(struct main_window *w, int ok, void *data)
+{
+	struct recording_choice *c = data;
+	if(!ok) return;
+	if(c->watch_changed) watch_remember(w, c->watch);
+	watch_apply(w, c->bph, c->la);
 	watch_sync_selection(w);
-	return 1;
+	if(request_audio_file(w, c->path, c->channel, c->cal))
+		error("%s", _("The recording cannot be opened now."));
 }
 
 /* The Import recording dialog while it is open, for its answer */
@@ -160,11 +178,23 @@ static void recording_options_answered(GtkWidget *dialog, int response, void *da
 	int bph = bph_combo_value(o->r.bph);
 	if(bph < 0) bph = 0;
 	gtk_spin_button_update(GTK_SPIN_BUTTON(o->r.la));
-	double la = gtk_spin_button_get_value(GTK_SPIN_BUTTON(o->r.la));
-	if(recording_use_watch(w, watch && *watch ? watch : NULL, bph, la) &&
-		request_audio_file(w, o->info.path, channel, cal))
-		error("%s", _("The recording cannot be opened now."));
-	g_free(watch);
+	struct recording_choice *c = g_new0(struct recording_choice, 1);
+	c->path = g_strdup(o->info.path);
+	c->channel = channel;
+	c->cal = cal;
+	c->watch = watch && *watch ? watch : NULL;
+	if(!c->watch) g_free(watch);
+	c->bph = bph;
+	c->la = gtk_spin_button_get_value(GTK_SPIN_BUTTON(o->r.la));
+	c->watch_changed = g_strcmp0(c->watch, selected_watch(w)) != 0;
+	if(c->watch_changed) {
+		// Asks first when the session has measurements with another watch
+		watch_select(w, c->watch);
+		session_watch_change(w, c->watch, recording_watch_settled, c, recording_choice_free);
+		return;
+	}
+	recording_watch_settled(w, 1, c);
+	recording_choice_free(c);
 }
 
 /* What the recording is, and the channel, watch and calibration to use with it */

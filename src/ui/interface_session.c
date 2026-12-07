@@ -79,8 +79,8 @@ error:
 	return f;
 }
 
-/* The file chosen in a save dialog, with the extension added when needed and
- * a confirmation if it exists. NULL if cancelled or unusable. Free with g_free(). */
+/* The file chosen in a save dialog, with the extension added when needed.
+ * NULL if unusable. Free with g_free(). The caller asks before replacing it. */
 static char *chooser_save_path(
 	struct main_window *w, GtkFileChooser *chooser, const char *extension, int force_extension)
 {
@@ -110,19 +110,6 @@ static char *chooser_save_path(
 		filename = with_extension;
 	}
 
-	// g_file_test takes UTF-8 names on Windows too (stat() would not)
-	if(g_file_test(filename, G_FILE_TEST_EXISTS)) {
-		GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(w->window),
-			GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
-			GTK_BUTTONS_OK_CANCEL,
-			_("File %s already exists. Do you want to replace it?"), filename);
-		int replace = GTK_RESPONSE_OK == gtk_dialog_run(GTK_DIALOG(dialog));
-		gtk_widget_destroy(dialog);
-		if(!replace) {
-			g_free(filename);
-			return NULL;
-		}
-	}
 	return filename;
 }
 
@@ -133,63 +120,98 @@ static void add_recent_file(const char *filename)
 	g_free(uri);
 }
 
-static FILE *save_selected_file(
-	struct main_window *w, GtkFileChooser *chooser, const char *extension, int force_extension)
+/* A save dialog while it is open, and then the question about replacing */
+struct save_choice {
+	struct main_window *w;
+	char *extension;
+	int force_extension;
+	GtkWidget *choice; // combo box of the extra widget, or NULL
+	int choice_value;  // its index once chosen, or -1
+	char *path;	   // the path chosen
+	save_path_done done;
+	void *data;
+	GDestroyNotify free_data;
+};
+
+static void save_choice_finish(struct save_choice *c, const char *path)
 {
-	char *filename = chooser_save_path(w, chooser, extension, force_extension);
-	if(!filename) return NULL;
-	FILE *f = fopen_check(filename, "wb", w);
-	if(f) add_recent_file(filename);
-	g_free(filename);
-	return f;
+	if(c->done) c->done(c->w, path, c->choice_value, c->data);
+	if(c->free_data) c->free_data(c->data);
+	g_free(c->extension);
+	g_free(c->path);
+	g_free(c);
 }
 
-static FILE *choose_file_for_save_with_options(struct main_window *w, const char *title,
-	char *suggestion, const char *extension, GtkWidget *extra, GtkWidget *choice,
-	int *selected_choice, int force_extension)
+static void replace_answered(GtkWidget *dialog, int response, void *data)
+{
+	UNUSED(dialog);
+	struct save_choice *c = data;
+	save_choice_finish(c, response == GTK_RESPONSE_OK ? c->path : NULL);
+}
+
+static void save_chooser_answered(GtkWidget *dialog, int response, void *data)
+{
+	struct save_choice *c = data;
+	if(response != GTK_RESPONSE_ACCEPT) {
+		save_choice_finish(c, NULL);
+		return;
+	}
+	if(c->choice) c->choice_value = gtk_combo_box_get_active(GTK_COMBO_BOX(c->choice));
+	c->path = chooser_save_path(
+		c->w, GTK_FILE_CHOOSER(dialog), c->extension, c->force_extension);
+	// g_file_test takes UTF-8 names on Windows too (stat() would not)
+	if(!c->path || !g_file_test(c->path, G_FILE_TEST_EXISTS)) {
+		save_choice_finish(c, c->path);
+		return;
+	}
+	GtkWidget *question = gtk_message_dialog_new(GTK_WINDOW(c->w->window),
+		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
+		GTK_BUTTONS_OK_CANCEL, _("File %s already exists. Do you want to replace it?"),
+		c->path);
+	tg_dialog_open(question, replace_answered, c, NULL);
+}
+
+/* A save dialog: @p done gets the path chosen (with the extension when the
+ * filter or force_extension asks for it), after asking before replacing a
+ * file; NULL if cancelled. @p extra is shown in the dialog; @p choice, a
+ * combo box in it, gives the choice passed to @p done. The dialog opens in
+ * the folder of the session when @p session_folder is set. */
+static void choose_save_path(struct main_window *w, const char *title, const char *suggestion,
+	const char *extension, GtkWidget *extra, GtkWidget *choice, int force_extension,
+	int session_folder, save_path_done done, void *data, GDestroyNotify free_data)
 {
 	GtkWidget *dialog = gtk_file_chooser_dialog_new(title, GTK_WINDOW(w->window),
 		GTK_FILE_CHOOSER_ACTION_SAVE, _("Cancel"), GTK_RESPONSE_CANCEL, _("Save"),
 		GTK_RESPONSE_ACCEPT, NULL);
 	GtkFileChooser *chooser = GTK_FILE_CHOOSER(dialog);
-	if(suggestion) gtk_file_chooser_set_current_name(chooser, suggestion);
-	chooser_set_filters(chooser, extension);
-	if(extra) {
-		gtk_file_chooser_set_extra_widget(chooser, extra);
-		gtk_widget_show_all(extra);
-	}
-
-	FILE *f = NULL;
-	if(GTK_RESPONSE_ACCEPT == gtk_dialog_run(GTK_DIALOG(dialog))) {
-		if(selected_choice && choice)
-			*selected_choice = gtk_combo_box_get_active(GTK_COMBO_BOX(choice));
-		f = save_selected_file(w, chooser, extension, force_extension);
-	}
-	gtk_widget_destroy(dialog);
-	return f;
-}
-
-/* A save dialog that returns the chosen path (UTF-8) instead of opening it */
-char *choose_path_for_save(
-	struct main_window *w, const char *title, const char *suggestion, const char *extension)
-{
-	GtkWidget *dialog = gtk_file_chooser_dialog_new(title, GTK_WINDOW(w->window),
-		GTK_FILE_CHOOSER_ACTION_SAVE, _("Cancel"), GTK_RESPONSE_CANCEL, _("Save"),
-		GTK_RESPONSE_ACCEPT, NULL);
-	GtkFileChooser *chooser = GTK_FILE_CHOOSER(dialog);
-	if(w->session_path) {
+	if(session_folder && w->session_path) {
 		gchar *dir = g_path_get_dirname(w->session_path);
 		gtk_file_chooser_set_current_folder(chooser, dir);
 		g_free(dir);
 	}
 	if(suggestion) gtk_file_chooser_set_current_name(chooser, suggestion);
 	chooser_set_filters(chooser, extension);
+	if(extra) {
+		gtk_file_chooser_set_extra_widget(chooser, extra);
+		gtk_widget_show_all(extra);
+	}
+	struct save_choice *c = g_new0(struct save_choice, 1);
+	c->w = w;
+	c->extension = g_strdup(extension);
+	c->force_extension = force_extension;
+	c->choice = choice;
+	c->choice_value = -1;
+	c->done = done;
+	c->data = data;
+	c->free_data = free_data;
+	tg_dialog_open(dialog, save_chooser_answered, c, NULL);
+}
 
-	char *path = NULL;
-	if(GTK_RESPONSE_ACCEPT == gtk_dialog_run(GTK_DIALOG(dialog)))
-		path = chooser_save_path(w, chooser, extension, 1);
-	gtk_widget_destroy(dialog);
-	return path;
+void choose_path_for_save(struct main_window *w, const char *title, const char *suggestion,
+	const char *extension, save_path_done done, void *data, GDestroyNotify free_data)
+{
+	choose_save_path(
+		w, title, suggestion, extension, NULL, NULL, 1, 1, done, data, free_data);
 }
 
 /* ---- The session ----
@@ -241,6 +263,7 @@ void session_update_title(struct main_window *w)
 	int dirty = session_is_modified(w);
 	w->title_dirty_shown = dirty;
 	gchar *title = session_window_title(&w->project, w->session_path, dirty);
+	g_object_set_data_full(G_OBJECT(w->window), SESSION_TITLE_KEY, g_strdup(title), g_free);
 	gtk_window_set_title(GTK_WINDOW(w->window), title);
 	g_free(title);
 	header_update(w);
@@ -395,26 +418,83 @@ static char *session_suggested_name(struct main_window *w)
 	return s;
 }
 
-static int session_save_as(struct main_window *w)
+/* A step of the session that ends in a callback (session_done) */
+struct session_step {
+	struct main_window *w;
+	session_done done;
+	void *data;
+	GDestroyNotify free_data;
+};
+
+static struct session_step *step_new(
+	struct main_window *w, session_done done, void *data, GDestroyNotify free_data)
+{
+	struct session_step *st = g_new(struct session_step, 1);
+	st->w = w;
+	st->done = done;
+	st->data = data;
+	st->free_data = free_data;
+	return st;
+}
+
+static void step_finish(struct session_step *st, int ok)
+{
+	if(st->done) st->done(st->w, ok, st->data);
+	if(st->free_data) st->free_data(st->data);
+	g_free(st);
+}
+
+static void save_as_chosen(struct main_window *w, const char *path, int choice, void *data)
+{
+	UNUSED(choice);
+	step_finish(data, path ? session_save_to(w, path) : 0);
+}
+
+/* Save as…: the session in a file chosen now; the step ends when it is
+ * saved (ok) or cancelled */
+static void session_save_as(struct main_window *w, struct session_step *st)
 {
 	char *suggestion = session_suggested_name(w);
-	char *path = choose_path_for_save(w, _("Save session"), suggestion, ".tgj");
+	choose_path_for_save(w, _("Save session"), suggestion, ".tgj", save_as_chosen, st, NULL);
 	g_free(suggestion);
-	if(!path) return 0;
-	int saved = session_save_to(w, path);
-	g_free(path);
-	return saved;
 }
 
-static int session_save(struct main_window *w)
+/* Save: in its file, or as Save as… for a session never saved */
+static void session_save(struct main_window *w, struct session_step *st)
 {
-	return w->session_path ? session_save_to(w, w->session_path) : session_save_as(w);
+	if(w->session_path)
+		step_finish(st, session_save_to(w, w->session_path));
+	else
+		session_save_as(w, st);
 }
 
-/* Before the session is replaced or the program closed: 1 to go on, 0 to stop */
-int session_confirm_discard(struct main_window *w)
+static void discard_answered(GtkWidget *dialog, int response, void *data)
 {
-	if(!session_is_modified(w)) return 1;
+	UNUSED(dialog);
+	struct session_step *st = data;
+	st->w->discard_dialog = NULL;
+	if(response == GTK_RESPONSE_REJECT)
+		step_finish(st, 1);
+	else if(response == GTK_RESPONSE_ACCEPT)
+		session_save(st->w, st); // goes on once saved
+	else
+		step_finish(st, 0);
+}
+
+void session_confirm_discard(
+	struct main_window *w, session_done done, void *data, GDestroyNotify free_data)
+{
+	struct session_step *st = step_new(w, done, data, free_data);
+	if(!session_is_modified(w)) {
+		step_finish(st, 1);
+		return;
+	}
+	// Asked already (e.g. the window closed twice): that question answers
+	if(w->discard_dialog) {
+		gtk_window_present(GTK_WINDOW(w->discard_dialog));
+		step_finish(st, 0);
+		return;
+	}
 	GtkWidget *d = gtk_message_dialog_new(GTK_WINDOW(w->window),
 		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
 		GTK_BUTTONS_NONE, "%s", _("Save the changes to the current session?"));
@@ -425,11 +505,8 @@ int session_confirm_discard(struct main_window *w)
 	gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_ACCEPT);
 	tg_mark_response(d, GTK_RESPONSE_ACCEPT, TG_CLASS_SUGGESTED);
 	tg_mark_response(d, GTK_RESPONSE_REJECT, TG_CLASS_DESTRUCTIVE);
-	int r = gtk_dialog_run(GTK_DIALOG(d));
-	gtk_widget_destroy(d);
-	if(r == GTK_RESPONSE_REJECT) return 1;
-	if(r == GTK_RESPONSE_ACCEPT) return session_save(w);
-	return 0;
+	w->discard_dialog = d;
+	tg_dialog_open(d, discard_answered, st, NULL);
 }
 
 static void session_bar_hide(struct main_window *w)
@@ -547,15 +624,23 @@ static void session_clear(struct main_window *w)
 	gtk_widget_queue_draw(w->notebook);
 }
 
-/* A new session records at once, as when the program starts */
-static int session_new(struct main_window *w)
+static void session_new_now(struct main_window *w, int ok, void *data)
 {
-	if(!session_confirm_discard(w)) return 0;
-	session_clear(w);
-	session_set_watch_label(w, selected_watch(w));
-	run_start_new(w, 1);
-	session_mark_saved(w);
-	return 1;
+	if(ok) {
+		session_clear(w);
+		session_set_watch_label(w, selected_watch(w));
+		run_start_new(w, 1);
+		session_mark_saved(w);
+	}
+	struct session_step *st = data;
+	if(st) step_finish(st, ok);
+}
+
+/* A new session records at once, as when the program starts. After asking
+ * about unsaved changes; @p st (or NULL) ends with ok when it is done. */
+static void session_new(struct main_window *w, struct session_step *st)
+{
+	session_confirm_discard(w, session_new_now, st, NULL);
 }
 
 /* ---- File > Open recent (TG-36) ---- */
@@ -571,7 +656,7 @@ static void handle_open_recent(GtkMenuItem *item, struct main_window *w)
 			_("The session file cannot be found. It may have been moved, renamed or deleted, or be on a drive that is not connected."),
 			path);
 	} else
-		session_open(w, path); // asks first about unsaved changes
+		session_open(w, path, NULL, NULL, NULL); // asks first about unsaved changes
 	g_free(path);
 }
 
@@ -629,9 +714,9 @@ static void session_remember(struct main_window *w, const char *path)
 	recent_menu_update(w);
 }
 
-int session_open(struct main_window *w, const char *path)
+/* The session in the file, replacing the current one: 1 if opened */
+static int session_open_now(struct main_window *w, const char *path)
 {
-	if(!session_confirm_discard(w)) return 0;
 	FILE *f = fopen_check((char *)path, "rb", w);
 	if(!f) return 0;
 	struct snapshot **s;
@@ -713,22 +798,108 @@ int session_open(struct main_window *w, const char *path)
 	return 1;
 }
 
-/* The user picked another watch in the selector (name NULL: none). With
- * measurements in the session, ask whether to start a new session or to
- * associate this one with that watch; the measurements keep their names
- * and settings either way. Returns 0 if cancelled: the selection is put
- * back to the watch of the session. */
-int session_watch_change_allowed(struct main_window *w, const char *name)
+/* What session_open() opens once the unsaved changes are answered */
+struct open_request {
+	char *path;
+	struct session_step *st; // or NULL
+};
+
+static void open_request_free(void *data)
 {
+	struct open_request *r = data;
+	g_free(r->path);
+	g_free(r);
+}
+
+static void open_after_discard(struct main_window *w, int ok, void *data)
+{
+	struct open_request *r = data;
+	if(ok) ok = session_open_now(w, r->path);
+	if(r->st) step_finish(r->st, ok);
+	r->st = NULL;
+}
+
+void session_open(struct main_window *w, const char *path, session_done done, void *data,
+	GDestroyNotify free_data)
+{
+	struct open_request *r = g_new(struct open_request, 1);
+	r->path = g_strdup(path);
+	r->st = step_new(w, done, data, free_data);
+	session_confirm_discard(w, open_after_discard, r, open_request_free);
+}
+
+/* The question about the watch of a session with measurements, open */
+struct watch_question {
+	gchar *chosen; // the watch picked, or NULL for none
+	struct session_step *st;
+};
+
+static void watch_question_free(void *data)
+{
+	struct watch_question *q = data;
+	g_free(q->chosen);
+	g_free(q);
+}
+
+/* Not allowed: the selector goes back to the watch of the session */
+static void watch_change_end(struct main_window *w, struct watch_question *q, int allowed)
+{
+	if(!allowed) watch_select(w, w->project.watch_label);
+	step_finish(q->st, allowed);
+	q->st = NULL;
+}
+
+static void watch_new_session_done(struct main_window *w, int ok, void *data)
+{
+	struct watch_question *q = data;
+	if(ok) {
+		session_set_watch_label(w, q->chosen);
+		watch_select(w, q->chosen); // closing the tabs may have restored another one
+	}
+	watch_change_end(w, q, ok);
+}
+
+static void watch_question_answered(GtkWidget *dialog, int response, void *data)
+{
+	UNUSED(dialog);
+	struct watch_question *q = data;
+	struct main_window *w = q->st->w;
+	if(response == 1) {
+		// A new session for the watch: q goes on with it
+		struct watch_question *next = g_new(struct watch_question, 1);
+		next->chosen = q->chosen;
+		next->st = q->st;
+		q->chosen = NULL;
+		q->st = NULL;
+		session_new(w, step_new(w, watch_new_session_done, next, watch_question_free));
+		return;
+	}
+	if(response == 2) {
+		session_set_watch_label(w, q->chosen);
+		session_mark_changed(w);
+	}
+	watch_change_end(w, q, response == 2);
+}
+
+void session_watch_change(struct main_window *w, const char *name, session_done done,
+	void *data, GDestroyNotify free_data)
+{
+	struct session_step *st = step_new(w, done, data, free_data);
 	const char *current = w->project.watch_label;
-	if(!g_strcmp0(name, current)) return 1;
+	if(!g_strcmp0(name, current)) {
+		step_finish(st, 1);
+		return;
+	}
 	if(!session_snapshot_count(w) && !w->session_path) {
 		session_set_watch_label(w, name); // nothing measured yet
-		return 1;
+		step_finish(st, 1);
+		return;
 	}
-	gchar *chosen = g_strdup(name);
-	gchar *question = chosen
-		? g_strdup_printf(_("Use the watch \"%s\" for this session?"), chosen)
+	struct watch_question *q = g_new(struct watch_question, 1);
+	q->chosen = g_strdup(name);
+	q->st = st;
+	gchar *question = q->chosen
+		? g_strdup_printf(_("Use the watch \"%s\" for this session?"), q->chosen)
 		: g_strdup(_("Remove the watch from this session?"));
 	GtkWidget *d = gtk_message_dialog_new(GTK_WINDOW(w->window),
 		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
@@ -738,41 +909,26 @@ int session_watch_change_allowed(struct main_window *w, const char *name)
 	gtk_dialog_add_buttons(GTK_DIALOG(d), _("_Cancel"), GTK_RESPONSE_CANCEL, _("_New session"),
 		1, _("_Associate"), 2, NULL);
 	gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_CANCEL);
-	int r = gtk_dialog_run(GTK_DIALOG(d));
-	gtk_widget_destroy(d);
 	g_free(question);
-
-	int allowed = 0;
-	if(r == 1 && session_new(w)) {
-		session_set_watch_label(w, chosen);
-		watch_select(w, chosen); // closing the tabs may have restored another one
-		allowed = 1;
-	} else if(r == 2) {
-		session_set_watch_label(w, chosen);
-		session_mark_changed(w);
-		allowed = 1;
-	}
-	if(!allowed) watch_select(w, w->project.watch_label);
-	g_free(chosen);
-	return allowed;
+	tg_dialog_open(d, watch_question_answered, q, watch_question_free);
 }
 
 void handle_new_session(GtkMenuItem *m, struct main_window *w)
 {
 	UNUSED(m);
-	session_new(w);
+	session_new(w, NULL);
 }
 
 void handle_save(GtkMenuItem *m, struct main_window *w)
 {
 	UNUSED(m);
-	session_save(w);
+	session_save(w, step_new(w, NULL, NULL, NULL));
 }
 
 void handle_save_as(GtkMenuItem *m, struct main_window *w)
 {
 	UNUSED(m);
-	session_save_as(w);
+	session_save_as(w, step_new(w, NULL, NULL, NULL));
 }
 
 static gboolean localized_csv_available(void)
@@ -818,6 +974,8 @@ static char *csv_suggested_name(struct main_window *w)
 	return suggestion;
 }
 
+static void csv_path_chosen(struct main_window *w, const char *path, int format, void *data);
+
 void export_trend_csv(GtkMenuItem *m, struct main_window *w)
 {
 	UNUSED(m);
@@ -845,15 +1003,26 @@ void export_trend_csv(GtkMenuItem *m, struct main_window *w)
 		w->csv_format == CSV_FORMAT_LOCALIZED && has_localized_format ? 1 : 0);
 	gtk_box_pack_start(GTK_BOX(format_box), format_combo, FALSE, FALSE, 0);
 
-	int format = w->csv_format;
-	FILE *f = choose_file_for_save_with_options(w, _("Export Trend as CSV"), suggestion, ".csv",
-		format_box, format_combo, &format, 1);
+	choose_save_path(w, _("Export Trend as CSV"), suggestion, ".csv", format_box, format_combo,
+		1, 0, csv_path_chosen, NULL, NULL);
 	g_free(suggestion);
-	if(format != w->csv_format) {
+}
+
+/* The CSV file chosen: the Trend of the selected tab in the format chosen */
+static void csv_path_chosen(struct main_window *w, const char *path, int format, void *data)
+{
+	UNUSED(data);
+	if(format >= 0 && format != w->csv_format) {
 		w->csv_format = format;
 		save_config(w);
 	}
+	if(!path) return;
+	struct trend *trend = current_trend(w, NULL);
+	if(!trend || !trend->count) return;
+	FILE *f = fopen_check((char *)path, "wb", w);
 	if(!f) return;
+	add_recent_file(path);
+	gboolean has_localized_format = localized_csv_available();
 
 	char separator, decimal;
 	if(format == CSV_FORMAT_PORTABLE) {
@@ -875,6 +1044,20 @@ void export_trend_csv(GtkMenuItem *m, struct main_window *w)
 	}
 }
 
+static void open_chooser_answered(GtkWidget *dialog, int response, void *data)
+{
+	struct main_window *w = data;
+	if(response != GTK_RESPONSE_ACCEPT) return;
+	char *filename = NULL;
+	GFile *gf = gtk_file_chooser_get_file(GTK_FILE_CHOOSER(dialog));
+	if(gf) {
+		filename = g_file_get_path(gf);
+		g_object_unref(gf);
+	}
+	if(filename) session_open(w, filename, NULL, NULL, NULL);
+	g_free(filename);
+}
+
 void handle_open_session(GtkMenuItem *m, struct main_window *w)
 {
 	UNUSED(m);
@@ -891,18 +1074,5 @@ void handle_open_session(GtkMenuItem *m, struct main_window *w)
 		g_free(dir);
 	}
 
-	char *filename = NULL;
-	if(GTK_RESPONSE_ACCEPT == gtk_dialog_run(GTK_DIALOG(dialog))) {
-		GFile *gf = gtk_file_chooser_get_file(chooser);
-		if(gf) {
-			filename = g_file_get_path(gf);
-			g_object_unref(gf);
-		}
-	}
-	gtk_widget_destroy(dialog);
-
-	if(filename) {
-		session_open(w, filename);
-		g_free(filename);
-	}
+	tg_dialog_open(dialog, open_chooser_answered, w, NULL);
 }
