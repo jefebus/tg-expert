@@ -226,7 +226,9 @@ int main(int argc, char **argv)
 	cairo_surface_t *with_raw = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 180);
 	cairo_t *with_cr = cairo_create(with_raw);
 	drawn_text[0] = 0;
-	debug_signal_draw(saved_panel->debug_signal_area, with_cr, saved_panel);
+	debug_signal_draw(GTK_DRAWING_AREA(saved_panel->debug_signal_area), with_cr,
+		gtk_widget_get_allocated_width(saved_panel->debug_signal_area),
+		gtk_widget_get_allocated_height(saved_panel->debug_signal_area), saved_panel);
 	assert(strstr(drawn_text, "Noise suppression is inactive"));
 	assert(strstr(drawn_text, "Time relative to tic"));
 	cairo_destroy(with_cr);
@@ -240,7 +242,9 @@ int main(int argc, char **argv)
 	cairo_surface_t *shifted = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 180);
 	cairo_t *shifted_cr = cairo_create(shifted);
 	drawn_text[0] = 0;
-	debug_signal_draw(saved_panel->debug_signal_area, shifted_cr, saved_panel);
+	debug_signal_draw(GTK_DRAWING_AREA(saved_panel->debug_signal_area), shifted_cr,
+		gtk_widget_get_allocated_width(saved_panel->debug_signal_area),
+		gtk_widget_get_allocated_height(saved_panel->debug_signal_area), saved_panel);
 	cairo_destroy(shifted_cr);
 	cairo_surface_flush(shifted);
 	int stride = cairo_image_surface_get_stride(with_raw);
@@ -251,7 +255,9 @@ int main(int argc, char **argv)
 	cairo_surface_t *more_layers = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 180);
 	cairo_t *more_cr = cairo_create(more_layers);
 	drawn_text[0] = 0;
-	debug_signal_draw(saved_panel->debug_signal_area, more_cr, saved_panel);
+	debug_signal_draw(GTK_DRAWING_AREA(saved_panel->debug_signal_area), more_cr,
+		gtk_widget_get_allocated_width(saved_panel->debug_signal_area),
+		gtk_widget_get_allocated_height(saved_panel->debug_signal_area), saved_panel);
 	cairo_destroy(more_cr);
 	cairo_surface_flush(more_layers);
 	assert(memcmp(cairo_image_surface_get_data(shifted),
@@ -267,7 +273,9 @@ int main(int argc, char **argv)
 	cairo_surface_t *without_raw = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 180);
 	cairo_t *without_cr = cairo_create(without_raw);
 	drawn_text[0] = 0;
-	debug_signal_draw(saved_panel->debug_signal_area, without_cr, saved_panel);
+	debug_signal_draw(GTK_DRAWING_AREA(saved_panel->debug_signal_area), without_cr,
+		gtk_widget_get_allocated_width(saved_panel->debug_signal_area),
+		gtk_widget_get_allocated_height(saved_panel->debug_signal_area), saved_panel);
 	cairo_destroy(without_cr);
 	cairo_surface_flush(without_raw);
 	assert(memcmp(cairo_image_surface_get_data(with_raw),

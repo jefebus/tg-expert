@@ -88,6 +88,39 @@ GtkWidget *tg_heading_new(const char *text);
 GtkWidget *tg_help_label_new(const char *text);
 
 /**
+ * @brief Draws a drawing area: the signature of GTK 4's draw functions
+ * (GtkDrawingAreaDrawFunc), so that the port only changes tg_set_draw_func().
+ * @param area The drawing area.
+ * @param cr Cairo context.
+ * @param width Width of the area, in pixels.
+ * @param height Height of the area, in pixels.
+ * @param data The data given to tg_set_draw_func().
+ */
+typedef void (*tg_draw_func)(GtkDrawingArea *area, cairo_t *cr, int width, int height, void *data);
+
+/* GTK 3: the "draw" signal, with the size taken from the allocation */
+static inline gboolean tg_draw_trampoline(GtkWidget *widget, cairo_t *cr, void *data)
+{
+	tg_draw_func draw = (tg_draw_func)g_object_get_data(G_OBJECT(widget), "tg-draw-func");
+	draw(GTK_DRAWING_AREA(widget), cr, gtk_widget_get_allocated_width(widget),
+		gtk_widget_get_allocated_height(widget), data);
+	return FALSE;
+}
+
+/**
+ * @brief Set the function that draws a drawing area (GTK 4:
+ * gtk_drawing_area_set_draw_func()).
+ * @param area A GtkDrawingArea.
+ * @param draw The function.
+ * @param data Passed to it.
+ */
+static inline void tg_set_draw_func(GtkWidget *area, tg_draw_func draw, void *data)
+{
+	g_object_set_data(G_OBJECT(area), "tg-draw-func", (gpointer)draw);
+	g_signal_connect(area, "draw", G_CALLBACK(tg_draw_trampoline), data);
+}
+
+/**
  * @brief Add a style class to a widget.
  * @param widget Widget.
  * @param name Class name, one of the TG_CLASS_ names.

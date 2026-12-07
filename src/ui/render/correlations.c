@@ -307,14 +307,18 @@ static void correlation_screen_options(
 	o->font = 10;
 }
 
-static gboolean correlation_draw(GtkWidget *widget, cairo_t *cr, struct output_panel *op)
+static void correlation_draw(
+	GtkDrawingArea *drawing_area, cairo_t *cr, int area_width, int area_height, void *data)
 {
+	GtkWidget *widget = GTK_WIDGET(drawing_area);
+	UNUSED(area_width);
+	UNUSED(area_height);
+	struct output_panel *op = data;
 	struct correlation_options o;
 	correlation_screen_options(&o, widget, op);
 	render_correlation(cr, gtk_widget_get_allocated_width(widget),
 		gtk_widget_get_allocated_height(widget), op->trend, &o,
 		render_theme_get(RENDER_SCREEN));
-	return FALSE;
 }
 
 static gboolean correlation_tooltip(GtkWidget *widget, gint x, gint y, gboolean keyboard_mode,
@@ -453,7 +457,7 @@ GtkWidget *correlations_create_page(struct output_panel *op)
 		gtk_widget_set_size_request(area, 240, 200);
 		g_object_set_data(G_OBJECT(area), "correlation-kind", GINT_TO_POINTER(i + 1));
 		gtk_widget_set_has_tooltip(area, TRUE);
-		g_signal_connect(area, "draw", G_CALLBACK(correlation_draw), op);
+		tg_set_draw_func(area, correlation_draw, op);
 		g_signal_connect(area, "query-tooltip", G_CALLBACK(correlation_tooltip), op);
 		gtk_box_pack_start(GTK_BOX(graph), area, TRUE, TRUE, 0);
 		GtkWidget *description = tg_add_class(gtk_label_new(_(help[i])), TG_CLASS_DIM);

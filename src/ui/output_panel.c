@@ -471,8 +471,12 @@ static void draw_results_table(cairo_t *c, double x0, double width, double heigh
 	}
 }
 
-static gboolean output_draw_event(GtkWidget *widget, cairo_t *c, struct output_panel *op)
+static void output_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
 {
+	GtkWidget *widget = GTK_WIDGET(drawing_area);
+	UNUSED(area_width);
+	UNUSED(area_height);
+	struct output_panel *op = data;
 	cairo_init(c);
 
 	struct snapshot *snst = op->snst;
@@ -586,8 +590,6 @@ static gboolean output_draw_event(GtkWidget *widget, cairo_t *c, struct output_p
 		}
 	}
 #endif
-
-	return FALSE;
 }
 
 /* The waveform panels are drawn by render_waveform() (waveform_render.c);
@@ -607,25 +609,34 @@ static void draw_waveform_panel(
 	render_waveform(c, a.width, a.height, op->snst, &o, render_theme_get(RENDER_SCREEN));
 }
 
-static gboolean tic_draw_event(GtkWidget *widget, cairo_t *c, struct output_panel *op)
+static void tic_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
 {
+	GtkWidget *widget = GTK_WIDGET(drawing_area);
+	UNUSED(area_width);
+	UNUSED(area_height);
+	struct output_panel *op = data;
 	UNUSED(widget);
 	draw_waveform_panel(op->tic_drawing_area, c, op, WAVEFORM_TIC);
-	return FALSE;
 }
 
-static gboolean toc_draw_event(GtkWidget *widget, cairo_t *c, struct output_panel *op)
+static void toc_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
 {
+	GtkWidget *widget = GTK_WIDGET(drawing_area);
+	UNUSED(area_width);
+	UNUSED(area_height);
+	struct output_panel *op = data;
 	UNUSED(widget);
 	draw_waveform_panel(op->toc_drawing_area, c, op, WAVEFORM_TOC);
-	return FALSE;
 }
 
-static gboolean period_draw_event(GtkWidget *widget, cairo_t *c, struct output_panel *op)
+static void period_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
 {
+	GtkWidget *widget = GTK_WIDGET(drawing_area);
+	UNUSED(area_width);
+	UNUSED(area_height);
+	struct output_panel *op = data;
 	UNUSED(widget);
 	draw_waveform_panel(op->period_drawing_area, c, op, WAVEFORM_PERIOD);
-	return FALSE;
 }
 
 /* The measured rate changes a little with every reading, which would make the
@@ -658,8 +669,12 @@ static int center_trace(struct output_panel *op);
 /* The paper strip is drawn by render_paperstrip() (paperstrip_render.c). The
  * live display adds two things to the snapshot data: the trace is centred
  * once when it appears, and the rate guide follows a filtered rate. */
-static gboolean paperstrip_draw_event(GtkWidget *widget, cairo_t *c, struct output_panel *op)
+static void paperstrip_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
 {
+	GtkWidget *widget = GTK_WIDGET(drawing_area);
+	UNUSED(area_width);
+	UNUSED(area_height);
+	struct output_panel *op = data;
 	struct snapshot *snst = op->snst;
 	const int valid_events_wp = snst->events && snst->events_count > 0 &&
 		snst->events_wp >= 0 && snst->events_wp < snst->events_count;
@@ -689,15 +704,17 @@ static gboolean paperstrip_draw_event(GtkWidget *widget, cairo_t *c, struct outp
 	if(font < 12) font = 12;
 	o.font = font;
 	render_paperstrip(c, a.width, a.height, snst, &o, render_theme_get(RENDER_SCREEN));
-	return FALSE;
 }
 
 static const struct color trace_colors[TRACE_STAGE_COUNT + 5] = {{.90, .90, .90}, {.30, .65, 1},
 	{1, .52, .22}, {.80, .50, 1}, {.35, .95, .45}, {1, .85, .20}, {1, .35, .55},
 	{.90, .90, .90}, {.30, 1, .70}, {1, .65, .20}, {1, .31, .82}, {.90, .90, .90}};
 
-static gboolean debug_swatch_draw(GtkWidget *widget, cairo_t *c, gpointer data)
+static void debug_swatch_draw(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
 {
+	GtkWidget *widget = GTK_WIDGET(drawing_area);
+	UNUSED(area_width);
+	UNUSED(area_height);
 	UNUSED(widget);
 	int index = GPOINTER_TO_INT(data);
 	set_color(c, COL_SWATCH, 1);
@@ -706,7 +723,6 @@ static gboolean debug_swatch_draw(GtkWidget *widget, cairo_t *c, gpointer data)
 	set_color(c, trace_colors[index], 1);
 	cairo_rectangle(c, 2, 2, 12, 12);
 	cairo_fill(c);
-	return FALSE;
 }
 
 static void debug_redraw(struct output_panel *op)
@@ -725,8 +741,12 @@ static void debug_layer_changed(GtkWidget *widget, struct output_panel *op)
 	debug_redraw(op);
 }
 
-static gboolean debug_signal_draw(GtkWidget *widget, cairo_t *c, struct output_panel *op)
+static void debug_signal_draw(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
 {
+	GtkWidget *widget = GTK_WIDGET(drawing_area);
+	UNUSED(area_width);
+	UNUSED(area_height);
+	struct output_panel *op = data;
 	GtkAllocation area;
 	gtk_widget_get_allocation(widget, &area);
 	double width = area.width, height = area.height;
@@ -740,7 +760,7 @@ static gboolean debug_signal_draw(GtkWidget *widget, cairo_t *c, struct output_p
 		cairo_show_text(c,
 			p && p->trace_failed ? _("Diagnostic capture could not be allocated.")
 					     : _("Waiting for diagnostic data."));
-		return FALSE;
+		return;
 	}
 
 	const char *span_id = gtk_combo_box_get_active_id(GTK_COMBO_BOX(op->debug_span));
@@ -809,11 +829,14 @@ static gboolean debug_signal_draw(GtkWidget *widget, cairo_t *c, struct output_p
 		cairo_move_to(c, 8, 34);
 		cairo_show_text(c, _("Noise suppression is inactive in Light mode."));
 	}
-	return FALSE;
 }
 
-static gboolean debug_fold_draw(GtkWidget *widget, cairo_t *c, struct output_panel *op)
+static void debug_fold_draw(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
 {
+	GtkWidget *widget = GTK_WIDGET(drawing_area);
+	UNUSED(area_width);
+	UNUSED(area_height);
+	struct output_panel *op = data;
 	GtkAllocation area;
 	gtk_widget_get_allocation(widget, &area);
 	struct waveform_options options = {
@@ -831,11 +854,14 @@ static gboolean debug_fold_draw(GtkWidget *widget, cairo_t *c, struct output_pan
 			GTK_TOGGLE_BUTTON(op->debug_layers[TRACE_STAGE_COUNT + 3]))};
 	render_waveform(
 		c, area.width, area.height, op->snst, &options, render_theme_get(RENDER_SCREEN));
-	return FALSE;
 }
 
-static gboolean debug_draw_event(GtkWidget *widget, cairo_t *c, struct output_panel *op)
+static void debug_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
 {
+	GtkWidget *widget = GTK_WIDGET(drawing_area);
+	UNUSED(area_width);
+	UNUSED(area_height);
+	struct output_panel *op = data;
 	UNUSED(widget);
 	cairo_init(c);
 
@@ -848,7 +874,7 @@ static gboolean debug_draw_event(GtkWidget *widget, cairo_t *c, struct output_pa
 		p->debug && p->debug_size > 1 && p->sample_rate > 0) {
 		double a = p->sample_rate / 10.0;
 		double b = MIN(p->sample_rate * 2.0, p->debug_size - 1);
-		if(b <= a) return FALSE;
+		if(b <= a) return;
 
 		draw_debug_graph(a, b, c, p, op->debug_drawing_area);
 
@@ -862,8 +888,6 @@ static gboolean debug_draw_event(GtkWidget *widget, cairo_t *c, struct output_pa
 		cairo_move_to(c, 8, area.height - 6);
 		cairo_show_text(c, axis);
 	}
-
-	return FALSE;
 }
 
 static void handle_clear_trace(GtkButton *b, struct output_panel *op)
@@ -1051,8 +1075,12 @@ static void trend_options(GtkWidget *widget, struct output_panel *op, struct tre
 	};
 }
 
-static gboolean trend_draw_event(GtkWidget *widget, cairo_t *c, struct output_panel *op)
+static void trend_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
 {
+	GtkWidget *widget = GTK_WIDGET(drawing_area);
+	UNUSED(area_width);
+	UNUSED(area_height);
+	struct output_panel *op = data;
 	GtkAllocation a;
 	gtk_widget_get_allocation(widget, &a);
 	struct trend_render_options o;
@@ -1064,7 +1092,6 @@ static gboolean trend_draw_event(GtkWidget *widget, cairo_t *c, struct output_pa
 		g_idle_add(apply_trend_min_height, g_object_ref(widget));
 	}
 	render_trend(c, a.width, a.height, op->trend, &o, render_theme_get(RENDER_SCREEN));
-	return FALSE;
 }
 
 /* ---- Deleting a range of the Trend (TG-45) ----
@@ -1689,7 +1716,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	op->output_drawing_area = gtk_drawing_area_new();
 	gtk_widget_set_size_request(op->output_drawing_area, 0, OUTPUT_WINDOW_HEIGHT);
 	gtk_box_pack_start(GTK_BOX(readouts), op->output_drawing_area, TRUE, TRUE, 0);
-	g_signal_connect(op->output_drawing_area, "draw", G_CALLBACK(output_draw_event), op);
+	tg_set_draw_func(op->output_drawing_area, output_draw_event, op);
 	gtk_widget_set_events(op->output_drawing_area, GDK_EXPOSURE_MASK);
 
 	GtkWidget *hbox2 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
@@ -1703,8 +1730,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_widget_set_size_request(op->paperstrip_drawing_area, 300, 0);
 	op->paperstrip_frame = titled_frame(op->paperstrip_drawing_area, _(TITLE_PAPERSTRIP));
 	gtk_box_pack_start(GTK_BOX(vbox2), op->paperstrip_frame, TRUE, TRUE, 0);
-	g_signal_connect(
-		op->paperstrip_drawing_area, "draw", G_CALLBACK(paperstrip_draw_event), op);
+	tg_set_draw_func(op->paperstrip_drawing_area, paperstrip_draw_event, op);
 	gtk_widget_set_events(op->paperstrip_drawing_area, GDK_EXPOSURE_MASK);
 
 	// Paper strip buttons: move the trace, center and clear it, and zoom,
@@ -1822,7 +1848,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_box_pack_start(GTK_BOX(trend_page),
 		titled_frame(trend_scroll, _("Trend: rate, amplitude, and BE over time")), TRUE,
 		TRUE, 0);
-	g_signal_connect(op->trend_drawing_area, "draw", G_CALLBACK(trend_draw_event), op);
+	tg_set_draw_func(op->trend_drawing_area, trend_draw_event, op);
 	// Dragging over the graphs chooses a range to delete (TG-45); Escape forgets it
 	gtk_widget_set_events(op->trend_drawing_area,
 		GDK_EXPOSURE_MASK | GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK |
@@ -1919,7 +1945,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_box_pack_start(GTK_BOX(vbox3),
 		titled_frame(op->tic_drawing_area, _("Tic: averaged sound of the first beat")),
 		TRUE, TRUE, 0);
-	g_signal_connect(op->tic_drawing_area, "draw", G_CALLBACK(tic_draw_event), op);
+	tg_set_draw_func(op->tic_drawing_area, tic_draw_event, op);
 	gtk_widget_set_events(op->tic_drawing_area, GDK_EXPOSURE_MASK);
 
 	// Toc waveform area
@@ -1927,7 +1953,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_box_pack_start(GTK_BOX(vbox3),
 		titled_frame(op->toc_drawing_area, _("Toc: averaged sound of the second beat")),
 		TRUE, TRUE, 0);
-	g_signal_connect(op->toc_drawing_area, "draw", G_CALLBACK(toc_draw_event), op);
+	tg_set_draw_func(op->toc_drawing_area, toc_draw_event, op);
 	gtk_widget_set_events(op->toc_drawing_area, GDK_EXPOSURE_MASK);
 
 	// Period waveform area
@@ -1935,7 +1961,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_box_pack_start(GTK_BOX(vbox3),
 		titled_frame(op->period_drawing_area, _("Full period: tic and toc (highlighted)")),
 		TRUE, TRUE, 0);
-	g_signal_connect(op->period_drawing_area, "draw", G_CALLBACK(period_draw_event), op);
+	tg_set_draw_func(op->period_drawing_area, period_draw_event, op);
 	gtk_widget_set_events(op->period_drawing_area, GDK_EXPOSURE_MASK);
 
 	op->detection_status_label = gtk_label_new(" ");
@@ -1973,7 +1999,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		GtkWidget *item = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
 		GtkWidget *swatch = gtk_drawing_area_new();
 		gtk_widget_set_size_request(swatch, 16, 16);
-		g_signal_connect(swatch, "draw", G_CALLBACK(debug_swatch_draw), GINT_TO_POINTER(i));
+		tg_set_draw_func(swatch, debug_swatch_draw, GINT_TO_POINTER(i));
 		gtk_box_pack_start(GTK_BOX(item), swatch, FALSE, FALSE, 0);
 		gtk_box_pack_start(
 			GTK_BOX(item), gtk_label_new(_(layer_names[i])), FALSE, FALSE, 0);
@@ -2008,7 +2034,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_box_pack_start(GTK_BOX(debug_box),
 		titled_frame(op->debug_signal_area, _("Time-domain stages (shared scale)")), FALSE,
 		TRUE, 0);
-	g_signal_connect(op->debug_signal_area, "draw", G_CALLBACK(debug_signal_draw), op);
+	tg_set_draw_func(op->debug_signal_area, debug_signal_draw, op);
 	for(int i = 0; i < 2; i++) {
 		op->debug_fold_area[i] = gtk_drawing_area_new();
 		gtk_widget_set_size_request(op->debug_fold_area[i], 300, 150);
@@ -2017,13 +2043,13 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 				i ? _("Toc detection (independent scales)")
 				  : _("Tic detection (independent scales)")),
 			FALSE, TRUE, 0);
-		g_signal_connect(op->debug_fold_area[i], "draw", G_CALLBACK(debug_fold_draw), op);
+		tg_set_draw_func(op->debug_fold_area[i], debug_fold_draw, op);
 	}
 	op->debug_drawing_area = gtk_drawing_area_new();
 	gtk_widget_set_size_request(op->debug_drawing_area, 300, 100);
 	gtk_box_pack_start(GTK_BOX(debug_box),
 		titled_frame(op->debug_drawing_area, _("Autocorrelation (lag)")), FALSE, TRUE, 0);
-	g_signal_connect(op->debug_drawing_area, "draw", G_CALLBACK(debug_draw_event), op);
+	tg_set_draw_func(op->debug_drawing_area, debug_draw_event, op);
 	gtk_widget_show_all(debug_scroll);
 	gtk_widget_hide(debug_scroll);
 	gtk_widget_set_no_show_all(debug_scroll, TRUE);
