@@ -33,13 +33,22 @@ static void set_position(struct main_window *w, int position)
 
 static void set_name(struct main_window *w, const char *name)
 {
-	gtk_entry_set_text(GTK_ENTRY(w->snapshot_name_entry), name);
+	gtk_editable_set_text(GTK_EDITABLE(w->snapshot_name_entry), name);
 }
 
+/* A shortcut: the action of the window it is given to, if any, is activated */
 static gboolean press(struct main_window *w, guint key, guint modifiers)
 {
-	GdkEventKey event = {.type = GDK_KEY_PRESS, .keyval = key, .state = modifiers};
-	gboolean handled = handle_key_press(w->window, &event, w);
+	char *accel = gtk_accelerator_name(key, modifiers);
+	char **actions = gtk_application_get_actions_for_accel(
+		gtk_window_get_application(GTK_WINDOW(w->window)), accel);
+	gboolean handled = FALSE;
+	if(actions[0] && g_str_has_prefix(actions[0], "win.")) {
+		g_action_group_activate_action(G_ACTION_GROUP(w->window), actions[0] + 4, NULL);
+		handled = TRUE;
+	}
+	g_strfreev(actions);
+	g_free(accel);
 	ui_settle();
 	return handled;
 }
@@ -53,12 +62,12 @@ static void test_runs(struct main_window *w)
 	CHECK(press(w, GDK_KEY_space, GDK_CONTROL_MASK));
 	ui_click(w->record_button);
 	CHECK(!w->recording && ui_tabs(w) == 1);
-	CHECK(!strcmp(gtk_button_get_label(GTK_BUTTON(w->record_button)), "Record"));
+	CHECK(!strcmp(ui_button_text(w->record_button), "Record"));
 	CHECK_TEXT(gtk_label_get_text(GTK_LABEL(w->live_tab_label)), "paused");
 	ui_menu(w, "New session");
 	CHECK(w->recording && w->run_number == 1);
 	ui_signal(w);
-	CHECK(!strcmp(gtk_button_get_label(GTK_BUTTON(w->record_button)), "Pause"));
+	CHECK(!strcmp(ui_button_text(w->record_button), "Pause"));
 
 	/* Snapshots do not stop the run; Ctrl+Space takes one as well */
 	ui_readings(w, 5, 1, 280);
@@ -105,9 +114,9 @@ static void test_runs(struct main_window *w)
 	set_name(w, "As received");
 	CHECK_TABS(w, "2.1 (CU)", "Run 1 As received", "1.2 (CR)", "1.1 (DU)");
 	ui_select_tab(w, 3); // the field shows the name of each tab, and renames none
-	CHECK(!strcmp(gtk_entry_get_text(GTK_ENTRY(w->snapshot_name_entry)), ""));
+	CHECK(!strcmp(gtk_editable_get_text(GTK_EDITABLE(w->snapshot_name_entry)), ""));
 	ui_select_tab(w, 2);
-	CHECK(!strcmp(gtk_entry_get_text(GTK_ENTRY(w->snapshot_name_entry)), "As received"));
+	CHECK(!strcmp(gtk_editable_get_text(GTK_EDITABLE(w->snapshot_name_entry)), "As received"));
 
 	/* Back to the real-time tab, where the run went on */
 	ui_select_tab(w, 0);
@@ -120,7 +129,7 @@ static void test_runs(struct main_window *w)
 static void test_delete(struct main_window *w)
 {
 	ui_signal(w);
-	CHECK(!gtk_widget_get_sensitive(w->delete_item)); // the run in progress cannot be deleted
+	CHECK(!g_action_get_enabled(G_ACTION(w->delete_action))); // the run in progress cannot be deleted
 	for(int run = 1; run <= 3; run++) {
 		ui_readings(w, 2, 1, 280);
 		for(int i = 0; i < 3 - run; i++) // run 1 has two snapshots, run 2 has one
@@ -193,8 +202,7 @@ static void only_this_one(GtkWidget *dialog, void *data)
 	CHECK(!gtk_widget_get_visible(ui_button(dialog, "Also make it the watch of the session")));
 	CHECK(gtk_spin_button_get_value(GTK_SPIN_BUTTON(lift_spin(dialog))) == 52);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(lift_spin(dialog)), 50);
-	gtk_toggle_button_set_active(
-		GTK_TOGGLE_BUTTON(ui_button(dialog, "Only this run or snapshot")), TRUE);
+	tg_toggle_set(ui_button(dialog, "Only this run or snapshot"), TRUE);
 }
 
 static void back_to_52(GtkWidget *dialog, void *data)
@@ -246,7 +254,7 @@ static void test_lift_angle(struct main_window *w)
 	ui_readings(w, 5, 3, 280);
 	ui_click(w->record_button);
 	CHECK_TABS(w, "Run 2", "Run 1", "1.1");
-	CHECK(!gtk_widget_get_sensitive(w->lift_angle_item)); // on the real-time tab
+	CHECK(!g_action_get_enabled(G_ACTION(w->lift_angle_action))); // on the real-time tab
 	struct output_panel *run2 = ui_select_tab(w, 1), *snap = ui_select_tab(w, 3);
 	struct output_panel *run = ui_select_tab(w, 2);
 	double snap_amp = snap->snst->amp;
@@ -290,13 +298,13 @@ static void test_lift_angle(struct main_window *w)
 
 static void type_name(GtkWidget *dialog, void *name)
 {
-	gtk_entry_set_text(GTK_ENTRY(ui_nth(dialog, GTK_TYPE_ENTRY, 0)), name);
+	gtk_editable_set_text(GTK_EDITABLE(ui_nth(dialog, GTK_TYPE_ENTRY, 0)), name);
 }
 
 static void check_prefilled(GtkWidget *dialog, void *data)
 {
 	CHECK_SHOWN(dialog, data);
-	CHECK(!strcmp(gtk_entry_get_text(GTK_ENTRY(ui_nth(dialog, GTK_TYPE_ENTRY, 0))), "Diver"));
+	CHECK(!strcmp(gtk_editable_get_text(GTK_EDITABLE(ui_nth(dialog, GTK_TYPE_ENTRY, 0))), "Diver"));
 }
 
 static void choose_watch(struct main_window *w, const char *name)

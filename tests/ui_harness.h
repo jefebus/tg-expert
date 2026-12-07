@@ -3,11 +3,12 @@
  * They run the real program (every file of src/ but src/ui/main.c): its window, its computing
  * thread and its settings file. Only four things are not real:
  *  - the sound card: tests/pa_fake.c, which is given the sound of a synthetic watch;
- *  - the modal dialogs: gtk_dialog_run() is replaced. Each test says beforehand which dialogs
- *    come and how they are answered (ui_expect*); another dialog, or one that does not come,
- *    is a failure, and nothing waits for a person;
+ *  - the dialogs: each one that tg_dialog_open() shows is answered at once. Each test says
+ *    beforehand which dialogs come and how they are answered (ui_expect*); another dialog, or
+ *    one that does not come, is a failure, and nothing waits for a person;
  *  - the folders of the user: the settings and the recent files go to a temporary folder;
- *  - the programs that open a link: gtk_show_uri_on_window() only keeps it (ui_shown_uri).
+ *  - the programs that open a link: g_app_info_launch_default_for_uri() only keeps it
+ *    (ui_shown_uri).
  *
  * A test needs a display (xvfb-run on a Linux without one). */
 #ifndef TG_EXPERT_UI_HARNESS_H_INCLUDED
@@ -98,22 +99,36 @@ extern int ui_show_uri_fails;
 GtkWidget *ui_nth(GtkWidget *root, GType type, int n);
 /* The button (or check or radio button) with this label; it must exist */
 GtkWidget *ui_button(GtkWidget *root, const char *label);
+/* The text of a button: its label, or that of the label inside it (with an icon), or its tooltip
+ * (an icon only) */
+const char *ui_button_text(GtkWidget *button);
 /* Click a button, which must be enabled, and handle what follows */
 void ui_click(GtkWidget *button);
-/* Choose the entry of the menu bar with this label, which must be enabled */
+/* Choose the entry of the menu bar with this label (without the underscore of its mnemonic),
+ * which must be enabled, and handle what follows; ui_menu_activate() only chooses it */
 void ui_menu(struct main_window *w, const char *label);
-GtkWidget *ui_menu_item(struct main_window *w, const char *label);
+void ui_menu_activate(struct main_window *w, const char *label);
+/* The entry, which must exist, is enabled; is checked (it has a state); the string it gives
+ * its action (g_free() it), NULL if none */
+int ui_menu_enabled(struct main_window *w, const char *label);
+int ui_menu_checked(struct main_window *w, const char *label);
+char *ui_menu_target(struct main_window *w, const char *label);
 /* The open window with this title, NULL if there is none */
 GtkWidget *ui_window(const char *title);
-/* The window's close button (the delete-event) */
+/* The window's close button (the close-request) */
 void ui_close_window(GtkWidget *window);
-/* A mouse event of button 1 (GDK_BUTTON_PRESS, GDK_MOTION_NOTIFY or GDK_BUTTON_RELEASE) at x.
- * Returns whether the widget handled it. */
+/* Button 1 of the mouse (GDK_BUTTON_PRESS, GDK_MOTION_NOTIFY or GDK_BUTTON_RELEASE) at x, in
+ * the coordinates the widget had when it was pressed, given to the widget's drag gesture.
+ * Returns 0 if the widget has none, or if it moves or releases without the button down. */
 int ui_mouse(GtkWidget *widget, GdkEventType type, double x);
 /* Press at x0, move to x1 and release there */
 void ui_drag(GtkWidget *widget, double x0, double x1);
+/* A key pressed on the widget; returns whether it used it */
+int ui_key(GtkWidget *widget, guint keyval);
 /* Wait until a widget just shown has its place in the window; returns its width */
 int ui_width(GtkWidget *widget);
+/* How the widget is drawn now; g_object_unref() it */
+GdkTexture *ui_render(GtkWidget *widget);
 /* A checksum of how the widget is drawn now: different if it looks different */
 guint ui_picture(GtkWidget *widget);
 /* The text of the visible labels of root, one per line; g_free() it */

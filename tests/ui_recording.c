@@ -25,13 +25,13 @@ static int beyond_two_seconds(struct main_window *w)
 
 static const char *label(GtkWidget *button)
 {
-	return gtk_button_get_label(GTK_BUTTON(button));
+	return ui_button_text(button);
 }
 
 static void toggle(GtkWidget *button, int active)
 {
 	CHECK(gtk_widget_is_sensitive(button));
-	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(button), active);
+	tg_toggle_set(button, active);
 }
 
 /* ---- The import dialog ---- */
@@ -73,7 +73,7 @@ static void stereo_with_watch(GtkWidget *dialog, void *data)
 	gtk_spin_button_set_value(spin(dialog, LIFT_ANGLE), 50);
 	CHECK(!strcmp(gtk_combo_box_get_active_id(combo(dialog, WATCH)), ""));
 	CHECK(gtk_combo_box_set_active_id(combo(dialog, WATCH), "Right"));
-	gtk_entry_set_text(GTK_ENTRY(spin(dialog, CALIBRATION)), "3.5");
+	gtk_editable_set_text(GTK_EDITABLE(spin(dialog, CALIBRATION)), "3.5");
 }
 
 static void mono(GtkWidget *dialog, void *data)
@@ -118,7 +118,7 @@ static void test_import(struct main_window *w)
 	CHECK(audio_file_is_open() && audio_file_get_info()->channel == 0);
 	CHECK(w->bph == 21600 && w->la == 51 && w->cal == 35);
 	CHECK(!g_strcmp0(selected_watch(w), "Right") && !g_strcmp0(w->project.watch_label, "Right"));
-	CHECK(!gtk_widget_get_sensitive(w->guided_item)); // its positions are of a real watch
+	CHECK(!g_action_get_enabled(G_ACTION(w->guided_action))); // its positions are of a real watch
 
 	/* The settings are still those of the input device */
 	save_config(w);
@@ -168,7 +168,7 @@ static void test_player(struct main_window *w)
 {
 	char *path = ui_path("Watch 7.wav");
 	ui_write_recording(path, 30, 1);
-	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(w->listen_button), FALSE);
+	tg_toggle_set(w->listen_button, FALSE);
 	import(w, path, mono);
 	CHECK(gtk_widget_get_visible(w->file_player));
 	CHECK_SHOWN(w->file_player, "Watch 7.wav");
@@ -241,7 +241,7 @@ static void test_player_locked(struct main_window *w)
 	toggle(w->file_speed_button, TRUE);
 	ui_menu(w, "Start calibration");
 	CHECK(!audio_file_get_max_speed());
-	CHECK(!gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(w->file_speed_button)));
+	CHECK(!tg_toggle_get(w->file_speed_button));
 	CHECK(!gtk_widget_get_sensitive(w->file_speed_button));
 	CHECK(!gtk_widget_get_sensitive(w->file_restart_button));
 	CHECK(!gtk_widget_get_sensitive(w->file_close_button));
@@ -310,9 +310,9 @@ static void test_calibration(struct main_window *w)
 	start_calibration(w, 2, 12);
 	CHECK(!strcmp(gtk_stack_get_visible_child_name(GTK_STACK(live->right_stack)), "calibration"));
 	CHECK_SHOWN(live->panel, "Calibration in progress");
-	CHECK(!gtk_widget_get_sensitive(w->save_item) && !gtk_widget_get_sensitive(w->record_button));
+	CHECK(!g_action_get_enabled(G_ACTION(w->save_action)) && !gtk_widget_get_sensitive(w->record_button));
 	CHECK(!gtk_widget_get_sensitive(w->la_spin_button));
-	ui_menu_item(w, "Stop calibration");
+	ui_menu_enabled(w, "Stop calibration");
 
 	/* Two frames of 44100 a second are 3.9 s/d */
 	ticks(w, 6, 1);
@@ -327,7 +327,7 @@ static void test_calibration(struct main_window *w)
 	ui_wait(w, not_calibrating);
 	CHECK(w->cal == 39 && gtk_widget_get_sensitive(w->la_spin_button));
 	CHECK(!strcmp(gtk_stack_get_visible_child_name(GTK_STACK(live->right_stack)), "panels"));
-	ui_menu_item(w, "Start calibration");
+	ui_menu_enabled(w, "Start calibration");
 }
 
 static void test_calibration_kept(struct main_window *w)

@@ -22,7 +22,7 @@ static const char *page(struct output_panel *op)
 static double x_at(struct output_panel *op, double t)
 {
 	GtkWidget *area = op->trend_drawing_area;
-	int font = gtk_widget_get_allocated_width(gtk_widget_get_toplevel(area)) / 90;
+	int font = gtk_widget_get_allocated_width((GtkWidget *)gtk_widget_get_root(area)) / 90;
 	struct trend_render_options o = {.span_s = op->trend_span_s, .font = MAX(font, 12)};
 	struct trend_time_axis axis;
 	CHECK(render_trend_time_axis(op->trend, ui_width(area), &o, &axis));
@@ -34,23 +34,14 @@ static void select_range(struct output_panel *op, double from, double to)
 	ui_drag(op->trend_drawing_area, x_at(op, from), x_at(op, to));
 }
 
-static int press_key(GtkWidget *widget, guint key)
-{
-	gboolean handled = FALSE;
-	GdkEvent *e = gdk_event_new(GDK_KEY_PRESS);
-	e->key.keyval = key;
-	g_signal_emit_by_name(widget, "key-press-event", e, &handled);
-	gdk_event_free(e);
-	ui_settle();
-	return handled;
-}
 
 static void test_trend_range(struct main_window *w)
 {
 	struct output_panel *live = w->active_panel;
 	GtkWidget *area = live->trend_drawing_area;
 	show_page(live, "trend");
-	CHECK(!ui_mouse(area, GDK_BUTTON_PRESS, 100)); // no readings: nothing to choose
+	ui_drag(area, 100, 200); // no readings: nothing to choose
+	CHECK(!live->trend_selection);
 	ui_signal(w);
 	ui_readings(w, 30, 2, 280); // a minute, then one far too fast, then another like the first
 	ui_readings(w, 30, 100, 280);
@@ -68,9 +59,10 @@ static void test_trend_range(struct main_window *w)
 	CHECK(ui_mouse(area, GDK_BUTTON_RELEASE, x_at(live, 50) + 1));
 	CHECK_SHOWN(live->panel, "Drag across the graphs to select a range");
 	CHECK(!ui_mouse(area, GDK_MOTION_NOTIFY, x_at(live, 80))); // without the button
+	CHECK(!live->trend_selection);
 	select_range(live, 20, 40);
-	CHECK(press_key(area, GDK_KEY_Escape) && !live->trend_selection);
-	CHECK(!press_key(area, GDK_KEY_Escape)); // nothing left to forget
+	CHECK(ui_key(area, GDK_KEY_Escape) && !live->trend_selection);
+	CHECK(!ui_key(area, GDK_KEY_Escape)); // nothing left to forget
 	CHECK(ui_picture(area) == plain);
 
 	/* Deleting it asks, and cuts it out */
@@ -109,12 +101,9 @@ static void test_trend_range_of_run(struct main_window *w)
 	CHECK(run->trend->count == 20 && trend_elapsed(run->trend) > 90);
 
 	/* From the Edit menu: it is enabled when there is something chosen */
-	GtkWidget *edit = gtk_widget_get_parent(w->delete_range_item);
-	g_signal_emit_by_name(edit, "show");
-	CHECK(!gtk_widget_get_sensitive(w->delete_range_item));
+	CHECK(!ui_menu_enabled(w, "Delete selected range"));
 	select_range(run, run->trend->samples[9].t + 4, run->trend->samples[10].t - 4);
 	CHECK_SHOWN(run->panel, ": no readings");
-	g_signal_emit_by_name(edit, "show");
 	ui_expect("Delete this range of the Trend, which has no readings?", GTK_RESPONSE_ACCEPT);
 	ui_menu(w, "Delete selected range");
 	CHECK_DIALOGS_DONE();
@@ -225,13 +214,13 @@ static void test_paperstrip(struct main_window *w)
 	/* The zoom has its levels, and ends */
 	ui_click(ui_button(op->panel, "1x"));
 	guint plain = ui_picture(strip);
-	ui_click(ui_button(op->panel, "+"));
+	ui_click(ui_button(op->panel, "Zoom in"));
 	CHECK(s->trace_zoom == 2 && ui_picture(strip) != plain);
 	for(int i = 0; i < 5; i++)
-		ui_click(ui_button(op->panel, "+"));
+		ui_click(ui_button(op->panel, "Zoom in"));
 	CHECK(s->trace_zoom == 8);
 	for(int i = 0; i < 8; i++)
-		ui_click(ui_button(op->panel, "-"));
+		ui_click(ui_button(op->panel, "Zoom out"));
 	CHECK(s->trace_zoom == 0.25);
 	ui_click(ui_button(op->panel, "1x"));
 	CHECK(s->trace_zoom == 1);
@@ -242,13 +231,13 @@ static void test_paperstrip(struct main_window *w)
 	CHECK(center >= 0 && center < beat);
 	double age = beat * ceil((double)s->timestamp / beat) - (double)s->events[s->events_wp];
 	CHECK(fabs(fmod(age + center, beat) - beat / 2) < 1e-3); // where the last beat is drawn
-	ui_click(ui_button(op->panel, ">"));
+	ui_click(ui_button(op->panel, "Move the trace to the right"));
 	double step = fmod(s->trace_centering - center + beat, beat);
 	CHECK(step > 0 && step < beat / 2);
-	ui_click(ui_button(op->panel, "<"));
+	ui_click(ui_button(op->panel, "Move the trace to the left"));
 	CHECK(fabs(s->trace_centering - center) < 1e-6);
 	for(int i = 0; i < 100; i++) {
-		gtk_button_clicked(GTK_BUTTON(ui_button(op->panel, "<")));
+		g_signal_emit_by_name(ui_button(op->panel, "Move the trace to the left"), "clicked");
 		CHECK(s->trace_centering >= 0 && s->trace_centering < beat);
 	}
 	ui_click(ui_button(op->panel, "Center"));
@@ -290,7 +279,7 @@ static void test_algorithm_pages(struct main_window *w)
 	/* Each layer, the time shown and where it starts change the graph */
 	guint shown = ui_picture(live->debug_signal_area);
 	CHECK(shown != waiting);
-	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(live->debug_layers[TRACE_RAW]), FALSE);
+	tg_toggle_set(live->debug_layers[TRACE_RAW], FALSE);
 	guint fewer = ui_picture(live->debug_signal_area);
 	CHECK(fewer != shown);
 	gtk_combo_box_set_active_id(GTK_COMBO_BOX(live->debug_span), "50");
@@ -299,14 +288,14 @@ static void test_algorithm_pages(struct main_window *w)
 	gtk_range_set_value(GTK_RANGE(live->debug_position), 80);
 	CHECK(ui_picture(live->debug_signal_area) != closer);
 	guint tic = ui_picture(live->debug_fold_area[0]);
-	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(live->debug_layers[TRACE_STAGE_COUNT]), FALSE);
+	tg_toggle_set(live->debug_layers[TRACE_STAGE_COUNT], FALSE);
 	CHECK(ui_picture(live->debug_fold_area[0]) != tic);
 	guint lag = ui_picture(live->debug_drawing_area);
-	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(live->debug_layers[TRACE_STAGE_COUNT + 4]), FALSE);
+	tg_toggle_set(live->debug_layers[TRACE_STAGE_COUNT + 4], FALSE);
 	CHECK(ui_picture(live->debug_drawing_area) != lag);
 
 	/* Closed, the page that was there is back */
-	gtk_widget_destroy(w->algorithm_dialog);
+	gtk_window_destroy(GTK_WINDOW(w->algorithm_dialog));
 	ui_settle();
 	CHECK(!w->algorithm_dialog && !strcmp(page(live), "trend"));
 	CHECK(gtk_widget_get_visible(live->right_switcher));
@@ -326,14 +315,25 @@ static GtkWidget *field(struct main_window *w, int n)
 	return ui_nth(notes_panel_widget(w->notes), GTK_TYPE_ENTRY, n);
 }
 
+/* The text of the field replaced, with one "changed", as GTK 3 did: GTK 4 empties the field first,
+ * with a "changed" of its own */
 static void type(struct main_window *w, int n, const char *text)
 {
-	gtk_entry_set_text(GTK_ENTRY(field(w, n)), text);
+	GtkWidget *entry = field(w, n);
+	guint changed = g_signal_lookup("changed", GTK_TYPE_EDITABLE);
+	g_signal_handlers_block_matched(entry, G_SIGNAL_MATCH_ID, changed, 0, NULL, NULL, NULL);
+	gtk_editable_delete_text(GTK_EDITABLE(entry), 0, -1);
+	g_signal_handlers_unblock_matched(entry, G_SIGNAL_MATCH_ID, changed, 0, NULL, NULL, NULL);
+	int position = 0;
+	if(*text)
+		gtk_editable_insert_text(GTK_EDITABLE(entry), text, -1, &position);
+	else
+		g_signal_emit_by_name(entry, "changed");
 }
 
 static int in_red(GtkWidget *entry)
 {
-	return gtk_style_context_has_class(gtk_widget_get_style_context(entry), "error");
+	return gtk_widget_has_css_class(entry, "error");
 }
 
 static GtkTextBuffer *notes(struct main_window *w, int n)
@@ -367,9 +367,8 @@ static GtkWidget *hide_button(GtkWidget *panel)
 {
 	for(int n = 0;; n++) {
 		GtkWidget *button = ui_nth(panel, GTK_TYPE_BUTTON, n);
-		gchar *tooltip = gtk_widget_get_tooltip_text(button);
-		int found = !g_strcmp0(tooltip, "Hide the panel");
-		g_free(tooltip);
+		CHECK(button);
+		int found = !g_strcmp0(gtk_widget_get_tooltip_text(button), "Hide the panel");
 		if(found) return button;
 	}
 }
@@ -377,7 +376,6 @@ static GtkWidget *hide_button(GtkWidget *panel)
 static void test_notes(struct main_window *w)
 {
 	GtkWidget *panel = notes_panel_widget(w->notes);
-	GtkWidget *item = ui_menu_item(w, "Project and notes panel");
 	CHECK(!gtk_widget_get_visible(panel)); // until it is asked for
 	ui_menu(w, "Project and notes panel");
 	CHECK(gtk_widget_get_visible(panel));
@@ -440,12 +438,13 @@ static void test_notes(struct main_window *w)
 	/* A new session has none of it */
 	ui_expect("Save the changes to the current session?", GTK_RESPONSE_REJECT);
 	ui_menu(w, "New session");
-	CHECK(!strcmp(gtk_entry_get_text(GTK_ENTRY(field(w, TITLE))), "") && !w->project.title);
+	CHECK(!strcmp(gtk_editable_get_text(GTK_EDITABLE(field(w, TITLE))), "") && !w->project.title);
 	check_notes(w, GENERAL, "");
 	check_notes(w, MEASUREMENT, "");
 
 	/* Its width: wider to the left, with a minimum. It is remembered, as if it is shown. */
-	GtkWidget *grip = ui_nth(panel, GTK_TYPE_EVENT_BOX, 0);
+	GtkWidget *grip = gtk_widget_get_first_child(panel);
+	CHECK(gtk_widget_has_css_class(grip, "notes-grip"));
 	int before, after;
 	gtk_widget_get_size_request(panel, &before, NULL);
 	CHECK(!ui_mouse(grip, GDK_MOTION_NOTIFY, 400)); // without the button
@@ -457,7 +456,7 @@ static void test_notes(struct main_window *w)
 	CHECK(after == 300);
 	ui_click(hide_button(panel));
 	CHECK(!gtk_widget_get_visible(panel));
-	CHECK(!gtk_check_menu_item_get_active(GTK_CHECK_MENU_ITEM(item)));
+	CHECK(!ui_menu_checked(w, "Project and notes panel"));
 	ui_menu(w, "Project and notes panel");
 	CHECK(gtk_widget_get_visible(panel));
 	save_config(w);
@@ -469,8 +468,7 @@ static void test_notes_again(struct main_window *w)
 	int width;
 	gtk_widget_get_size_request(panel, &width, NULL);
 	CHECK(gtk_widget_get_visible(panel) && width == 300);
-	CHECK(gtk_check_menu_item_get_active(
-		GTK_CHECK_MENU_ITEM(ui_menu_item(w, "Project and notes panel"))));
+	CHECK(ui_menu_checked(w, "Project and notes panel"));
 }
 
 /* ---- Help ---- */
@@ -492,7 +490,7 @@ static void test_help(struct main_window *w)
 	GtkWidget *about = ui_window("About tg-expert");
 	CHECK(about);
 	CHECK(!strcmp(gtk_about_dialog_get_version(GTK_ABOUT_DIALOG(about)), VERSION));
-	gtk_widget_hide(about);
+	gtk_widget_set_visible(about, FALSE);
 }
 
 int main(void)

@@ -478,6 +478,13 @@ tests_ui_recording_SOURCES = tests/ui_recording.c $(TEST_UI)
 tests_ui_panels_SOURCES = tests/ui_panels.c $(TEST_UI)
 # Not a test: it saves the screenshots of the manual (tests/manual_shots.c)
 tests_manual_shots_SOURCES = tests/manual_shots.c $(TEST_UI)
+# The stylesheet of the window, compiled in
+nodist_tests_ui_dialogs_SOURCES = $(RESOURCES_C)
+nodist_tests_ui_session_SOURCES = $(RESOURCES_C)
+nodist_tests_ui_runs_SOURCES = $(RESOURCES_C)
+nodist_tests_ui_recording_SOURCES = $(RESOURCES_C)
+nodist_tests_ui_panels_SOURCES = $(RESOURCES_C)
+nodist_tests_manual_shots_SOURCES = $(RESOURCES_C)
 # Apart from TEST_RUN: test-valgrind leaves them out (GTK is slow there, with leaks of its own)
 TEST_RUN_UI = tests/ui_dialogs$(EXEEXT) \
 	      tests/ui_session$(EXEEXT) \

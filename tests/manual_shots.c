@@ -175,52 +175,124 @@ static float *quartz_sound(long n, int channels, int rate)
 
 /* ---- The pictures ---- */
 
-static int drawn_height; // of the window, if set: the system allows no more than the screen
+/* If set, a scrolled window drawn whole, without scrolling: the window cannot be taller than the
+ * screen */
+static GtkWidget *unscrolled;
+
+/* Resize a window and wait until it has that size */
+static void resize(GtkWidget *window, int width, int height)
+{
+	if(gtk_widget_get_width(window) == width && gtk_widget_get_height(window) == height) return;
+	// GTK 4 gives a window shown the size it has: it takes the new one when shown again
+	gtk_widget_set_visible(window, FALSE);
+	gtk_window_unmaximize(GTK_WINDOW(window));
+	gtk_window_set_default_size(GTK_WINDOW(window), width, height);
+	gtk_window_present(GTK_WINDOW(window));
+	for(int i = 0; i < 6000 && (gtk_widget_get_width(window) != width || gtk_widget_get_height(window) != height);
+		i++) {
+		g_usleep(10000);
+		ui_settle();
+	}
+	CHECK(gtk_widget_get_width(window) == width && gtk_widget_get_height(window) == height);
+}
+
+/* Where a widget is in its window, as a rectangle */
+static graphene_rect_t place(GtkWidget *widget, GtkWidget *window)
+{
+	graphene_rect_t r;
+	CHECK(gtk_widget_compute_bounds(widget, window, &r));
+	return r;
+}
+
+/* Draw the window, or a band of it (y from top to bottom) moved down by dy */
+static void draw_band(GtkSnapshot *s, GdkPaintable *window, int width, int height, double top,
+	double bottom, double dy)
+{
+	gtk_snapshot_save(s);
+	gtk_snapshot_push_clip(s, &GRAPHENE_RECT_INIT(0, top + dy, width, bottom - top));
+	gtk_snapshot_translate(s, &GRAPHENE_POINT_INIT(0, dy));
+	gdk_paintable_snapshot(window, s, width, height);
+	gtk_snapshot_pop(s);
+	gtk_snapshot_restore(s);
+}
 
 /* Save what the widget takes of its window, with a margin around it, or less of its right and
- * of its bottom if the size (0 for all) is smaller */
+ * of its bottom if the size (0 for all) is smaller. Of a window, its contents with their margin:
+ * without the title bar that GTK may draw itself. */
 static void save_part(GtkWidget *widget, int margin, int part_width, int part_height, const char *name)
 {
-	GtkWidget *window = gtk_widget_get_toplevel(widget);
+	GtkWidget *window = GTK_WIDGET(gtk_widget_get_root(widget));
+	// As the window in use, also if it is not: the person may be using another
+	gtk_window_set_mnemonics_visible(GTK_WINDOW(window), FALSE);
+	gtk_widget_unset_state_flags(window, GTK_STATE_FLAG_BACKDROP);
 	// What has changed is shown after some frames
 	for(int i = 0; i < 20; i++) {
 		g_usleep(10000);
 		ui_settle();
 	}
-	// As the window in use, also if it is not: the person may be using another
-	gtk_window_set_mnemonics_visible(GTK_WINDOW(window), FALSE);
-	gtk_widget_unset_state_flags(window, GTK_STATE_FLAG_BACKDROP);
-	int x = 0, y = 0, width = ui_width(widget), height = gtk_widget_get_allocated_height(widget);
-	gtk_container_check_resize(GTK_CONTAINER(window));
-	if(drawn_height) {
-		GtkAllocation a;
-		gtk_widget_get_allocation(window, &a);
-		a.height = drawn_height;
-		gtk_widget_size_allocate(window, &a);
-		height = gtk_widget_get_allocated_height(widget);
-	}
-	CHECK(gtk_widget_translate_coordinates(widget, window, 0, 0, &x, &y));
+	ui_width(widget);
+	int window_width = gtk_widget_get_width(window), window_height = gtk_widget_get_height(window);
+
+	graphene_rect_t r;
+	if(GTK_IS_WINDOW(widget)) {
+		GtkWidget *contents = gtk_window_get_child(GTK_WINDOW(widget));
+		r = place(contents, window);
+		graphene_rect_inset(&r, -gtk_widget_get_margin_start(contents), -gtk_widget_get_margin_top(contents));
+	} else
+		r = place(widget, window);
+
+	/* The scrolled window drawn whole: the window above it, its contents, and the window below
+	 * it lower by what they add */
+	GdkPaintable *paintable = gtk_widget_paintable_new(window);
+	GtkSnapshot *snapshot = gtk_snapshot_new();
+	gtk_snapshot_scale(snapshot, PIXELS, PIXELS);
+	double extra = 0;
+	if(unscrolled) {
+		GtkWidget *inner = gtk_widget_get_first_child(gtk_scrolled_window_get_child(GTK_SCROLLED_WINDOW(unscrolled)));
+		graphene_rect_t box = place(unscrolled, window);
+		extra = MAX(0, gtk_widget_get_height(inner) - box.size.height);
+		GdkRGBA background = {0.98, 0.98, 0.98, 1};
+		G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+		gtk_style_context_lookup_color(gtk_widget_get_style_context(window), "theme_bg_color", &background);
+		G_GNUC_END_IGNORE_DEPRECATIONS
+		gtk_snapshot_append_color(snapshot, &background,
+			&GRAPHENE_RECT_INIT(0, 0, window_width, window_height + extra));
+		double bottom = box.origin.y + box.size.height;
+		draw_band(snapshot, paintable, window_width, window_height, 0, box.origin.y, 0);
+		draw_band(snapshot, paintable, window_width, window_height, bottom, window_height, extra);
+		GdkPaintable *whole = gtk_widget_paintable_new(inner);
+		gtk_snapshot_save(snapshot);
+		gtk_snapshot_translate(snapshot, &box.origin);
+		gdk_paintable_snapshot(whole, snapshot, box.size.width, gtk_widget_get_height(inner));
+		gtk_snapshot_restore(snapshot);
+		g_object_unref(whole);
+		r.size.height += extra;
+	} else
+		gdk_paintable_snapshot(paintable, snapshot, window_width, window_height);
+	GskRenderNode *node = gtk_snapshot_free_to_node(snapshot);
+	CHECK(node);
+
+	int x = (int)r.origin.x, y = (int)r.origin.y;
+	int width = (int)r.size.width, height = (int)r.size.height;
 	if(part_width) width = MIN(width, part_width);
 	if(part_height) height = MIN(height, part_height);
-	int right = MIN(x + width + margin, gtk_widget_get_allocated_width(window));
-	int bottom = MIN(y + height + margin, gtk_widget_get_allocated_height(window));
+	int right = MIN(x + width + margin, window_width);
+	int bottom = MIN(y + height + margin, window_height + (int)extra);
 	x = MAX(x - margin, 0);
 	y = MAX(y - margin, 0);
-	cairo_surface_t *s = cairo_image_surface_create(
-		CAIRO_FORMAT_RGB24, (right - x) * PIXELS, (bottom - y) * PIXELS);
-	cairo_surface_set_device_scale(s, PIXELS, PIXELS);
-	cairo_t *c = cairo_create(s);
-	cairo_translate(c, -x, -y);
-	gtk_widget_draw(window, c);
-	CHECK(cairo_status(c) == CAIRO_STATUS_SUCCESS);
-	cairo_destroy(c);
+	GskRenderer *renderer = gtk_native_get_renderer(GTK_NATIVE(window));
+	GdkTexture *texture = gsk_renderer_render_texture(renderer, node,
+		&GRAPHENE_RECT_INIT(x * PIXELS, y * PIXELS, (right - x) * PIXELS, (bottom - y) * PIXELS));
+	gsk_render_node_unref(node);
+	g_object_unref(paintable);
+	CHECK(texture);
 	char *file = g_strconcat(name, ".png", NULL);
 	char *path = g_build_filename(out_folder, file, NULL);
-	CHECK(cairo_surface_write_to_png(s, path) == CAIRO_STATUS_SUCCESS);
+	CHECK(gdk_texture_save_to_png(texture, path));
 	printf("  %s\n", path);
 	g_free(path);
 	g_free(file);
-	cairo_surface_destroy(s);
+	g_object_unref(texture);
 }
 
 static void save(GtkWidget *widget, int margin, const char *name)
@@ -228,24 +300,14 @@ static void save(GtkWidget *widget, int margin, const char *name)
 	save_part(widget, margin, 0, 0, name);
 }
 
-static int has_size(struct main_window *w)
-{
-	int width, height;
-	gtk_window_get_size(GTK_WINDOW(w->window), &width, &height);
-	if(width == WINDOW_WIDTH && height == WINDOW_HEIGHT) return 1;
-	gtk_window_resize(GTK_WINDOW(w->window), WINDOW_WIDTH, WINDOW_HEIGHT);
-	return 0;
-}
-
 /* The same size whatever the screen; the program starts maximized */
 static void set_size(struct main_window *w)
 {
-	int least, natural;
-	gtk_widget_get_preferred_width(w->window, &least, &natural);
+	int least = 0, natural = 0;
+	gtk_widget_measure(w->window, GTK_ORIENTATION_HORIZONTAL, -1, &least, &natural, NULL, NULL);
 	CHECK(least <= WINDOW_WIDTH); // the texts of a language may need more
 	g_object_set(gtk_settings_get_default(), "gtk-enable-animations", FALSE, NULL);
-	gtk_window_unmaximize(GTK_WINDOW(w->window));
-	ui_wait(w, has_size);
+	resize(w->window, WINDOW_WIDTH, WINDOW_HEIGHT);
 }
 
 /* ---- The scenes ---- */
@@ -380,7 +442,7 @@ static void measuring(struct main_window *w)
 	ui_menu(w, _("Algorithm configuration…"));
 	play(w, 2);
 	save(right_side(w->active_panel), 4, "algorithm-diagnostic");
-	gtk_widget_destroy(w->algorithm_dialog);
+	gtk_window_destroy(GTK_WINDOW(w->algorithm_dialog));
 	ui_settle();
 }
 
@@ -414,9 +476,10 @@ static void guided(struct main_window *w)
 	CHECK(run && run->trend->pos_rate[POS_CL].n > 100);
 	show_page(run, "trend");
 	show_last_reading(run);
-	drawn_height = 1300; // the five positions and the graphs, without scrolling
+	// The five positions and the graphs, without scrolling
+	unscrolled = gtk_widget_get_ancestor(run->trend_drawing_area, GTK_TYPE_SCROLLED_WINDOW);
 	save(right_side(run), 4, "trend");
-	drawn_height = 0;
+	unscrolled = NULL;
 	show_page(run, "correlations");
 	save(right_side(run), 4, "correlations");
 	ui_menu(w, _("Positional evaluation…"));
@@ -456,7 +519,7 @@ static void save_dialog(GtkWidget *dialog, void *name)
 /* Choose everything, also the owner */
 static void report_dialog(GtkWidget *dialog, void *name)
 {
-	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ui_button(dialog, _("Include the owner"))), TRUE);
+	tg_toggle_set(ui_button(dialog, _("Include the owner")), TRUE);
 	ui_settle();
 	save(dialog, 0, name);
 }
@@ -483,7 +546,7 @@ static void session(struct main_window *w)
 		if(s->saved_state) {
 			s->run_start = start;
 			s->wall_time = start + (s->run == 1 ? 7 : 4) * 60;
-			gtk_entry_set_text(GTK_ENTRY(w->snapshot_name_entry), texts->run_names[s->run - 1]);
+			gtk_editable_set_text(GTK_EDITABLE(w->snapshot_name_entry), texts->run_names[s->run - 1]);
 		} else {
 			s->wall_time = start + 200 * s->snap;
 			if(s->run == 2) last = op;
@@ -496,7 +559,7 @@ static void session(struct main_window *w)
 	GtkWidget *panel = notes_panel_widget(w->notes);
 	gtk_widget_set_size_request(panel, 480, -1);
 	for(int i = 0; i < (int)G_N_ELEMENTS(fields); i++)
-		gtk_entry_set_text(GTK_ENTRY(ui_nth(panel, GTK_TYPE_ENTRY, i)), fields[i]);
+		gtk_editable_set_text(GTK_EDITABLE(ui_nth(panel, GTK_TYPE_ENTRY, i)), fields[i]);
 	gtk_text_buffer_set_text(notes(w, 0), texts->notes, -1);
 	gtk_notebook_set_current_page(GTK_NOTEBOOK(w->notebook),
 		gtk_notebook_page_num(GTK_NOTEBOOK(w->notebook), last->panel));
@@ -504,17 +567,17 @@ static void session(struct main_window *w)
 	gtk_text_buffer_set_text(notes(w, 1), texts->snapshot_notes, -1);
 	GtkWidget *pages = ui_nth(panel, GTK_TYPE_STACK, 0);
 	CHECK(pages);
-	GList *children = gtk_container_get_children(GTK_CONTAINER(pages));
-	CHECK(g_list_length(children) == 2);
+	GtkWidget *project = gtk_widget_get_first_child(pages);
+	GtkWidget *measurement = project ? gtk_widget_get_next_sibling(project) : NULL;
+	CHECK(measurement && !gtk_widget_get_next_sibling(measurement));
 	gtk_window_set_focus(GTK_WINDOW(w->window), NULL);
 	gtk_stack_set_transition_type(GTK_STACK(pages), GTK_STACK_TRANSITION_TYPE_NONE);
-	gtk_stack_set_visible_child(GTK_STACK(pages), children->data);
+	gtk_stack_set_visible_child(GTK_STACK(pages), project);
 	ui_settle();
 	save_part(panel, 0, 0, 640, "notes_project");
-	gtk_stack_set_visible_child(GTK_STACK(pages), children->next->data);
+	gtk_stack_set_visible_child(GTK_STACK(pages), measurement);
 	ui_settle();
 	save_part(panel, 0, 0, 260, "notes_measurement");
-	g_list_free(children);
 	ui_menu(w, _("Project and notes panel"));
 	save_part(w->window, 0, 0, 480, "tabs");
 
@@ -612,7 +675,7 @@ static void strip(struct main_window *w)
 	GtkWidget *area = w->active_panel->paperstrip_drawing_area;
 	ui_width(area);
 	// Without the legend
-	save_part(area, 0, 0, gtk_widget_get_allocated_height(area) - 34, strip_name);
+	save_part(area, 0, 0, gtk_widget_get_height(area) - 34, strip_name);
 }
 
 static int expected_status;

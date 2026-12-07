@@ -71,22 +71,25 @@ static char *dialog_text(GtkDialog *dialog)
 	return all;
 }
 
-/* In place of GTK's: the answer the test prepared, at once */
-gint gtk_dialog_run(GtkDialog *dialog)
+/* The answer the test prepared, at once, as gtk_dialog_run() gave it in GTK 3: in place of
+ * showing the dialog, tg_dialog_open() calls this (src/ui/ui_dialog.h) */
+static void answer(GtkWidget *dialog)
 {
-	char *text = dialog_text(dialog);
+	char *text = dialog_text(GTK_DIALOG(dialog));
 	struct expected_dialog *e = g_queue_pop_head(&expected);
 	if(!e || !strstr(text, e->text)) {
 		fprintf(stderr, "dialog: %s\nexpected: %s\n", text, e ? e->text : "none");
 		exit(1);
 	}
+	// Shown, for act(), but a file chooser: it would load its folder in the background
 	if(!GTK_IS_FILE_CHOOSER(dialog)) {
-		gtk_widget_show(GTK_WIDGET(dialog));
+		gtk_window_present(GTK_WINDOW(dialog));
 		ui_settle();
 	}
-	if(e->act) e->act(GTK_WIDGET(dialog), e->data);
-	if(e->response != GTK_RESPONSE_DELETE_EVENT) {
-		GtkWidget *button = gtk_dialog_get_widget_for_response(dialog, e->response);
+	if(e->act) e->act(dialog, e->data);
+	// A file chooser enables its button once a file is chosen, which the harness does not do
+	if(e->response != GTK_RESPONSE_DELETE_EVENT && !GTK_IS_FILE_CHOOSER(dialog)) {
+		GtkWidget *button = gtk_dialog_get_widget_for_response(GTK_DIALOG(dialog), e->response);
 		if(!button || !gtk_widget_get_sensitive(button)) {
 			fprintf(stderr, "dialog: %s\nthe answer %d is not available\n", text, e->response);
 			exit(1);
@@ -98,7 +101,7 @@ gint gtk_dialog_run(GtkDialog *dialog)
 	g_free(e->text);
 	g_free(e);
 	g_free(text);
-	return response;
+	tg_dialog_answer(dialog, response);
 }
 
 /* In place of GTK's, which loads the folder in the background before it has a file */
@@ -110,20 +113,23 @@ GFile *gtk_file_chooser_get_file(GtkFileChooser *chooser)
 
 /* In place of GTK's: the folder would still be loading when the chooser, answered at once, is
  * destroyed, and GTK complains */
-gboolean gtk_file_chooser_set_current_folder(GtkFileChooser *chooser, const gchar *path)
+gboolean gtk_file_chooser_set_current_folder(GtkFileChooser *chooser, GFile *file, GError **error)
 {
 	UNUSED(chooser);
-	return g_file_test(path, G_FILE_TEST_IS_DIR);
+	UNUSED(error);
+	char *path = g_file_get_path(file);
+	gboolean is_dir = path && g_file_test(path, G_FILE_TEST_IS_DIR);
+	g_free(path);
+	return is_dir;
 }
 
 char *ui_shown_uri;
 int ui_show_uri_fails;
 
-/* In place of GTK's, which would start a browser or a PDF viewer */
-gboolean gtk_show_uri_on_window(GtkWindow *parent, const char *uri, guint32 timestamp_, GError **error)
+/* In place of GIO's, which would start a browser or a PDF viewer */
+gboolean g_app_info_launch_default_for_uri(const char *uri, GAppLaunchContext *context, GError **error)
 {
-	UNUSED(parent);
-	UNUSED(timestamp_);
+	UNUSED(context);
 	g_free(ui_shown_uri);
 	ui_shown_uri = g_strdup(uri);
 	if(!ui_show_uri_fails) return TRUE;
@@ -166,6 +172,7 @@ void ui_init(void)
 	// A wrong call to GTK is a failure too
 	g_log_set_always_fatal(G_LOG_FATAL_MASK | G_LOG_LEVEL_CRITICAL);
 	gtk_disable_setlocale(); // as main() does: numbers with a point
+	tg_dialog_opened = answer;
 }
 
 void ui_finish(void)
@@ -201,8 +208,8 @@ static void activated(GApplication *app, const char *name)
 	if(session_is_modified(w))
 		ui_expect(_("Save the changes to the current session?"), GTK_RESPONSE_REJECT);
 	g_timeout_add_seconds(WAIT_S, too_long, (gpointer)name);
-	gtk_menu_item_activate(GTK_MENU_ITEM(ui_menu_item(w, _("Quit"))));
-	CHECK_DIALOGS_DONE();
+	// The question about the changes comes from the main loop: checked when it has ended
+	ui_menu_activate(w, _("Quit"));
 }
 
 void ui_run_again(const char *name, void (*test)(struct main_window *w))
@@ -223,6 +230,7 @@ void ui_run_again(const char *name, void (*test)(struct main_window *w))
 	g_signal_connect_after(app, "activate", G_CALLBACK(activated), (gpointer)name);
 	char *argv[] = {"test", NULL};
 	CHECK(g_application_run(G_APPLICATION(app), 1, argv) == 0);
+	CHECK_DIALOGS_DONE();
 	g_object_unref(app);
 	while(g_source_remove_by_user_data((gpointer)name))
 		;
@@ -242,8 +250,8 @@ void ui_run(const char *name, void (*test)(struct main_window *w))
 void ui_settle(void)
 {
 	// Bounded: the analysis keeps asking for redraws
-	for(int i = 0; i < 500 && gtk_events_pending(); i++)
-		gtk_main_iteration_do(FALSE);
+	for(int i = 0; i < 500 && g_main_context_pending(NULL); i++)
+		g_main_context_iteration(NULL, FALSE);
 }
 
 void ui_wait_for(struct main_window *w, int (*done)(struct main_window *w), const char *what,
@@ -255,8 +263,8 @@ void ui_wait_for(struct main_window *w, int (*done)(struct main_window *w), cons
 			fprintf(stderr, "%s, line %d: waited too long for %s\n", file, line, what);
 			exit(1);
 		}
-		if(!gtk_events_pending()) g_usleep(2000);
-		gtk_main_iteration_do(FALSE);
+		if(!g_main_context_pending(NULL)) g_usleep(2000);
+		g_main_context_iteration(NULL, FALSE);
 	}
 	ui_settle();
 }
@@ -403,18 +411,6 @@ void ui_readings(struct main_window *w, int count, double rate, double amp)
 
 /* ---- Widgets ---- */
 
-/* The children of a widget, if it can have them, in the order they were added */
-static void for_children(GtkWidget *widget, GtkCallback callback, gpointer data)
-{
-	if(GTK_IS_GRID(widget)) { // it lists the last one added first
-		GList *children = gtk_container_get_children(GTK_CONTAINER(widget));
-		for(GList *l = g_list_last(children); l; l = l->prev)
-			callback(l->data, data);
-		g_list_free(children);
-	} else if(GTK_IS_CONTAINER(widget))
-		gtk_container_forall(GTK_CONTAINER(widget), callback, data);
-}
-
 struct search {
 	GType type;
 	const char *label; // of a button, NULL for any widget
@@ -422,17 +418,32 @@ struct search {
 	GtkWidget *found;
 };
 
-static void search_widget(GtkWidget *widget, gpointer data)
+/* The text of a button: its label, or the label inside it (an icon and a label) */
+const char *ui_button_text(GtkWidget *widget)
 {
-	struct search *s = data;
+	const char *text = NULL;
+	if(GTK_IS_CHECK_BUTTON(widget))
+		text = gtk_check_button_get_label(GTK_CHECK_BUTTON(widget));
+	else if(GTK_IS_BUTTON(widget))
+		text = gtk_button_get_label(GTK_BUTTON(widget));
+	if(text) return text;
+	GtkWidget *label = ui_nth(widget, GTK_TYPE_LABEL, 0);
+	// A button with an icon only: what its tooltip says it does
+	return label ? gtk_label_get_label(GTK_LABEL(label)) : gtk_widget_get_tooltip_text(widget);
+}
+
+static void search_widget(GtkWidget *widget, struct search *s)
+{
 	if(s->found) return;
-	if(G_TYPE_CHECK_INSTANCE_TYPE(widget, s->type) &&
-		(!s->label || !g_strcmp0(gtk_button_get_label(GTK_BUTTON(widget)), s->label)) &&
-		s->left-- == 0) {
+	int type = G_TYPE_CHECK_INSTANCE_TYPE(widget, s->type) ||
+		(s->label && GTK_IS_CHECK_BUTTON(widget)); // buttons and check buttons
+	if(type && (!s->label || !g_strcmp0(ui_button_text(widget), s->label)) && s->left-- == 0) {
 		s->found = widget;
 		return;
 	}
-	for_children(widget, search_widget, s);
+	for(GtkWidget *c = gtk_widget_get_first_child(widget); c && !s->found;
+		c = gtk_widget_get_next_sibling(c))
+		search_widget(c, s);
 }
 
 GtkWidget *ui_nth(GtkWidget *root, GType type, int n)
@@ -456,44 +467,131 @@ GtkWidget *ui_button(GtkWidget *root, const char *label)
 void ui_click(GtkWidget *button)
 {
 	CHECK(button && gtk_widget_is_sensitive(button));
-	gtk_button_clicked(GTK_BUTTON(button));
+	// A check button is a button no more: "activate" is its click (a radio button is set)
+	g_signal_emit_by_name(button, GTK_IS_CHECK_BUTTON(button) ? "activate" : "clicked");
 	ui_settle();
 }
 
-static GtkWidget *search_menu(GtkWidget *shell, const char *label)
+/* ---- The menu bar: a GMenu model whose entries are actions ---- */
+
+struct menu_entry {
+	char *action; // "win.save"
+	GVariant *target;
+};
+
+/* The label without the underscore of its mnemonic ("__" is one underscore) */
+static int same_label(const char *label, const char *wanted)
 {
-	GtkWidget *found = NULL;
-	GList *items = gtk_container_get_children(GTK_CONTAINER(shell));
-	for(GList *l = items; l && !found; l = l->next) {
-		if(!GTK_IS_MENU_ITEM(l->data)) continue;
-		GtkWidget *submenu = gtk_menu_item_get_submenu(l->data);
-		if(!g_strcmp0(gtk_menu_item_get_label(l->data), label))
-			found = l->data;
-		else if(submenu)
-			found = search_menu(submenu, label);
+	GString *plain = g_string_new(NULL);
+	for(const char *c = label; *c; c++) {
+		if(*c == '_' && !*++c) break; // "_x" is x, "__" is "_"
+		g_string_append_c(plain, *c);
 	}
-	g_list_free(items);
-	return found;
+	int same = !strcmp(plain->str, wanted);
+	g_string_free(plain, TRUE);
+	return same;
 }
 
-GtkWidget *ui_menu_item(struct main_window *w, const char *label)
+static int search_model(GMenuModel *model, const char *label, struct menu_entry *e)
 {
-	GtkWidget *item = search_menu(ui_nth(w->window, GTK_TYPE_MENU_BAR, 0), label);
-	if(!item) {
+	for(int i = 0; i < g_menu_model_get_n_items(model); i++) {
+		char *text = NULL;
+		if(g_menu_model_get_item_attribute(model, i, G_MENU_ATTRIBUTE_LABEL, "s", &text) &&
+			same_label(text, label) &&
+			g_menu_model_get_item_attribute(model, i, G_MENU_ATTRIBUTE_ACTION, "s", &e->action)) {
+			e->target = g_menu_model_get_item_attribute_value(
+				model, i, G_MENU_ATTRIBUTE_TARGET, NULL);
+			g_free(text);
+			return 1;
+		}
+		g_free(text);
+		GMenuLinkIter *links = g_menu_model_iterate_item_links(model, i);
+		GMenuModel *link;
+		int found = 0;
+		while(!found && g_menu_link_iter_get_next(links, NULL, &link)) {
+			found = search_model(link, label, e);
+			g_object_unref(link);
+		}
+		g_object_unref(links);
+		if(found) return 1;
+	}
+	return 0;
+}
+
+/* The entry with this label, which must exist, and the group of its action */
+static GActionGroup *menu_entry(struct main_window *w, const char *label, struct menu_entry *e)
+{
+	GtkWidget *bar = ui_nth(w->window, GTK_TYPE_POPOVER_MENU_BAR, 0);
+	CHECK(bar);
+	e->action = NULL;
+	e->target = NULL;
+	if(!search_model(gtk_popover_menu_bar_get_menu_model(GTK_POPOVER_MENU_BAR(bar)), label, e)) {
 		fprintf(stderr, "no menu entry \"%s\"\n", label);
 		exit(1);
 	}
-	return item;
+	GActionGroup *group = g_str_has_prefix(e->action, "app.")
+		? G_ACTION_GROUP(gtk_window_get_application(GTK_WINDOW(w->window)))
+		: G_ACTION_GROUP(w->window);
+	char *name = g_strdup(strchr(e->action, '.') + 1);
+	g_free(e->action);
+	e->action = name;
+	CHECK(g_action_group_has_action(group, e->action));
+	return group;
+}
+
+static void entry_free(struct menu_entry *e)
+{
+	g_free(e->action);
+	if(e->target) g_variant_unref(e->target);
+}
+
+int ui_menu_enabled(struct main_window *w, const char *label)
+{
+	struct menu_entry e;
+	GActionGroup *group = menu_entry(w, label, &e);
+	int enabled = g_action_group_get_action_enabled(group, e.action);
+	entry_free(&e);
+	return enabled;
+}
+
+int ui_menu_checked(struct main_window *w, const char *label)
+{
+	struct menu_entry e;
+	GActionGroup *group = menu_entry(w, label, &e);
+	GVariant *state = g_action_group_get_action_state(group, e.action);
+	CHECK(state && g_variant_is_of_type(state, G_VARIANT_TYPE_BOOLEAN));
+	int checked = g_variant_get_boolean(state);
+	g_variant_unref(state);
+	entry_free(&e);
+	return checked;
+}
+
+char *ui_menu_target(struct main_window *w, const char *label)
+{
+	struct menu_entry e;
+	menu_entry(w, label, &e);
+	char *target = e.target && g_variant_is_of_type(e.target, G_VARIANT_TYPE_STRING)
+		? g_variant_dup_string(e.target, NULL)
+		: NULL;
+	entry_free(&e);
+	return target;
+}
+
+void ui_menu_activate(struct main_window *w, const char *label)
+{
+	struct menu_entry e;
+	GActionGroup *group = menu_entry(w, label, &e);
+	if(!g_action_group_get_action_enabled(group, e.action)) {
+		fprintf(stderr, "menu entry \"%s\" is disabled\n", label);
+		exit(1);
+	}
+	g_action_group_activate_action(group, e.action, e.target);
+	entry_free(&e);
 }
 
 void ui_menu(struct main_window *w, const char *label)
 {
-	GtkWidget *item = ui_menu_item(w, label);
-	if(!gtk_widget_get_sensitive(item)) {
-		fprintf(stderr, "menu entry \"%s\" is disabled\n", label);
-		exit(1);
-	}
-	gtk_menu_item_activate(GTK_MENU_ITEM(item));
+	ui_menu_activate(w, label);
 	ui_settle();
 }
 
@@ -512,29 +610,57 @@ void ui_close_window(GtkWidget *window)
 {
 	gboolean handled = FALSE;
 	g_object_ref(window);
-	g_signal_emit_by_name(window, "delete-event", NULL, &handled);
-	if(!handled) gtk_widget_destroy(window);
+	g_signal_emit_by_name(window, "close-request", &handled);
+	if(!handled) gtk_window_destroy(GTK_WINDOW(window));
 	g_object_unref(window);
 	ui_settle();
 }
 
+/* ---- The pointer and the keys: the signals of the widget's controllers ---- */
+
+static GtkEventController *controller(GtkWidget *widget, GType type)
+{
+	GListModel *list = gtk_widget_observe_controllers(widget);
+	GtkEventController *found = NULL;
+	for(guint i = 0; !found && i < g_list_model_get_n_items(list); i++) {
+		GtkEventController *c = g_list_model_get_item(list, i);
+		if(G_TYPE_CHECK_INSTANCE_TYPE(c, type)) found = c;
+		g_object_unref(c);
+	}
+	g_object_unref(list);
+	return found;
+}
+
+/* Where the widget is in its window */
+static double origin(GtkWidget *widget)
+{
+	double x = 0, y = 0;
+	gtk_widget_translate_coordinates(widget, GTK_WIDGET(gtk_widget_get_root(widget)), 0, 0, &x, &y);
+	return x;
+}
+
+/* The drag in progress: where it began, and where the widget was then */
+static GtkWidget *drag_widget;
+static double drag_x0, drag_origin;
+
 int ui_mouse(GtkWidget *widget, GdkEventType type, double x)
 {
-	gboolean handled = FALSE;
-	GdkEvent *e = gdk_event_new(type);
-	if(type == GDK_MOTION_NOTIFY) {
-		e->motion.x = e->motion.x_root = x;
-		g_signal_emit_by_name(widget, "motion-notify-event", e, &handled);
+	GtkEventController *drag = controller(widget, GTK_TYPE_GESTURE_DRAG);
+	if(!drag) return 0;
+	if(type == GDK_BUTTON_PRESS) {
+		drag_widget = widget;
+		drag_x0 = x;
+		drag_origin = origin(widget);
+		g_signal_emit_by_name(drag, "drag-begin", x, 0.0);
 	} else {
-		e->button.button = 1;
-		e->button.x = e->button.x_root = x;
-		g_signal_emit_by_name(widget,
-			type == GDK_BUTTON_PRESS ? "button-press-event" : "button-release-event", e,
-			&handled);
+		if(drag_widget != widget) return 0; // the button is not down: nothing happens
+		// GTK gives the offset in the coordinates of the widget, which may have moved
+		double dx = x - drag_x0 - (origin(widget) - drag_origin);
+		g_signal_emit_by_name(drag, type == GDK_MOTION_NOTIFY ? "drag-update" : "drag-end", dx, 0.0);
+		if(type == GDK_BUTTON_RELEASE) drag_widget = NULL;
 	}
-	gdk_event_free(e);
 	ui_settle();
-	return handled;
+	return 1;
 }
 
 void ui_drag(GtkWidget *widget, double x0, double x1)
@@ -544,48 +670,91 @@ void ui_drag(GtkWidget *widget, double x0, double x1)
 	CHECK(ui_mouse(widget, GDK_BUTTON_RELEASE, x1));
 }
 
+int ui_key(GtkWidget *widget, guint keyval)
+{
+	GtkEventController *keys = controller(widget, GTK_TYPE_EVENT_CONTROLLER_KEY);
+	gboolean handled = FALSE;
+	if(keys) g_signal_emit_by_name(keys, "key-pressed", keyval, 0u, (GdkModifierType)0, &handled);
+	ui_settle();
+	return handled;
+}
+
+/* Until the next frame of the window has been laid out and drawn */
+static void next_frame(GtkWidget *widget)
+{
+	GdkFrameClock *clock = gtk_widget_get_frame_clock(widget);
+	if(!clock) return;
+	gint64 frame = gdk_frame_clock_get_frame_counter(clock);
+	gtk_widget_queue_draw(widget);
+	for(int i = 0; i < WAIT_S * 100 && gdk_frame_clock_get_frame_counter(clock) < frame + 2; i++) {
+		g_usleep(10000);
+		ui_settle();
+	}
+}
+
 int ui_width(GtkWidget *widget)
 {
 	ui_settle();
 	// GTK does it with the next frame
-	for(int i = 0; i < WAIT_S * 100 && gtk_widget_get_allocated_width(widget) <= 1; i++) {
+	for(int i = 0; i < WAIT_S * 100 && gtk_widget_get_width(widget) <= 1; i++) {
 		g_usleep(10000);
 		ui_settle();
 	}
-	CHECK(gtk_widget_get_allocated_width(widget) > 1);
-	return gtk_widget_get_allocated_width(widget);
+	CHECK(gtk_widget_get_width(widget) > 1);
+	return gtk_widget_get_width(widget);
+}
+
+GdkTexture *ui_render(GtkWidget *widget)
+{
+	ui_width(widget);
+	GskRenderNode *node = NULL;
+	int width = 0, height = 0;
+	// What changed its size (a text, for instance) takes effect with the next frame; until the
+	// widget has been laid out again, it draws nothing
+	for(int i = 0; i < 100 && !node; i++) {
+		next_frame(widget);
+		width = gtk_widget_get_width(widget);
+		height = gtk_widget_get_height(widget);
+		CHECK(height > 1);
+		GdkPaintable *paintable = gtk_widget_paintable_new(widget);
+		GtkSnapshot *snapshot = gtk_snapshot_new();
+		gdk_paintable_snapshot(paintable, snapshot, width, height);
+		node = gtk_snapshot_free_to_node(snapshot);
+		g_object_unref(paintable);
+	}
+	CHECK(node);
+	GskRenderer *renderer = gtk_native_get_renderer(gtk_widget_get_native(widget));
+	GdkTexture *texture =
+		gsk_renderer_render_texture(renderer, node, &GRAPHENE_RECT_INIT(0, 0, width, height));
+	gsk_render_node_unref(node);
+	CHECK(texture);
+	return texture;
 }
 
 guint ui_picture(GtkWidget *widget)
 {
-	int width = ui_width(widget);
-	int height = gtk_widget_get_allocated_height(widget);
-	CHECK(height > 1);
-	// What changed its size (a text, for instance) takes effect now, not with the next frame
-	gtk_container_check_resize(GTK_CONTAINER(gtk_widget_get_toplevel(widget)));
-	cairo_surface_t *s = cairo_image_surface_create(CAIRO_FORMAT_RGB24, width, height);
-	cairo_t *c = cairo_create(s);
-	gtk_widget_draw(widget, c);
-	cairo_destroy(c);
-	cairo_surface_flush(s);
-	const unsigned char *data = cairo_image_surface_get_data(s);
+	GdkTexture *texture = ui_render(widget);
+	int width = gdk_texture_get_width(texture), height = gdk_texture_get_height(texture);
+	guchar *data = g_malloc((size_t)width * height * 4);
+	gdk_texture_download(texture, data, (gsize)width * 4);
 	guint sum = 5381;
-	for(int y = 0; y < height; y++) {
-		const guint32 *row = (const guint32 *)(const void *)(data + (size_t)y * cairo_image_surface_get_stride(s));
-		for(int x = 0; x < width; x++)
-			sum = sum * 33 + (row[x] & 0xffffff);
+	for(int i = 0; i < width * height; i++) {
+		const guchar *p = data + (size_t)i * 4;
+		sum = sum * 33 + (guint)(p[0] | p[1] << 8 | p[2] << 16);
 	}
-	cairo_surface_destroy(s);
+	g_free(data);
+	g_object_unref(texture);
 	return sum;
 }
 
-static void add_text(GtkWidget *widget, gpointer data)
+static void add_text(GtkWidget *widget, GString *s)
 {
 	if(!gtk_widget_get_visible(widget)) return;
 	if(GTK_IS_LABEL(widget))
-		g_string_append_printf(data, "%s\n", gtk_label_get_text(GTK_LABEL(widget)));
+		g_string_append_printf(s, "%s\n", gtk_label_get_text(GTK_LABEL(widget)));
 	else
-		for_children(widget, add_text, data);
+		for(GtkWidget *c = gtk_widget_get_first_child(widget); c; c = gtk_widget_get_next_sibling(c))
+			add_text(c, s);
 }
 
 char *ui_text(GtkWidget *root)

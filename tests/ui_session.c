@@ -248,7 +248,8 @@ static void test_quit(struct main_window *w)
 	CHECK(!w->zombie && ui_tabs(w) == 2);
 	gboolean handled = FALSE;
 	ui_expect(SAVE_CHANGES, GTK_RESPONSE_CANCEL); // and so does the button of the window
-	g_signal_emit_by_name(w->window, "delete-event", NULL, &handled);
+	g_signal_emit_by_name(w->window, "close-request", &handled);
+	ui_settle();
 	CHECK_DIALOGS_DONE();
 	CHECK(handled && !w->zombie);
 }
@@ -259,9 +260,9 @@ static void test_open_errors(struct main_window *w)
 {
 	char *good = ui_path("good.tgj"), *bad = ui_path("bad.tgj"), *none = ui_path("none.tgj");
 	measure(w);
-	CHECK(!gtk_widget_get_sensitive(w->recent_item));
+	CHECK(!g_menu_model_get_n_items(G_MENU_MODEL(w->recent_model)));
 	save_as(w, good);
-	CHECK(gtk_widget_get_sensitive(w->recent_item));
+	CHECK(g_menu_model_get_n_items(G_MENU_MODEL(w->recent_model)));
 
 	/* The session in use stays as it is */
 	CHECK(g_file_set_contents(bad, "this is not a session", -1, NULL));
@@ -278,11 +279,13 @@ static void test_open_errors(struct main_window *w)
 	/* Only those that were opened or saved are remembered, the last one first */
 	char *other = ui_path("other_name.tgj");
 	save_as(w, other);
-	CHECK_TEXT(gtk_widget_get_tooltip_text(ui_menu_item(w, "1. other_name.tgj")), other);
+	char *target = ui_menu_target(w, "1. other_name.tgj"); // the path, for the action
+	CHECK_TEXT(target, other);
+	g_free(target);
 	ui_menu(w, "2. good.tgj");
 	CHECK_TEXT(w->session_path, "good.tgj");
 	CHECK(!w->recording && ui_tabs(w) == 3);
-	ui_menu_item(w, "1. good.tgj");
+	ui_menu_enabled(w, "1. good.tgj");
 
 	CHECK(!g_remove(other));
 	ui_expect("The session file cannot be found.", GTK_RESPONSE_CLOSE);
@@ -453,9 +456,9 @@ static int lines(const char *text)
 static void test_csv(struct main_window *w)
 {
 	char *path = ui_path("trend"), *csv = ui_path("trend.csv"), *text = NULL;
-	CHECK(!gtk_widget_get_sensitive(w->export_item)); // no readings
+	CHECK(!g_action_get_enabled(G_ACTION(w->export_action))); // no readings
 	measure(w);
-	CHECK(gtk_widget_get_sensitive(w->export_item));
+	CHECK(g_action_get_enabled(G_ACTION(w->export_action)));
 	ui_expect("Export Trend as CSV", GTK_RESPONSE_CANCEL);
 	ui_menu(w, "Export data…");
 	CHECK(!g_file_test(csv, G_FILE_TEST_EXISTS));
@@ -469,13 +472,13 @@ static void test_csv(struct main_window *w)
 
 	/* A snapshot has no Trend; a run has its own, and its name is suggested */
 	ui_select_tab(w, 1);
-	CHECK(!gtk_widget_get_sensitive(w->export_item));
+	CHECK(!g_action_get_enabled(G_ACTION(w->export_action)));
 	ui_select_tab(w, 0);
 	ui_readings(w, 2, 4, 280);
 	ui_click(w->record_button);
-	CHECK(!gtk_widget_get_sensitive(w->export_item));
+	CHECK(!g_action_get_enabled(G_ACTION(w->export_action)));
 	ui_select_tab(w, 1);
-	gtk_entry_set_text(GTK_ENTRY(w->snapshot_name_entry), "before/after: 1.");
+	gtk_editable_set_text(GTK_EDITABLE(w->snapshot_name_entry), "before/after: 1.");
 	ui_expect_do("Export Trend as CSV", GTK_RESPONSE_CANCEL, check_suggestion, " before_after_ 1_.csv");
 	ui_menu(w, "Export data…");
 	ui_expect_file("Export Trend as CSV", csv);

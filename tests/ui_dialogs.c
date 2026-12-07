@@ -79,7 +79,7 @@ static void test_positional(struct main_window *w)
 	ui_advance(w, 0);
 	CHECK_SHOWN(window, "No readings yet");
 	ui_select_tab(w, 1);
-	gtk_entry_set_text(GTK_ENTRY(w->snapshot_name_entry), "A <b> & c");
+	gtk_editable_set_text(GTK_EDITABLE(w->snapshot_name_entry), "A <b> & c");
 	ui_select_tab(w, 0);
 	ui_select_tab(w, 1);
 	CHECK_SHOWN(window, "Run: A <b> & c"); // shown as typed, not as markup
@@ -131,8 +131,8 @@ static void test_guided_complete(struct main_window *w)
 	/* The measurement has the control */
 	CHECK(!gtk_widget_get_sensitive(w->record_button));
 	CHECK(!gtk_widget_get_sensitive(w->snapshot_position_combo));
-	CHECK(!gtk_widget_get_sensitive(w->cal_button));
-	CHECK(!gtk_widget_get_sensitive(w->open_recording_item));
+	CHECK(!g_action_get_enabled(G_ACTION(w->cal_action)));
+	CHECK(!g_action_get_enabled(G_ACTION(w->open_recording_action)));
 
 	/* On hold, nothing is recorded */
 	ui_readings(w, 5, 3, 280);
@@ -426,7 +426,7 @@ static void test_audio_input_fails(struct main_window *w)
 	CHECK(!gtk_widget_get_sensitive(w->listen_button));
 
 	/* With the dialog closed, a message */
-	gtk_widget_destroy(dialog);
+	gtk_window_destroy(GTK_WINDOW(dialog));
 	ui_expect("Could not open this input.", GTK_RESPONSE_CLOSE);
 	request_audio_restart(w, paALSA, 0, 44100);
 	ui_wait(w, audio_restarted);
@@ -465,14 +465,14 @@ static int not_listening(struct main_window *w)
 
 static void test_listening(struct main_window *w)
 {
-	GtkToggleButton *listen = GTK_TOGGLE_BUTTON(w->listen_button);
+	GtkWidget *listen = w->listen_button;
 	/* The first time it warns about the speakers */
 	ui_expect("Use headphones for live listening.", GTK_RESPONSE_CANCEL);
-	gtk_toggle_button_set_active(listen, TRUE);
-	CHECK(!w->listen_active && !gtk_toggle_button_get_active(listen) && !pa_fake.output);
-	gtk_toggle_button_set_active(listen, TRUE);
+	tg_toggle_set(listen, TRUE);
+	CHECK(!w->listen_active && !tg_toggle_get(listen) && !pa_fake.output);
+	tg_toggle_set(listen, TRUE);
 	CHECK(w->listen_active && pa_fake.output && pa_fake.output->device == 1);
-	CHECK(!strcmp(gtk_button_get_label(GTK_BUTTON(listen)), "Listening LIVE"));
+	CHECK(!strcmp(ui_button_text(GTK_WIDGET(listen)), "Listening LIVE"));
 
 	ui_click(w->audio_button);
 	GtkWidget *dialog = ui_window(AUDIO);
@@ -496,16 +496,16 @@ static void test_listening(struct main_window *w)
 	ui_expect("", GTK_RESPONSE_CLOSE);
 	choose_audio(OUTPUT, 1);
 	CHECK_DIALOGS_DONE();
-	CHECK(!w->listen_active && !gtk_toggle_button_get_active(listen));
+	CHECK(!w->listen_active && !tg_toggle_get(listen));
 	CHECK_SHOWN(dialog, "The selected output could not be opened; live listening is off.");
 	ui_expect("", GTK_RESPONSE_CLOSE);
-	gtk_toggle_button_set_active(listen, TRUE);
+	tg_toggle_set(listen, TRUE);
 	CHECK_DIALOGS_DONE();
-	CHECK(!w->listen_active && !gtk_toggle_button_get_active(listen));
+	CHECK(!w->listen_active && !tg_toggle_get(listen));
 	pa_fake.open_failures = 0;
 
 	/* The output fails later (unplugged) */
-	gtk_toggle_button_set_active(listen, TRUE);
+	tg_toggle_set(listen, TRUE);
 	CHECK(w->listen_active);
 	pa_fake.output->active = 0;
 	ui_expect("Live listening stopped because the selected output failed.", GTK_RESPONSE_CLOSE);
@@ -513,10 +513,10 @@ static void test_listening(struct main_window *w)
 	CHECK_DIALOGS_DONE();
 
 	/* Turned off by hand, and by a change of input */
-	gtk_toggle_button_set_active(listen, TRUE);
-	gtk_toggle_button_set_active(listen, FALSE);
+	tg_toggle_set(listen, TRUE);
+	tg_toggle_set(listen, FALSE);
 	CHECK(!w->listen_active);
-	gtk_toggle_button_set_active(listen, TRUE);
+	tg_toggle_set(listen, TRUE);
 	choose_audio(DEVICE, 2);
 	CHECK(!w->listen_active);
 	ui_wait(w, audio_restarted);
@@ -544,12 +544,12 @@ static void inspect_no_runs(GtkWidget *dialog, void *data)
 static int checked(GtkWidget *dialog, const char *label)
 {
 	GtkWidget *b = ui_button(dialog, label);
-	return gtk_widget_is_sensitive(b) && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(b));
+	return gtk_widget_is_sensitive(b) && tg_toggle_get(b);
 }
 
 static void toggle(GtkWidget *dialog, const char *label, int active)
 {
-	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ui_button(dialog, label)), active);
+	tg_toggle_set(ui_button(dialog, label), active);
 }
 
 /* Run 2 in progress; run 1 closed, with the snapshots 1.1 and 1.2 */
@@ -610,7 +610,7 @@ static void test_report(struct main_window *w)
 	ui_click(w->snapshot_button);
 	ui_click(w->record_button);
 	ui_select_tab(w, 1);
-	gtk_entry_set_text(GTK_ENTRY(w->snapshot_name_entry), "First");
+	gtk_editable_set_text(GTK_EDITABLE(w->snapshot_name_entry), "First");
 	ui_select_tab(w, 0);
 	ui_click(w->record_button);
 	ui_readings(w, 5, 2, 280);
