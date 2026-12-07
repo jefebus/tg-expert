@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-06 00:40+0100\n"
+"POT-Creation-Date: 2026-12-07 17:19+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -628,8 +628,9 @@ msgstr "Ajustes de audio"
 msgid "_Close"
 msgstr "_Cerrar"
 
-msgid "Audio system"
-msgstr "Sistema de audio"
+#. TRANSLATORS: Audio settings: heading of the input settings (system, device, rate, level)
+msgid "Input"
+msgstr "Entrada"
 
 msgid ""
 "The sound system used for recording and live listening.\n"
@@ -640,27 +641,31 @@ msgstr ""
 "Al elegir otro se selecciona su\n"
 "entrada y frecuencia predeterminadas."
 
+msgid "Audio system"
+msgstr "Sistema de audio"
+
 msgid "Input device"
 msgstr "Dispositivo de entrada"
-
-msgid "Sample rate"
-msgstr "Frecuencia de muestreo"
 
 msgid "Only the rates the input device accepts are listed."
 msgstr "Solo se muestran las frecuencias que admite el dispositivo de entrada."
 
+msgid "Sample rate"
+msgstr "Frecuencia de muestreo"
+
 msgid "Input level"
 msgstr "Nivel de entrada"
 
-msgid "Output device"
-msgstr "Dispositivo de salida"
+#. TRANSLATORS: Audio settings: heading of the live listening settings (output, volume)
+msgid "Listening"
+msgstr "Escucha"
 
 msgid "Only output devices from the selected audio system are listed."
 msgstr ""
 "Solo se muestran dispositivos de salida del sistema de audio seleccionado."
 
-msgid "Listening volume (%)"
-msgstr "Volumen de escucha (%)"
+msgid "Output device"
+msgstr "Dispositivo de salida"
 
 msgid ""
 "Independent of input gain. Raising headphone volume does not improve the "
@@ -668,6 +673,9 @@ msgid ""
 msgstr ""
 "Es independiente de la ganancia de entrada. Subir el volumen de los "
 "auriculares no mejora la señal de medida."
+
+msgid "Listening volume (%)"
+msgstr "Volumen de escucha (%)"
 
 msgid ""
 "Use headphones; speakers can feed back into the microphone. Listen for clock "
@@ -1107,13 +1115,13 @@ msgstr ""
 msgid "Channel"
 msgstr "Canal"
 
-msgid "Saved watches (bph and lift angle)"
-msgstr "Relojes guardados (bph y ángulo de alzamiento)"
-
 #. TRANSLATORS: Edit > Correct watch or lift angle: the saved watch it was measured on
 #. TRANSLATORS: label of the watch of the session on the project page
 msgid "Watch"
 msgstr "Reloj"
+
+msgid "Saved watches (bph and lift angle)"
+msgstr "Relojes guardados (bph y ángulo de alzamiento)"
 
 msgid ""
 "The beat rate of the watch in the recording,\n"
@@ -1244,11 +1252,24 @@ msgstr "Acerca de tg-expert"
 msgid "Source code and releases on GitHub"
 msgstr "Código fuente y versiones en GitHub"
 
-msgid "Save the current bph and lift angle as a watch"
-msgstr "Guardar los bph y el ángulo de alzamiento actuales como reloj"
+msgid "Take Snapshot"
+msgstr "Capturar medición"
 
-msgid "Delete the selected watch"
-msgstr "Eliminar el reloj seleccionado"
+msgid ""
+"Keep the current\n"
+"measurement in a\n"
+"new tab.\n"
+"\n"
+"Shortcut: Ctrl+Space"
+msgstr ""
+"Conserva la medición\n"
+"actual en una\n"
+"pestaña nueva.\n"
+"\n"
+"Atajo: Ctrl+Espacio"
+
+msgid "Main menu (F10)"
+msgstr "Menú principal (F10)"
 
 msgid ""
 "Listen to the live input through headphones. Speakers can feed back into the "
@@ -1256,6 +1277,12 @@ msgid ""
 msgstr ""
 "Escuche la entrada en directo con auriculares. Los altavoces pueden "
 "realimentar el micrófono."
+
+msgid "Save the current bph and lift angle as a watch"
+msgstr "Guardar los bph y el ángulo de alzamiento actuales como reloj"
+
+msgid "Delete the selected watch"
+msgstr "Eliminar el reloj seleccionado"
 
 msgid ""
 "Position of the watch.\n"
@@ -1279,22 +1306,6 @@ msgstr ""
 "Se muestra en el título\n"
 "de la pestaña y se guarda\n"
 "con la captura."
-
-msgid "Take Snapshot"
-msgstr "Capturar medición"
-
-msgid ""
-"Keep the current\n"
-"measurement in a\n"
-"new tab.\n"
-"\n"
-"Shortcut: Ctrl+Space"
-msgstr ""
-"Conserva la medición\n"
-"actual en una\n"
-"pestaña nueva.\n"
-"\n"
-"Atajo: Ctrl+Espacio"
 
 msgid "Current snapshot:"
 msgstr "Captura actual:"
@@ -1343,16 +1354,6 @@ msgstr ""
 msgid "Save as…"
 msgstr "Guardar como…"
 
-msgid "Delete run or snapshot…"
-msgstr "Eliminar tramo o captura…"
-
-msgid ""
-"Delete the run or snapshot of the selected tab. A run is deleted with its "
-"snapshots."
-msgstr ""
-"Elimina el tramo o la captura de la pestaña seleccionada. Un tramo se "
-"elimina con sus capturas."
-
 msgid "Export data…"
 msgstr "Exportar datos…"
 
@@ -1367,6 +1368,33 @@ msgstr "Escribir un informe PDF de la sesión."
 
 msgid "Quit"
 msgstr "Salir"
+
+#. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
+msgid "Delete selected range"
+msgstr "Borrar intervalo seleccionado"
+
+msgid "Delete run or snapshot…"
+msgstr "Eliminar tramo o captura…"
+
+msgid ""
+"Delete the run or snapshot of the selected tab. A run is deleted with its "
+"snapshots."
+msgstr ""
+"Elimina el tramo o la captura de la pestaña seleccionada. Un tramo se "
+"elimina con sus capturas."
+
+msgid "Correct watch or lift angle…"
+msgstr "Corregir el reloj o el ángulo de alzamiento…"
+
+msgid ""
+"Give the run or snapshot of the selected tab the watch or the lift angle it "
+"should have been measured with: its amplitudes are recalculated."
+msgstr ""
+"Asigna al tramo o la captura de la pestaña seleccionada el reloj o el ángulo "
+"de alzamiento con que debió medirse: sus amplitudes se recalculan."
+
+msgid "Project and notes panel"
+msgstr "Panel de proyecto y notas"
 
 msgid "Audio settings…"
 msgstr "Ajustes de audio…"
@@ -1397,19 +1425,6 @@ msgstr ""
 "El resultado se guarda\n"
 "en el campo cal."
 
-msgid "Project and notes panel"
-msgstr "Panel de proyecto y notas"
-
-msgid "Positional evaluation…"
-msgstr "Evaluación por posiciones…"
-
-msgid ""
-"Check the rates of the positions in the Trend of the selected tab against "
-"the COSC chronometer criteria, for orientation."
-msgstr ""
-"Compara las marchas de las posiciones en la tendencia de la pestaña "
-"seleccionada con los criterios de cronómetro COSC, como orientación."
-
 msgid "Guided measurement…"
 msgstr "Medición guiada…"
 
@@ -1420,15 +1435,15 @@ msgstr ""
 "Mide el reloj en una secuencia de posiciones, una tras otra, con la "
 "estabilización y el tiempo elegidos, en un solo tramo."
 
-msgid "Correct watch or lift angle…"
-msgstr "Corregir el reloj o el ángulo de alzamiento…"
+msgid "Positional evaluation…"
+msgstr "Evaluación por posiciones…"
 
 msgid ""
-"Give the run or snapshot of the selected tab the watch or the lift angle it "
-"should have been measured with: its amplitudes are recalculated."
+"Check the rates of the positions in the Trend of the selected tab against "
+"the COSC chronometer criteria, for orientation."
 msgstr ""
-"Asigna al tramo o la captura de la pestaña seleccionada el reloj o el ángulo "
-"de alzamiento con que debió medirse: sus amplitudes se recalculan."
+"Compara las marchas de las posiciones en la tendencia de la pestaña "
+"seleccionada con los criterios de cronómetro COSC, como orientación."
 
 msgid "User manual"
 msgstr "Manual de usuario"
@@ -1992,9 +2007,9 @@ msgid ""
 "\n"
 "<b>4. Finish</b>\n"
 "When it shows <b>done</b>, click the <b>Stop calibration</b> button above or "
-"choose it in the menu to return to normal measurement. Repeat once to confirm "
-"the result is consistent, and calibrate again whenever you change the audio "
-"input or the sample rate."
+"choose it in the menu to return to normal measurement. Repeat once to "
+"confirm the result is consistent, and calibrate again whenever you change "
+"the audio input or the sample rate."
 msgstr ""
 "<span size='x-large' weight='bold'>Calibración en curso</span>\n"
 "\n"
@@ -2025,9 +2040,9 @@ msgstr ""
 "<b>4. Finalizar</b>\n"
 "Cuando aparezca <b>done</b>, pulse el botón <b>Detener calibración</b> del "
 "panel de calibración o elija esa opción en el menú para volver a la medición "
-"normal. Repita una vez para confirmar que el "
-"resultado es coherente, y vuelva a calibrar siempre que cambie la entrada de "
-"audio o la frecuencia de muestreo."
+"normal. Repita una vez para confirmar que el resultado es coherente, y "
+"vuelva a calibrar siempre que cambie la entrada de audio o la frecuencia de "
+"muestreo."
 
 msgid "Provisional estimate: insufficient data"
 msgstr "Estimación provisional: datos insuficientes"
@@ -2045,13 +2060,33 @@ msgstr "El ajuste de calibración falló; mejore la señal e inténtelo de nuevo
 msgid "Provisional estimate: ~%s s/d"
 msgstr "Estimación provisional: ~%s s/d"
 
-#. TRANSLATORS: paper strip button: erase the trace. Short, shown in a narrow button
-msgid "Clear"
-msgstr "Borrar"
+#. TRANSLATORS: tooltip of the paper strip button with a left arrow
+msgid "Move the trace to the left"
+msgstr "Desplazar el trazo a la izquierda"
+
+#. TRANSLATORS: tooltip of the paper strip button with a right arrow
+msgid "Move the trace to the right"
+msgstr "Desplazar el trazo a la derecha"
 
 #. TRANSLATORS: paper strip button: center the trace. Short, shown in a narrow button
 msgid "Center"
 msgstr "Centrar"
+
+#. TRANSLATORS: paper strip button: erase the trace. Short, shown in a narrow button
+msgid "Clear"
+msgstr "Borrar"
+
+#. TRANSLATORS: tooltip of the paper strip zoom button with a minus sign
+msgid "Zoom out"
+msgstr "Alejar"
+
+#. TRANSLATORS: tooltip of the paper strip zoom button "1x"
+msgid "Zoom to the original size"
+msgstr "Volver al tamaño original"
+
+#. TRANSLATORS: tooltip of the paper strip zoom button with a plus sign
+msgid "Zoom in"
+msgstr "Acercar"
 
 #. TRANSLATORS: paper strip setting: time between marks on the vertical (Y) axis. Short
 msgid "Y mark (s)"
@@ -2084,10 +2119,6 @@ msgstr ""
 "Arrastre sobre las gráficas, en cualquier sentido, para seleccionar un "
 "intervalo.\n"
 "Un clic o Esc cancela la selección."
-
-#. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
-msgid "Delete selected range"
-msgstr "Borrar intervalo seleccionado"
 
 msgid ""
 "Cut the selected range out of the session, after asking: its readings,\n"

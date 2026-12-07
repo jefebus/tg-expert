@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: tg-expert 0.13.0\n"
+"Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-06 00:40+0100\n"
+"POT-Creation-Date: 2026-12-07 17:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -512,7 +512,8 @@ msgstr ""
 msgid "_Close"
 msgstr ""
 
-msgid "Audio system"
+#. TRANSLATORS: Audio settings: heading of the input settings (system, device, rate, level)
+msgid "Input"
 msgstr ""
 
 msgid ""
@@ -521,30 +522,37 @@ msgid ""
 "default input and the default rate."
 msgstr ""
 
-msgid "Input device"
+msgid "Audio system"
 msgstr ""
 
-msgid "Sample rate"
+msgid "Input device"
 msgstr ""
 
 msgid "Only the rates the input device accepts are listed."
 msgstr ""
 
+msgid "Sample rate"
+msgstr ""
+
 msgid "Input level"
 msgstr ""
 
-msgid "Output device"
+#. TRANSLATORS: Audio settings: heading of the live listening settings (output, volume)
+msgid "Listening"
 msgstr ""
 
 msgid "Only output devices from the selected audio system are listed."
 msgstr ""
 
-msgid "Listening volume (%)"
+msgid "Output device"
 msgstr ""
 
 msgid ""
 "Independent of input gain. Raising headphone volume does not improve the "
 "measurement signal."
+msgstr ""
+
+msgid "Listening volume (%)"
 msgstr ""
 
 msgid ""
@@ -924,12 +932,12 @@ msgstr ""
 msgid "Channel"
 msgstr ""
 
-msgid "Saved watches (bph and lift angle)"
-msgstr ""
-
 #. TRANSLATORS: Edit > Correct watch or lift angle: the saved watch it was measured on
 #. TRANSLATORS: label of the watch of the session on the project page
 msgid "Watch"
+msgstr ""
+
+msgid "Saved watches (bph and lift angle)"
 msgstr ""
 
 msgid ""
@@ -1037,15 +1045,29 @@ msgstr ""
 msgid "Source code and releases on GitHub"
 msgstr ""
 
-msgid "Save the current bph and lift angle as a watch"
+msgid "Take Snapshot"
 msgstr ""
 
-msgid "Delete the selected watch"
+msgid ""
+"Keep the current\n"
+"measurement in a\n"
+"new tab.\n"
+"\n"
+"Shortcut: Ctrl+Space"
+msgstr ""
+
+msgid "Main menu (F10)"
 msgstr ""
 
 msgid ""
 "Listen to the live input through headphones. Speakers can feed back into the "
 "microphone."
+msgstr ""
+
+msgid "Save the current bph and lift angle as a watch"
+msgstr ""
+
+msgid "Delete the selected watch"
 msgstr ""
 
 msgid ""
@@ -1059,17 +1081,6 @@ msgid ""
 "Shown in the tab title\n"
 "and saved with the\n"
 "snapshot."
-msgstr ""
-
-msgid "Take Snapshot"
-msgstr ""
-
-msgid ""
-"Keep the current\n"
-"measurement in a\n"
-"new tab.\n"
-"\n"
-"Shortcut: Ctrl+Space"
 msgstr ""
 
 msgid "Current snapshot:"
@@ -1116,14 +1127,6 @@ msgstr ""
 msgid "Save as…"
 msgstr ""
 
-msgid "Delete run or snapshot…"
-msgstr ""
-
-msgid ""
-"Delete the run or snapshot of the selected tab. A run is deleted with its "
-"snapshots."
-msgstr ""
-
 msgid "Export data…"
 msgstr ""
 
@@ -1137,6 +1140,29 @@ msgid "Write a PDF report of the session."
 msgstr ""
 
 msgid "Quit"
+msgstr ""
+
+#. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
+msgid "Delete selected range"
+msgstr ""
+
+msgid "Delete run or snapshot…"
+msgstr ""
+
+msgid ""
+"Delete the run or snapshot of the selected tab. A run is deleted with its "
+"snapshots."
+msgstr ""
+
+msgid "Correct watch or lift angle…"
+msgstr ""
+
+msgid ""
+"Give the run or snapshot of the selected tab the watch or the lift angle it "
+"should have been measured with: its amplitudes are recalculated."
+msgstr ""
+
+msgid "Project and notes panel"
 msgstr ""
 
 msgid "Audio settings…"
@@ -1158,17 +1184,6 @@ msgid ""
 "in the cal field."
 msgstr ""
 
-msgid "Project and notes panel"
-msgstr ""
-
-msgid "Positional evaluation…"
-msgstr ""
-
-msgid ""
-"Check the rates of the positions in the Trend of the selected tab against "
-"the COSC chronometer criteria, for orientation."
-msgstr ""
-
 msgid "Guided measurement…"
 msgstr ""
 
@@ -1177,12 +1192,12 @@ msgid ""
 "settling and the time chosen, in one run."
 msgstr ""
 
-msgid "Correct watch or lift angle…"
+msgid "Positional evaluation…"
 msgstr ""
 
 msgid ""
-"Give the run or snapshot of the selected tab the watch or the lift angle it "
-"should have been measured with: its amplitudes are recalculated."
+"Check the rates of the positions in the Trend of the selected tab against "
+"the COSC chronometer criteria, for orientation."
 msgstr ""
 
 msgid "User manual"
@@ -1689,9 +1704,9 @@ msgid ""
 "\n"
 "<b>4. Finish</b>\n"
 "When it shows <b>done</b>, click the <b>Stop calibration</b> button above or "
-"choose it in the menu to return to normal measurement. Repeat once to confirm "
-"the result is consistent, and calibrate again whenever you change the audio "
-"input or the sample rate."
+"choose it in the menu to return to normal measurement. Repeat once to "
+"confirm the result is consistent, and calibrate again whenever you change "
+"the audio input or the sample rate."
 msgstr ""
 
 msgid "Provisional estimate: insufficient data"
@@ -1710,12 +1725,32 @@ msgstr ""
 msgid "Provisional estimate: ~%s s/d"
 msgstr ""
 
-#. TRANSLATORS: paper strip button: erase the trace. Short, shown in a narrow button
-msgid "Clear"
+#. TRANSLATORS: tooltip of the paper strip button with a left arrow
+msgid "Move the trace to the left"
+msgstr ""
+
+#. TRANSLATORS: tooltip of the paper strip button with a right arrow
+msgid "Move the trace to the right"
 msgstr ""
 
 #. TRANSLATORS: paper strip button: center the trace. Short, shown in a narrow button
 msgid "Center"
+msgstr ""
+
+#. TRANSLATORS: paper strip button: erase the trace. Short, shown in a narrow button
+msgid "Clear"
+msgstr ""
+
+#. TRANSLATORS: tooltip of the paper strip zoom button with a minus sign
+msgid "Zoom out"
+msgstr ""
+
+#. TRANSLATORS: tooltip of the paper strip zoom button "1x"
+msgid "Zoom to the original size"
+msgstr ""
+
+#. TRANSLATORS: tooltip of the paper strip zoom button with a plus sign
+msgid "Zoom in"
 msgstr ""
 
 #. TRANSLATORS: paper strip setting: time between marks on the vertical (Y) axis. Short
@@ -1744,10 +1779,6 @@ msgstr ""
 msgid ""
 "Drag over the graphs, in either direction, to select a time range.\n"
 "A click or Esc cancels the selection."
-msgstr ""
-
-#. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
-msgid "Delete selected range"
 msgstr ""
 
 msgid ""
