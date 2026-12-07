@@ -927,7 +927,7 @@ static void report_measurement(struct report *r, const struct report_measurement
 		render_waveform(r->cr, wave_w, wave_h, s, &wo, r->th);
 		cairo_restore(r->cr);
 	}
-	render_waveform_legend(r->cr, r->th, wave_x, r->y + block - 4, SIZE_GRAPH);
+	render_waveform_legend(r->cr, r->th, wave_x, r->y + block - 4, wave_w, SIZE_GRAPH);
 	r->y += block + 12;
 }
 

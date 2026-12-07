@@ -694,7 +694,7 @@ int main(int argc, char **argv)
 		render_set_rgb(cr, th->background, 1);
 		cairo_rectangle(cr, wave_x, wy - 11, wave_w, 15);
 		cairo_fill(cr);
-		render_waveform_legend(cr, th, wave_x + 6, wy, 8);
+		render_waveform_legend(cr, th, wave_x + 6, wy, wave_w - 12, 8);
 		cairo_show_page(cr);
 	}
 	cairo_destroy(cr);

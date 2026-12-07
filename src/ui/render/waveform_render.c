@@ -403,49 +403,77 @@ static void render_period(cairo_t *c, double width, double height, const struct 
 }
 
 /* One item of the waveform legend: a filled swatch or a line, then its text */
-static double legend_item(cairo_t *c, double x, double y, double font, int line,
-	struct render_rgb col, double alpha, const char *text, const struct render_theme *th)
+struct legend_item {
+	int line;
+	struct render_rgb col;
+	double alpha;
+	const char *text;
+};
+
+/* The measures of an item, for a text of size 1 */
+#define LEGEND_SWATCH 1.4
+#define LEGEND_PAD 0.4
+#define LEGEND_GAP 1.5
+
+static double legend_item_width(cairo_t *c, double font, const struct legend_item *item)
 {
-	double w = font * 1.4, h = font * 0.7;
+	cairo_text_extents_t e;
+	cairo_text_extents(c, item->text, &e);
+	return font * (LEGEND_SWATCH + LEGEND_PAD) + e.x_advance;
+}
+
+static void draw_legend_item(cairo_t *c, double x, double y, double font,
+	const struct legend_item *item, const struct render_theme *th)
+{
+	double w = font * LEGEND_SWATCH, h = font * 0.7;
 	cairo_new_path(c);
-	if(line) {
+	render_set_rgb(c, item->col, item->alpha);
+	if(item->line) {
 		cairo_set_line_width(c, 2 * th->line_scale);
 		cairo_move_to(c, x, y - h / 2);
 		cairo_line_to(c, x + w, y - h / 2);
-		render_set_rgb(c, col, alpha);
 		cairo_stroke(c);
 	} else {
 		cairo_rectangle(c, x, y - h, w, h);
-		render_set_rgb(c, col, alpha);
 		cairo_fill(c);
 	}
 	render_set_rgb(c, th->text, 1);
-	render_text(c, x + w + font * 0.4, y, 0, text);
-	cairo_text_extents_t e;
-	cairo_text_extents(c, text, &e);
-	return x + w + font * 0.4 + e.x_advance + font * 1.5;
+	render_text(c, x + w + font * LEGEND_PAD, y, 0, item->text);
 }
 
 /* Legend of the waveform panels on one line from (x, y) (baseline), in the
- * colours of the theme. Returns the x after the last item. */
-double render_waveform_legend(
-	cairo_t *c, const struct render_theme *th, double x, double y, double font)
+ * colours of the theme. The text is made smaller if it does not fit in width:
+ * its length depends on the language. */
+void render_waveform_legend(
+	cairo_t *c, const struct render_theme *th, double x, double y, double width, double font)
 {
+	const struct legend_item items[] = {
+		/* TRANSLATORS: legend of the waveform graphs in the report: the first sound of a beat. Short */
+		{0, th->tic, 1, _("tic")},
+		/* TRANSLATORS: legend of the waveform graphs in the report: the second sound of a beat. Short */
+		{0, th->toc, 1, _("toc")},
+		/* TRANSLATORS: legend of the waveform graphs: the sound of a whole period (tic and toc). Short */
+		{0, th->wave, 1, _("full period")},
+		/* TRANSLATORS: legend of the waveform graphs: the line at the detected lift pulse. Short */
+		{1, th->rate, 1, _("lift pulse")},
+		/* TRANSLATORS: legend of the waveform graphs: the amplitude scale in degrees at the top. Short */
+		{1, th->amp, th->axis_major_alpha, _("amplitude scale (deg)")},
+	};
+	const int count = G_N_ELEMENTS(items);
 	cairo_save(c);
 	cairo_set_font_size(c, font);
-	/* TRANSLATORS: legend of the waveform graphs in the report: the first sound of a beat. Short */
-	x = legend_item(c, x, y, font, 0, th->tic, 1, _("tic"), th);
-	/* TRANSLATORS: legend of the waveform graphs in the report: the second sound of a beat. Short */
-	x = legend_item(c, x, y, font, 0, th->toc, 1, _("toc"), th);
-	/* TRANSLATORS: legend of the waveform graphs: the sound of a whole period (tic and toc). Short */
-	x = legend_item(c, x, y, font, 0, th->wave, 1, _("full period"), th);
-	/* TRANSLATORS: legend of the waveform graphs: the line at the detected lift pulse. Short */
-	x = legend_item(c, x, y, font, 1, th->rate, 1, _("lift pulse"), th);
-	/* TRANSLATORS: legend of the waveform graphs: the amplitude scale in degrees at the top. Short */
-	x = legend_item(
-		c, x, y, font, 1, th->amp, th->axis_major_alpha, _("amplitude scale (deg)"), th);
+	double total = (count - 1) * font * LEGEND_GAP;
+	for(int i = 0; i < count; i++)
+		total += legend_item_width(c, font, &items[i]);
+	if(total > width) {
+		font *= width / total;
+		cairo_set_font_size(c, font);
+	}
+	for(int i = 0; i < count; i++) {
+		draw_legend_item(c, x, y, font, &items[i], th);
+		x += legend_item_width(c, font, &items[i]) + font * LEGEND_GAP;
+	}
 	cairo_restore(c);
-	return x;
 }
 
 void render_waveform(cairo_t *c, double width, double height, const struct snapshot *s,

@@ -60,11 +60,11 @@ void render_waveform(cairo_t *c, double width, double height, const struct snaps
  * @param th Drawing theme.
  * @param x Horizontal origin.
  * @param y Vertical origin.
- * @param font Text size.
- * @return Horizontal coordinate after the legend.
+ * @param width Width available.
+ * @param font Text size, made smaller if the legend does not fit.
  */
-double render_waveform_legend(
-	cairo_t *c, const struct render_theme *th, double x, double y, double font);
+void render_waveform_legend(
+	cairo_t *c, const struct render_theme *th, double x, double y, double width, double font);
 
 /* output_panel.c: ms shown before a beat, from the current algorithm settings */
 /**
