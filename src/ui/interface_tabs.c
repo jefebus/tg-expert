@@ -103,7 +103,7 @@ void handle_tab_changed(GtkNotebook *nbk, GtkWidget *panel, guint x, struct main
 	double la;
 	if(op) {
 		w->session_updating++; // showing the name is not renaming
-		gtk_entry_set_text(GTK_ENTRY(w->snapshot_name_entry), tab_name ? tab_name : "");
+		gtk_editable_set_text(GTK_EDITABLE(w->snapshot_name_entry), tab_name ? tab_name : "");
 		w->session_updating--;
 		show_position(w, op->snst->saved_state ? POS_NONE : op->snst->position);
 		bph = op->snst->bph;
@@ -187,7 +187,7 @@ void handle_name_change(GtkEntry *e, struct main_window *w)
 	if(!g_object_get_data(G_OBJECT(panel), "op-pointer")) return; // real-time tab
 	if(w->session_updating) return;				      // the entry is only showing the name
 	char *old = g_object_get_data(G_OBJECT(panel), "tab-name");
-	char *name = (char *)gtk_entry_get_text(e);
+	char *name = (char *)gtk_editable_get_text(GTK_EDITABLE(e));
 	name = blank_string(name) ? NULL : strdup(name);
 	int changed = g_strcmp0(old, name) != 0;
 	free(old);
@@ -257,12 +257,12 @@ GtkWidget *make_tab_label(char *name, struct output_panel *panel_to_close)
 	if(panel_to_close) {
 		// A camera on snapshot tabs, so that they stand apart from runs
 		// (update_tab_label() hides it on runs)
-		icon = gtk_image_new_from_icon_name("camera-photo-symbolic", GTK_ICON_SIZE_MENU);
+		icon = gtk_image_new_from_icon_name("camera-photo-symbolic");
 		gtk_widget_set_margin_start(icon, 4);
-		gtk_box_pack_start(GTK_BOX(hbox), icon, FALSE, FALSE, 0);
+		tg_box_pack(GTK_BOX(hbox), icon, FALSE, FALSE, 0);
 	}
 	GtkWidget *label = gtk_label_new(nm);
-	gtk_box_pack_start(GTK_BOX(hbox), label, FALSE, FALSE, 5);
+	tg_box_pack(GTK_BOX(hbox), label, FALSE, FALSE, 5);
 
 	if(panel_to_close) {
 		g_object_set_data(G_OBJECT(panel_to_close->panel), "tab-icon", icon);
@@ -270,17 +270,17 @@ GtkWidget *make_tab_label(char *name, struct output_panel *panel_to_close)
 		GtkWidget *image = image_from_file("window-close.png");
 #else
 		GtkWidget *image =
-			gtk_image_new_from_icon_name("window-close-symbolic", GTK_ICON_SIZE_MENU);
+			gtk_image_new_from_icon_name("window-close-symbolic");
 #endif
 		GtkWidget *button = gtk_button_new();
-		gtk_button_set_image(GTK_BUTTON(button), image);
-		gtk_button_set_relief(GTK_BUTTON(button), GTK_RELIEF_NONE);
+		gtk_button_set_child(GTK_BUTTON(button), image);
+		gtk_button_set_has_frame(GTK_BUTTON(button), FALSE);
 		// Closing a run or snapshot tab deletes it, after asking (TG-35)
 		gtk_widget_set_tooltip_text(button,
 			_("Delete this run or snapshot from the session.\n"
 			  "A run is deleted with its snapshots."));
 		g_signal_connect(button, "clicked", G_CALLBACK(handle_close_tab), panel_to_close);
-		gtk_box_pack_start(GTK_BOX(hbox), button, FALSE, FALSE, 0);
+		tg_box_pack(GTK_BOX(hbox), button, FALSE, FALSE, 0);
 		g_object_set_data(G_OBJECT(panel_to_close->panel), "tab-close", button);
 		g_object_set_data(G_OBJECT(panel_to_close->panel), "op-pointer", panel_to_close);
 		g_object_set_data(G_OBJECT(panel_to_close->panel), "tab-label", label);
@@ -424,7 +424,7 @@ void handle_snapshot(GtkButton *b, struct main_window *w)
 void snapshot_shortcut(struct main_window *w)
 {
 	if(gtk_widget_get_visible(w->snapshot_button) && gtk_widget_get_sensitive(w->snapshot_button))
-		gtk_button_clicked(GTK_BUTTON(w->snapshot_button));
+		tg_button_click(w->snapshot_button);
 }
 
 /* The tab of a run or snapshot whose measurement is kept as it is: its

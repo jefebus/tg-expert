@@ -26,17 +26,18 @@ static void capture_text(cairo_t *cr, const char *text)
 
 static int visible_switcher_buttons(GtkWidget *switcher)
 {
-	GList *children = gtk_container_get_children(GTK_CONTAINER(switcher));
 	int visible = 0;
-	for(GList *child = children; child; child = child->next)
-		if(gtk_widget_get_visible(GTK_WIDGET(child->data))) visible++;
-	g_list_free(children);
+	for(GtkWidget *child = gtk_widget_get_first_child(switcher); child;
+		child = gtk_widget_get_next_sibling(child))
+		if(gtk_widget_get_visible(child)) visible++;
 	return visible;
 }
 
 int main(int argc, char **argv)
 {
-	gtk_init(&argc, &argv);
+	UNUSED(argc);
+	UNUSED(argv);
+	gtk_init();
 	assert(detection_status_message(DETECTION_STATUS_OK) == NULL);
 #ifdef DEBUG
 	const char *messages[] = {"No watch detected: no valid beat period found.",
@@ -66,7 +67,7 @@ int main(int argc, char **argv)
 	struct output_panel panel = {0};
 	panel.snst = &snapshot;
 	/* No container owns the label: take its floating reference, and give it back at the
-	 * end (gtk_widget_destroy() alone does not free a widget without a parent) */
+	 * end */
 	panel.detection_status_label = g_object_ref_sink(gtk_label_new(""));
 	gtk_widget_show(panel.detection_status_label);
 
@@ -108,7 +109,6 @@ int main(int argc, char **argv)
 	assert(gtk_widget_get_visible(panel.detection_status_label));
 	assert(!strcmp(gtk_label_get_text(GTK_LABEL(panel.detection_status_label)), " "));
 	assert(!gtk_widget_get_has_tooltip(panel.detection_status_label));
-	gtk_widget_destroy(panel.detection_status_label);
 	g_object_unref(panel.detection_status_label);
 
 	struct processing_buffers buffers = {0};
@@ -131,21 +131,18 @@ int main(int argc, char **argv)
 	assert(gtk_widget_get_visible(saved_panel->detection_status_label));
 	assert(!strcmp(gtk_label_get_text(GTK_LABEL(saved_panel->detection_status_label)), " "));
 	int empty_min, empty_natural, message_min, message_natural;
-	gtk_widget_get_preferred_height_for_width(
-		saved_panel->detection_status_label, 120, &empty_min, &empty_natural);
+	gtk_widget_measure(saved_panel->detection_status_label, GTK_ORIENTATION_VERTICAL, 120, &empty_min, &empty_natural, NULL, NULL);
 	saved->rate_only = 1;
 	saved->detection_status = DETECTION_STATUS_RATE_ONLY;
 	update_detection_status(saved_panel);
 	assert(!strcmp(gtk_label_get_text(GTK_LABEL(saved_panel->detection_status_label)),
 		detection_status_message(DETECTION_STATUS_RATE_ONLY)));
-	gtk_widget_get_preferred_height_for_width(
-		saved_panel->detection_status_label, 120, &message_min, &message_natural);
+	gtk_widget_measure(saved_panel->detection_status_label, GTK_ORIENTATION_VERTICAL, 120, &message_min, &message_natural, NULL, NULL);
 	assert(empty_min > 0 && empty_min == message_min && empty_natural == message_natural);
 	assert(gtk_widget_get_has_tooltip(saved_panel->detection_status_label));
-	char *tooltip = gtk_widget_get_tooltip_text(saved_panel->detection_status_label);
+	const char *tooltip = gtk_widget_get_tooltip_text(saved_panel->detection_status_label);
 	assert(!strcmp(tooltip, detection_status_message(DETECTION_STATUS_RATE_ONLY)));
-	g_free(tooltip);
-	gtk_widget_show_all(saved_panel->panel);
+	tg_show_all(saved_panel->panel);
 	assert(gtk_widget_get_visible(saved_panel->detection_status_label));
 	GtkWidget *calibration =
 		gtk_stack_get_child_by_name(GTK_STACK(saved_panel->right_stack), "calibration");
@@ -158,7 +155,7 @@ int main(int argc, char **argv)
 	assert(!gtk_widget_get_visible(saved_panel->right_switcher));
 	assert(!strcmp(gtk_stack_get_visible_child_name(GTK_STACK(saved_panel->right_stack)),
 		"calibration"));
-	gtk_widget_show_all(saved_panel->panel);
+	tg_show_all(saved_panel->panel);
 	assert(!gtk_widget_get_visible(saved_panel->right_switcher));
 	saved->calibrate = 0;
 	update_right_side(saved_panel);
@@ -166,16 +163,15 @@ int main(int argc, char **argv)
 	assert(gtk_widget_get_visible(saved_panel->right_switcher));
 	assert(!strcmp(
 		gtk_stack_get_visible_child_name(GTK_STACK(saved_panel->right_stack)), "panels"));
-	gtk_widget_show_all(saved_panel->panel);
+	tg_show_all(saved_panel->panel);
 	assert(!gtk_widget_get_visible(calibration));
 	assert(visible_switcher_buttons(saved_panel->right_switcher) == 3);
 	saved->detection_status = DETECTION_STATUS_OK;
 	saved_panel->detection_status_until = g_get_monotonic_time() - 1;
 	update_detection_status(saved_panel);
-	gtk_widget_get_preferred_height_for_width(
-		saved_panel->detection_status_label, 120, &message_min, &message_natural);
+	gtk_widget_measure(saved_panel->detection_status_label, GTK_ORIENTATION_VERTICAL, 120, &message_min, &message_natural, NULL, NULL);
 	assert(empty_min == message_min && empty_natural == message_natural);
-	gtk_widget_destroy(saved_panel->panel);
+	g_object_unref(g_object_ref_sink(saved_panel->panel));
 	op_destroy(saved_panel);
 
 	saved = calloc(1, sizeof(*saved));
@@ -184,7 +180,7 @@ int main(int argc, char **argv)
 	saved_panel = init_output_panel(NULL, saved, 0);
 	assert(!strcmp(gtk_label_get_text(GTK_LABEL(saved_panel->detection_status_label)),
 		detection_status_message(DETECTION_STATUS_RATE_ONLY)));
-	gtk_widget_destroy(saved_panel->panel);
+	g_object_unref(g_object_ref_sink(saved_panel->panel));
 	op_destroy(saved_panel);
 
 	struct computer computer = {0};
@@ -208,12 +204,11 @@ int main(int argc, char **argv)
 	saved->pb->trace = trace;
 	saved_panel = init_output_panel(&computer, saved, 0);
 	assert(gtk_widget_get_ancestor(saved_panel->debug_layers[TRACE_RAW], GTK_TYPE_POPOVER));
-	assert(gtk_toggle_button_get_active(
-		GTK_TOGGLE_BUTTON(saved_panel->debug_layers[TRACE_RAW])));
+	assert(tg_toggle_get(saved_panel->debug_layers[TRACE_RAW]));
 	GtkWidget *diagnostic =
 		gtk_stack_get_child_by_name(GTK_STACK(saved_panel->right_stack), "algorithm-debug");
 	assert(!gtk_widget_get_visible(diagnostic));
-	gtk_widget_show_all(saved_panel->panel);
+	tg_show_all(saved_panel->panel);
 	assert(!gtk_widget_get_visible(diagnostic));
 	gtk_stack_set_visible_child_name(GTK_STACK(saved_panel->right_stack), "trend");
 	op_set_algorithm_diagnostics(saved_panel, 1);
@@ -221,14 +216,11 @@ int main(int argc, char **argv)
 	assert(!gtk_widget_get_visible(saved_panel->right_switcher));
 	assert(!strcmp(gtk_stack_get_visible_child_name(GTK_STACK(saved_panel->right_stack)),
 		"algorithm-debug"));
-	GtkAllocation allocation = {0, 0, 800, 180};
-	gtk_widget_size_allocate(saved_panel->debug_signal_area, &allocation);
 	cairo_surface_t *with_raw = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 180);
 	cairo_t *with_cr = cairo_create(with_raw);
 	drawn_text[0] = 0;
 	debug_signal_draw(GTK_DRAWING_AREA(saved_panel->debug_signal_area), with_cr,
-		gtk_widget_get_allocated_width(saved_panel->debug_signal_area),
-		gtk_widget_get_allocated_height(saved_panel->debug_signal_area), saved_panel);
+		800, 180, saved_panel);
 	assert(strstr(drawn_text, "Noise suppression is inactive"));
 	assert(strstr(drawn_text, "Time relative to tic"));
 	cairo_destroy(with_cr);
@@ -243,21 +235,18 @@ int main(int argc, char **argv)
 	cairo_t *shifted_cr = cairo_create(shifted);
 	drawn_text[0] = 0;
 	debug_signal_draw(GTK_DRAWING_AREA(saved_panel->debug_signal_area), shifted_cr,
-		gtk_widget_get_allocated_width(saved_panel->debug_signal_area),
-		gtk_widget_get_allocated_height(saved_panel->debug_signal_area), saved_panel);
+		800, 180, saved_panel);
 	cairo_destroy(shifted_cr);
 	cairo_surface_flush(shifted);
 	int stride = cairo_image_surface_get_stride(with_raw);
 	assert(!memcmp(cairo_image_surface_get_data(with_raw),
 		cairo_image_surface_get_data(shifted), stride * 180));
-	gtk_toggle_button_set_active(
-		GTK_TOGGLE_BUTTON(saved_panel->debug_layers[TRACE_HIGHPASS]), TRUE);
+	tg_toggle_set(saved_panel->debug_layers[TRACE_HIGHPASS], TRUE);
 	cairo_surface_t *more_layers = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 180);
 	cairo_t *more_cr = cairo_create(more_layers);
 	drawn_text[0] = 0;
 	debug_signal_draw(GTK_DRAWING_AREA(saved_panel->debug_signal_area), more_cr,
-		gtk_widget_get_allocated_width(saved_panel->debug_signal_area),
-		gtk_widget_get_allocated_height(saved_panel->debug_signal_area), saved_panel);
+		800, 180, saved_panel);
 	cairo_destroy(more_cr);
 	cairo_surface_flush(more_layers);
 	assert(memcmp(cairo_image_surface_get_data(shifted),
@@ -266,16 +255,13 @@ int main(int argc, char **argv)
 		cairo_image_surface_get_data(more_layers) + 85 * stride + 620 * 4, 4));
 	cairo_surface_destroy(shifted);
 	cairo_surface_destroy(more_layers);
-	gtk_toggle_button_set_active(
-		GTK_TOGGLE_BUTTON(saved_panel->debug_layers[TRACE_HIGHPASS]), FALSE);
-	gtk_toggle_button_set_active(
-		GTK_TOGGLE_BUTTON(saved_panel->debug_layers[TRACE_RAW]), FALSE);
+	tg_toggle_set(saved_panel->debug_layers[TRACE_HIGHPASS], FALSE);
+	tg_toggle_set(saved_panel->debug_layers[TRACE_RAW], FALSE);
 	cairo_surface_t *without_raw = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 180);
 	cairo_t *without_cr = cairo_create(without_raw);
 	drawn_text[0] = 0;
 	debug_signal_draw(GTK_DRAWING_AREA(saved_panel->debug_signal_area), without_cr,
-		gtk_widget_get_allocated_width(saved_panel->debug_signal_area),
-		gtk_widget_get_allocated_height(saved_panel->debug_signal_area), saved_panel);
+		800, 180, saved_panel);
 	cairo_destroy(without_cr);
 	cairo_surface_flush(without_raw);
 	assert(memcmp(cairo_image_surface_get_data(with_raw),
@@ -288,7 +274,7 @@ int main(int argc, char **argv)
 	assert(gtk_widget_get_visible(saved_panel->right_switcher));
 	assert(!strcmp(
 		gtk_stack_get_visible_child_name(GTK_STACK(saved_panel->right_stack)), "trend"));
-	gtk_widget_destroy(saved_panel->panel);
+	g_object_unref(g_object_ref_sink(saved_panel->panel));
 	op_destroy(saved_panel);
 	return 0;
 }

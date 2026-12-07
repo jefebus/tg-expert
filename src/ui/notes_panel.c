@@ -106,7 +106,7 @@ static void handle_entry_changed(GtkEntry *e, struct notes_panel *np)
 {
 	if(np->updating) return;
 	int i = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(e), "project-entry"));
-	const char *text = gtk_entry_get_text(e);
+	const char *text = gtk_editable_get_text(GTK_EDITABLE(e));
 	if(i == ENTRY_DATE) {
 		int valid = project_date_valid(text);
 		show_date_validity(GTK_WIDGET(e), valid);
@@ -181,12 +181,12 @@ static GtkWidget *notes_view(GtkTextBuffer **buffer, GCallback changed, struct n
 
 static GtkWidget *scrolled(GtkWidget *child)
 {
-	GtkWidget *s = gtk_scrolled_window_new(NULL, NULL);
+	GtkWidget *s = gtk_scrolled_window_new();
 	gtk_scrolled_window_set_policy(
 		GTK_SCROLLED_WINDOW(s), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-	gtk_scrolled_window_set_shadow_type(GTK_SCROLLED_WINDOW(s), GTK_SHADOW_IN);
+	gtk_scrolled_window_set_has_frame(GTK_SCROLLED_WINDOW(s), TRUE);
 	gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(s), 90);
-	gtk_container_add(GTK_CONTAINER(s), child);
+	tg_container_add(s, child);
 	return s;
 }
 
@@ -238,20 +238,10 @@ static void set_width(struct notes_panel *np, int width)
 	gtk_widget_set_size_request(np->box, np->width, -1);
 }
 
-static void handle_grip_realize(GtkWidget *grip, gpointer data)
-{
-	UNUSED(data);
-	GdkCursor *c = gdk_cursor_new_from_name(gtk_widget_get_display(grip), "ew-resize");
-	if(c) {
-		gdk_window_set_cursor(gtk_widget_get_window(grip), c);
-		g_object_unref(c);
-	}
-}
-
-/* Dragging the grip with the first button; x is on the screen, since the
+/* Dragging the grip with the first button; x is in the window, since the
  * grip moves with the panel. The panel is at the right: moving the grip left
- * widens it. Shown live; the width is remembered on release. The GTK 3 event
- * handlers below only pass the events on (GTK 4: a GtkGestureDrag). */
+ * widens it. Shown live; the width is remembered on release. A GtkGestureDrag
+ * passes the pointer on (handle_grip_*). */
 static void grip_press(struct notes_panel *np, double x)
 {
 	np->dragging = 1;
@@ -274,24 +264,38 @@ static int grip_release(struct notes_panel *np)
 	return 1;
 }
 
-static gboolean handle_grip_press(GtkWidget *grip, GdkEventButton *e, struct notes_panel *np)
+/* The pointer of the gesture, in the coordinates of the window */
+static double gesture_window_x(GtkGesture *gesture)
 {
-	UNUSED(grip);
-	if(e->button != 1) return FALSE;
-	grip_press(np, e->x_root);
-	return TRUE;
+	GtkWidget *widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(gesture));
+	double x = 0, y = 0, wx = 0, wy = 0;
+	gtk_gesture_get_point(
+		gesture, gtk_gesture_single_get_current_sequence(GTK_GESTURE_SINGLE(gesture)), &x, &y);
+	gtk_widget_translate_coordinates(
+		widget, GTK_WIDGET(gtk_widget_get_root(widget)), x, y, &wx, &wy);
+	return wx;
 }
 
-static gboolean handle_grip_motion(GtkWidget *grip, GdkEventMotion *e, struct notes_panel *np)
+static void handle_grip_press(GtkGestureDrag *g, double x, double y, struct notes_panel *np)
 {
-	UNUSED(grip);
-	return grip_drag(np, e->x_root);
+	UNUSED(x);
+	UNUSED(y);
+	grip_press(np, gesture_window_x(GTK_GESTURE(g)));
 }
 
-static gboolean handle_grip_release(GtkWidget *grip, GdkEventButton *e, struct notes_panel *np)
+static void handle_grip_motion(GtkGestureDrag *g, double dx, double dy, struct notes_panel *np)
 {
-	UNUSED(grip);
-	return e->button == 1 && grip_release(np);
+	UNUSED(dx);
+	UNUSED(dy);
+	grip_drag(np, gesture_window_x(GTK_GESTURE(g)));
+}
+
+static void handle_grip_release(GtkGestureDrag *g, double dx, double dy, struct notes_panel *np)
+{
+	UNUSED(g);
+	UNUSED(dx);
+	UNUSED(dy);
+	grip_release(np);
 }
 
 struct notes_panel *notes_panel_new(struct main_window *w)
@@ -305,44 +309,44 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	np->box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
 	gtk_widget_set_halign(np->box, GTK_ALIGN_END);
 	gtk_widget_set_valign(np->box, GTK_ALIGN_FILL);
-	gtk_style_context_add_class(gtk_widget_get_style_context(np->box), "notes-panel");
+	gtk_widget_add_css_class(np->box, "notes-panel");
 	np->width = remembered_width(w);
 	gtk_widget_set_size_request(np->box, np->width, -1);
 
-	GtkWidget *grip = gtk_event_box_new();
-	gtk_style_context_add_class(gtk_widget_get_style_context(grip), "notes-grip");
+	GtkWidget *grip = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+	gtk_widget_add_css_class(grip, "notes-grip");
 	gtk_widget_set_size_request(grip, 6, -1);
 	gtk_widget_set_tooltip_text(grip, _("Drag to change the width of the panel"));
-	gtk_widget_add_events(
-		grip, GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK | GDK_POINTER_MOTION_MASK);
-	g_signal_connect(grip, "realize", G_CALLBACK(handle_grip_realize), NULL);
-	g_signal_connect(grip, "button-press-event", G_CALLBACK(handle_grip_press), np);
-	g_signal_connect(grip, "motion-notify-event", G_CALLBACK(handle_grip_motion), np);
-	g_signal_connect(grip, "button-release-event", G_CALLBACK(handle_grip_release), np);
-	gtk_box_pack_start(GTK_BOX(np->box), grip, FALSE, FALSE, 0);
+	gtk_widget_set_cursor_from_name(grip, "ew-resize");
+	GtkGesture *drag = gtk_gesture_drag_new(); // the first button
+	g_signal_connect(drag, "drag-begin", G_CALLBACK(handle_grip_press), np);
+	g_signal_connect(drag, "drag-update", G_CALLBACK(handle_grip_motion), np);
+	g_signal_connect(drag, "drag-end", G_CALLBACK(handle_grip_release), np);
+	gtk_widget_add_controller(grip, GTK_EVENT_CONTROLLER(drag));
+	tg_box_pack(GTK_BOX(np->box), grip, FALSE, FALSE, 0);
 
-	GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
+	GtkWidget *scroll = gtk_scrolled_window_new();
 	gtk_scrolled_window_set_policy(
 		GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_AUTOMATIC, GTK_POLICY_NEVER);
-	gtk_box_pack_start(GTK_BOX(np->box), scroll, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(np->box), scroll, TRUE, TRUE, 0);
 	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
-	gtk_container_set_border_width(GTK_CONTAINER(content), 6);
-	gtk_container_add(GTK_CONTAINER(scroll), content);
+	tg_set_margin(content, 6);
+	tg_container_add(scroll, content);
 
 	// Page selector, and a button to hide the panel
 	GtkWidget *head = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-	gtk_box_pack_start(GTK_BOX(content), head, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(content), head, FALSE, FALSE, 0);
 	np->stack = gtk_stack_new();
 	GtkWidget *switcher = gtk_stack_switcher_new();
 	gtk_stack_switcher_set_stack(GTK_STACK_SWITCHER(switcher), GTK_STACK(np->stack));
-	gtk_box_pack_start(GTK_BOX(head), switcher, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(head), switcher, FALSE, FALSE, 0);
 	GtkWidget *hide =
-		gtk_button_new_from_icon_name("window-close-symbolic", GTK_ICON_SIZE_MENU);
-	gtk_button_set_relief(GTK_BUTTON(hide), GTK_RELIEF_NONE);
+		gtk_button_new_from_icon_name("window-close-symbolic");
+	gtk_button_set_has_frame(GTK_BUTTON(hide), FALSE);
 	gtk_widget_set_tooltip_text(hide, _("Hide the panel"));
 	g_signal_connect(hide, "clicked", G_CALLBACK(handle_hide), np);
-	gtk_box_pack_end(GTK_BOX(head), hide, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(content), np->stack, TRUE, TRUE, 0);
+	tg_box_pack_end(GTK_BOX(head), hide, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(content), np->stack, TRUE, TRUE, 0);
 
 	// Project page: identification on top (foldable), notes below
 	GtkWidget *project = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
@@ -352,12 +356,12 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	/* TRANSLATORS: foldable group of the project page: name, reference, owner... */
 	GtkWidget *expander = gtk_expander_new(_("Identification"));
 	gtk_expander_set_expanded(GTK_EXPANDER(expander), TRUE);
-	gtk_box_pack_start(GTK_BOX(project), expander, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(project), expander, FALSE, FALSE, 0);
 	// Each label above its field, so that the panel stays narrow
 	GtkWidget *grid = gtk_grid_new();
 	gtk_grid_set_row_spacing(GTK_GRID(grid), 2);
 	gtk_widget_set_margin_top(grid, 4);
-	gtk_container_add(GTK_CONTAINER(expander), grid);
+	tg_container_add(expander, grid);
 
 	const char *labels[ENTRY_COUNT] = {
 		_("Project name"), _("Job reference"), _("Owner"), _("Last service")};
@@ -366,7 +370,7 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 		// In characters, so that any stored text (at most PROJECT_FIELD_MAX bytes)
 		// fits without being cut; the byte limit is checked on every change
 		gtk_entry_set_max_length(GTK_ENTRY(e), i == ENTRY_DATE ? 10 : PROJECT_FIELD_MAX);
-		gtk_entry_set_width_chars(GTK_ENTRY(e), i == ENTRY_DATE ? 12 : 20);
+		gtk_editable_set_width_chars(GTK_EDITABLE(e), i == ENTRY_DATE ? 12 : 20);
 		gtk_widget_set_hexpand(e, i != ENTRY_DATE);
 		g_object_set_data(G_OBJECT(e), "project-entry", GINT_TO_POINTER(i));
 		g_signal_connect(e, "changed", G_CALLBACK(handle_entry_changed), np);
@@ -392,11 +396,11 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	gtk_grid_attach(GTK_GRID(grid), np->watch_label, 0, 2 * ENTRY_COUNT + 1, 1, 1);
 
 	GtkWidget *general = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
-	gtk_box_pack_start(GTK_BOX(project), general, TRUE, TRUE, 0);
-	gtk_box_pack_start(GTK_BOX(general), left_label(_("General notes")), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(project), general, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(general), left_label(_("General notes")), FALSE, FALSE, 0);
 	np->project_view =
 		notes_view(&np->project_buffer, G_CALLBACK(handle_project_notes_changed), np);
-	gtk_box_pack_start(GTK_BOX(general), scrolled(np->project_view), TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(general), scrolled(np->project_view), TRUE, TRUE, 0);
 
 	// Measurement page: the notes of the run or snapshot of the selected tab
 	// (on the real-time tab, of the run being recorded), or why there are none
@@ -406,17 +410,17 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	gtk_stack_add_titled(
 		GTK_STACK(np->stack), np->measurement_stack, "measurement", _("Measurement"));
 	np->none_label = left_label("");
-	gtk_label_set_line_wrap(GTK_LABEL(np->none_label), TRUE);
+	gtk_label_set_wrap(GTK_LABEL(np->none_label), TRUE);
 	gtk_widget_set_valign(np->none_label, GTK_ALIGN_START);
 	gtk_widget_set_sensitive(np->none_label, FALSE);
 	gtk_stack_add_named(GTK_STACK(np->measurement_stack), np->none_label, "none");
 	GtkWidget *notes = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
 	np->measurement_title = left_label("");
 	gtk_label_set_ellipsize(GTK_LABEL(np->measurement_title), PANGO_ELLIPSIZE_END);
-	gtk_box_pack_start(GTK_BOX(notes), np->measurement_title, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(notes), np->measurement_title, FALSE, FALSE, 0);
 	np->measurement_view = notes_view(
 		&np->measurement_buffer, G_CALLBACK(handle_measurement_notes_changed), np);
-	gtk_box_pack_start(GTK_BOX(notes), scrolled(np->measurement_view), TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(notes), scrolled(np->measurement_view), TRUE, TRUE, 0);
 	gtk_stack_add_named(GTK_STACK(np->measurement_stack), notes, "notes");
 
 	tg_show_all(np->box);
@@ -449,9 +453,8 @@ void notes_panel_show_project(struct notes_panel *np)
 	np->updating++;
 	for(int i = 0; i < ENTRY_COUNT; i++) {
 		const char *text = *entry_field(np, i);
-		gtk_entry_set_text(GTK_ENTRY(np->entries[i]), text ? text : "");
-		gtk_style_context_remove_class(
-			gtk_widget_get_style_context(np->entries[i]), "error");
+		gtk_editable_set_text(GTK_EDITABLE(np->entries[i]), text ? text : "");
+		gtk_widget_remove_css_class(np->entries[i], "error");
 	}
 	np->updating--;
 	show_date_validity(np->entries[ENTRY_DATE], 1);

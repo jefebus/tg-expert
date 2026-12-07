@@ -31,7 +31,9 @@ void algorithm_dialog_state_changed(struct main_window *w)
 
 int main(int argc, char **argv)
 {
-	gtk_init(&argc, &argv);
+	UNUSED(argc);
+	UNUSED(argv);
+	gtk_init();
 	struct main_window w = {0};
 	w.config_file = g_key_file_new();
 	g_key_file_set_double(w.config_file, "algorithm", "taper", 125);
@@ -137,15 +139,15 @@ int main(int argc, char **argv)
 	g_free(before);
 	g_free(after);
 	struct output_panel panel = {0};
-	w.window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+	w.window = gtk_window_new();
 	w.notebook = gtk_notebook_new();
-	gtk_container_add(GTK_CONTAINER(w.window), w.notebook);
+	gtk_window_set_child(GTK_WINDOW(w.window), w.notebook);
 	panel.panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 	w.active_panel = &panel;
 	GtkWidget *other = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 	gtk_notebook_append_page(GTK_NOTEBOOK(w.notebook), panel.panel, gtk_label_new("Live"));
 	gtk_notebook_append_page(GTK_NOTEBOOK(w.notebook), other, gtk_label_new("Saved"));
-	gtk_widget_show_all(w.window);
+	gtk_widget_set_visible(w.window, TRUE);
 	gtk_notebook_set_current_page(GTK_NOTEBOOK(w.notebook), 1);
 	algorithm_settings_open(&w);
 	assert(w.algorithm_dialog && dialog_changes == 1);
@@ -165,7 +167,7 @@ int main(int argc, char **argv)
 	assert(gtk_notebook_get_current_page(GTK_NOTEBOOK(w.notebook)) == 1);
 	algorithm_settings_open(&w);
 	assert(w.algorithm_dialog && dialog_changes == 3);
-	gtk_widget_destroy(w.window);
+	gtk_window_destroy(GTK_WINDOW(w.window));
 	assert(!w.algorithm_dialog && dialog_changes == 4);
 	g_key_file_free(w.config_file);
 	return 0;

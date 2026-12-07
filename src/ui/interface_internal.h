@@ -84,13 +84,12 @@ gboolean output_cal(GtkSpinButton *spin, gpointer data);
  * @return GTK signal result.
  */
 gboolean input_cal(GtkSpinButton *spin, double *val, gpointer data);
-/** @brief Handle a request to close the main window.
- * @param widget Window receiving the event.
- * @param event Close event.
- * @param w Main window as signal user data.
- * @return GTK event-handling result.
+/** @brief The main window is being closed: ask about unsaved changes first.
+ * @param window The window.
+ * @param w Main window.
+ * @return TRUE: the window is closed by quit() once answered.
  */
-gboolean delete_event(GtkWidget *widget, GdkEvent *event, gpointer w);
+gboolean delete_event(GtkWindow *window, gpointer w);
 /** @brief Handle the quit menu action.
  * @param m Activated menu item.
  * @param w Main window.

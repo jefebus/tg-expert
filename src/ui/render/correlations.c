@@ -397,32 +397,32 @@ GtkWidget *correlations_create_page(struct output_panel *op)
 		N_("Shows whether beat error remains stable or changes at certain amplitudes.")};
 	GtkWidget *page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
 	GtkWidget *controls = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-	gtk_box_pack_start(GTK_BOX(page), controls, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(controls), gtk_label_new(_("Position")), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(page), controls, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(controls), gtk_label_new(_("Position")), FALSE, FALSE, 0);
 	GtkWidget *position = gtk_combo_box_text_new();
 	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(position), _("All"));
 	for(int i = POS_NONE; i < POS_COUNT; i++)
 		gtk_combo_box_text_append_text(
 			GTK_COMBO_BOX_TEXT(position), watch_position_label(i));
 	gtk_combo_box_set_active(GTK_COMBO_BOX(position), 0);
-	gtk_box_pack_start(GTK_BOX(controls), position, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(controls), position, FALSE, FALSE, 0);
 	g_signal_connect(position, "changed", G_CALLBACK(correlation_position_changed), op);
-	gtk_box_pack_start(GTK_BOX(controls), gtk_label_new(_("Show")), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(controls), gtk_label_new(_("Show")), FALSE, FALSE, 0);
 	op->correlation_span_combo = op_create_trend_span_combo(op);
-	gtk_box_pack_start(GTK_BOX(controls), op->correlation_span_combo, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(controls), gtk_label_new(_("B.E.")), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(controls), op->correlation_span_combo, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(controls), gtk_label_new(_("B.E.")), FALSE, FALSE, 0);
 	op->correlation_be_combo = op_create_trend_be_combo(op);
-	gtk_box_pack_start(GTK_BOX(controls), op->correlation_be_combo, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(controls), op->correlation_be_combo, FALSE, FALSE, 0);
 
-	GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
+	GtkWidget *scroll = gtk_scrolled_window_new();
 	gtk_scrolled_window_set_policy(
 		GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
-	gtk_box_pack_start(GTK_BOX(page), scroll, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(page), scroll, TRUE, TRUE, 0);
 	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-	gtk_container_add(GTK_CONTAINER(scroll), content);
+	tg_container_add(scroll, content);
 
 	GtkWidget *legend = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-	gtk_box_pack_start(GTK_BOX(content), legend, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(content), legend, FALSE, FALSE, 0);
 	for(int i = POS_NONE; i < POS_COUNT; i++) {
 		const char *code = watch_position_code(i);
 		GtkWidget *label = gtk_label_new(NULL);
@@ -432,26 +432,25 @@ GtkWidget *correlations_create_page(struct output_panel *op)
 		gtk_label_set_markup(GTK_LABEL(label), markup);
 		g_free(markup);
 		gtk_widget_set_tooltip_text(label, watch_position_label(i));
-		gtk_box_pack_start(GTK_BOX(legend), label, FALSE, FALSE, 0);
+		tg_box_pack(GTK_BOX(legend), label, FALSE, FALSE, 0);
 	}
 
 	GtkWidget *graphs = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
 	gtk_box_set_homogeneous(GTK_BOX(graphs), TRUE);
-	gtk_box_pack_start(GTK_BOX(content), graphs, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(content), graphs, TRUE, TRUE, 0);
 	GtkSizeGroup *help_heights = gtk_size_group_new(GTK_SIZE_GROUP_VERTICAL);
 	for(int i = 0; i < CORRELATION_COUNT; i++) {
 		// A graph on black with its title above and its description below
 		GtkWidget *column = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
 		GtkWidget *frame = tg_add_class(gtk_frame_new(_(titles[i])), TG_CLASS_PANEL);
-		gtk_frame_set_label_align(GTK_FRAME(frame), 0, 0.5);
-		gtk_frame_set_shadow_type(GTK_FRAME(frame), GTK_SHADOW_NONE);
+		gtk_frame_set_label_align(GTK_FRAME(frame), 0);
 		tg_add_class(tg_add_class(gtk_frame_get_label_widget(GTK_FRAME(frame)), TG_CLASS_DIM),
 			TG_CLASS_CAPTION);
-		gtk_container_add(GTK_CONTAINER(frame), column);
-		gtk_box_pack_start(GTK_BOX(graphs), frame, TRUE, TRUE, 0);
+		tg_container_add(frame, column);
+		tg_box_pack(GTK_BOX(graphs), frame, TRUE, TRUE, 0);
 		GtkWidget *graph =
 			tg_add_class(gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), TG_CLASS_INSTRUMENT);
-		gtk_box_pack_start(GTK_BOX(column), graph, TRUE, TRUE, 0);
+		tg_box_pack(GTK_BOX(column), graph, TRUE, TRUE, 0);
 		GtkWidget *area = gtk_drawing_area_new();
 		op->correlation_areas[i] = area;
 		gtk_widget_set_size_request(area, 240, 200);
@@ -459,14 +458,14 @@ GtkWidget *correlations_create_page(struct output_panel *op)
 		gtk_widget_set_has_tooltip(area, TRUE);
 		tg_set_draw_func(area, correlation_draw, op);
 		g_signal_connect(area, "query-tooltip", G_CALLBACK(correlation_tooltip), op);
-		gtk_box_pack_start(GTK_BOX(graph), area, TRUE, TRUE, 0);
+		tg_box_pack(GTK_BOX(graph), area, TRUE, TRUE, 0);
 		GtkWidget *description = tg_add_class(gtk_label_new(_(help[i])), TG_CLASS_DIM);
-		gtk_label_set_line_wrap(GTK_LABEL(description), TRUE);
+		gtk_label_set_wrap(GTK_LABEL(description), TRUE);
 		gtk_label_set_max_width_chars(GTK_LABEL(description), 32);
 		gtk_label_set_xalign(GTK_LABEL(description), 0);
 		gtk_label_set_yalign(GTK_LABEL(description), 0);
 		gtk_size_group_add_widget(help_heights, description);
-		gtk_box_pack_start(GTK_BOX(column), description, FALSE, FALSE, 0);
+		tg_box_pack(GTK_BOX(column), description, FALSE, FALSE, 0);
 	}
 	g_object_unref(help_heights);
 	return page;

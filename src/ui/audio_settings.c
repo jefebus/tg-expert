@@ -381,7 +381,7 @@ static void handle_response(GtkDialog *dialog, gint response, struct audio_setti
 {
 	UNUSED(response);
 	UNUSED(as);
-	gtk_widget_destroy(GTK_WIDGET(dialog));
+	tg_window_destroy(GTK_WIDGET(dialog));
 }
 
 void audio_settings_open(struct main_window *w)
@@ -403,14 +403,13 @@ void audio_settings_open(struct main_window *w)
 
 	// Two groups of settings, input and listening, one setting per row
 	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
-	gtk_container_set_border_width(GTK_CONTAINER(content), TG_SPACE_LG);
-	gtk_container_add(
-		GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(as->dialog))), content);
+	tg_set_margin(content, TG_SPACE_LG);
+	tg_container_add(gtk_dialog_get_content_area(GTK_DIALOG(as->dialog)), content);
 
 	/* TRANSLATORS: Audio settings: heading of the input settings (system, device, rate, level) */
-	gtk_box_pack_start(GTK_BOX(content), tg_heading_new(_("Input")), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(content), tg_heading_new(_("Input")), FALSE, FALSE, 0);
 	GtkWidget *input = tg_boxed_list_new();
-	gtk_box_pack_start(GTK_BOX(content), input, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(content), input, FALSE, FALSE, 0);
 
 	as->api_combo = gtk_combo_box_text_new();
 	gtk_widget_set_tooltip_text(as->api_combo,
@@ -434,19 +433,19 @@ void audio_settings_open(struct main_window *w)
 	as->level_bar = gtk_level_bar_new_for_interval(0, 1);
 	gtk_widget_set_size_request(as->level_bar, 190, -1);
 	gtk_widget_set_valign(as->level_bar, GTK_ALIGN_CENTER);
-	gtk_box_pack_start(GTK_BOX(level), as->level_bar, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(level), as->level_bar, TRUE, TRUE, 0);
 	as->level_label = gtk_label_new("");
 	gtk_label_set_width_chars(GTK_LABEL(as->level_label), 9);
 	gtk_label_set_xalign(GTK_LABEL(as->level_label), 1);
-	gtk_box_pack_start(GTK_BOX(level), as->level_label, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(level), as->level_label, FALSE, FALSE, 0);
 	tg_list_row(input, _("Input level"), level);
 
 	/* TRANSLATORS: Audio settings: heading of the live listening settings (output, volume) */
 	GtkWidget *heading = tg_heading_new(_("Listening"));
 	gtk_widget_set_margin_top(heading, TG_SPACE_MD);
-	gtk_box_pack_start(GTK_BOX(content), heading, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(content), heading, FALSE, FALSE, 0);
 	GtkWidget *listening = tg_boxed_list_new();
-	gtk_box_pack_start(GTK_BOX(content), listening, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(content), listening, FALSE, FALSE, 0);
 
 	as->output_combo = gtk_combo_box_text_new();
 	gtk_widget_set_size_request(as->output_combo, 260, -1);
@@ -469,13 +468,13 @@ void audio_settings_open(struct main_window *w)
 		"does not provide an automatic mechanical diagnosis."));
 	gtk_label_set_max_width_chars(GTK_LABEL(as->listen_help), 60);
 	gtk_widget_set_margin_top(as->listen_help, TG_SPACE_XS);
-	gtk_box_pack_start(GTK_BOX(content), as->listen_help, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(content), as->listen_help, FALSE, FALSE, 0);
 
 	as->status_label = tg_help_label_new("");
 	gtk_label_set_max_width_chars(GTK_LABEL(as->status_label), 50);
 	gtk_label_set_selectable(GTK_LABEL(as->status_label), TRUE);
 	gtk_widget_set_margin_top(as->status_label, TG_SPACE_SM);
-	gtk_box_pack_start(GTK_BOX(content), as->status_label, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(content), as->status_label, FALSE, FALSE, 0);
 
 	refresh(as);
 
@@ -494,20 +493,18 @@ void audio_settings_open(struct main_window *w)
 	gtk_window_present(GTK_WINDOW(as->dialog));
 }
 
-/* Show the current audio state in the top bar button and, if open, the dialog */
+/* Show the current audio state in the Listen LIVE button and, if open, the dialog */
 void audio_settings_update(struct main_window *w)
 {
 	if(w->listen_button) {
 		w->listen_updating = 1;
-		gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(w->listen_button), w->listen_active);
-		gtk_button_set_label(GTK_BUTTON(w->listen_button),
+		tg_toggle_set(GTK_WIDGET(w->listen_button), w->listen_active);
+		tg_button_set_icon_label(w->listen_button, "audio-headphones-symbolic",
 			w->listen_active ? _("Listening LIVE") : _("Listen LIVE"));
 		if(w->listen_active)
-			gtk_style_context_add_class(
-				gtk_widget_get_style_context(w->listen_button), "suggested-action");
+			gtk_widget_add_css_class(w->listen_button, "suggested-action");
 		else
-			gtk_style_context_remove_class(
-				gtk_widget_get_style_context(w->listen_button), "suggested-action");
+			gtk_widget_remove_css_class(w->listen_button, "suggested-action");
 		w->listen_updating = 0;
 	}
 	if(w->audio_button_label) {

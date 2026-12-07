@@ -308,11 +308,10 @@ typedef void (*save_path_done)(struct main_window *w, const char *path, int choi
 void choose_path_for_save(struct main_window *w, const char *title, const char *suggestion,
 	const char *extension, save_path_done done, void *data);
 
-/* Destroys every child of container (to rebuild its contents) */
 /**
- * @brief Destroy all children of a container.
- * @param container Container to clear.
+ * @brief Remove all children of a widget, to rebuild its contents.
+ * @param container The widget.
  */
-void container_clear(GtkContainer *container);
+void container_clear(GtkWidget *container);
 
 #endif

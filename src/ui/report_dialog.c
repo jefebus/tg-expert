@@ -36,16 +36,16 @@ static const char *tab_title(GtkWidget *tab)
 	return label ? gtk_label_get_text(label) : _("Snapshot");
 }
 
-static void toggle_sensitive(GtkToggleButton *b, GtkWidget *target)
+static void toggle_sensitive(GtkWidget *b, GtkWidget *target)
 {
-	gtk_widget_set_sensitive(target, gtk_toggle_button_get_active(b));
+	gtk_widget_set_sensitive(target, tg_toggle_get(b));
 }
 
 /* Checked, and not inside an unchecked run or group */
 static int chosen(GtkWidget *c)
 {
 	return c && gtk_widget_is_sensitive(c) &&
-		gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(c));
+		tg_toggle_get(GTK_WIDGET(c));
 }
 
 static void message(
@@ -63,12 +63,12 @@ static GtkWidget *check(
 	GtkWidget *box, const char *label, int active, int available, const char *unavailable)
 {
 	GtkWidget *c = gtk_check_button_new_with_label(label);
-	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(c), active && available);
+	tg_toggle_set(GTK_WIDGET(c), active && available);
 	if(!available) {
 		gtk_widget_set_sensitive(c, FALSE);
 		if(unavailable) gtk_widget_set_tooltip_text(c, unavailable);
 	}
-	gtk_box_pack_start(GTK_BOX(box), c, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), c, FALSE, FALSE, 0);
 	return c;
 }
 
@@ -105,7 +105,7 @@ static void add_run(GtkWidget *tree, struct dialog_run *r, int have_trend, int h
 	g_free(name);
 	r->children = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
 	gtk_widget_set_margin_start(r->children, 24);
-	gtk_box_pack_start(GTK_BOX(tree), r->children, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(tree), r->children, FALSE, FALSE, 0);
 	g_signal_connect(r->check, "toggled", G_CALLBACK(toggle_sensitive), r->children);
 	/* TRANSLATORS: Export report dialog: the Trend page contents of a run */
 	r->trends = check(r->children, _("Trends: statistics, graphs and correlations"), 1,
@@ -216,16 +216,10 @@ static void report_path_chosen(struct main_window *w, const char *path, int choi
 	UNUSED(choice);
 	struct report_data *d = data;
 	if(path) {
-		GdkWindow *gw = gtk_widget_get_window(w->window);
-		GdkCursor *busy =
-			gdk_cursor_new_from_name(gtk_widget_get_display(w->window), "wait");
-		if(gw && busy) {
-			gdk_window_set_cursor(gw, busy);
-			gdk_display_flush(gtk_widget_get_display(w->window));
-		}
+		gtk_widget_set_cursor_from_name(w->window, "wait");
+		gdk_display_flush(gtk_widget_get_display(w->window));
 		int result = report_write_pdf(path, d);
-		if(gw) gdk_window_set_cursor(gw, NULL);
-		if(busy) g_object_unref(busy);
+		gtk_widget_set_cursor(w->window, NULL);
 		if(result == REPORT_ERROR_NO_PDF)
 			message(w, GTK_MESSAGE_ERROR,
 				_("This build cannot write PDF files: the Cairo PDF backend is not available."),
@@ -262,9 +256,9 @@ static void report_copy_settings(const struct report_question *q, struct report_
 {
 	struct main_window *w = q->w;
 	project_metadata_copy(&d->project, &w->project);
-	d->include_owner = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(q->owner));
-	d->theme = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(q->mono)) ? RENDER_DOC_MONO
-									    : RENDER_DOC_COLOR;
+	d->include_owner = tg_toggle_get(GTK_WIDGET(q->owner));
+	d->theme = tg_toggle_get(GTK_WIDGET(q->mono)) ? RENDER_DOC_MONO
+						      : RENDER_DOC_COLOR;
 	GDateTime *now = g_date_time_new_now_local();
 	d->date = now ? g_date_time_format(now, "%Y-%m-%d %H:%M") : g_strdup("");
 	if(now) g_date_time_unref(now);
@@ -379,19 +373,19 @@ void report_dialog_open(struct main_window *w)
 	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
 	tg_mark_response(dialog, GTK_RESPONSE_ACCEPT, TG_CLASS_SUGGESTED);
 	GtkWidget *area = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
-	gtk_container_set_border_width(GTK_CONTAINER(area), TG_SPACE_LG);
+	tg_set_margin(area, TG_SPACE_LG);
 	gtk_box_set_spacing(GTK_BOX(area), TG_SPACE_SM);
 
 	/* TRANSLATORS: Export report dialog: the parts of the report */
-	gtk_box_pack_start(GTK_BOX(area), section_label(_("Contents")), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(area), section_label(_("Contents")), FALSE, FALSE, 0);
 	GtkWidget *tree = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
-	GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
+	GtkWidget *scroll = gtk_scrolled_window_new();
 	gtk_scrolled_window_set_policy(
 		GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
 	gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(scroll), 340);
 	gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(scroll), TRUE);
-	gtk_container_add(GTK_CONTAINER(scroll), tree);
-	gtk_box_pack_start(GTK_BOX(area), scroll, TRUE, TRUE, 0);
+	tg_container_add(scroll, tree);
+	tg_box_pack(GTK_BOX(area), scroll, TRUE, TRUE, 0);
 
 	for(int k = 0; k < run_count; k++) {
 		struct dialog_run *r = &runs[k];
@@ -412,7 +406,7 @@ void report_dialog_open(struct main_window *w)
 		GtkWidget *none = gtk_label_new(_("There are no runs in the session."));
 		gtk_label_set_xalign(GTK_LABEL(none), 0);
 		gtk_widget_set_sensitive(none, FALSE);
-		gtk_box_pack_start(GTK_BOX(tree), none, FALSE, FALSE, 0);
+		tg_box_pack(GTK_BOX(tree), none, FALSE, FALSE, 0);
 	}
 
 	// Current state: the real-time tab, when it has a measurement. Only
@@ -435,30 +429,31 @@ void report_dialog_open(struct main_window *w)
 		gtk_widget_set_margin_top(other_group, 6);
 		GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
 		gtk_widget_set_margin_start(box, 24);
-		gtk_box_pack_start(GTK_BOX(tree), box, FALSE, FALSE, 0);
+		tg_box_pack(GTK_BOX(tree), box, FALSE, FALSE, 0);
 		g_signal_connect(other_group, "toggled", G_CALLBACK(toggle_sensitive), box);
 		for(int i = 0; i < other_count; i++)
 			others[i] = check(box, tab_title(other_tabs[i]), 1, 1, NULL);
 	}
 
 	/* TRANSLATORS: Export report dialog: colour, owner */
-	gtk_box_pack_start(GTK_BOX(area), section_label(_("Options")), FALSE, FALSE, 6);
+	tg_box_pack(GTK_BOX(area), section_label(_("Options")), FALSE, FALSE, 6);
 	/* TRANSLATORS: Export report dialog: the table of the runs on the first page */
 	GtkWidget *summary = check(area, _("Table of the runs on the first page"), 1, run_count > 0,
 		_("There are no runs in the session."));
 	GtkWidget *colour_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
 	/* TRANSLATORS: Export report dialog: graphs in colour */
-	GtkWidget *colour = gtk_radio_button_new_with_label(NULL, _("Colour"));
+	GtkWidget *colour = gtk_check_button_new_with_label(_("Colour"));
+	gtk_check_button_set_active(GTK_CHECK_BUTTON(colour), TRUE);
 	/* TRANSLATORS: Export report dialog: graphs in black and grey, for printing */
-	GtkWidget *mono = gtk_radio_button_new_with_label_from_widget(
-		GTK_RADIO_BUTTON(colour), _("Monochrome"));
-	gtk_box_pack_start(GTK_BOX(colour_box), colour, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(colour_box), mono, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(area), colour_box, FALSE, FALSE, 0);
+	GtkWidget *mono = gtk_check_button_new_with_label(_("Monochrome"));
+	gtk_check_button_set_group(GTK_CHECK_BUTTON(mono), GTK_CHECK_BUTTON(colour));
+	tg_box_pack(GTK_BOX(colour_box), colour, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(colour_box), mono, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(area), colour_box, FALSE, FALSE, 0);
 	/* TRANSLATORS: Export report dialog; unchecked by default */
 	GtkWidget *owner = gtk_check_button_new_with_label(_("Include the owner"));
 	gtk_widget_set_sensitive(owner, w->project.owner && *w->project.owner);
-	gtk_box_pack_start(GTK_BOX(area), owner, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(area), owner, FALSE, FALSE, 0);
 
 	tg_show_all(area);
 	struct report_question *q = g_new0(struct report_question, 1);

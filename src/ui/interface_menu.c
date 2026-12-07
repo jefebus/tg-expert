@@ -122,8 +122,9 @@ static void handle_manual(GtkWidget *m, struct main_window *w)
 	gchar *path = find_manual();
 	gchar *uri = path ? g_filename_to_uri(path, NULL, NULL) : NULL;
 	if(!uri) uri = g_strdup(MANUAL_URL);
+	UNUSED(w);
 	GError *err = NULL;
-	if(!gtk_show_uri_on_window(GTK_WINDOW(w->window), uri, GDK_CURRENT_TIME, &err)) {
+	if(!g_app_info_launch_default_for_uri(uri, NULL, &err)) {
 		error(_("Could not open the manual (%s): %s"), uri,
 			err ? err->message : _("unknown error"));
 		g_clear_error(&err);
@@ -138,7 +139,7 @@ static void handle_manual(GtkWidget *m, struct main_window *w)
 static GtkWidget *make_bar(struct main_window *w)
 {
 	GtkWidget *bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
-	gtk_container_add(GTK_CONTAINER(w->bar_flow), bar);
+	tg_container_add(w->bar_flow, bar);
 	return bar;
 }
 
@@ -148,7 +149,7 @@ static void bar_label(GtkWidget *bar, const char *text, const char *tooltip)
 	GtkWidget *label = tg_add_class(gtk_label_new(text), TG_CLASS_DIM);
 	if(tooltip) gtk_widget_set_tooltip_text(label, tooltip);
 	gtk_widget_set_margin_start(label, TG_SPACE_SM);
-	gtk_box_pack_start(GTK_BOX(bar), label, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(bar), label, FALSE, FALSE, 0);
 }
 
 /* An entry of the main menu (label with a mnemonic) and its submenu */
@@ -269,9 +270,7 @@ static gchar *program_folder(void)
 
 GdkPixbuf *program_icon(int size)
 {
-	GdkPixbuf *p =
-		gtk_icon_theme_load_icon(gtk_icon_theme_get_default(), ICON_NAME, size, 0, NULL);
-	if(p) return p;
+	GdkPixbuf *p = NULL;
 	gchar *rel = g_strdup_printf("%dx%d/apps/" ICON_NAME ".png", size, size);
 	// Installed: share/icons/hicolor under the system data folders
 	const gchar *const *dirs = g_get_system_data_dirs();
@@ -316,9 +315,11 @@ static void handle_about(GtkWidget *m, struct main_window *w)
 		_("Free software under the GNU General Public License, version 2. It comes with absolutely no warranty."));
 	gchar *title = g_strdup(_("About tg-expert"));
 	// Without the icon GTK would show its "missing image" picture
-	GdkPixbuf *logo = program_icon(128);
+	GdkPixbuf *icon = program_icon(128);
+	GdkTexture *logo = icon ? gdk_texture_new_for_pixbuf(icon) : NULL;
+	if(icon) g_object_unref(icon);
 	gtk_show_about_dialog(GTK_WINDOW(w->window), "title", title, "program-name", PROGRAM_NAME,
-		"version", VERSION, "logo", logo, "comments", comments, "copyright",
+		"version", VERSION, logo ? "logo" : "logo-icon-name", logo ? (gpointer)logo : (gpointer)ICON_NAME, "comments", comments, "copyright",
 		"\xC2\xA9 2015 Marcello Mamino (tg)\n\xC2\xA9 2026 jefebus (tg-expert)", "website",
 		PROJECT_URL, "website-label", _("Source code and releases on GitHub"), NULL);
 	if(logo) g_object_unref(logo);
@@ -353,7 +354,7 @@ static void handle_delete_range(GtkWidget *item, struct main_window *w)
 	UNUSED(item);
 	struct output_panel *op = selected_output_panel(w);
 	if(op && op->trend_delete_button && gtk_widget_get_sensitive(op->trend_delete_button))
-		gtk_button_clicked(GTK_BUTTON(op->trend_delete_button));
+		tg_button_click(op->trend_delete_button);
 }
 
 /* Set up the main window and populate with widgets */
@@ -364,63 +365,59 @@ void init_main_window(struct main_window *w)
 
 	gtk_widget_set_size_request(w->window, 950, 700);
 
-	g_signal_connect(w->window, "delete_event", G_CALLBACK(delete_event), w);
+	g_signal_connect(w->window, "close-request", G_CALLBACK(delete_event), w);
 
 	gtk_window_set_title(GTK_WINDOW(w->window), PROGRAM_NAME " " VERSION);
 	gtk_window_set_icon_name(GTK_WINDOW(w->window), ICON_NAME);
 
 	GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-	gtk_container_add(GTK_CONTAINER(w->window), outer);
+	tg_container_add(w->window, outer);
 
 	// Measurement bar, under the menu bar: recording (Record/Pause, Take
 	// Snapshot, Listen LIVE); watch, beat and lift angle; audio input and cal;
 	// position of the watch (or the name of the run or snapshot shown)
 	GtkWidget *top_strip =
 		tg_add_class(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), TG_CLASS_MEASURE_BAR);
-	gtk_box_pack_start(GTK_BOX(outer), top_strip, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(outer), top_strip, FALSE, FALSE, 0);
 
 	w->bar_flow = gtk_flow_box_new();
 	gtk_flow_box_set_selection_mode(GTK_FLOW_BOX(w->bar_flow), GTK_SELECTION_NONE);
 	gtk_flow_box_set_homogeneous(GTK_FLOW_BOX(w->bar_flow), FALSE);
 	gtk_flow_box_set_column_spacing(GTK_FLOW_BOX(w->bar_flow), TG_SPACE_XL);
 	gtk_flow_box_set_row_spacing(GTK_FLOW_BOX(w->bar_flow), TG_SPACE_SM);
-	gtk_box_pack_start(GTK_BOX(top_strip), w->bar_flow, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(top_strip), w->bar_flow, TRUE, TRUE, 0);
 
 	// The rest of the window keeps a margin
 	GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_MD);
-	gtk_container_set_border_width(GTK_CONTAINER(vbox), TG_SPACE_MD);
-	gtk_box_pack_start(GTK_BOX(outer), vbox, TRUE, TRUE, 0);
+	tg_set_margin(vbox, TG_SPACE_MD);
+	tg_box_pack(GTK_BOX(outer), vbox, TRUE, TRUE, 0);
 
 	// Recording group: the buttons used all the time
 	GtkWidget *hbox = make_bar(w);
 
 	// Record / Pause: the session is recorded in runs (no keyboard shortcut)
 	w->record_button = gtk_button_new_with_label("");
-	gtk_box_pack_start(GTK_BOX(hbox), w->record_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(hbox), w->record_button, FALSE, FALSE, 0);
 	g_signal_connect(w->record_button, "clicked", G_CALLBACK(handle_record), w);
 
 	// Snapshot button
-	w->snapshot_button = gtk_button_new_with_label(_("Take Snapshot"));
-	gtk_button_set_image(GTK_BUTTON(w->snapshot_button),
-		gtk_image_new_from_icon_name("camera-photo-symbolic", GTK_ICON_SIZE_BUTTON));
-	gtk_button_set_always_show_image(GTK_BUTTON(w->snapshot_button), TRUE);
+	w->snapshot_button = gtk_button_new();
+	tg_button_set_icon_label(w->snapshot_button, "camera-photo-symbolic", _("Take Snapshot"));
 	gtk_widget_set_tooltip_text(w->snapshot_button,
 		_("Keep the current\n"
 		  "measurement in a\n"
 		  "new tab.\n"
 		  "\n"
 		  "Shortcut: Ctrl+Space"));
-	gtk_box_pack_start(GTK_BOX(hbox), w->snapshot_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(hbox), w->snapshot_button, FALSE, FALSE, 0);
 	gtk_widget_set_sensitive(w->snapshot_button, FALSE);
 	g_signal_connect(w->snapshot_button, "clicked", G_CALLBACK(handle_snapshot), w);
 
-	w->listen_button = gtk_toggle_button_new_with_label(_("Listen LIVE"));
-	gtk_button_set_image(GTK_BUTTON(w->listen_button),
-		gtk_image_new_from_icon_name("audio-headphones-symbolic", GTK_ICON_SIZE_BUTTON));
-	gtk_button_set_always_show_image(GTK_BUTTON(w->listen_button), TRUE);
+	w->listen_button = gtk_toggle_button_new();
+	tg_button_set_icon_label(w->listen_button, "audio-headphones-symbolic", _("Listen LIVE"));
 	gtk_widget_set_tooltip_text(w->listen_button,
 		_("Listen to the live input through headphones. Speakers can feed back into the microphone."));
-	gtk_box_pack_start(GTK_BOX(hbox), w->listen_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(hbox), w->listen_button, FALSE, FALSE, 0);
 	g_signal_connect(w->listen_button, "toggled", G_CALLBACK(handle_listen_toggled), w);
 
 	// Watch group
@@ -430,26 +427,26 @@ void init_main_window(struct main_window *w)
 	// with its save and delete buttons joined to it
 	GtkWidget *watch_box =
 		tg_add_class(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), TG_CLASS_LINKED);
-	gtk_box_pack_start(GTK_BOX(hbox), watch_box, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(hbox), watch_box, FALSE, FALSE, 0);
 	w->watch_combo_box = gtk_combo_box_text_new();
 	gtk_widget_set_tooltip_text(w->watch_combo_box, _("Saved watches (bph and lift angle)"));
-	gtk_box_pack_start(GTK_BOX(watch_box), w->watch_combo_box, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(watch_box), w->watch_combo_box, FALSE, FALSE, 0);
 	w->watch_save_button =
-		gtk_button_new_from_icon_name("document-save-symbolic", GTK_ICON_SIZE_BUTTON);
+		gtk_button_new_from_icon_name("document-save-symbolic");
 	gtk_widget_set_tooltip_text(
 		w->watch_save_button, _("Save the current bph and lift angle as a watch"));
-	gtk_box_pack_start(GTK_BOX(watch_box), w->watch_save_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(watch_box), w->watch_save_button, FALSE, FALSE, 0);
 	w->watch_delete_button =
-		gtk_button_new_from_icon_name("edit-delete-symbolic", GTK_ICON_SIZE_BUTTON);
+		gtk_button_new_from_icon_name("edit-delete-symbolic");
 	gtk_widget_set_tooltip_text(w->watch_delete_button, _("Delete the selected watch"));
-	gtk_box_pack_start(GTK_BOX(watch_box), w->watch_delete_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(watch_box), w->watch_delete_button, FALSE, FALSE, 0);
 
 	// BPH label
 	bar_label(hbox, "BEAT", _("Beats per hour (bph)"));
 
 	// BPH combo box
 	w->bph_combo_box = bph_combo_new();
-	gtk_box_pack_start(GTK_BOX(hbox), w->bph_combo_box, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(hbox), w->bph_combo_box, FALSE, FALSE, 0);
 	bph_combo_show(w->bph_combo_box, w->bph);
 	g_signal_connect(w->bph_combo_box, "changed", G_CALLBACK(handle_bph_change), w);
 
@@ -458,9 +455,9 @@ void init_main_window(struct main_window *w)
 
 	// Lift angle spin button
 	w->la_spin_button = gtk_spin_button_new_with_range(MIN_LA, MAX_LA, 1);
-	gtk_entry_set_width_chars(GTK_ENTRY(w->la_spin_button), 3);
-	gtk_style_context_add_class(gtk_widget_get_style_context(w->la_spin_button), "compact");
-	gtk_box_pack_start(GTK_BOX(hbox), w->la_spin_button, FALSE, FALSE, 0);
+	gtk_editable_set_width_chars(GTK_EDITABLE(w->la_spin_button), 3);
+	gtk_widget_add_css_class(w->la_spin_button, "compact");
+	tg_box_pack(GTK_BOX(hbox), w->la_spin_button, FALSE, FALSE, 0);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->la_spin_button), w->la);
 	g_signal_connect(w->la_spin_button, "value_changed", G_CALLBACK(handle_la_change), w);
 
@@ -476,13 +473,13 @@ void init_main_window(struct main_window *w)
 
 	// Audio input in use (device, audio system, rate): opens the audio settings dialog
 	w->audio_button = gtk_button_new();
-	gtk_button_set_relief(GTK_BUTTON(w->audio_button), GTK_RELIEF_NONE);
+	gtk_button_set_has_frame(GTK_BUTTON(w->audio_button), FALSE);
 	w->audio_button_label = gtk_label_new("");
 	gtk_label_set_max_width_chars(GTK_LABEL(w->audio_button_label), 40);
 	tg_add_class(w->audio_button_label, TG_CLASS_DIM);
 	gtk_label_set_ellipsize(GTK_LABEL(w->audio_button_label), PANGO_ELLIPSIZE_END);
-	gtk_container_add(GTK_CONTAINER(w->audio_button), w->audio_button_label);
-	gtk_box_pack_start(GTK_BOX(hbox), w->audio_button, FALSE, FALSE, 0);
+	tg_container_add(w->audio_button, w->audio_button_label);
+	tg_box_pack(GTK_BOX(hbox), w->audio_button, FALSE, FALSE, 0);
 	g_signal_connect_swapped(w->audio_button, "clicked", G_CALLBACK(audio_settings_open), w);
 
 	// Calibration label
@@ -490,11 +487,11 @@ void init_main_window(struct main_window *w)
 
 	// Calibration spin button
 	w->cal_spin_button = gtk_spin_button_new_with_range(MIN_CAL, MAX_CAL, 1);
-	gtk_box_pack_start(GTK_BOX(hbox), w->cal_spin_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(hbox), w->cal_spin_button, FALSE, FALSE, 0);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->cal_spin_button), w->cal);
 	gtk_spin_button_set_numeric(GTK_SPIN_BUTTON(w->cal_spin_button), FALSE);
-	gtk_entry_set_width_chars(GTK_ENTRY(w->cal_spin_button), 5);
-	gtk_style_context_add_class(gtk_widget_get_style_context(w->cal_spin_button), "compact");
+	gtk_editable_set_width_chars(GTK_EDITABLE(w->cal_spin_button), 5);
+	gtk_widget_add_css_class(w->cal_spin_button, "compact");
 	g_signal_connect(w->cal_spin_button, "value_changed", G_CALLBACK(handle_cal_change), w);
 	g_signal_connect(w->cal_spin_button, "output", G_CALLBACK(output_cal), NULL);
 	g_signal_connect(w->cal_spin_button, "input", G_CALLBACK(input_cal), NULL);
@@ -521,7 +518,7 @@ void init_main_window(struct main_window *w)
 		  "Shown in the tab title\n"
 		  "and saved with the\n"
 		  "snapshot."));
-	gtk_box_pack_start(GTK_BOX(hbox), w->snapshot_position_combo, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(hbox), w->snapshot_position_combo, FALSE, FALSE, 0);
 	g_signal_connect(
 		w->snapshot_position_combo, "changed", G_CALLBACK(handle_position_change), w);
 
@@ -529,17 +526,17 @@ void init_main_window(struct main_window *w)
 	GtkWidget *name_label = gtk_label_new(_("Current snapshot:"));
 	w->snapshot_name_entry = gtk_entry_new();
 	w->snapshot_name = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
-	gtk_box_pack_start(GTK_BOX(w->snapshot_name), name_label, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(w->snapshot_name), w->snapshot_name_entry, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(w->snapshot_name), name_label, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(w->snapshot_name), w->snapshot_name_entry, FALSE, FALSE, 0);
 	// Delete the run or snapshot shown (TG-35), next to its name
 	w->delete_button =
-		gtk_button_new_from_icon_name("edit-delete-symbolic", GTK_ICON_SIZE_BUTTON);
+		gtk_button_new_from_icon_name("edit-delete-symbolic");
 	gtk_widget_set_tooltip_text(w->delete_button,
 		_("Delete this run or snapshot from the session.\n"
 		  "A run is deleted with its snapshots."));
-	gtk_box_pack_start(GTK_BOX(w->snapshot_name), w->delete_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(w->snapshot_name), w->delete_button, FALSE, FALSE, 0);
 	g_signal_connect(w->delete_button, "clicked", G_CALLBACK(handle_delete), w);
-	gtk_box_pack_start(GTK_BOX(hbox), w->snapshot_name, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(hbox), w->snapshot_name, FALSE, FALSE, 0);
 	g_signal_connect(w->snapshot_name_entry, "changed", G_CALLBACK(handle_name_change), w);
 	g_object_set_data(G_OBJECT(w->snapshot_name_entry), "name-label",
 		name_label); // "Current run:" on runs
@@ -658,20 +655,17 @@ void init_main_window(struct main_window *w)
 
 	// The menu bar along the top edge (F10 and Alt+letter open its menus);
 	// GTK 4: gtk_popover_menu_bar_new_from_model() with the same model
-	GtkWidget *menu_bar = gtk_menu_bar_new_from_model(G_MENU_MODEL(main_menu));
+	GtkWidget *menu_bar = gtk_popover_menu_bar_new_from_model(G_MENU_MODEL(main_menu));
 	g_object_unref(main_menu);
-	gtk_box_pack_start(GTK_BOX(outer), menu_bar, FALSE, FALSE, 0);
-	gtk_box_reorder_child(GTK_BOX(outer), menu_bar, 0);
+	gtk_box_prepend(GTK_BOX(outer), menu_bar);
 
 	// Notice about the watch of an opened session, hidden until then
 	w->session_bar = gtk_info_bar_new();
 	gtk_info_bar_set_show_close_button(GTK_INFO_BAR(w->session_bar), TRUE);
 	w->session_bar_label = gtk_label_new("");
-	gtk_label_set_line_wrap(GTK_LABEL(w->session_bar_label), TRUE);
+	gtk_label_set_wrap(GTK_LABEL(w->session_bar_label), TRUE);
 	gtk_label_set_xalign(GTK_LABEL(w->session_bar_label), 0);
-	gtk_container_add(
-		GTK_CONTAINER(gtk_info_bar_get_content_area(GTK_INFO_BAR(w->session_bar))),
-		w->session_bar_label);
+	gtk_info_bar_add_child(GTK_INFO_BAR(w->session_bar), w->session_bar_label);
 	gtk_widget_show(w->session_bar_label);
 	w->session_bar_use = gtk_info_bar_add_button(
 		GTK_INFO_BAR(w->session_bar), _("Use this watch"), GTK_RESPONSE_ACCEPT);
@@ -679,14 +673,14 @@ void init_main_window(struct main_window *w)
 		_("Selects the watch and applies its bph and lift angle to new measurements."));
 	g_signal_connect(w->session_bar, "response", G_CALLBACK(handle_session_bar_response), w);
 	tg_keep_hidden(w->session_bar);
-	gtk_box_pack_start(GTK_BOX(vbox), w->session_bar, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(vbox), w->session_bar, FALSE, FALSE, 0);
 
 	// The tabs, and the project and notes panel floating over their right
 	// part: it covers them only partly and does not change their layout
 	GtkWidget *overlay = gtk_overlay_new();
-	gtk_box_pack_start(GTK_BOX(vbox), overlay, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(vbox), overlay, TRUE, TRUE, 0);
 	w->notebook = gtk_notebook_new();
-	gtk_container_add(GTK_CONTAINER(overlay), w->notebook);
+	tg_container_add(overlay, w->notebook);
 	w->notes = notes_panel_new(w);
 	gtk_overlay_add_overlay(GTK_OVERLAY(overlay), notes_panel_widget(w->notes));
 	notes_panel_attach_toggle(w->notes, notes_action);
@@ -699,9 +693,7 @@ void init_main_window(struct main_window *w)
 	// The main tab
 	GtkWidget *tab_label = make_tab_label(NULL, NULL);
 	// Its title shows whether a run is being recorded
-	GList *children = gtk_container_get_children(GTK_CONTAINER(tab_label));
-	w->live_tab_label = children ? children->data : NULL;
-	g_list_free(children);
+	w->live_tab_label = gtk_widget_get_first_child(tab_label);
 	gtk_notebook_append_page(GTK_NOTEBOOK(w->notebook), w->active_panel->panel, tab_label);
 
 	gtk_window_maximize(GTK_WINDOW(w->window));

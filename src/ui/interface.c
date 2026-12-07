@@ -70,7 +70,7 @@ void handle_bph_change(GtkComboBox *b, struct main_window *w)
 	if(bph >= 0) {
 		w->bph = bph;
 		refresh_results(w);
-		gtk_widget_queue_draw(w->notebook);
+		tg_queue_draw_tree(w->notebook);
 		watch_sync_selection(w);
 	}
 }
@@ -82,7 +82,7 @@ void handle_la_change(GtkSpinButton *b, struct main_window *w)
 	if(la < MIN_LA || la > MAX_LA) la = DEFAULT_LA;
 	w->la = la;
 	refresh_results(w);
-	gtk_widget_queue_draw(w->notebook);
+	tg_queue_draw_tree(w->notebook);
 	watch_sync_selection(w);
 }
 
@@ -90,7 +90,7 @@ void handle_la_change(GtkSpinButton *b, struct main_window *w)
 GtkWidget *bph_combo_new(void)
 {
 	GtkWidget *combo = gtk_combo_box_text_new_with_entry();
-	gtk_entry_set_width_chars(GTK_ENTRY(gtk_bin_get_child(GTK_BIN(combo))), 6);
+	gtk_editable_set_width_chars(GTK_EDITABLE(gtk_combo_box_get_child(GTK_COMBO_BOX(combo))), 6);
 	/* TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
 	 * The program reads the entry back as a number and treats any non-numeric text as "guess". */
 	gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(combo), _("guess"));
@@ -117,8 +117,8 @@ void bph_combo_show(GtkWidget *combo, int bph)
 	else {
 		char s[32];
 		sprintf(s, "%d", bph);
-		GtkEntry *e = GTK_ENTRY(gtk_bin_get_child(GTK_BIN(combo)));
-		gtk_entry_set_text(e, s);
+		GtkEntry *e = GTK_ENTRY(gtk_combo_box_get_child(GTK_COMBO_BOX(combo)));
+		gtk_editable_set_text(GTK_EDITABLE(e), s);
 	}
 }
 
@@ -135,7 +135,7 @@ void handle_cal_change(GtkSpinButton *b, struct main_window *w)
 	int cal = gtk_spin_button_get_value(b);
 	w->cal = cal;
 	refresh_results(w);
-	gtk_widget_queue_draw(w->notebook);
+	tg_queue_draw_tree(w->notebook);
 }
 
 /* Restart audio with another audio system, input device or sample rate.
@@ -201,7 +201,7 @@ gboolean output_cal(GtkSpinButton *spin, gpointer data)
 	adj = gtk_spin_button_get_adjustment(spin);
 	value = (int)gtk_adjustment_get_value(adj);
 	text = g_strdup_printf("%c%d.%d", value < 0 ? '-' : '+', abs(value) / 10, abs(value) % 10);
-	gtk_entry_set_text(GTK_ENTRY(spin), text);
+	gtk_editable_set_text(GTK_EDITABLE(spin), text);
 	g_free(text);
 
 	return TRUE;
@@ -211,7 +211,7 @@ gboolean input_cal(GtkSpinButton *spin, double *val, gpointer data)
 {
 	UNUSED(data);
 	double x = 0;
-	sscanf(gtk_entry_get_text(GTK_ENTRY(spin)), "%lf", &x);
+	sscanf(gtk_editable_get_text(GTK_EDITABLE(spin)), "%lf", &x);
 	int n = round(x * 10);
 	if(n < MIN_CAL) n = MIN_CAL;
 	if(n > MAX_CAL) n = MAX_CAL;
@@ -306,7 +306,7 @@ static guint computer_terminated(struct main_window *w)
 	audio_file_set_cycle_trigger(NULL, NULL);
 	if(w->zombie) {
 		debug("Closing main window\n");
-		gtk_widget_destroy(w->window);
+		tg_window_destroy(w->window);
 	} else {
 		debug("Restarting computer");
 
@@ -424,7 +424,7 @@ static guint computer_terminated(struct main_window *w)
 			remove_runtime_timers(w);
 			w->zombie = 1;
 			error(_("Failed to restart computation thread"));
-			gtk_widget_destroy(w->window);
+			tg_window_destroy(w->window);
 		} else {
 			computer_destroy(w->computer);
 			w->active_panel->computer = w->computer = c;
@@ -449,7 +449,7 @@ static guint computer_terminated(struct main_window *w)
 
 static void computer_quit(void *w)
 {
-	gdk_threads_add_idle((GSourceFunc)computer_terminated, w);
+	g_idle_add((GSourceFunc)computer_terminated, w);
 }
 
 static void kill_computer(struct main_window *w)
@@ -468,7 +468,7 @@ static gboolean quit(struct main_window *w)
 		kill_computer(w);
 		unlock_computer(w->computer);
 	} else {
-		gtk_widget_destroy(w->window);
+		tg_window_destroy(w->window);
 	}
 	return FALSE;
 }
@@ -480,10 +480,9 @@ static void quit_if_ok(struct main_window *w, int ok, void *data)
 	if(ok && !w->zombie) quit(w);
 }
 
-gboolean delete_event(GtkWidget *widget, GdkEvent *event, gpointer w)
+gboolean delete_event(GtkWindow *window, gpointer w)
 {
-	UNUSED(widget);
-	UNUSED(event);
+	UNUSED(window);
 	debug("Received delete event\n");
 	struct main_window *mw = w;
 	if(!mw->zombie) session_confirm_discard(mw, quit_if_ok, NULL, NULL);
@@ -720,7 +719,7 @@ static void apply_calibration_value(struct main_window *w, int value, gboolean p
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->cal_spin_button), value);
 	if(w->controls_active) {
 		refresh_results(w);
-		gtk_widget_queue_draw(w->notebook);
+		tg_queue_draw_tree(w->notebook);
 	}
 
 	if(persist) {
@@ -893,7 +892,7 @@ guint refresh(struct main_window *w)
 	int photogenic = 0;
 	if(!g_object_get_data(G_OBJECT(panel), "op-pointer")) {
 		photogenic = !w->active_snapshot->calibrate && w->active_snapshot->pb;
-		gtk_widget_queue_draw(w->notebook);
+		tg_queue_draw_tree(w->notebook);
 	}
 	// A snapshot belongs to a run: none while paused
 	gtk_widget_set_sensitive(w->snapshot_button, photogenic && w->recording);
@@ -928,7 +927,7 @@ static void computer_callback(void *w)
 	 * per second of the recording (file_cycle_trigger), so that the screen
 	 * does not slow the analysis down */
 	if(audio_file_max_speed_running()) return;
-	gdk_threads_add_idle((GSourceFunc)refresh, w);
+	g_idle_add((GSourceFunc)refresh, w);
 }
 
 /* Closing the message about a fatal error ends the program */

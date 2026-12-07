@@ -92,7 +92,7 @@ void watch_apply(struct main_window *w, int bph, double la)
 	w->bph = bph;
 	w->la = la;
 	refresh_results(w);
-	gtk_widget_queue_draw(w->notebook);
+	tg_queue_draw_tree(w->notebook);
 }
 
 /* The watch picked in the selector, allowed for the session: its bph and
@@ -170,7 +170,7 @@ static void watch_replace_answered(GtkWidget *dialog, int response, void *data)
 	struct watch_replace *r = data;
 	// No: the Save watch dialog stays open for another name
 	if(response != GTK_RESPONSE_YES) return;
-	gtk_widget_destroy(r->save_dialog);
+	tg_window_destroy(r->save_dialog);
 	watch_save_as(r->w, r->name);
 }
 
@@ -180,7 +180,7 @@ static void watch_save_answered(GtkWidget *dialog, int response, void *data)
 	struct main_window *w = data;
 	if(response != GTK_RESPONSE_ACCEPT) return;
 	GtkWidget *entry = g_object_get_data(G_OBJECT(dialog), "name-entry");
-	gchar *t = g_strstrip(g_strdup(gtk_entry_get_text(GTK_ENTRY(entry))));
+	gchar *t = g_strstrip(g_strdup(gtk_editable_get_text(GTK_EDITABLE(entry))));
 	if(!watch_name_valid(t)) {
 		gchar *msg = g_strdup_printf(
 			_("Please enter a name of up to %d characters, without '[' or ']'."),
@@ -223,7 +223,7 @@ void handle_watch_save(GtkButton *b, struct main_window *w)
 	tg_mark_response(dialog, GTK_RESPONSE_ACCEPT, TG_CLASS_SUGGESTED);
 
 	GtkWidget *area = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
-	gtk_container_set_border_width(GTK_CONTAINER(area), 10);
+	tg_set_margin(area, 10);
 	gtk_box_set_spacing(GTK_BOX(area), 6);
 
 	/* TRANSLATORS: "bph guess" is the text shown for automatic beat rate detection; it replaces %s in the next message */
@@ -232,7 +232,7 @@ void handle_watch_save(GtkButton *b, struct main_window *w)
 		_("Save the current settings (%s, lift angle %g deg) as:"), bph_text, w->la);
 	GtkWidget *label = gtk_label_new(text);
 	gtk_label_set_xalign(GTK_LABEL(label), 0);
-	gtk_box_pack_start(GTK_BOX(area), label, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(area), label, FALSE, FALSE, 0);
 	g_free(text);
 	g_free(bph_text);
 
@@ -240,8 +240,8 @@ void handle_watch_save(GtkButton *b, struct main_window *w)
 	gtk_entry_set_max_length(GTK_ENTRY(entry), WATCH_NAME_MAX);
 	gtk_entry_set_activates_default(GTK_ENTRY(entry), TRUE);
 	gtk_entry_set_placeholder_text(GTK_ENTRY(entry), _("Watch name"));
-	if(prefill) gtk_entry_set_text(GTK_ENTRY(entry), prefill);
-	gtk_box_pack_start(GTK_BOX(area), entry, FALSE, FALSE, 0);
+	if(prefill) gtk_editable_set_text(GTK_EDITABLE(entry), prefill);
+	tg_box_pack(GTK_BOX(area), entry, FALSE, FALSE, 0);
 	g_free(prefill);
 
 	tg_show_all(area);

@@ -120,15 +120,19 @@ static void add_recent_file(const char *filename)
 	g_free(uri);
 }
 
+/* The id of the choice of a save dialog; its options are "0", "1"... */
+#define CHOICE_ID "choice"
+
 /* What a save dialog asks for */
 struct save_request {
 	const char *title;
-	const char *suggestion; // file name, or NULL
-	const char *extension;	// ".tgj"
-	GtkWidget *extra;	// shown in the dialog, or NULL
-	GtkWidget *choice;	// a combo box in extra, or NULL
-	int force_extension;	// add the extension whatever the filter
-	int session_folder;	// open in the folder of the session
+	const char *suggestion;	  // file name, or NULL
+	const char *extension;	  // ".tgj"
+	const char *choice_label; // a choice in the dialog ("CSV format"), or NULL
+	const char **choices;	  // its options, NULL-terminated; the index is passed on
+	int choice_default;	  // the option chosen at first
+	int force_extension;	  // add the extension whatever the filter
+	int session_folder;	  // open in the folder of the session
 };
 
 /* A save dialog while it is open, and then the question about replacing */
@@ -136,9 +140,9 @@ struct save_choice {
 	struct main_window *w;
 	char *extension;
 	int force_extension;
-	GtkWidget *choice; // combo box of the extra widget, or NULL
-	int choice_value;  // its index once chosen, or -1
-	char *path;	   // the path chosen
+	int has_choice;	  // the dialog has a choice (CHOICE_ID)
+	int choice_value; // its index once chosen, or -1
+	char *path;	  // the path chosen
 	save_path_done done;
 	void *data;
 };
@@ -165,7 +169,10 @@ static void save_chooser_answered(GtkWidget *dialog, int response, void *data)
 		save_choice_finish(c, NULL);
 		return;
 	}
-	if(c->choice) c->choice_value = gtk_combo_box_get_active(GTK_COMBO_BOX(c->choice));
+	if(c->has_choice) {
+		const char *id = gtk_file_chooser_get_choice(GTK_FILE_CHOOSER(dialog), CHOICE_ID);
+		c->choice_value = id ? atoi(id) : -1;
+	}
 	c->path = chooser_save_path(
 		c->w, GTK_FILE_CHOOSER(dialog), c->extension, c->force_extension);
 	// g_file_test takes UTF-8 names on Windows too (stat() would not)
@@ -187,27 +194,34 @@ static void choose_save_path(
 	struct main_window *w, const struct save_request *rq, save_path_done done, void *data)
 {
 	const char *title = rq->title, *suggestion = rq->suggestion, *extension = rq->extension;
-	GtkWidget *extra = rq->extra;
 	GtkWidget *dialog = gtk_file_chooser_dialog_new(title, GTK_WINDOW(w->window),
 		GTK_FILE_CHOOSER_ACTION_SAVE, _("Cancel"), GTK_RESPONSE_CANCEL, _("Save"),
 		GTK_RESPONSE_ACCEPT, NULL);
 	GtkFileChooser *chooser = GTK_FILE_CHOOSER(dialog);
 	if(rq->session_folder && w->session_path) {
 		gchar *dir = g_path_get_dirname(w->session_path);
-		gtk_file_chooser_set_current_folder(chooser, dir);
+		tg_chooser_set_folder(chooser, dir);
 		g_free(dir);
 	}
 	if(suggestion) gtk_file_chooser_set_current_name(chooser, suggestion);
 	chooser_set_filters(chooser, extension);
-	if(extra) {
-		gtk_file_chooser_set_extra_widget(chooser, extra);
-		tg_show_all(extra);
+	if(rq->choices) {
+		int n = 0;
+		while(rq->choices[n])
+			n++;
+		char **ids = g_new0(char *, n + 1);
+		for(int i = 0; i < n; i++)
+			ids[i] = g_strdup_printf("%d", i);
+		gtk_file_chooser_add_choice(chooser, CHOICE_ID, rq->choice_label,
+			(const char **)ids, rq->choices);
+		gtk_file_chooser_set_choice(chooser, CHOICE_ID, ids[rq->choice_default]);
+		g_strfreev(ids);
 	}
 	struct save_choice *c = g_new0(struct save_choice, 1);
 	c->w = w;
 	c->extension = g_strdup(extension);
 	c->force_extension = rq->force_extension;
-	c->choice = rq->choice;
+	c->has_choice = rq->choices != NULL;
 	c->choice_value = -1;
 	c->done = done;
 	c->data = data;
@@ -217,7 +231,7 @@ static void choose_save_path(
 void choose_path_for_save(struct main_window *w, const char *title, const char *suggestion,
 	const char *extension, save_path_done done, void *data)
 {
-	struct save_request rq = {title, suggestion, extension, NULL, NULL, 1, 1};
+	struct save_request rq = {title, suggestion, extension, NULL, NULL, 0, 1, 1};
 	choose_save_path(w, &rq, done, data);
 }
 
@@ -626,7 +640,7 @@ static void session_clear(struct main_window *w)
 	op_update_settling_status(w->active_panel);
 	session_bar_hide(w);
 	update_export_item(w);
-	gtk_widget_queue_draw(w->notebook);
+	tg_queue_draw_tree(w->notebook);
 }
 
 static void session_new_now(struct main_window *w, int ok, void *data)
@@ -661,12 +675,9 @@ void open_recent_session(struct main_window *w, const char *path)
 		session_open(w, path, NULL, NULL, NULL); // asks first about unsaved changes
 }
 
-void container_clear(GtkContainer *container)
+void container_clear(GtkWidget *container)
 {
-	GList *children = gtk_container_get_children(container);
-	for(GList *l = children; l; l = l->next)
-		tg_remove(l->data); // destroyed with their last reference
-	g_list_free(children);
+	tg_remove_children(container); // destroyed with their last reference
 }
 
 /* The entries of File > Open recent, from the settings: the file name,
@@ -993,22 +1004,12 @@ void export_trend_csv(GtkWidget *m, struct main_window *w)
 		return;
 	}
 
-	GtkWidget *format_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-	GtkWidget *format_label = gtk_label_new(_("CSV format"));
-	gtk_box_pack_start(GTK_BOX(format_box), format_label, FALSE, FALSE, 0);
-	GtkWidget *format_combo = gtk_combo_box_text_new();
-	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(format_combo), "portable",
-		_("Portable CSV (comma, decimal point)"));
+	// The format, a choice of the dialog: its index is the CSV_FORMAT_
 	gboolean has_localized_format = localized_csv_available();
-	if(has_localized_format)
-		gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(format_combo), "localized",
-			_("Localized CSV (semicolon, decimal comma)"));
-	gtk_combo_box_set_active(GTK_COMBO_BOX(format_combo),
-		w->csv_format == CSV_FORMAT_LOCALIZED && has_localized_format ? 1 : 0);
-	gtk_box_pack_start(GTK_BOX(format_box), format_combo, FALSE, FALSE, 0);
-
-	struct save_request rq = {
-		_("Export Trend as CSV"), suggestion, ".csv", format_box, format_combo, 1, 0};
+	const char *formats[] = {_("Portable CSV (comma, decimal point)"),
+		has_localized_format ? _("Localized CSV (semicolon, decimal comma)") : NULL, NULL};
+	struct save_request rq = {_("Export Trend as CSV"), suggestion, ".csv", _("CSV format"),
+		formats, w->csv_format == CSV_FORMAT_LOCALIZED && has_localized_format ? 1 : 0, 1, 0};
 	choose_save_path(w, &rq, csv_path_chosen, NULL);
 	g_free(suggestion);
 }
@@ -1075,7 +1076,7 @@ void handle_open_session(GtkWidget *m, struct main_window *w)
 
 	if(w->session_path) {
 		gchar *dir = g_path_get_dirname(w->session_path);
-		gtk_file_chooser_set_current_folder(chooser, dir);
+		tg_chooser_set_folder(chooser, dir);
 		g_free(dir);
 	}
 

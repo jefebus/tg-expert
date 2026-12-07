@@ -40,9 +40,9 @@ static GtkWidget *add_label(GtkWidget *box, const char *markup)
 	GtkWidget *l = gtk_label_new(NULL);
 	gtk_label_set_markup(GTK_LABEL(l), markup);
 	gtk_label_set_xalign(GTK_LABEL(l), 0);
-	gtk_label_set_line_wrap(GTK_LABEL(l), TRUE);
+	gtk_label_set_wrap(GTK_LABEL(l), TRUE);
 	gtk_label_set_max_width_chars(GTK_LABEL(l), 60);
-	gtk_box_pack_start(GTK_BOX(box), l, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), l, FALSE, FALSE, 0);
 	return l;
 }
 
@@ -60,11 +60,10 @@ static GtkWidget *add_labelf(GtkWidget *box, const char *format, ...)
 
 static GtkWidget *button_row(GtkWidget *box)
 {
-	GtkWidget *buttons = gtk_button_box_new(GTK_ORIENTATION_HORIZONTAL);
-	gtk_button_box_set_layout(GTK_BUTTON_BOX(buttons), GTK_BUTTONBOX_END);
-	gtk_box_set_spacing(GTK_BOX(buttons), 6);
+	GtkWidget *buttons = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+	gtk_widget_set_halign(buttons, GTK_ALIGN_END);
 	gtk_widget_set_margin_top(buttons, 6);
-	gtk_box_pack_end(GTK_BOX(box), buttons, FALSE, FALSE, 0);
+	tg_box_pack_end(GTK_BOX(box), buttons, FALSE, FALSE, 0);
 	return buttons;
 }
 
@@ -72,7 +71,7 @@ static GtkWidget *add_button(
 	GtkWidget *buttons, const char *mnemonic, GCallback callback, struct guided_ui *ui)
 {
 	GtkWidget *b = gtk_button_new_with_mnemonic(mnemonic);
-	gtk_container_add(GTK_CONTAINER(buttons), b);
+	tg_container_add(buttons, b);
 	g_signal_connect_swapped(b, "clicked", callback, ui);
 	return b;
 }
@@ -81,7 +80,7 @@ static void rebuild(struct guided_ui *ui);
 
 static void handle_close(struct guided_ui *ui)
 {
-	gtk_widget_destroy(ui->window);
+	tg_window_destroy(ui->window);
 }
 
 /* ---- Configuration ---- */
@@ -187,7 +186,7 @@ static GtkWidget *new_grid(GtkWidget *box)
 	GtkWidget *grid = gtk_grid_new();
 	gtk_grid_set_column_spacing(GTK_GRID(grid), 10);
 	gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
-	gtk_box_pack_start(GTK_BOX(box), grid, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), grid, FALSE, FALSE, 0);
 	return grid;
 }
 
@@ -321,7 +320,7 @@ static void stop_answered(GtkWidget *dialog, int response, void *data)
 	guided_stop(&ui->g, GUIDED_CANCEL_USER);
 	interface_close_run(w);
 	interface_update_sensitivity(w);
-	gtk_widget_destroy(ui->window);
+	tg_window_destroy(ui->window);
 }
 
 /* Stop before the end, after asking: the positions measured stay in the run,
@@ -354,7 +353,7 @@ static void handle_finish(struct guided_ui *ui)
 		interface_close_run(w);
 		interface_update_sensitivity(w);
 	}
-	gtk_widget_destroy(ui->window);
+	tg_window_destroy(ui->window);
 }
 
 /* "Position 2 of 5" and the position, large */
@@ -383,8 +382,7 @@ static void build_place(struct guided_ui *ui, GtkWidget *box)
 	add_button(buttons, _("_Stop…"), G_CALLBACK(handle_stop), ui);
 	GtkWidget *start = add_button(
 		buttons, _("Start _measuring now"), G_CALLBACK(handle_start_position), ui);
-	gtk_widget_set_can_default(start, TRUE);
-	gtk_widget_grab_default(start);
+	gtk_window_set_default_widget(GTK_WINDOW(ui->window), start);
 	ui->action_button = start;
 }
 
@@ -426,7 +424,7 @@ static void build_measure(struct guided_ui *ui, GtkWidget *box)
 	add_step_heading(ui, box);
 	ui->status_label = add_label(box, "");
 	ui->progress = gtk_progress_bar_new();
-	gtk_box_pack_start(GTK_BOX(box), ui->progress, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), ui->progress, FALSE, FALSE, 0);
 	ui->signal_label = add_label(box, "");
 	add_labelf(box, "<small>%s</small>", _("Leave the watch undisturbed."));
 	add_sequence(ui, box);
@@ -468,7 +466,7 @@ static void build_cancelled(struct guided_ui *ui, GtkWidget *box)
 
 static void rebuild(struct guided_ui *ui)
 {
-	container_clear(GTK_CONTAINER(ui->box));
+	container_clear(ui->box);
 	ui->preset_combo = ui->minutes_spin = ui->settling_spin = NULL;
 	ui->positions_label = ui->total_label = ui->run_label = ui->start_button = NULL;
 	ui->status_label = ui->progress = ui->signal_label = NULL;
@@ -532,10 +530,9 @@ void guided_window_update(struct main_window *w)
 }
 
 /* The window closed by its title bar: as Stop while measuring, as Close otherwise */
-static gboolean window_delete(GtkWidget *window, GdkEvent *event, struct guided_ui *ui)
+static gboolean window_delete(GtkWindow *window, struct guided_ui *ui)
 {
 	UNUSED(window);
-	UNUSED(event);
 	if(ui->g.state == GUIDED_DONE)
 		handle_finish(ui);
 	else if(guided_active(&ui->g))
@@ -567,23 +564,18 @@ void guided_window_open(struct main_window *w)
 	guided_init(&ui->g, w->guided_preset, w->guided_minutes, w->settling_seconds);
 	w->guided_ui = ui;
 
-	GtkWidget *window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+	GtkWidget *window = gtk_window_new();
 	ui->window = window;
 	/* TRANSLATORS: title of the window of Tools > Guided measurement */
 	gtk_window_set_title(GTK_WINDOW(window), _("Guided measurement"));
 	gtk_window_set_transient_for(GTK_WINDOW(window), GTK_WINDOW(w->window));
 	gtk_window_set_destroy_with_parent(GTK_WINDOW(window), TRUE);
-	gtk_window_set_type_hint(GTK_WINDOW(window), GDK_WINDOW_TYPE_HINT_UTILITY);
-	gtk_window_set_skip_taskbar_hint(GTK_WINDOW(window), TRUE);
-	gtk_window_set_position(GTK_WINDOW(window), GTK_WIN_POS_CENTER_ON_PARENT);
-	// The keyboard stays with the main window (Ctrl+Space, ...)
-	gtk_window_set_focus_on_map(GTK_WINDOW(window), FALSE);
-	g_signal_connect(window, "delete-event", G_CALLBACK(window_delete), ui);
+	g_signal_connect(window, "close-request", G_CALLBACK(window_delete), ui);
 	g_signal_connect(window, "destroy", G_CALLBACK(window_destroyed), ui);
 
 	ui->box = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
-	gtk_container_set_border_width(GTK_CONTAINER(ui->box), TG_SPACE_LG);
-	gtk_container_add(GTK_CONTAINER(window), ui->box);
+	tg_set_margin(ui->box, TG_SPACE_LG);
+	tg_container_add(window, ui->box);
 	rebuild(ui);
 	tg_show_all(window);
 }

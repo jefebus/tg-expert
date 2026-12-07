@@ -597,10 +597,9 @@ static void output_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int area
 static void draw_waveform_panel(
 	GtkWidget *da, cairo_t *c, struct output_panel *op, enum waveform_kind kind)
 {
-	GtkAllocation a, top;
+	GtkAllocation a;
 	gtk_widget_get_allocation(da, &a);
-	gtk_widget_get_allocation(gtk_widget_get_toplevel(da), &top);
-	int font = top.width / 90;
+	int font = tg_window_width(da) / 90;
 	if(font < 12) font = 12;
 	struct waveform_options o = {.kind = kind,
 		.negative_span = waveform_negative_span(op->snst),
@@ -697,10 +696,9 @@ static void paperstrip_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int 
 			op->guide_time = 0; // no trace: start over when it comes back
 	}
 
-	GtkAllocation a, toplevel;
+	GtkAllocation a;
 	gtk_widget_get_allocation(op->paperstrip_drawing_area, &a);
-	gtk_widget_get_allocation(gtk_widget_get_toplevel(widget), &toplevel);
-	int font = toplevel.width / 90;
+	int font = tg_window_width(widget) / 90;
 	if(font < 12) font = 12;
 	o.font = font;
 	render_paperstrip(c, a.width, a.height, snst, &o, render_theme_get(RENDER_SCREEN));
@@ -743,13 +741,9 @@ static void debug_layer_changed(GtkWidget *widget, struct output_panel *op)
 
 static void debug_signal_draw(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
 {
-	GtkWidget *widget = GTK_WIDGET(drawing_area);
-	UNUSED(area_width);
-	UNUSED(area_height);
+	UNUSED(drawing_area);
 	struct output_panel *op = data;
-	GtkAllocation area;
-	gtk_widget_get_allocation(widget, &area);
-	double width = area.width, height = area.height;
+	double width = area_width, height = area_height;
 	set_color(c, COL_DEBUG_BG, 1);
 	cairo_paint(c);
 	const struct processing_buffers *p = op->snst ? op->snst->pb : NULL;
@@ -787,8 +781,7 @@ static void debug_signal_draw(GtkDrawingArea *drawing_area, cairo_t *c, int area
 	}
 	if(peak > 0 && width > 0 && height > 0) {
 		for(int stage = 0; stage < TRACE_STAGE_COUNT; stage++) {
-			if(!gtk_toggle_button_get_active(
-				   GTK_TOGGLE_BUTTON(op->debug_layers[stage])) ||
+			if(!tg_toggle_get(GTK_WIDGET(op->debug_layers[stage])) ||
 				(stage == TRACE_NOISE && !trace->noise_applied))
 				continue;
 			const float *samples = trace->data + (size_t)stage * trace->count;
@@ -844,14 +837,10 @@ static void debug_fold_draw(GtkDrawingArea *drawing_area, cairo_t *c, int area_w
 		.negative_span = waveform_negative_span(op->snst),
 		.font = 12,
 		.debug_view = 1,
-		.show_folded = gtk_toggle_button_get_active(
-			GTK_TOGGLE_BUTTON(op->debug_layers[TRACE_STAGE_COUNT])),
-		.show_amp_smooth = gtk_toggle_button_get_active(
-			GTK_TOGGLE_BUTTON(op->debug_layers[TRACE_STAGE_COUNT + 1])),
-		.show_amp_threshold = gtk_toggle_button_get_active(
-			GTK_TOGGLE_BUTTON(op->debug_layers[TRACE_STAGE_COUNT + 2])),
-		.show_amp_interval = gtk_toggle_button_get_active(
-			GTK_TOGGLE_BUTTON(op->debug_layers[TRACE_STAGE_COUNT + 3]))};
+		.show_folded = tg_toggle_get(GTK_WIDGET(op->debug_layers[TRACE_STAGE_COUNT])),
+		.show_amp_smooth = tg_toggle_get(GTK_WIDGET(op->debug_layers[TRACE_STAGE_COUNT + 1])),
+		.show_amp_threshold = tg_toggle_get(GTK_WIDGET(op->debug_layers[TRACE_STAGE_COUNT + 2])),
+		.show_amp_interval = tg_toggle_get(GTK_WIDGET(op->debug_layers[TRACE_STAGE_COUNT + 3]))};
 	render_waveform(
 		c, area.width, area.height, op->snst, &options, render_theme_get(RENDER_SCREEN));
 }
@@ -869,8 +858,7 @@ static void debug_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int area_
 	struct processing_buffers *p = snst && !snst->calibrate ? snst->pb : NULL;
 
 	if(p && p->trace &&
-		gtk_toggle_button_get_active(
-			GTK_TOGGLE_BUTTON(op->debug_layers[TRACE_STAGE_COUNT + 4])) &&
+		tg_toggle_get(GTK_WIDGET(op->debug_layers[TRACE_STAGE_COUNT + 4])) &&
 		p->debug && p->debug_size > 1 && p->sample_rate > 0) {
 		double a = p->sample_rate / 10.0;
 		double b = MIN(p->sample_rate * 2.0, p->debug_size - 1);
@@ -1055,9 +1043,7 @@ static int trend_selection_shown(struct output_panel *op)
 /* What the Trend page is drawn with: the text size follows the window */
 static void trend_options(GtkWidget *widget, struct output_panel *op, struct trend_render_options *o)
 {
-	GtkAllocation toplevel;
-	gtk_widget_get_allocation(gtk_widget_get_toplevel(widget), &toplevel);
-	int font = toplevel.width / 90;
+	int font = tg_window_width(widget) / 90;
 	if(font < 12) font = 12;
 	*o = (struct trend_render_options){
 		.sections = TREND_RENDER_STATS | TREND_RENDER_GRAPHS,
@@ -1222,25 +1208,45 @@ static int trend_escape(struct output_panel *op)
 	return 1;
 }
 
-static gboolean trend_button_press(GtkWidget *widget, GdkEventButton *e, struct output_panel *op)
+/* The drag gesture (first button) and the key controller of the Trend area
+ * pass the position or the key on */
+static GtkWidget *gesture_widget(GtkGestureDrag *g)
 {
-	return e->button == 1 && e->type == GDK_BUTTON_PRESS && trend_press(widget, op, e->x);
+	return gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(g));
 }
 
-static gboolean trend_motion(GtkWidget *widget, GdkEventMotion *e, struct output_panel *op)
+static double drag_x(GtkGestureDrag *g, double dx)
 {
-	return trend_drag(widget, op, e->x);
+	double x = 0, y = 0;
+	gtk_gesture_drag_get_start_point(g, &x, &y);
+	return x + dx;
 }
 
-static gboolean trend_button_release(GtkWidget *widget, GdkEventButton *e, struct output_panel *op)
+static void trend_drag_begin(GtkGestureDrag *g, double x, double y, struct output_panel *op)
 {
-	return e->button == 1 && trend_release(widget, op, e->x);
+	UNUSED(y);
+	trend_press(gesture_widget(g), op, x);
 }
 
-static gboolean trend_key_press(GtkWidget *widget, GdkEventKey *e, struct output_panel *op)
+static void trend_drag_update(GtkGestureDrag *g, double dx, double dy, struct output_panel *op)
 {
-	UNUSED(widget);
-	return e->keyval == GDK_KEY_Escape && trend_escape(op);
+	UNUSED(dy);
+	trend_drag(gesture_widget(g), op, drag_x(g, dx));
+}
+
+static void trend_drag_end(GtkGestureDrag *g, double dx, double dy, struct output_panel *op)
+{
+	UNUSED(dy);
+	trend_release(gesture_widget(g), op, drag_x(g, dx));
+}
+
+static gboolean trend_key_pressed(GtkEventControllerKey *k, guint keyval, guint keycode,
+	GdkModifierType state, struct output_panel *op)
+{
+	UNUSED(k);
+	UNUSED(keycode);
+	UNUSED(state);
+	return keyval == GDK_KEY_Escape && trend_escape(op);
 }
 
 /* The range of the Trend whose deletion is asked */
@@ -1310,8 +1316,7 @@ static void handle_trend_delete(GtkButton *b, struct output_panel *op)
 					  "undone; the session file is not changed until it is "
 					  "saved."),
 		a, c);
-	GtkWidget *top = gtk_widget_get_toplevel(op->panel);
-	GtkWidget *d = gtk_message_dialog_new(gtk_widget_is_toplevel(top) ? GTK_WINDOW(top) : NULL,
+	GtkWidget *d = gtk_message_dialog_new(tg_widget_window(op->panel),
 		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
 		GTK_BUTTONS_NONE, "%s", question);
 	gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d), "%s", detail);
@@ -1442,13 +1447,12 @@ GtkWidget *op_create_trend_span_combo(struct output_panel *op)
 static GtkWidget *titled_panel(GtkWidget *child, const char *title, const char *style)
 {
 	GtkWidget *frame = tg_add_class(gtk_frame_new(title), TG_CLASS_PANEL);
-	gtk_frame_set_label_align(GTK_FRAME(frame), 0, 0.5);
-	gtk_frame_set_shadow_type(GTK_FRAME(frame), GTK_SHADOW_NONE);
+	gtk_frame_set_label_align(GTK_FRAME(frame), 0);
 	GtkWidget *label = gtk_frame_get_label_widget(GTK_FRAME(frame));
 	if(label) tg_add_class(tg_add_class(label, TG_CLASS_DIM), TG_CLASS_CAPTION);
 	GtkWidget *box = tg_add_class(gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), style);
-	gtk_box_pack_start(GTK_BOX(box), child, TRUE, TRUE, 0);
-	gtk_container_add(GTK_CONTAINER(frame), box);
+	tg_box_pack(GTK_BOX(box), child, TRUE, TRUE, 0);
+	tg_container_add(frame, box);
 	return frame;
 }
 
@@ -1461,7 +1465,7 @@ static GtkWidget *titled_frame(GtkWidget *child, const char *title)
 /* A paper strip button: a symbolic icon, or a short text when icon is NULL */
 static GtkWidget *strip_button(const char *icon, const char *text, const char *tooltip)
 {
-	GtkWidget *button = icon ? gtk_button_new_from_icon_name(icon, GTK_ICON_SIZE_BUTTON)
+	GtkWidget *button = icon ? gtk_button_new_from_icon_name(icon)
 				 : gtk_button_new_with_label(text);
 	gtk_widget_set_tooltip_text(button, tooltip);
 	return button;
@@ -1572,7 +1576,7 @@ static GtkWidget *make_calibration_instructions(struct output_panel *op)
 
 	GtkWidget *label = gtk_label_new(NULL);
 	gtk_label_set_markup(GTK_LABEL(label), markup);
-	gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
+	gtk_label_set_wrap(GTK_LABEL(label), TRUE);
 	gtk_label_set_max_width_chars(GTK_LABEL(label), 80);
 	gtk_label_set_xalign(GTK_LABEL(label), 0);
 	gtk_widget_set_halign(label, GTK_ALIGN_CENTER);
@@ -1583,10 +1587,10 @@ static GtkWidget *make_calibration_instructions(struct output_panel *op)
 	gtk_widget_set_margin_bottom(label, 20);
 
 	// Scroll if the window is too small to show everything
-	GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
+	GtkWidget *scroll = gtk_scrolled_window_new();
 	gtk_scrolled_window_set_policy(
 		GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-	gtk_container_add(GTK_CONTAINER(scroll), label);
+	tg_container_add(scroll, label);
 
 	GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
 	op->calibration_estimate_label =
@@ -1597,17 +1601,17 @@ static GtkWidget *make_calibration_instructions(struct output_panel *op)
 	GtkWidget *notice =
 		gtk_label_new(_("The estimate may change; completing calibration is recommended."));
 	gtk_label_set_xalign(GTK_LABEL(notice), 0);
-	gtk_label_set_line_wrap(GTK_LABEL(notice), TRUE);
+	gtk_label_set_wrap(GTK_LABEL(notice), TRUE);
 	gtk_widget_set_margin_start(notice, 20);
 	gtk_widget_set_margin_end(notice, 20);
 	op->calibration_stop_button = gtk_button_new_with_label(_("Stop calibration"));
 	gtk_widget_set_halign(op->calibration_stop_button, GTK_ALIGN_END);
 	gtk_widget_set_margin_start(op->calibration_stop_button, 20);
 	gtk_widget_set_margin_end(op->calibration_stop_button, 20);
-	gtk_box_pack_start(GTK_BOX(box), op->calibration_estimate_label, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(box), notice, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(box), op->calibration_stop_button, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(box), scroll, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(box), op->calibration_estimate_label, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), notice, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), op->calibration_stop_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), scroll, TRUE, TRUE, 0);
 	return box;
 }
 
@@ -1662,7 +1666,7 @@ void op_set_paperstrip_settings_callback(
 
 void op_set_border(struct output_panel *op, int i)
 {
-	gtk_container_set_border_width(GTK_CONTAINER(op->panel), i);
+	tg_set_margin(op->panel, i);
 }
 
 void op_destroy(struct output_panel *op)
@@ -1729,128 +1733,126 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	op->trend_changed_data = NULL;
 
 	op->panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_MD);
-	gtk_container_set_border_width(GTK_CONTAINER(op->panel), border);
+	tg_set_margin(op->panel, border);
 
 	// The readouts, in a black rounded panel
 	GtkWidget *readouts =
 		tg_add_class(gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), TG_CLASS_INSTRUMENT);
-	gtk_box_pack_start(GTK_BOX(op->panel), readouts, FALSE, TRUE, 0);
+	tg_box_pack(GTK_BOX(op->panel), readouts, FALSE, TRUE, 0);
 	op->output_drawing_area = gtk_drawing_area_new();
 	gtk_widget_set_size_request(op->output_drawing_area, 0, OUTPUT_WINDOW_HEIGHT);
-	gtk_box_pack_start(GTK_BOX(readouts), op->output_drawing_area, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(readouts), op->output_drawing_area, TRUE, TRUE, 0);
 	tg_set_draw_func(op->output_drawing_area, output_draw_event, op);
-	gtk_widget_set_events(op->output_drawing_area, GDK_EXPOSURE_MASK);
 
 	GtkWidget *hbox2 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
-	gtk_box_pack_start(GTK_BOX(op->panel), hbox2, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(op->panel), hbox2, TRUE, TRUE, 0);
 
 	GtkWidget *vbox2 = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
-	gtk_box_pack_start(GTK_BOX(hbox2), vbox2, FALSE, TRUE, 0);
+	tg_box_pack(GTK_BOX(hbox2), vbox2, FALSE, TRUE, 0);
 
 	// Paperstrip
 	op->paperstrip_drawing_area = gtk_drawing_area_new();
 	gtk_widget_set_size_request(op->paperstrip_drawing_area, 300, 0);
 	op->paperstrip_frame = titled_frame(op->paperstrip_drawing_area, _(TITLE_PAPERSTRIP));
-	gtk_box_pack_start(GTK_BOX(vbox2), op->paperstrip_frame, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(vbox2), op->paperstrip_frame, TRUE, TRUE, 0);
 	tg_set_draw_func(op->paperstrip_drawing_area, paperstrip_draw_event, op);
-	gtk_widget_set_events(op->paperstrip_drawing_area, GDK_EXPOSURE_MASK);
 
 	// Paper strip buttons: move the trace, center and clear it, and zoom,
 	// in three groups
 	GtkWidget *hbox3 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
-	gtk_box_pack_start(GTK_BOX(vbox2), hbox3, FALSE, TRUE, 0);
+	tg_box_pack(GTK_BOX(vbox2), hbox3, FALSE, TRUE, 0);
 	GtkWidget *move_box =
 		tg_add_class(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), TG_CLASS_LINKED);
-	gtk_box_pack_start(GTK_BOX(hbox3), move_box, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(hbox3), move_box, FALSE, FALSE, 0);
 
 	GtkWidget *left_button = strip_button("pan-start-symbolic", NULL,
 		/* TRANSLATORS: tooltip of the paper strip button with a left arrow */
 		_("Move the trace to the left"));
-	gtk_box_pack_start(GTK_BOX(move_box), left_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(move_box), left_button, FALSE, FALSE, 0);
 	g_signal_connect(left_button, "clicked", G_CALLBACK(handle_left), op);
 
 	GtkWidget *right_button = strip_button("pan-end-symbolic", NULL,
 		/* TRANSLATORS: tooltip of the paper strip button with a right arrow */
 		_("Move the trace to the right"));
-	gtk_box_pack_start(GTK_BOX(move_box), right_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(move_box), right_button, FALSE, FALSE, 0);
 	g_signal_connect(right_button, "clicked", G_CALLBACK(handle_right), op);
 
 	/* TRANSLATORS: paper strip button: center the trace. Short, shown in a narrow button */
 	GtkWidget *center_button = gtk_button_new_with_label(_("Center"));
-	gtk_box_pack_start(GTK_BOX(hbox3), center_button, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(hbox3), center_button, TRUE, TRUE, 0);
 	g_signal_connect(center_button, "clicked", G_CALLBACK(handle_center_trace), op);
 
 	if(comp) {
 		/* TRANSLATORS: paper strip button: erase the trace. Short, shown in a narrow button */
 		op->clear_button = gtk_button_new_with_label(_("Clear"));
-		gtk_box_pack_start(GTK_BOX(hbox3), op->clear_button, TRUE, TRUE, 0);
+		tg_box_pack(GTK_BOX(hbox3), op->clear_button, TRUE, TRUE, 0);
 		g_signal_connect(op->clear_button, "clicked", G_CALLBACK(handle_clear_trace), op);
 		gtk_widget_set_sensitive(op->clear_button, !snst->calibrate);
 	}
 
 	GtkWidget *zoom_box =
 		tg_add_class(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), TG_CLASS_LINKED);
-	gtk_box_pack_end(GTK_BOX(hbox3), zoom_box, FALSE, FALSE, 0);
+	tg_box_pack_end(GTK_BOX(hbox3), zoom_box, FALSE, FALSE, 0);
 
 	GtkWidget *zoom_out_button = strip_button("value-decrease-symbolic", NULL,
 		/* TRANSLATORS: tooltip of the paper strip zoom button with a minus sign */
 		_("Zoom out"));
-	gtk_box_pack_start(GTK_BOX(zoom_box), zoom_out_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(zoom_box), zoom_out_button, FALSE, FALSE, 0);
 	g_signal_connect(zoom_out_button, "clicked", G_CALLBACK(handle_zoom_out), op);
 
 	GtkWidget *zoom_reset_button = strip_button(NULL, "1x",
 		/* TRANSLATORS: tooltip of the paper strip zoom button "1x" */
 		_("Zoom to the original size"));
-	gtk_box_pack_start(GTK_BOX(zoom_box), zoom_reset_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(zoom_box), zoom_reset_button, FALSE, FALSE, 0);
 	g_signal_connect(zoom_reset_button, "clicked", G_CALLBACK(handle_zoom_reset), op);
 
 	GtkWidget *zoom_in_button = strip_button("value-increase-symbolic", NULL,
 		/* TRANSLATORS: tooltip of the paper strip zoom button with a plus sign */
 		_("Zoom in"));
-	gtk_box_pack_start(GTK_BOX(zoom_box), zoom_in_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(zoom_box), zoom_in_button, FALSE, FALSE, 0);
 	g_signal_connect(zoom_in_button, "clicked", G_CALLBACK(handle_zoom_in), op);
 
 	GtkWidget *settings_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
-	gtk_box_pack_start(GTK_BOX(vbox2), settings_box, FALSE, TRUE, 0);
+	tg_box_pack(GTK_BOX(vbox2), settings_box, FALSE, TRUE, 0);
 	/* TRANSLATORS: paper strip setting: time between marks on the vertical (Y) axis. Short */
 	GtkWidget *tick_label = tg_add_class(gtk_label_new(_("Y mark (s)")), TG_CLASS_DIM);
-	gtk_box_pack_start(GTK_BOX(settings_box), tick_label, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(settings_box), tick_label, FALSE, FALSE, 0);
 	op->paperstrip_tick_spin = gtk_spin_button_new_with_range(0.01, 3600, 1);
 	gtk_spin_button_set_digits(GTK_SPIN_BUTTON(op->paperstrip_tick_spin), 2);
 	// + and - change the mark by 1 s (page keys by 10 s); finer values can be typed
 	gtk_spin_button_set_increments(GTK_SPIN_BUTTON(op->paperstrip_tick_spin), 1, 10);
-	gtk_entry_set_width_chars(GTK_ENTRY(op->paperstrip_tick_spin), 6);
+	gtk_editable_set_width_chars(GTK_EDITABLE(op->paperstrip_tick_spin), 6);
 	gtk_widget_set_tooltip_text(op->paperstrip_tick_spin,
 		_("Time between marks on the vertical axis, in seconds."));
-	gtk_box_pack_start(GTK_BOX(settings_box), op->paperstrip_tick_spin, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(settings_box), op->paperstrip_tick_spin, FALSE, FALSE, 0);
 	g_signal_connect(op->paperstrip_tick_spin, "value_changed",
 		G_CALLBACK(handle_paperstrip_setting_change), op);
 
 	/* TRANSLATORS: paper strip setting: time span shown on the vertical (Y) axis. Short */
 	GtkWidget *window_label = tg_add_class(gtk_label_new(_("Y window (s)")), TG_CLASS_DIM);
 	gtk_widget_set_margin_start(window_label, TG_SPACE_SM);
-	gtk_box_pack_start(GTK_BOX(settings_box), window_label, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(settings_box), window_label, FALSE, FALSE, 0);
 	op->paperstrip_window_spin = gtk_spin_button_new_with_range(10, 86400, 10);
 	gtk_spin_button_set_digits(GTK_SPIN_BUTTON(op->paperstrip_window_spin), 0);
-	gtk_entry_set_width_chars(GTK_ENTRY(op->paperstrip_window_spin), 6);
+	gtk_editable_set_width_chars(GTK_EDITABLE(op->paperstrip_window_spin), 6);
 	gtk_widget_set_tooltip_text(op->paperstrip_window_spin,
 		_("Fixed time span shown vertically. It does not change automatically."));
-	gtk_box_pack_start(GTK_BOX(settings_box), op->paperstrip_window_spin, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(settings_box), op->paperstrip_window_spin, FALSE, FALSE, 0);
 	g_signal_connect(op->paperstrip_window_spin, "value_changed",
 		G_CALLBACK(handle_paperstrip_setting_change), op);
 
 	// Right side: waveform panels or the long-term trend, chosen with the
 	// switcher above them; calibration instructions while calibrating
 	GtkWidget *right_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
-	gtk_box_pack_start(GTK_BOX(hbox2), right_box, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(hbox2), right_box, TRUE, TRUE, 0);
 	op->right_stack = gtk_stack_new();
 	op->right_switcher = gtk_stack_switcher_new();
 	tg_keep_hidden(op->right_switcher);
 	gtk_stack_switcher_set_stack(
 		GTK_STACK_SWITCHER(op->right_switcher), GTK_STACK(op->right_stack));
 	gtk_widget_set_halign(op->right_switcher, GTK_ALIGN_START);
-	gtk_box_pack_start(GTK_BOX(right_box), op->right_switcher, FALSE, FALSE, 0);
-	gtk_box_pack_start(GTK_BOX(right_box), op->right_stack, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(right_box), op->right_switcher, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(right_box), op->right_stack, TRUE, TRUE, 0);
 
 	GtkWidget *vbox3 = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
 	gtk_stack_add_titled(GTK_STACK(op->right_stack), vbox3, "panels", _("Waveforms"));
@@ -1863,37 +1865,34 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	/* When the statistics and the graphs do not fit (many positions, a small
 	 * window), the page scrolls instead of leaving the graphs out: the area
 	 * asks for the height it needs (trend_draw_event) */
-	GtkWidget *trend_scroll = gtk_scrolled_window_new(NULL, NULL);
+	GtkWidget *trend_scroll = gtk_scrolled_window_new();
 	gtk_scrolled_window_set_policy(
 		GTK_SCROLLED_WINDOW(trend_scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-	gtk_container_add(GTK_CONTAINER(trend_scroll), op->trend_drawing_area);
-	gtk_box_pack_start(GTK_BOX(trend_page),
+	tg_container_add(trend_scroll, op->trend_drawing_area);
+	tg_box_pack(GTK_BOX(trend_page),
 		titled_frame(trend_scroll, _("Trend: rate, amplitude, and BE over time")), TRUE,
 		TRUE, 0);
 	tg_set_draw_func(op->trend_drawing_area, trend_draw_event, op);
 	// Dragging over the graphs chooses a range to delete (TG-45); Escape forgets it
-	gtk_widget_set_events(op->trend_drawing_area,
-		GDK_EXPOSURE_MASK | GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK |
-			GDK_BUTTON1_MOTION_MASK | GDK_KEY_PRESS_MASK);
-	gtk_widget_set_can_focus(op->trend_drawing_area, TRUE);
-	g_signal_connect(op->trend_drawing_area, "button-press-event",
-		G_CALLBACK(trend_button_press), op);
-	g_signal_connect(
-		op->trend_drawing_area, "motion-notify-event", G_CALLBACK(trend_motion), op);
-	g_signal_connect(op->trend_drawing_area, "button-release-event",
-		G_CALLBACK(trend_button_release), op);
-	g_signal_connect(
-		op->trend_drawing_area, "key-press-event", G_CALLBACK(trend_key_press), op);
+	gtk_widget_set_focusable(op->trend_drawing_area, TRUE);
+	GtkGesture *drag = gtk_gesture_drag_new(); // the first button
+	g_signal_connect(drag, "drag-begin", G_CALLBACK(trend_drag_begin), op);
+	g_signal_connect(drag, "drag-update", G_CALLBACK(trend_drag_update), op);
+	g_signal_connect(drag, "drag-end", G_CALLBACK(trend_drag_end), op);
+	gtk_widget_add_controller(op->trend_drawing_area, GTK_EVENT_CONTROLLER(drag));
+	GtkEventController *keys = gtk_event_controller_key_new();
+	g_signal_connect(keys, "key-pressed", G_CALLBACK(trend_key_pressed), op);
+	gtk_widget_add_controller(op->trend_drawing_area, keys);
 
 	GtkWidget *select_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-	gtk_box_pack_start(GTK_BOX(trend_page), select_box, FALSE, TRUE, 0);
+	tg_box_pack(GTK_BOX(trend_page), select_box, FALSE, TRUE, 0);
 	op->trend_selection_label = gtk_label_new("");
 	gtk_label_set_xalign(GTK_LABEL(op->trend_selection_label), 0);
 	gtk_label_set_ellipsize(GTK_LABEL(op->trend_selection_label), PANGO_ELLIPSIZE_END);
 	gtk_widget_set_tooltip_text(op->trend_selection_label,
 		_("Drag over the graphs, in either direction, to select a time range.\n"
 		  "A click or Esc cancels the selection."));
-	gtk_box_pack_start(GTK_BOX(select_box), op->trend_selection_label, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(select_box), op->trend_selection_label, TRUE, TRUE, 0);
 	/* TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs */
 	op->trend_delete_button = gtk_button_new_with_label(_("Delete selected range"));
 	gtk_widget_set_tooltip_text(op->trend_delete_button,
@@ -1901,12 +1900,12 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		  "or a time without signal. The readings after it move back so that\n"
 		  "the two parts meet, and the statistics are computed again."));
 	gtk_widget_set_sensitive(op->trend_delete_button, FALSE);
-	gtk_box_pack_end(GTK_BOX(select_box), op->trend_delete_button, FALSE, FALSE, 0);
+	tg_box_pack_end(GTK_BOX(select_box), op->trend_delete_button, FALSE, FALSE, 0);
 	g_signal_connect(
 		op->trend_delete_button, "clicked", G_CALLBACK(handle_trend_delete), op);
 
 	GtkWidget *trend_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-	gtk_box_pack_start(GTK_BOX(trend_page), trend_box, FALSE, TRUE, 0);
+	tg_box_pack(GTK_BOX(trend_page), trend_box, FALSE, TRUE, 0);
 	if(comp) {
 		/* TRANSLATORS: Trend page button: start the statistics over. Short, shown in a narrow button */
 		GtkWidget *reset = gtk_button_new_with_label(_("Reset"));
@@ -1914,11 +1913,11 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 			_("Start the statistics over.\n"
 			  "They also start over when bph, lift angle,\n"
 			  "cal or the audio input change."));
-		gtk_box_pack_start(GTK_BOX(trend_box), reset, FALSE, FALSE, 0);
+		tg_box_pack(GTK_BOX(trend_box), reset, FALSE, FALSE, 0);
 		g_signal_connect(reset, "clicked", G_CALLBACK(handle_trend_reset), op);
 	}
 	/* TRANSLATORS: Trend page: label of the rate range selector (Auto, +-10 s/d, +-50 s/d). Short */
-	gtk_box_pack_start(GTK_BOX(trend_box), gtk_label_new(_("Rate")), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(trend_box), gtk_label_new(_("Rate")), FALSE, FALSE, 0);
 	GtkWidget *range_combo = gtk_combo_box_text_new();
 	/* TRANSLATORS: Trend page rate range: chosen automatically. Short, shown in a narrow combo box */
 	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(range_combo), "0", _("Auto"));
@@ -1931,27 +1930,27 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		_("\xC2\xB1"
 		  "50 s/d"));
 	gtk_combo_box_set_active_id(GTK_COMBO_BOX(range_combo), "0");
-	gtk_box_pack_start(GTK_BOX(trend_box), range_combo, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(trend_box), range_combo, FALSE, FALSE, 0);
 	g_signal_connect(range_combo, "changed", G_CALLBACK(handle_trend_rate_range), op);
-	gtk_box_pack_start(GTK_BOX(trend_box), gtk_label_new(_("B.E.")), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(trend_box), gtk_label_new(_("B.E.")), FALSE, FALSE, 0);
 	op->trend_be_combo = op_create_trend_be_combo(op);
-	gtk_box_pack_start(GTK_BOX(trend_box), op->trend_be_combo, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(trend_box), op->trend_be_combo, FALSE, FALSE, 0);
 	/* TRANSLATORS: Trend page: label of the time span selector (All, Last 1 h, ...). Short */
-	gtk_box_pack_start(GTK_BOX(trend_box), gtk_label_new(_("Show")), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(trend_box), gtk_label_new(_("Show")), FALSE, FALSE, 0);
 	op->trend_span_combo = op_create_trend_span_combo(op);
-	gtk_box_pack_start(GTK_BOX(trend_box), op->trend_span_combo, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(trend_box), op->trend_span_combo, FALSE, FALSE, 0);
 
 	if(comp) {
-		gtk_box_pack_start(
+		tg_box_pack(
 			GTK_BOX(trend_box), gtk_label_new(_("Settling time (s)")), FALSE, FALSE, 0);
 		op->settling_spin = gtk_spin_button_new_with_range(0, TREND_MAX_SETTLING_S, 1);
 		gtk_widget_set_tooltip_text(op->settling_spin,
 			_("Seconds to wait at startup and after a position change; 0 disables settling."));
-		gtk_box_pack_start(GTK_BOX(trend_box), op->settling_spin, FALSE, FALSE, 0);
+		tg_box_pack(GTK_BOX(trend_box), op->settling_spin, FALSE, FALSE, 0);
 		g_signal_connect(op->settling_spin, "value_changed",
 			G_CALLBACK(handle_settling_setting), op);
 		op->settling_status = gtk_label_new("");
-		gtk_box_pack_start(GTK_BOX(trend_box), op->settling_status, FALSE, FALSE, 0);
+		tg_box_pack(GTK_BOX(trend_box), op->settling_status, FALSE, FALSE, 0);
 	}
 	GtkWidget *correlations_page = correlations_create_page(op);
 	gtk_stack_add_titled(
@@ -1964,70 +1963,67 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 
 	// Tic waveform area
 	op->tic_drawing_area = gtk_drawing_area_new();
-	gtk_box_pack_start(GTK_BOX(vbox3),
+	tg_box_pack(GTK_BOX(vbox3),
 		titled_frame(op->tic_drawing_area, _("Tic: averaged sound of the first beat")),
 		TRUE, TRUE, 0);
 	tg_set_draw_func(op->tic_drawing_area, tic_draw_event, op);
-	gtk_widget_set_events(op->tic_drawing_area, GDK_EXPOSURE_MASK);
 
 	// Toc waveform area
 	op->toc_drawing_area = gtk_drawing_area_new();
-	gtk_box_pack_start(GTK_BOX(vbox3),
+	tg_box_pack(GTK_BOX(vbox3),
 		titled_frame(op->toc_drawing_area, _("Toc: averaged sound of the second beat")),
 		TRUE, TRUE, 0);
 	tg_set_draw_func(op->toc_drawing_area, toc_draw_event, op);
-	gtk_widget_set_events(op->toc_drawing_area, GDK_EXPOSURE_MASK);
 
 	// Period waveform area
 	op->period_drawing_area = gtk_drawing_area_new();
-	gtk_box_pack_start(GTK_BOX(vbox3),
+	tg_box_pack(GTK_BOX(vbox3),
 		titled_frame(op->period_drawing_area, _("Full period: tic and toc (highlighted)")),
 		TRUE, TRUE, 0);
 	tg_set_draw_func(op->period_drawing_area, period_draw_event, op);
-	gtk_widget_set_events(op->period_drawing_area, GDK_EXPOSURE_MASK);
 
 	op->detection_status_label = gtk_label_new(" ");
 	gtk_label_set_xalign(GTK_LABEL(op->detection_status_label), 0);
 	gtk_label_set_single_line_mode(GTK_LABEL(op->detection_status_label), TRUE);
 	gtk_label_set_ellipsize(GTK_LABEL(op->detection_status_label), PANGO_ELLIPSIZE_END);
-	gtk_box_pack_start(GTK_BOX(vbox3), op->detection_status_label, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(vbox3), op->detection_status_label, FALSE, FALSE, 0);
 
 	static const char *layer_names[] = {N_("Raw audio"), N_("High-pass"),
 		N_("Noise suppression"), N_("Rectified"), N_("Envelope low-pass"), N_("DC removed"),
 		N_("FFT taper"), N_("Folded waveform"), N_("Amplitude smoothing"),
 		N_("Detection threshold"), N_("Lift interval"), N_("Autocorrelation")};
-	GtkWidget *debug_scroll = gtk_scrolled_window_new(NULL, NULL);
+	GtkWidget *debug_scroll = gtk_scrolled_window_new();
 	gtk_scrolled_window_set_policy(
 		GTK_SCROLLED_WINDOW(debug_scroll), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
 	GtkWidget *debug_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-	gtk_container_set_border_width(GTK_CONTAINER(debug_box), 6);
-	gtk_container_add(GTK_CONTAINER(debug_scroll), debug_box);
+	tg_set_margin(debug_box, 6);
+	tg_container_add(debug_scroll, debug_box);
 	gtk_stack_add_named(GTK_STACK(op->right_stack), debug_scroll, "algorithm-debug");
 	GtkWidget *navigation = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-	gtk_box_pack_start(GTK_BOX(debug_box), navigation, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(debug_box), navigation, FALSE, FALSE, 0);
 	GtkWidget *options = gtk_menu_button_new();
-	gtk_button_set_label(GTK_BUTTON(options), _("Display options"));
-	gtk_box_pack_start(GTK_BOX(navigation), options, FALSE, FALSE, 0);
-	GtkWidget *popover = gtk_popover_new(options);
+	gtk_menu_button_set_label(GTK_MENU_BUTTON(options), _("Display options"));
+	tg_box_pack(GTK_BOX(navigation), options, FALSE, FALSE, 0);
+	GtkWidget *popover = gtk_popover_new();
 	GtkWidget *options_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-	gtk_container_set_border_width(GTK_CONTAINER(options_box), 8);
-	gtk_container_add(GTK_CONTAINER(popover), options_box);
+	tg_set_margin(options_box, 8);
+	tg_container_add(popover, options_box);
 	gtk_menu_button_set_popover(GTK_MENU_BUTTON(options), popover);
 	GtkWidget *grid = gtk_grid_new();
 	gtk_grid_set_column_spacing(GTK_GRID(grid), 10);
-	gtk_box_pack_start(GTK_BOX(options_box), grid, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(options_box), grid, FALSE, FALSE, 0);
 	for(int i = 0; i < TRACE_STAGE_COUNT + 5; i++) {
 		GtkWidget *check = gtk_check_button_new();
 		GtkWidget *item = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
 		GtkWidget *swatch = gtk_drawing_area_new();
 		gtk_widget_set_size_request(swatch, 16, 16);
 		tg_set_draw_func(swatch, debug_swatch_draw, GINT_TO_POINTER(i));
-		gtk_box_pack_start(GTK_BOX(item), swatch, FALSE, FALSE, 0);
-		gtk_box_pack_start(
+		tg_box_pack(GTK_BOX(item), swatch, FALSE, FALSE, 0);
+		tg_box_pack(
 			GTK_BOX(item), gtk_label_new(_(layer_names[i])), FALSE, FALSE, 0);
-		gtk_container_add(GTK_CONTAINER(check), item);
+		tg_container_add(check, item);
 		op->debug_layers[i] = check;
-		gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(check),
+		tg_toggle_set(GTK_WIDGET(check),
 			i == TRACE_RAW || i == TRACE_ENVELOPE || i >= TRACE_STAGE_COUNT);
 		gtk_grid_attach(GTK_GRID(grid), check, i % 2, i / 2, 1, 1);
 		g_signal_connect(check, "toggled", G_CALLBACK(debug_layer_changed), op);
@@ -2035,32 +2031,32 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_widget_set_tooltip_text(op->debug_layers[TRACE_STAGE_COUNT + 2],
 		_("The last tested threshold is shown, even if the amplitude was rejected."));
 	tg_show_all(options_box);
-	gtk_box_pack_start(GTK_BOX(navigation), gtk_label_new(_("Time window")), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(navigation), gtk_label_new(_("Time window")), FALSE, FALSE, 0);
 	op->debug_span = gtk_combo_box_text_new();
 	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(op->debug_span), "50", "50 ms");
 	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(op->debug_span), "200", "200 ms");
 	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(op->debug_span), "1000", "1000 ms");
 	gtk_combo_box_set_active_id(GTK_COMBO_BOX(op->debug_span), "200");
-	gtk_box_pack_start(GTK_BOX(navigation), op->debug_span, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(navigation), op->debug_span, FALSE, FALSE, 0);
 	op->debug_position = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 100, 1);
 	gtk_scale_set_draw_value(GTK_SCALE(op->debug_position), FALSE);
 	gtk_range_set_value(GTK_RANGE(op->debug_position), 50);
 	gtk_widget_set_hexpand(op->debug_position, TRUE);
 	gtk_widget_set_tooltip_text(
 		op->debug_position, _("Move the time window relative to the reference."));
-	gtk_box_pack_start(GTK_BOX(navigation), op->debug_position, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(navigation), op->debug_position, TRUE, TRUE, 0);
 	g_signal_connect(op->debug_span, "changed", G_CALLBACK(debug_layer_changed), op);
 	g_signal_connect(op->debug_position, "value-changed", G_CALLBACK(debug_layer_changed), op);
 	op->debug_signal_area = gtk_drawing_area_new();
 	gtk_widget_set_size_request(op->debug_signal_area, 300, 180);
-	gtk_box_pack_start(GTK_BOX(debug_box),
+	tg_box_pack(GTK_BOX(debug_box),
 		titled_frame(op->debug_signal_area, _("Time-domain stages (shared scale)")), FALSE,
 		TRUE, 0);
 	tg_set_draw_func(op->debug_signal_area, debug_signal_draw, op);
 	for(int i = 0; i < 2; i++) {
 		op->debug_fold_area[i] = gtk_drawing_area_new();
 		gtk_widget_set_size_request(op->debug_fold_area[i], 300, 150);
-		gtk_box_pack_start(GTK_BOX(debug_box),
+		tg_box_pack(GTK_BOX(debug_box),
 			titled_frame(op->debug_fold_area[i],
 				i ? _("Toc detection (independent scales)")
 				  : _("Tic detection (independent scales)")),
@@ -2069,7 +2065,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	}
 	op->debug_drawing_area = gtk_drawing_area_new();
 	gtk_widget_set_size_request(op->debug_drawing_area, 300, 100);
-	gtk_box_pack_start(GTK_BOX(debug_box),
+	tg_box_pack(GTK_BOX(debug_box),
 		titled_frame(op->debug_drawing_area, _("Autocorrelation (lag)")), FALSE, TRUE, 0);
 	tg_set_draw_func(op->debug_drawing_area, debug_draw_event, op);
 	tg_show_all(debug_scroll);

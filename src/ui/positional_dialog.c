@@ -41,7 +41,7 @@ static GtkWidget *text_label(const char *markup)
 	GtkWidget *l = gtk_label_new(NULL);
 	gtk_label_set_markup(GTK_LABEL(l), markup);
 	gtk_label_set_xalign(GTK_LABEL(l), 0);
-	gtk_label_set_line_wrap(GTK_LABEL(l), TRUE);
+	gtk_label_set_wrap(GTK_LABEL(l), TRUE);
 	gtk_label_set_max_width_chars(GTK_LABEL(l), 70);
 	return l;
 }
@@ -52,7 +52,7 @@ static void add_text(GtkWidget *box, const char *format, ...)
 	va_start(args, format);
 	char *text = g_markup_vprintf_escaped(format, args);
 	va_end(args);
-	gtk_box_pack_start(GTK_BOX(box), text_label(text), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), text_label(text), FALSE, FALSE, 0);
 	g_free(text);
 }
 
@@ -101,7 +101,7 @@ static void build_positions(GtkWidget *box, const struct positional_eval *e)
 		cellf(grid, 6, row, 0, "<span foreground=\"" COLOR_DIM "\">%s</span>", note);
 		row++;
 	}
-	gtk_box_pack_start(GTK_BOX(box), grid, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), grid, FALSE, FALSE, 0);
 }
 
 static void build_criteria(GtkWidget *box, const struct positional_eval *e)
@@ -129,7 +129,7 @@ static void build_criteria(GtkWidget *box, const struct positional_eval *e)
 			cellf(grid, 3, i + 1, 0, "<span foreground=\"" COLOR_DIM "\">%s</span>",
 				positional_result_text(e, i));
 	}
-	gtk_box_pack_start(GTK_BOX(box), grid, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), grid, FALSE, FALSE, 0);
 
 	if(e->multi && (e->amp_drop_available || e->be_max_available)) {
 		/* TRANSLATORS: positional evaluation: indicators that the standard does not limit */
@@ -144,7 +144,7 @@ static void build_criteria(GtkWidget *box, const struct positional_eval *e)
 			cellf(other, 0, row, 0, "%s", _("Largest beat error of the positions"));
 			cellf(other, 1, row++, 1, "%.2f ms", e->be_max);
 		}
-		gtk_box_pack_start(GTK_BOX(box), other, FALSE, FALSE, 0);
+		tg_box_pack(GTK_BOX(box), other, FALSE, FALSE, 0);
 	}
 }
 
@@ -236,7 +236,7 @@ void positional_window_update(struct main_window *w, int force)
 	const struct trend *t = interface_selected_trend(w, NULL, NULL);
 	if(!force && t == w->positional_trend && (t ? t->count : -1) == w->positional_count) return;
 	GtkWidget *box = w->positional_box;
-	container_clear(GTK_CONTAINER(box));
+	container_clear(box);
 	build(w, box);
 	tg_show_all(box);
 }
@@ -255,36 +255,33 @@ void positional_window_open(struct main_window *w)
 		gtk_window_present(GTK_WINDOW(w->positional_window));
 		return;
 	}
-	GtkWidget *window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+	GtkWidget *window = gtk_window_new();
 	w->positional_window = window;
 	/* TRANSLATORS: title of the window of Tools > Positional evaluation */
 	gtk_window_set_title(GTK_WINDOW(window), _("Positional evaluation"));
 	gtk_window_set_transient_for(GTK_WINDOW(window), GTK_WINDOW(w->window));
 	gtk_window_set_destroy_with_parent(GTK_WINDOW(window), TRUE);
-	gtk_window_set_type_hint(GTK_WINDOW(window), GDK_WINDOW_TYPE_HINT_UTILITY);
-	gtk_window_set_skip_taskbar_hint(GTK_WINDOW(window), TRUE);
-	gtk_window_set_position(GTK_WINDOW(window), GTK_WIN_POS_CENTER_ON_PARENT);
 	g_signal_connect(window, "destroy", G_CALLBACK(window_destroyed), w);
 
 	GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_MD);
-	gtk_container_set_border_width(GTK_CONTAINER(outer), TG_SPACE_LG);
-	gtk_container_add(GTK_CONTAINER(window), outer);
+	tg_set_margin(outer, TG_SPACE_LG);
+	tg_container_add(window, outer);
 
 	w->positional_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-	gtk_box_pack_start(GTK_BOX(outer), w->positional_box, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(outer), w->positional_box, TRUE, TRUE, 0);
 
 	GtkWidget *note = tg_add_class(text_label(""), TG_CLASS_DIM);
 	char *text = g_markup_printf_escaped("<small>%s</small>", positional_disclaimer());
 	gtk_label_set_markup(GTK_LABEL(note), text);
 	g_free(text);
-	gtk_box_pack_start(GTK_BOX(outer), note, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(outer), note, FALSE, FALSE, 0);
 
-	GtkWidget *buttons = gtk_button_box_new(GTK_ORIENTATION_HORIZONTAL);
-	gtk_button_box_set_layout(GTK_BUTTON_BOX(buttons), GTK_BUTTONBOX_END);
+	GtkWidget *buttons = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
+	gtk_widget_set_halign(buttons, GTK_ALIGN_END);
 	GtkWidget *close = gtk_button_new_with_mnemonic(_("_Close"));
-	g_signal_connect_swapped(close, "clicked", G_CALLBACK(gtk_widget_destroy), window);
-	gtk_container_add(GTK_CONTAINER(buttons), close);
-	gtk_box_pack_start(GTK_BOX(outer), buttons, FALSE, FALSE, 0);
+	g_signal_connect_swapped(close, "clicked", G_CALLBACK(gtk_window_destroy), window);
+	tg_container_add(buttons, close);
+	tg_box_pack(GTK_BOX(outer), buttons, FALSE, FALSE, 0);
 
 	positional_window_update(w, 1);
 	tg_show_all(window);

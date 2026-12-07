@@ -46,7 +46,7 @@ uint64_t file_cycle_trigger(void *data, int show)
 		if(terminating || !audio_file_max_speed_running()) break;
 	}
 	// computer_callback() leaves the screen alone at maximum speed
-	if(computed && show) gdk_threads_add_idle((GSourceFunc)refresh, w);
+	if(computed && show) g_idle_add((GSourceFunc)refresh, w);
 	return cycle;
 }
 
@@ -223,10 +223,10 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 
 	// What the recording is, then the watch in it and the calibration
 	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
-	gtk_container_set_border_width(GTK_CONTAINER(content), TG_SPACE_LG);
-	gtk_container_add(GTK_CONTAINER(gtk_dialog_get_content_area(GTK_DIALOG(dialog))), content);
+	tg_set_margin(content, TG_SPACE_LG);
+	tg_container_add(gtk_dialog_get_content_area(GTK_DIALOG(dialog)), content);
 	GtkWidget *grid = tg_boxed_list_new();
-	gtk_box_pack_start(GTK_BOX(content), grid, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(content), grid, FALSE, FALSE, 0);
 	gchar *name = g_path_get_basename(info.path);
 	GtkWidget *name_label = gtk_label_new(name);
 	gtk_label_set_ellipsize(GTK_LABEL(name_label), PANGO_ELLIPSIZE_MIDDLE);
@@ -266,9 +266,9 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 	// The watch in the recording: a wrong beat rate gives no results at all
 	GtkWidget *heading = tg_heading_new(_("Watch"));
 	gtk_widget_set_margin_top(heading, TG_SPACE_MD);
-	gtk_box_pack_start(GTK_BOX(content), heading, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(content), heading, FALSE, FALSE, 0);
 	grid = tg_boxed_list_new();
-	gtk_box_pack_start(GTK_BOX(content), grid, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(content), grid, FALSE, FALSE, 0);
 	struct recording_watch *r = &o->r;
 	r->w = w;
 	r->updating = 1;
@@ -292,7 +292,7 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 	dialog_row(grid, _("Beats per hour (bph)"), r->bph);
 
 	r->la = gtk_spin_button_new_with_range(MIN_LA, MAX_LA, 1);
-	gtk_entry_set_width_chars(GTK_ENTRY(r->la), 4);
+	gtk_editable_set_width_chars(GTK_EDITABLE(r->la), 4);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(r->la), w->la);
 	dialog_row(grid, _("Lift angle (degrees)"), r->la);
 	r->updating = 0;
@@ -302,7 +302,7 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 
 	GtkWidget *cal_spin = gtk_spin_button_new_with_range(MIN_CAL, MAX_CAL, 1);
 	gtk_spin_button_set_numeric(GTK_SPIN_BUTTON(cal_spin), FALSE);
-	gtk_entry_set_width_chars(GTK_ENTRY(cal_spin), 6);
+	gtk_editable_set_width_chars(GTK_EDITABLE(cal_spin), 6);
 	g_signal_connect(cal_spin, "output", G_CALLBACK(output_cal), NULL);
 	g_signal_connect(cal_spin, "input", G_CALLBACK(input_cal), NULL);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(cal_spin), w->cal);
@@ -313,7 +313,7 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 		  "It is used while the recording is the input; the input device keeps its own."));
 	gtk_label_set_max_width_chars(GTK_LABEL(help), 50);
 	gtk_widget_set_margin_top(help, TG_SPACE_XS);
-	gtk_box_pack_start(GTK_BOX(content), help, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(content), help, FALSE, FALSE, 0);
 
 	o->channel_combo = channel_combo;
 	o->cal_spin = cal_spin;
@@ -365,7 +365,7 @@ void open_recording_dialog(struct main_window *w)
 	gtk_file_filter_add_pattern(all_filter, "*");
 	gtk_file_chooser_add_filter(chooser, all_filter);
 	gtk_file_chooser_set_filter(chooser, filter);
-	if(recording_folder) gtk_file_chooser_set_current_folder(chooser, recording_folder);
+	if(recording_folder) tg_chooser_set_folder(chooser, recording_folder);
 	tg_dialog_open(dialog, recording_chosen, w, NULL);
 }
 
@@ -411,16 +411,6 @@ static void handle_file_close(GtkButton *b, struct main_window *w)
 		w, w->pending_audio_api, w->pending_audio_device, w->pending_audio_rate);
 }
 
-static void set_button_icon(GtkWidget *button, const char *icon)
-{
-	const gchar *current = NULL;
-	GtkWidget *image = gtk_button_get_image(GTK_BUTTON(button));
-	if(image && GTK_IS_IMAGE(image)) gtk_image_get_icon_name(GTK_IMAGE(image), &current, NULL);
-	if(!current || strcmp(current, icon))
-		gtk_button_set_image(GTK_BUTTON(button),
-			gtk_image_new_from_icon_name(icon, GTK_ICON_SIZE_BUTTON));
-}
-
 /* The recording player: shown only while a recording is the input */
 void file_player_update(struct main_window *w)
 {
@@ -428,17 +418,10 @@ void file_player_update(struct main_window *w)
 	const struct audio_file_info *info = audio_file_get_info();
 	int show = info != NULL;
 	if(gtk_widget_get_visible(w->file_player) != show) {
-		if(show) {
-			gtk_widget_show(w->file_player);
-		} else {
-			// Shown again where the user left it
-			int x, y;
-			gtk_window_get_position(GTK_WINDOW(w->file_player), &x, &y);
-			g_object_set_data(G_OBJECT(w->file_player), "placed", GINT_TO_POINTER(1));
-			g_object_set_data(G_OBJECT(w->file_player), "x", GINT_TO_POINTER(x));
-			g_object_set_data(G_OBJECT(w->file_player), "y", GINT_TO_POINTER(y));
-			gtk_widget_hide(w->file_player);
-		}
+		// GTK 4 does not place windows: the system does
+		gtk_widget_set_visible(w->file_player, show);
+		// The keyboard stays with the main window (Ctrl+Space, the menus...)
+		if(show) gtk_window_present(GTK_WINDOW(w->window));
 	}
 	if(!show) return;
 
@@ -455,16 +438,16 @@ void file_player_update(struct main_window *w)
 	// Calibration measures in real time: the recording is analysed at 1x meanwhile
 	if((w->calibrate || w->calibration_stop_pending) && audio_file_get_max_speed())
 		audio_file_set_max_speed(0);
-	const char *label;
+	const char *label, *icon;
 	if(state == AUDIO_FILE_PLAYING) {
-		set_button_icon(w->file_play_button, "media-playback-pause-symbolic");
+		icon = "media-playback-pause-symbolic";
 		/* TRANSLATORS: button of the recording player: stop playing the recording for now */
 		label = _("Pause");
 		gtk_widget_set_tooltip_text(w->file_play_button,
 			_("Pause the playback of the recording.\n"
 			  "The run goes on when it plays again."));
 	} else {
-		set_button_icon(w->file_play_button, "media-playback-start-symbolic");
+		icon = "media-playback-start-symbolic";
 		/* TRANSLATORS: button of the recording player */
 		label = _("Play");
 		gtk_widget_set_tooltip_text(w->file_play_button,
@@ -472,8 +455,7 @@ void file_player_update(struct main_window *w)
 				? _("Play the recording again from its start, in a new run.")
 				: _("Play the recording."));
 	}
-	if(g_strcmp0(gtk_button_get_label(GTK_BUTTON(w->file_play_button)), label))
-		gtk_button_set_label(GTK_BUTTON(w->file_play_button), label);
+	tg_button_set_icon_label(w->file_play_button, icon, label);
 	gtk_widget_set_sensitive(w->file_play_button,
 		!locked || state == AUDIO_FILE_PLAYING ||
 			(state == AUDIO_FILE_PAUSED && !w->restart_audio));
@@ -500,76 +482,59 @@ void file_player_update(struct main_window *w)
 }
 
 /* Closing the player closes the recording, as its Close button does */
-static gboolean file_player_delete(GtkWidget *widget, GdkEvent *event, struct main_window *w)
+static gboolean file_player_delete(GtkWindow *window, struct main_window *w)
 {
-	UNUSED(widget);
-	UNUSED(event);
+	UNUSED(window);
 	if(gtk_widget_get_sensitive(w->file_close_button)) handle_file_close(NULL, w);
 	return TRUE;
-}
-
-static void file_player_map(GtkWidget *player, struct main_window *w)
-{
-	UNUSED(w);
-	if(g_object_get_data(G_OBJECT(player), "placed"))
-		gtk_window_move(GTK_WINDOW(player),
-			GPOINTER_TO_INT(g_object_get_data(G_OBJECT(player), "x")),
-			GPOINTER_TO_INT(g_object_get_data(G_OBJECT(player), "y")));
 }
 
 /* A small window of its own, over the main window, so that its controls are
  * not taken for those of the run (Pause, Snapshot) */
 void make_file_player(struct main_window *w)
 {
-	GtkWidget *player = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+	GtkWidget *player = gtk_window_new();
 	w->file_player = player;
 	/* TRANSLATORS: title of the window with the controls of a recording used as input */
 	gtk_window_set_title(GTK_WINDOW(player), _("Recording player"));
 	gtk_window_set_transient_for(GTK_WINDOW(player), GTK_WINDOW(w->window));
 	gtk_window_set_destroy_with_parent(GTK_WINDOW(player), TRUE);
-	gtk_window_set_type_hint(GTK_WINDOW(player), GDK_WINDOW_TYPE_HINT_UTILITY);
-	gtk_window_set_skip_taskbar_hint(GTK_WINDOW(player), TRUE);
 	gtk_window_set_resizable(GTK_WINDOW(player), FALSE);
-	gtk_window_set_position(GTK_WINDOW(player), GTK_WIN_POS_CENTER_ON_PARENT);
-	// The keyboard stays with the main window (Ctrl+Space, ...)
-	gtk_window_set_focus_on_map(GTK_WINDOW(player), FALSE);
-	g_signal_connect(player, "delete-event", G_CALLBACK(file_player_delete), w);
-	g_signal_connect(player, "map", G_CALLBACK(file_player_map), w);
-	g_signal_connect(player, "destroy", G_CALLBACK(gtk_widget_destroyed), &w->file_player);
+	g_signal_connect(player, "close-request", G_CALLBACK(file_player_delete), w);
+	g_object_add_weak_pointer(G_OBJECT(player), (gpointer *)&w->file_player);
 
 	GtkWidget *vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-	gtk_container_set_border_width(GTK_CONTAINER(vbox), 8);
-	gtk_container_add(GTK_CONTAINER(player), vbox);
+	tg_set_margin(vbox, 8);
+	tg_container_add(player, vbox);
 
 	w->file_name_label = gtk_label_new(NULL);
 	gtk_label_set_xalign(GTK_LABEL(w->file_name_label), 0);
 	gtk_label_set_ellipsize(GTK_LABEL(w->file_name_label), PANGO_ELLIPSIZE_MIDDLE);
 	gtk_label_set_max_width_chars(GTK_LABEL(w->file_name_label), 45);
-	gtk_box_pack_start(GTK_BOX(vbox), w->file_name_label, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(vbox), w->file_name_label, FALSE, FALSE, 0);
 
 	w->file_progress = gtk_progress_bar_new();
 	gtk_progress_bar_set_show_text(GTK_PROGRESS_BAR(w->file_progress), TRUE);
 	gtk_widget_set_size_request(w->file_progress, 320, -1);
 	gtk_widget_set_tooltip_text(
 		w->file_progress, _("Position in the recording and its length."));
-	gtk_box_pack_start(GTK_BOX(vbox), w->file_progress, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(vbox), w->file_progress, FALSE, FALSE, 0);
 
 	GtkWidget *hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-	gtk_box_pack_start(GTK_BOX(vbox), hbox, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(vbox), hbox, FALSE, FALSE, 0);
 
-	w->file_play_button = gtk_button_new_with_label(_("Play"));
-	gtk_button_set_always_show_image(GTK_BUTTON(w->file_play_button), TRUE);
-	set_button_icon(w->file_play_button, "media-playback-start-symbolic");
-	gtk_box_pack_start(GTK_BOX(hbox), w->file_play_button, FALSE, FALSE, 0);
+	w->file_play_button = gtk_button_new();
+	tg_button_set_icon_label(w->file_play_button, "media-playback-start-symbolic", _("Play"));
+	tg_box_pack(GTK_BOX(hbox), w->file_play_button, FALSE, FALSE, 0);
 	g_signal_connect(w->file_play_button, "clicked", G_CALLBACK(handle_file_play), w);
 
 	w->file_restart_button =
-		gtk_button_new_from_icon_name("media-skip-backward-symbolic", GTK_ICON_SIZE_BUTTON);
+		gtk_button_new_from_icon_name("media-skip-backward-symbolic");
 	gtk_widget_set_tooltip_text(w->file_restart_button,
 		_("Start the recording again\n"
 		  "from its beginning, in a\n"
 		  "new run."));
-	gtk_box_pack_start(GTK_BOX(hbox), w->file_restart_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(hbox), w->file_restart_button, FALSE, FALSE, 0);
 	g_signal_connect(w->file_restart_button, "clicked", G_CALLBACK(handle_file_restart), w);
 
 	/* TRANSLATORS: toggle button: analyze the recording as fast as possible
@@ -581,7 +546,7 @@ void make_file_player(struct main_window *w)
 		  "of in real time. The results\n"
 		  "are the same; there is no\n"
 		  "live listening."));
-	gtk_box_pack_start(GTK_BOX(hbox), w->file_speed_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(hbox), w->file_speed_button, FALSE, FALSE, 0);
 	g_signal_connect(w->file_speed_button, "toggled", G_CALLBACK(handle_file_speed), w);
 
 	/* TRANSLATORS: button of the recording player: stop using the recording
@@ -590,7 +555,7 @@ void make_file_player(struct main_window *w)
 	gtk_widget_set_tooltip_text(w->file_close_button,
 		_("Close the recording and go\n"
 		  "back to the input device."));
-	gtk_box_pack_end(GTK_BOX(hbox), w->file_close_button, FALSE, FALSE, 0);
+	tg_box_pack_end(GTK_BOX(hbox), w->file_close_button, FALSE, FALSE, 0);
 	g_signal_connect(w->file_close_button, "clicked", G_CALLBACK(handle_file_close), w);
 
 	tg_show_all(vbox);

@@ -7,7 +7,10 @@ AM_INIT_AUTOMAKE([-Wall foreign subdir-objects])
 AC_PROG_CC
 AC_CHECK_LIB([pthread], [pthread_mutex_init], [], [AC_MSG_ERROR([pthread not found])])
 AC_CHECK_LIB([m], [sqrt], [], [AC_MSG_ERROR([libm not found])])
-PKG_CHECK_MODULES([GTK], [gtk+-3.0 glib-2.0])
+PKG_CHECK_MODULES([GTK], [gtk4 >= 4.8 glib-2.0])
+# The API of GTK 4.8 (Debian 12): what later versions deprecate or add is
+# reported as a warning when building against them
+AC_SUBST([GTK_VERSION_DEFS], ["-DGDK_VERSION_MIN_REQUIRED=GDK_VERSION_4_8 -DGDK_VERSION_MAX_ALLOWED=GDK_VERSION_4_8"])
 PKG_CHECK_MODULES([PORTAUDIO], [portaudio-2.0])
 PKG_CHECK_MODULES([FFTW], [fftw3f])
 # The PDF report (TG-16) is written with Cairo's PDF backend and PangoCairo.

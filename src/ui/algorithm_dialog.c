@@ -130,27 +130,27 @@ static int save_algorithm_settings(struct main_window *w, GtkWidget **spins, int
 	return ok;
 }
 
-static void set_expert_visibility(GtkToggleButton *button, GPtrArray *items)
+static void set_expert_visibility(GtkWidget *button, GPtrArray *items)
 {
 	for(guint i = 0; i < items->len; i++)
 		gtk_widget_set_visible(
-			g_ptr_array_index(items, i), gtk_toggle_button_get_active(button));
+			g_ptr_array_index(items, i), tg_toggle_get(button));
 }
 
-static void set_light_notice(GtkToggleButton *button, GtkWidget *notice)
+static void set_light_notice(GtkWidget *button, GtkWidget *notice)
 {
-	gtk_widget_set_visible(notice, gtk_toggle_button_get_active(button));
+	gtk_widget_set_visible(notice, tg_toggle_get(button));
 }
 
-static void set_light_parameter_sensitive(GtkToggleButton *button, GtkWidget *line)
+static void set_light_parameter_sensitive(GtkWidget *button, GtkWidget *line)
 {
-	gtk_widget_set_sensitive(line, !gtk_toggle_button_get_active(button));
+	gtk_widget_set_sensitive(line, !tg_toggle_get(button));
 }
 
-static void set_calibration_editable(GtkToggleButton *button, GtkWidget **spins)
+static void set_calibration_editable(GtkWidget *button, GtkWidget **spins)
 {
 	for(int i = ALG_CAL_COUNT; i < ALG_COUNT; i++)
-		gtk_widget_set_sensitive(spins[i], gtk_toggle_button_get_active(button));
+		gtk_widget_set_sensitive(spins[i], tg_toggle_get(button));
 }
 
 static void mark_calibration_edited(GtkEditable *editable, gpointer data)
@@ -163,10 +163,10 @@ static GtkWidget *help_label(const char *text)
 {
 	GtkWidget *label = gtk_label_new(text);
 	gtk_label_set_xalign(GTK_LABEL(label), 0);
-	gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
+	gtk_label_set_wrap(GTK_LABEL(label), TRUE);
 	gtk_label_set_max_width_chars(GTK_LABEL(label), 65);
 	gtk_widget_set_hexpand(label, TRUE);
-	gtk_style_context_add_class(gtk_widget_get_style_context(label), GTK_STYLE_CLASS_DIM_LABEL);
+	gtk_widget_add_css_class(label, "dim-label");
 	return label;
 }
 
@@ -187,9 +187,9 @@ static void update_parameter_highlight(GtkSpinButton *spin, GtkWidget *label)
 		label, fabs(gtk_spin_button_get_value(spin) - p->initial) > p->step * 1e-6);
 }
 
-static void update_light_highlight(GtkToggleButton *light, GtkWidget *label)
+static void update_light_highlight(GtkWidget *light, GtkWidget *label)
 {
-	set_parameter_highlight(label, gtk_toggle_button_get_active(light));
+	set_parameter_highlight(label, tg_toggle_get(light));
 }
 
 struct algorithm_dialog {
@@ -204,21 +204,20 @@ static void algorithm_dialog_response(
 	GtkDialog *dialog, int response, struct algorithm_dialog *state)
 {
 	if(response == RESPONSE_RESET) {
-		gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(state->light), FALSE);
+		tg_toggle_set(GTK_WIDGET(state->light), FALSE);
 		for(int i = 0; i < ALG_COUNT; i++)
 			if(state->spins[i] &&
 				(i < ALG_CAL_COUNT ||
-					gtk_toggle_button_get_active(
-						GTK_TOGGLE_BUTTON(state->calibration_expert))))
+					tg_toggle_get(GTK_WIDGET(state->calibration_expert))))
 				gtk_spin_button_set_value(GTK_SPIN_BUTTON(state->spins[i]),
 					algorithm_parameter_info[i].initial);
 	} else if(response == GTK_RESPONSE_APPLY || response == GTK_RESPONSE_OK) {
 		if(save_algorithm_settings(state->window, state->spins,
-			   gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(state->light))) &&
+			   tg_toggle_get(GTK_WIDGET(state->light))) &&
 			response == GTK_RESPONSE_OK)
-			gtk_widget_destroy(GTK_WIDGET(dialog));
+			tg_window_destroy(GTK_WIDGET(dialog));
 	} else
-		gtk_widget_destroy(GTK_WIDGET(dialog));
+		tg_window_destroy(GTK_WIDGET(dialog));
 }
 
 static void algorithm_dialog_destroy(GtkWidget *dialog, struct algorithm_dialog *state)
@@ -269,22 +268,22 @@ void algorithm_settings_open(struct main_window *w)
 	GtkWidget *content = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
 	GtkWidget *warning = gtk_label_new(_(
 		"Warning: changing Advanced or Expert parameters can produce incorrect measurements. Applying changes restarts the measurement and clears the live Trend."));
-	gtk_label_set_line_wrap(GTK_LABEL(warning), TRUE);
-	gtk_box_pack_start(GTK_BOX(content), warning, FALSE, FALSE, 8);
+	gtk_label_set_wrap(GTK_LABEL(warning), TRUE);
+	tg_box_pack(GTK_BOX(content), warning, FALSE, FALSE, 8);
 	GtkWidget *tabs = gtk_notebook_new();
-	gtk_box_pack_start(GTK_BOX(content), tabs, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(content), tabs, TRUE, TRUE, 0);
 	GtkWidget *legend = gtk_label_new(_("Highlighted parameters differ from their defaults."));
-	gtk_box_pack_start(GTK_BOX(content), legend, FALSE, FALSE, 8);
+	tg_box_pack(GTK_BOX(content), legend, FALSE, FALSE, 8);
 	// Changed parameters are highlighted by the class TG_CLASS_MODIFIED (style.css)
 	GtkWidget *basic = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width(GTK_CONTAINER(basic), 8);
+	tg_set_margin(basic, 8);
 	GtkWidget *light = gtk_check_button_new_with_label(_("Light algorithm"));
-	GtkWidget *light_label = gtk_bin_get_child(GTK_BIN(light));
-	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(light), w->is_light);
+	GtkWidget *light_label = light; // GTK 4: the label is not a child to style
+	tg_toggle_set(GTK_WIDGET(light), w->is_light);
 	g_signal_connect_object(
 		light, "toggled", G_CALLBACK(update_light_highlight), light_label, 0);
-	update_light_highlight(GTK_TOGGLE_BUTTON(light), light_label);
-	gtk_box_pack_start(GTK_BOX(basic), light, FALSE, FALSE, 0);
+	update_light_highlight(GTK_WIDGET(light), light_label);
+	tg_box_pack(GTK_BOX(basic), light, FALSE, FALSE, 0);
 	char *light_description = g_strdup_printf("%s\n%s",
 		_("Light reduces CPU load by processing half the audio samples, using shorter analysis windows and skipping noise suppression. Results update faster but are less stable and more sensitive to noise."),
 		_("Default: Full"));
@@ -299,33 +298,33 @@ void algorithm_settings_open(struct main_window *w)
 		G_OBJECT(dialog), "expert-items", expert_items, (GDestroyNotify)g_ptr_array_unref);
 	GtkWidget *expert = NULL, *calibration_expert = NULL, *light_notice = NULL;
 	for(int level = 0; level < 2; level++) {
-		GtkWidget *scroll = gtk_scrolled_window_new(NULL, NULL);
+		GtkWidget *scroll = gtk_scrolled_window_new();
 		gtk_scrolled_window_set_policy(
 			GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
 		GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-		gtk_container_set_border_width(GTK_CONTAINER(box), 8);
-		gtk_container_add(GTK_CONTAINER(scroll), box);
+		tg_set_margin(box, 8);
+		tg_container_add(scroll, box);
 		gtk_notebook_append_page(GTK_NOTEBOOK(tabs), scroll,
 			gtk_label_new(level ? _("Calibration") : _("Advanced")));
 		if(!level) {
 			expert = gtk_check_button_new_with_label(_("Show Expert settings"));
-			gtk_box_pack_start(GTK_BOX(box), expert, FALSE, FALSE, 0);
+			tg_box_pack(GTK_BOX(box), expert, FALSE, FALSE, 0);
 		} else {
 			calibration_expert = gtk_check_button_new_with_label(
 				_("Edit calibration settings (Expert)"));
 			state->calibration_expert = calibration_expert;
-			gtk_box_pack_start(GTK_BOX(box), calibration_expert, FALSE, FALSE, 0);
+			tg_box_pack(GTK_BOX(box), calibration_expert, FALSE, FALSE, 0);
 		}
 		for(int group = 0; group < GROUP_COUNT; group++) {
 			if((group == GROUP_CALIBRATION) != level) continue;
 			GtkWidget *group_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
-			gtk_container_set_border_width(GTK_CONTAINER(group_box), 4);
+			tg_set_margin(group_box, 4);
 			GtkWidget *expert_rows[ALG_COUNT];
 			int n_expert = 0, n_advanced = 0;
 			if(group == GROUP_NOISE) {
 				light_notice = help_label(_(
 					"When Light mode is applied, these settings are inactive; their values are retained."));
-				gtk_box_pack_start(
+				tg_box_pack(
 					GTK_BOX(group_box), light_notice, FALSE, FALSE, 0);
 				g_signal_connect_object(light, "toggled",
 					G_CALLBACK(set_light_notice), light_notice, 0);
@@ -344,11 +343,11 @@ void algorithm_settings_open(struct main_window *w)
 						gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
 					GtkWidget *label = gtk_label_new(_(p->label));
 					gtk_label_set_xalign(GTK_LABEL(label), 0);
-					gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
+					gtk_label_set_wrap(GTK_LABEL(label), TRUE);
 					gtk_label_set_max_width_chars(GTK_LABEL(label), 38);
 					gtk_widget_set_hexpand(label, TRUE);
-					gtk_box_pack_start(GTK_BOX(line), label, TRUE, TRUE, 0);
-					gtk_box_pack_start(GTK_BOX(row), line, FALSE, FALSE, 0);
+					tg_box_pack(GTK_BOX(line), label, TRUE, TRUE, 0);
+					tg_box_pack(GTK_BOX(row), line, FALSE, FALSE, 0);
 					{
 						spins[i] = gtk_spin_button_new_with_range(
 							p->min, p->max, p->step);
@@ -364,11 +363,11 @@ void algorithm_settings_open(struct main_window *w)
 								NULL);
 						gtk_label_set_mnemonic_widget(
 							GTK_LABEL(label), spins[i]);
-						gtk_box_pack_end(
+						tg_box_pack_end(
 							GTK_BOX(line), spins[i], FALSE, FALSE, 0);
 						if(algorithm_parameter_noise(i)) {
 							set_light_parameter_sensitive(
-								GTK_TOGGLE_BUTTON(light), line);
+								GTK_WIDGET(light), line);
 							g_signal_connect_object(light, "toggled",
 								G_CALLBACK(
 									set_light_parameter_sensitive),
@@ -392,14 +391,14 @@ void algorithm_settings_open(struct main_window *w)
 						update_parameter_highlight(
 							GTK_SPIN_BUTTON(spins[i]), label);
 					}
-					gtk_box_pack_start(
+					tg_box_pack(
 						GTK_BOX(group_box), row, FALSE, FALSE, 0);
 				}
 			}
 			GtkWidget *frame = gtk_expander_new(_(groups[group]));
 			gtk_expander_set_expanded(GTK_EXPANDER(frame), TRUE);
-			gtk_container_add(GTK_CONTAINER(frame), group_box);
-			gtk_box_pack_start(GTK_BOX(box), frame, FALSE, FALSE, 0);
+			tg_container_add(frame, group_box);
+			tg_box_pack(GTK_BOX(box), frame, FALSE, FALSE, 0);
 			if(!level && !n_advanced)
 				g_ptr_array_add(expert_items, frame);
 			else
@@ -411,11 +410,11 @@ void algorithm_settings_open(struct main_window *w)
 	for(int i = ALG_CAL_COUNT; i < ALG_COUNT; i++)
 		g_object_set_data(G_OBJECT(spins[i]), "calibration-edited", NULL);
 	g_signal_connect(expert, "toggled", G_CALLBACK(set_expert_visibility), expert_items);
-	set_expert_visibility(GTK_TOGGLE_BUTTON(expert), expert_items);
-	set_light_notice(GTK_TOGGLE_BUTTON(light), light_notice);
+	set_expert_visibility(GTK_WIDGET(expert), expert_items);
+	set_light_notice(GTK_WIDGET(light), light_notice);
 	g_signal_connect(
 		calibration_expert, "toggled", G_CALLBACK(set_calibration_editable), spins);
-	set_calibration_editable(GTK_TOGGLE_BUTTON(calibration_expert), spins);
+	set_calibration_editable(GTK_WIDGET(calibration_expert), spins);
 	g_signal_connect(dialog, "response", G_CALLBACK(algorithm_dialog_response), state);
 	g_signal_connect(dialog, "destroy", G_CALLBACK(algorithm_dialog_destroy), state);
 }

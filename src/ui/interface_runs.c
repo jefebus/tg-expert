@@ -69,7 +69,7 @@ static void apply_lift_angle(struct output_panel *op, double la)
 	s->notes = strdup(notes);
 	g_free(notes);
 	g_free(line);
-	gtk_widget_queue_draw(op->panel);
+	tg_queue_draw_tree(op->panel);
 }
 
 struct lift_dialog {
@@ -151,9 +151,9 @@ static void lift_dialog_answered(GtkWidget *dialog, int response, void *data)
 	struct output_panel *op = g_object_get_data(G_OBJECT(tab), "op-pointer");
 	double old = ld->old;
 	double la = gtk_spin_button_get_value(GTK_SPIN_BUTTON(ld->spin));
-	int every = ld->all && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(ld->all));
+	int every = ld->all && tg_toggle_get(GTK_WIDGET(ld->all));
 	gchar *watch = ld->watch_bph >= 0 &&
-			gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(ld->session_check))
+			tg_toggle_get(GTK_WIDGET(ld->session_check))
 		? g_strdup(gtk_combo_box_get_active_id(GTK_COMBO_BOX(ld->watch_combo)))
 		: NULL;
 	int watch_bph = ld->watch_bph;
@@ -178,7 +178,7 @@ static void lift_dialog_answered(GtkWidget *dialog, int response, void *data)
 	session_mark_changed(w);
 	notes_refresh_snapshot(w);
 	positional_window_update(w, 1);
-	gtk_widget_queue_draw(w->notebook);
+	tg_queue_draw_tree(w->notebook);
 }
 
 void handle_lift_angle(GtkWidget *m, struct main_window *w)
@@ -212,8 +212,8 @@ void handle_lift_angle(GtkWidget *m, struct main_window *w)
 		_("_Apply"), GTK_RESPONSE_ACCEPT, NULL);
 	gtk_dialog_set_default_response(GTK_DIALOG(ld->dialog), GTK_RESPONSE_ACCEPT);
 	GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-	gtk_container_set_border_width(GTK_CONTAINER(box), 12);
-	gtk_box_pack_start(
+	tg_set_margin(box, 12);
+	tg_box_pack(
 		GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(ld->dialog))), box, TRUE, TRUE, 0);
 
 	/* TRANSLATORS: Edit > Correct watch or lift angle; %s is the tab title
@@ -224,12 +224,12 @@ void handle_lift_angle(GtkWidget *m, struct main_window *w)
 	GtkWidget *l = gtk_label_new(text);
 	g_free(text);
 	gtk_label_set_xalign(GTK_LABEL(l), 0);
-	gtk_box_pack_start(GTK_BOX(box), l, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), l, FALSE, FALSE, 0);
 
 	GtkWidget *grid = gtk_grid_new();
 	gtk_grid_set_column_spacing(GTK_GRID(grid), 8);
 	gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
-	gtk_box_pack_start(GTK_BOX(box), grid, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), grid, FALSE, FALSE, 0);
 	/* TRANSLATORS: Edit > Correct watch or lift angle: the saved watch it was measured on */
 	l = gtk_label_new(_("Watch"));
 	gtk_label_set_xalign(GTK_LABEL(l), 0);
@@ -253,41 +253,42 @@ void handle_lift_angle(GtkWidget *m, struct main_window *w)
 	gtk_grid_attach(GTK_GRID(grid), ld->spin, 1, 1, 1, 1);
 
 	ld->warning = gtk_label_new(NULL);
-	gtk_label_set_line_wrap(GTK_LABEL(ld->warning), TRUE);
+	gtk_label_set_wrap(GTK_LABEL(ld->warning), TRUE);
 	gtk_label_set_max_width_chars(GTK_LABEL(ld->warning), 55);
 	gtk_label_set_xalign(GTK_LABEL(ld->warning), 0);
-	gtk_box_pack_start(GTK_BOX(box), ld->warning, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), ld->warning, FALSE, FALSE, 0);
 
 	GtkWidget *only = NULL, *all = NULL;
 	if(same > 1) {
 		/* TRANSLATORS: Edit > Correct watch or lift angle: apply to the selected tab only */
-		only = gtk_radio_button_new_with_label(NULL, _("Only this run or snapshot"));
+		only = gtk_check_button_new_with_label(_("Only this run or snapshot"));
 		/* TRANSLATORS: Edit > Correct watch or lift angle; %d is how many runs and
 		 * snapshots (2 or more), the other number their lift angle in degrees */
 		text = g_strdup_printf(
 			_("All the %d runs and snapshots measured with %.0f\xC2\xB0"), same, old);
-		all = gtk_radio_button_new_with_label_from_widget(GTK_RADIO_BUTTON(only), text);
+		all = gtk_check_button_new_with_label(text);
+		gtk_check_button_set_group(GTK_CHECK_BUTTON(all), GTK_CHECK_BUTTON(only));
 		g_free(text);
-		gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(all), TRUE);
+		gtk_check_button_set_active(GTK_CHECK_BUTTON(all), TRUE);
 		ld->all = all;
-		gtk_box_pack_start(GTK_BOX(box), only, FALSE, FALSE, 0);
-		gtk_box_pack_start(GTK_BOX(box), all, FALSE, FALSE, 0);
+		tg_box_pack(GTK_BOX(box), only, FALSE, FALSE, 0);
+		tg_box_pack(GTK_BOX(box), all, FALSE, FALSE, 0);
 	}
 	/* TRANSLATORS: Edit > Correct watch or lift angle: the watch chosen also
 	 * becomes the watch of the session (in the project details and the report) */
 	ld->session_check =
 		gtk_check_button_new_with_label(_("Also make it the watch of the session"));
-	gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(ld->session_check), TRUE);
-	gtk_box_pack_start(GTK_BOX(box), ld->session_check, FALSE, FALSE, 0);
+	tg_toggle_set(GTK_WIDGET(ld->session_check), TRUE);
+	tg_box_pack(GTK_BOX(box), ld->session_check, FALSE, FALSE, 0);
 
 	l = gtk_label_new(_(
 		"The amplitudes are recalculated for the new lift angle; rates and beat "
 		"errors do not change. An amplitude that falls outside the accepted range becomes "
 		"unavailable. A line is added to the notes. The file changes only when you save."));
-	gtk_label_set_line_wrap(GTK_LABEL(l), TRUE);
+	gtk_label_set_wrap(GTK_LABEL(l), TRUE);
 	gtk_label_set_max_width_chars(GTK_LABEL(l), 55);
 	gtk_label_set_xalign(GTK_LABEL(l), 0);
-	gtk_box_pack_start(GTK_BOX(box), l, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), l, FALSE, FALSE, 0);
 	tg_show_all(ld->dialog);
 	g_signal_connect_swapped(ld->watch_combo, "changed", G_CALLBACK(lift_dialog_changed), ld);
 	lift_dialog_changed(ld);
@@ -436,22 +437,19 @@ static int64_t last_run_end(struct main_window *w)
 void record_update(struct main_window *w)
 {
 	if(w->record_button) {
-		gtk_button_set_label(GTK_BUTTON(w->record_button),
-			/* TRANSLATORS: button: stop recording the current run. Short */
-			w->recording ? _("Pause") :
+		tg_button_set_icon_label(w->record_button,
+			w->recording ? "media-playback-pause-symbolic" : "media-record-symbolic",
+			w->recording ?
+				     /* TRANSLATORS: button: stop recording the current run. Short */
+				_("Pause")
+				     :
 				     /* TRANSLATORS: button: start recording a new run. Short */
 				_("Record"));
-		GtkWidget *image = gtk_image_new_from_icon_name(
-			w->recording ? "media-playback-pause-symbolic" : "media-record-symbolic",
-			GTK_ICON_SIZE_BUTTON);
-		gtk_button_set_image(GTK_BUTTON(w->record_button), image);
-		gtk_button_set_always_show_image(GTK_BUTTON(w->record_button), TRUE);
 		// Red while a run is being recorded, the accent colour while paused
-		GtkStyleContext *style = gtk_widget_get_style_context(w->record_button);
-		gtk_style_context_remove_class(
-			style, w->recording ? TG_CLASS_SUGGESTED : TG_CLASS_DESTRUCTIVE);
-		gtk_style_context_add_class(
-			style, w->recording ? TG_CLASS_DESTRUCTIVE : TG_CLASS_SUGGESTED);
+		gtk_widget_remove_css_class(
+			w->record_button, w->recording ? TG_CLASS_SUGGESTED : TG_CLASS_DESTRUCTIVE);
+		gtk_widget_add_css_class(
+			w->record_button, w->recording ? TG_CLASS_DESTRUCTIVE : TG_CLASS_SUGGESTED);
 		gtk_widget_set_tooltip_text(w->record_button,
 			w->recording ? _("Stop recording.\n"
 					 "The run ends and is\n"

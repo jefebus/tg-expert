@@ -29,12 +29,12 @@ void ui_style_init(void)
 	static int done = 0;
 	if(done) return;
 	done = 1;
-	GdkScreen *screen = gdk_screen_get_default();
-	if(!screen) return;
+	GdkDisplay *display = gdk_display_get_default();
+	if(!display) return;
 	GtkCssProvider *provider = gtk_css_provider_new();
 	gtk_css_provider_load_from_resource(provider, STYLE_RESOURCE);
-	gtk_style_context_add_provider_for_screen(
-		screen, GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+	gtk_style_context_add_provider_for_display(
+		display, GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
 	g_object_unref(provider);
 }
 
@@ -53,16 +53,16 @@ GtkWidget *tg_list_row(GtkWidget *list, const char *title, GtkWidget *control)
 		label = gtk_label_new(title);
 		gtk_label_set_xalign(GTK_LABEL(label), 0);
 		gtk_widget_set_hexpand(label, TRUE);
-		gtk_box_pack_start(GTK_BOX(box), label, TRUE, TRUE, 0);
+		tg_box_pack(GTK_BOX(box), label, TRUE, TRUE, 0);
 	}
 	if(control) {
 		gtk_widget_set_valign(control, GTK_ALIGN_CENTER);
-		gtk_box_pack_end(GTK_BOX(box), control, !title, !title, 0);
+		tg_box_pack_end(GTK_BOX(box), control, !title, !title, 0);
 	}
 	GtkWidget *row = gtk_list_box_row_new();
 	gtk_list_box_row_set_activatable(GTK_LIST_BOX_ROW(row), FALSE);
-	gtk_container_add(GTK_CONTAINER(row), box);
-	gtk_container_add(GTK_CONTAINER(list), row);
+	tg_container_add(row, box);
+	tg_container_add(list, row);
 	return label;
 }
 
@@ -77,7 +77,7 @@ GtkWidget *tg_help_label_new(const char *text)
 {
 	GtkWidget *label = tg_add_class(gtk_label_new(text), TG_CLASS_DIM);
 	gtk_label_set_xalign(GTK_LABEL(label), 0);
-	gtk_label_set_line_wrap(GTK_LABEL(label), TRUE);
+	gtk_label_set_wrap(GTK_LABEL(label), TRUE);
 	gtk_label_set_max_width_chars(GTK_LABEL(label), 70);
 	return label;
 }

@@ -67,7 +67,7 @@ static void handle_response(GtkDialog *dialog, gint response, struct pending_dia
 	} else if(p->destroyed) {
 		pending_free(p);
 	} else {
-		gtk_widget_destroy(d); // handle_destroy frees p
+		tg_window_destroy(d); // handle_destroy frees p
 	}
 	g_object_unref(d);
 }
