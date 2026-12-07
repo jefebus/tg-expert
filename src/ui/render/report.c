@@ -1204,7 +1204,7 @@ static void positional_summary(struct report *r)
 		enum {
 			PCOLS = 7
 		};
-		static const double pshare[PCOLS] = {.21, .09, .185, .07, .155, .10, .19};
+		static const double pshare[PCOLS] = {.21, .09, .205, .06, .155, .10, .18};
 		double pw[PCOLS];
 		for(int c = 0; c < PCOLS; c++)
 			pw[c] = pshare[c] * CONTENT_W;
