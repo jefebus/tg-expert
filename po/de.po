@@ -2714,11 +2714,11 @@ msgstr "Ampl. °"
 
 #. TRANSLATORS: Trend page row: tic amplitude in degrees. Keep the degree sign. Short, shown in a narrow column
 msgid "  tic °"
-msgstr ""
+msgstr "  Tick °"
 
 #. TRANSLATORS: Trend page row: toc amplitude in degrees. Keep the degree sign. Short, shown in a narrow column
 msgid "  toc °"
-msgstr ""
+msgstr "  Tack °"
 
 #. TRANSLATORS: Trend page row: beat error in milliseconds (ms). Short, shown in a narrow column
 msgid "Beat err. ms"
@@ -2768,9 +2768,9 @@ msgstr ""
 msgid "Rate (s/d), dashed: average %+.1f"
 msgstr "Gangabweichung (s/t), gestrichelt: Mittelw. %+.1f"
 
-#, fuzzy, c-format
+#, c-format
 msgid "Amplitude (°), dashed: average %.1f (%.1f/%.1f)"
-msgstr "Amplitude (°), gestrichelt: Mittelw. %.1f"
+msgstr "Amplitude (°), gestrichelt: Mittelw. %.1f (%.1f/%.1f)"
 
 #, c-format
 msgid "Amplitude (°), dashed: average %.1f"
