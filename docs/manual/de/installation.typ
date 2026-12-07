@@ -61,7 +61,7 @@ derselben Sprache.
 Einiges bleibt in jeder Sprache gleich, damit sich die Messwerte mit jeder Zeitwaage
 vergleichen lassen:
 
-- Zahlen verwenden immer den Punkt als Dezimaltrennzeichen, wie in +2.5 s/t;
+- Zahlen verwenden immer den Punkt als Dezimaltrennzeichen, wie in +2.5 s/d;
 - die Spaltenköpfe der Ergebnistabelle RATE, AMP., B.E., L.A. und BEAT sowie ihre
   Einheiten;
 - die Lagenkürzel DU, DD, CU, CD, CL und CR;

@@ -38,7 +38,7 @@ Privacidad y seguridad > Micrófono* a tg-expert o al terminal desde el que se i
 == Frecuencia de batido incorrecta
 
 *El icono de reloj muestra "!", BEAT muestra un valor marcado con \~, o la marcha es
-absurda (cientos de s/día).*
+absurda (cientos de s/d).*
 
 - Con #ui[auto], el programa puede fijarse en una frecuencia de batido equivocada cuando
   la señal es débil. Póngala a mano si la conoce.

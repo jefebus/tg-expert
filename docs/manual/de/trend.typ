@@ -22,7 +22,7 @@ Sitzung.]
 
 Der Verlauf endet nach 100 Stunden. Während der Kalibrierung wird nichts aufgezeichnet.
 
-Steht #ui[BEAT] auf #ui[Schätzung], kann das Programm kurzzeitig eine andere Schlagzahl erkennen,
+Steht #ui[BEAT] auf #ui[auto], kann das Programm kurzzeitig eine andere Schlagzahl erkennen,
 während die Uhr gedreht wird oder das Signal schwach ist. Diese Messwerte werden ausgelassen, und der
 Verlauf geht weiter. Nur eine geschätzte Schlagzahl, die eine Minute lang abweicht, lässt ihn von vorn
 beginnen. Stellen Sie die Schlagzahl bei langen Messungen von Hand ein.
@@ -50,7 +50,7 @@ ein. Nur die Spalte *aktuell* zeigt sie. Sie werden mit dem Abschnitt gespeicher
 
 == Statistik seit dem Start
 
-Die Tabelle oben zeigt für Gangabweichung (s/t), Amplitude (°) und Abfallfehler (ms):
+Die Tabelle oben zeigt für Gangabweichung (s/d), Amplitude (°) und Abfallfehler (ms):
 
 - *aktuell*: den letzten Messwert;
 - *Mittelw.*: den Mittelwert;
@@ -84,23 +84,25 @@ hat keinen Verlauf und kann daher nicht bewertet werden.
 Die erste Tabelle listet die gemessenen Lagen auf: die Zeit in jeder Lage, die mittlere Gangabweichung
 und ihr σ, die Amplitude (mit Tick und Tack, wenn sie getrennt gemessen werden) und den Abfallfehler. Eine
 Lage zählt nur, wenn sie mindestens 2 Minuten gemessen wurde; kürzere werden mit #ui[zu kurz] markiert,
-und nicht gezählte Lagen erscheinen grau. Ein σ über 5 s/t wird als #ui[unruhiger Gang] markiert: Der
+und nicht gezählte Lagen erscheinen grau. Ein σ über 5 s/d wird als #ui[unruhiger Gang] markiert: Der
 Mittelwert dieser Lage ist weniger zuverlässig.
+
+#shot("positional.png", [Die Lagenbewertung eines in fünf Lagen gemessenen Abschnitts.], width: 75%)
 
 Die zweite Tabelle vergleicht die Ergebnisse mit den Grenzen:
 
 #table(
   columns: (2.4fr, 1fr, 2.6fr),
   table.header([Kriterium], [Grenze], [Berechnung hier]),
-  [Mittlerer täglicher Gang], [−4 / +6 s/t], [Der Mittelwert der Gangabweichungen der Lagen; jede Lage
+  [Mittlerer täglicher Gang], [−4 / +6 s/d], [Der Mittelwert der Gangabweichungen der Lagen; jede Lage
     zählt gleich.],
-  [Differenz horizontal − vertikal], [−6 / +8 s/t], [Der Mittelwert der horizontalen Lagen (DU, DD) minus
+  [Differenz horizontal − vertikal], [−6 / +8 s/d], [Der Mittelwert der horizontalen Lagen (DU, DD) minus
     der der vertikalen (CU, CD, CL, CR).],
-  [Größte Differenz zwischen den Lagen], [≤ 10 s/t], [Die größte mittlere Gangabweichung minus die
+  [Größte Differenz zwischen den Lagen], [≤ 10 s/d], [Die größte mittlere Gangabweichung minus die
     kleinste.],
 )
 
-Die Werte werden so verglichen, wie sie angezeigt werden, auf 0.1 s/t gerundet, und jeweils als
+Die Werte werden so verglichen, wie sie angezeigt werden, auf 0.1 s/d gerundet, und jeweils als
 #ui[innerhalb] oder #ui[außerhalb] markiert.
 
 Was bewertet werden kann, hängt von den gemessenen Lagen ab:
@@ -169,6 +171,8 @@ Dann, für jede Lage:
 4. Ist die Zeit erreicht, wartet der Abschnitt wieder, und das Fenster kommt mit der nächsten Lage nach
   vorn; #ui[Messung jetzt starten] hat den Fokus, sodass die Eingabetaste sie startet.
 
+#shot("guided.png", [Die geführte Messung in der dritten von fünf Lagen.], width: 55%)
+
 Nach der letzten Lage zeigt das Fenster die Lagenbewertung des Abschnitts (siehe @positional).
 #ui[Schließen] schließt den Abschnitt in seinen Reiter; ein PDF-Bericht zeigt die Bewertung auf seiner
 ersten Seite.
@@ -191,7 +195,7 @@ eine gestrichelte Linie für seinen Mittelwert, wenn dieser im sichtbaren Bereic
 Linie mit dem Lagenkürzel (DU, DD, ...) markiert jeden Lagenwechsel. Die Bedienelemente unter der Seite
 legen fest:
 
-/ Gangabweichung: den senkrechten Bereich des Gangabweichungs-Diagramms: #ui[Auto], ±10 s/t oder ±50 s/t.
+/ Gangabweichung: den senkrechten Bereich des Gangabweichungs-Diagramms: #ui[Auto], ±10 s/d oder ±50 s/d.
 / B.E.: #ui[Alle] skaliert den Abfallfehler automatisch; < 1 ms und < 2 ms legen einen festen
   senkrechten Bereich fest. Größere Werte erscheinen am Rand; die aufgezeichneten Daten und die Statistik
   bleiben unverändert. Die Einstellung gilt auch für die Korrelationen.

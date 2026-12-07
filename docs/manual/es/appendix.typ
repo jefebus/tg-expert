@@ -10,7 +10,7 @@
   table.header([Elemento], [Rango]),
   [Frecuencia de batido], [de 8100 a 72000 bph],
   [Ángulo de alzamiento], [de 10° a 90°, 52° de forma predeterminada],
-  [Valor cal], [de −100.0 a +100.0 s/día],
+  [Valor cal], [de −100.0 a +100.0 s/d],
   [Frecuencias de muestreo], [22.05, 32, 44.1 y 48 kHz, si el dispositivo las admite],
   [Registro de la tendencia], [una lectura cada 2 s, hasta 100 horas],
   [Calibración], [unos 15 minutos de forma predeterminada (900 tics de una referencia de cuarzo de 1 Hz)],
@@ -37,7 +37,7 @@
 / Error posicional: la mayor diferencia de marcha media entre posiciones.
 / Frecuencia de batido: el número de batidos por hora para el que está diseñado el
   movimiento.
-/ Marcha: lo que el reloj adelanta o atrasa, en s/día.
+/ Marcha: lo que el reloj adelanta o atrasa, en s/d.
 / Modo completo: la forma predeterminada de analizar el sonido, con supresión de ruido.
 / Modo ligero: una forma más rápida de analizar el sonido, menos estable y más sensible al
   ruido.
@@ -45,8 +45,7 @@
 / Pestaña de tiempo real: la primera pestaña, con la medición en curso.
 / Posición: cómo está colocado el reloj: esfera arriba (DU), esfera abajo (DD), corona
   arriba (CU), corona abajo (CD), corona izquierda (CL) o corona derecha (CR).
-/ s/día: segundos por día, la unidad de la marcha. En la tabla de resultados aparece como
-  s/d.
+/ s/d: segundos por día, la unidad de la marcha.
 / Sesión: todo lo medido en un reloj, guardado como un solo archivo `.tgj`.
 / Tendencia: la evolución de las lecturas de un tramo.
 / .tgj: el formato de archivo de Tg, tg-timer y tg-expert.
@@ -56,7 +55,7 @@
 / Tiempo de estabilización: los segundos que se excluyen de las estadísticas tras un
   inicio o un cambio de posición.
 / Tramo: un período de grabación continua, de #ui[Grabar] a #ui[Pausar].
-/ Valor cal: el error del reloj de la tarjeta de sonido, en s/día, con el que se corrige
+/ Valor cal: el error del reloj de la tarjeta de sonido, en s/d, con el que se corrige
   la marcha.
 
 = Créditos y licencia

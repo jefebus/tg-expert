@@ -59,7 +59,7 @@
 
   context {
     if target() == "html" {
-      html.elem("style", "figure img { max-width: 100%; height: auto; }")
+      html.elem("style", "figure img, figure svg { max-width: 100%; height: auto !important; }")
     }
   }
 
@@ -91,14 +91,33 @@
   caption: caption,
 )
 
-#let shot(file, caption, width: 100%) = context {
-  let img = image("images/" + file, width: width)
+// A screenshot in the language of the document: images/ in English, images/es
+// and images/de. A shared picture is the same in every language, in images/.
+// tests/manual_shots.c makes all but the photo.
+#let shot(file, caption, width: 100%, shared: false) = context {
+  let folder = if shared or text.lang == "en" { "images/" } else { "images/" + text.lang + "/" }
+  let img = image(folder + file, width: width)
   figure(
     if target() == "html" { img }
     else { box(stroke: 0.5pt + grid-color, img) },
     caption: caption,
   )
 }
+
+// The state of the clock icon: no-input, no-beat, other-beat or ok
+#let clock-icon(name) = box(baseline: 38%, image("images/icon-" + name + ".png", width: 3.84em, height: 2.4em))
+
+// Paperstrips side by side, each with its label
+#let strips(caption, ..labels) = figure(
+  table(
+    columns: (1fr,) * labels.named().len(),
+    stroke: none, fill: none, inset: 2pt, align: center + top,
+    ..labels.named().keys().map(name => image("images/strip-" + name + ".png", width: 100%)),
+    ..labels.named().values().map(label => text(size: 8pt, label)),
+  ),
+  kind: image,
+  caption: caption,
+)
 
 #let ui(body) = text(weight: "bold", fill: navy, body)
 

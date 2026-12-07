@@ -33,7 +33,7 @@ que un micrófono caro a unos centímetros.
   girar el reloj.
 
 #shot("microphone-setup.jpg", [Un micrófono piezoeléctrico montado en una caja para
-medir relojes, con interfaz USB.], width: 60%)
+medir relojes, con interfaz USB.], width: 60%, shared: true)
 
 == Ganancia
 

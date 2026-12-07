@@ -32,9 +32,11 @@ archivo, y pide:
   de alzamiento. Si cambia uno de los dos a mano, no queda ningún reloj seleccionado.
 / Frecuencia (bph) y Ángulo de alzamiento (grados): los del reloj del archivo de audio.
   Una frecuencia de batido equivocada no da resultados; #ui[auto] la detecta.
-/ Calibración (s/día): el valor cal de la tarjeta de sonido con la que se hizo el
+/ Calibración (s/d): el valor cal de la tarjeta de sonido con la que se hizo el
   archivo. Empieza con el valor cal actual y solo se usa para este archivo: el valor cal
   de su propio dispositivo de entrada no cambia.
+
+#shot("import-recording.png", [El diálogo al importar un archivo de audio de un canal.], width: 55%)
 
 El reloj, la frecuencia de batido y el ángulo de alzamiento que elija se ponen también en
 la barra superior.
@@ -73,6 +75,8 @@ moverla a cualquier sitio.
 / Cerrar: cierra el archivo de audio y vuelve al dispositivo de entrada de los ajustes de
   audio. Cerrar la ventana o elegir otro dispositivo de entrada hace lo mismo.
 
+#shot("recording-player.png", [El reproductor de archivo de audio.], width: 45%)
+
 El botón de audio de la barra superior muestra #ui[Archivo de audio: nombre · frecuencia].
 El campo #ui[cal] muestra el valor cal del archivo; cambiarlo solo afecta al archivo.
 
@@ -108,9 +112,9 @@ Indique `--watch`, o bien `--bph` y `--lift-angle` juntos.
 #table(columns: (30%, 70%),
   table.header([Opción], [Significado]),
   [`--watch NAME`], [Un reloj guardado, con su frecuencia de batido y su ángulo de alzamiento.],
-  [`--bph N`], [La frecuencia de batido en bph, o `guess` para detectarla.],
+  [`--bph N`], [La frecuencia de batido en bph, o `auto` para detectarla.],
   [`--lift-angle N`], [El ángulo de alzamiento en grados.],
-  [`--cal N`], [El valor cal de la tarjeta de sonido con la que se hizo el archivo, en s/día. Predeterminado: 0.],
+  [`--cal N`], [El valor cal de la tarjeta de sonido con la que se hizo el archivo, en s/d. Predeterminado: 0.],
   [`--channel N`], [Analiza un solo canal, contando desde 1. Predeterminado: todos los canales mezclados.],
   [`--settling SECONDS`], [Excluye los primeros segundos del archivo, en lugar de usar el tiempo de estabilización guardado en el programa. `0` conserva todo.],
   [`--tgj FILE`], [Guarda además una sesión con un tramo, que recibe el nombre del archivo de audio.],
@@ -155,7 +159,7 @@ Las estadísticas son las de la página #ui[Tendencia]: media (`mean`), desviaci
   primeras lecturas llegan cuando el análisis tiene suficiente sonido.
 - Las filas tic y toc aparecen cuando ambos se midieron por separado en la mayor parte del
   archivo.
-- Con `--bph guess`, si la frecuencia de batido cambia durante más de un minuto, las
+- Con `--bph auto`, si la frecuencia de batido cambia durante más de un minuto, las
   lecturas empiezan de nuevo.
 - Una fila sin lecturas muestra `no data`, no cero.
 

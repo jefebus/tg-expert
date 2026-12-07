@@ -45,9 +45,9 @@ tan buena como el ángulo de alzamiento que introduzca.]
 
 #block(breakable: false, table(columns: (36%, 64%),
   table.header([Lo que ve], [Qué hacer]),
-  [*0* en el icono de reloj], [No hay entrada de audio. Elija otro dispositivo de entrada.],
-  [*?* en el icono de reloj], [No se reconoce ningún batido. Acerque el micrófono y reduzca el ruido.],
-  [*!* en el icono de reloj], [No hay batido a la frecuencia seleccionada. Compruebe #ui[BEAT] o elija #ui[auto].],
+  [#clock-icon("no-input") *0* en el icono de reloj], [No hay entrada de audio. Elija otro dispositivo de entrada.],
+  [#clock-icon("no-beat") *?* en el icono de reloj], [No se reconoce ningún batido. Acerque el micrófono y reduzca el ruido.],
+  [#clock-icon("other-beat") *!* en el icono de reloj], [No hay batido a la frecuencia seleccionada. Compruebe #ui[BEAT] o elija #ui[auto].],
   [Puntos dispersos], [La señal es débil o ruidosa. Pruebe en otro punto de la caja.],
   [RATE, pero no AMP.], [La señal solo basta para la marcha. Mejore el contacto del micrófono.],
 ))

@@ -119,7 +119,7 @@ Use las tablas para consultar el valor original y el rango de ajuste. Fíjese so
 en *± ms*: 20 significa 20 ms a cada lado, no una búsqueda de 20 ms en total. Sin ±, los
 milisegundos indican la duración de una ventana o de un segmento. *×* es un
 multiplicador; cada porcentaje se refiere a la magnitud que se compara. La amplitud está
-en grados, y la calibración usa también segundos y s/día. Todos los números usan el punto
+en grados, y la calibración usa también segundos y s/d. Todos los números usan el punto
 decimal.
 
 No siempre basta con que un valor esté en su rango: una vez convertidas en muestras, las
@@ -321,7 +321,7 @@ Compruebe la colocación y el ruido (consulte @calibration) antes de ajustar nad
   [Número de observaciones], [`cal_count`], [900], [300–3600],
   [Umbral de flanco de calibración (%)], [`cal_edge`], [5], [3–10],
   [Intervalo mínimo entre observaciones (s)], [`cal_interval`], [0.9], [0.5–2],
-  [Precisión de aceptación del ajuste (s/día)], [`cal_precision`], [0.1], [0.1–0.5],
+  [Precisión de aceptación del ajuste (s/d)], [`cal_precision`], [0.1], [0.1–0.5],
   [Posición inferior en el segundo plegado (%)], [`cal_lock_low`], [40], [35–45],
   [Posición superior en el segundo plegado (%)], [`cal_lock_high`], [60], [55–65],
 )
@@ -343,7 +343,7 @@ Compruebe la colocación y el ruido (consulte @calibration) antes de ajustar nad
 / Precisión de aceptación del ajuste:
   Es el margen de incertidumbre que se admite para dar por buena la
   calibración. La incertidumbre calculada debe quedar por debajo de él,
-  en s/día. Aumentarlo permite aceptar un ajuste menos preciso, pero no
+  en s/d. Aumentarlo permite aceptar un ajuste menos preciso, pero no
   mejora la referencia ni fija el valor cal.
 / Posición inferior en el segundo plegado:
   Marca el comienzo de la zona donde se admite el pico de referencia;
@@ -362,6 +362,8 @@ Mientras #ui[Configuración del algoritmo…] está abierto, la pestaña de tiem
 cómo se procesa el sonido, etapa por etapa. Espere a la siguiente medición para verlo. Al
 cerrar el diálogo se restaura la vista anterior. La vista de diagnóstico consume más CPU y
 memoria, no se guarda y no cambia los resultados.
+
+#shot("algorithm-diagnostic.png", [La vista de diagnóstico de un reloj con buena señal.], width: 85%)
 
 - #ui[Opciones de visualización] selecciona las etapas que se muestran, cada una con su
   color.

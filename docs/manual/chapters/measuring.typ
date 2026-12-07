@@ -1,4 +1,5 @@
 #import "../lib.typ": *
+#import "../diagrams.typ": position
 
 = Measuring a watch <measuring>
 
@@ -21,8 +22,8 @@ Four words appear throughout this manual:
 
 + Look up the beat rate and the lift angle of the movement. Movement data
   sheets and watchmaking references list both.
-+ Set #ui[BEAT] to the beat rate. If you don't know it, choose #ui[guess]. This
-  works for most watches, but the guess can be wrong with a weak signal.
++ Set #ui[BEAT] to the beat rate. If you don't know it, choose #ui[auto]. This
+  works for most watches, but the result can be wrong with a weak signal.
 + Set #ui[L.A.] to the lift angle. Many common movements use 50° to 53°. If you
   don't know it, the default of 52° is reasonable, but the amplitude is then
   approximate.
@@ -42,15 +43,24 @@ A watch runs differently in different positions, because gravity acts on the
 balance wheel differently. Timegraphers use these standard positions:
 
 #table(
-  columns: 2,
-  table.header([Code], [Position]),
-  [DU], [Dial up],
-  [DD], [Dial down],
-  [CU], [Crown up],
-  [CD], [Crown down],
-  [CL], [Crown left],
-  [CR], [Crown right],
+  columns: (1fr,) * 6,
+  align: center + horizon,
+  table.header([DU], [DD], [CU], [CD], [CL], [CR]),
+  position("DU"),
+  position("DD"),
+  position("CU"),
+  position("CD"),
+  position("CL"),
+  position("CR"),
+  [Dial up],
+  [Dial down],
+  [Crown up],
+  [Crown down],
+  [Crown left],
+  [Crown right],
 )
+
+DU and DD are drawn from above, the other positions from the front.
 
 Select the new position in the top bar *before* you turn the watch. The position
 is recorded with the readings and the snapshots. Then check the signal and wait

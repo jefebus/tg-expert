@@ -14,8 +14,8 @@ Un movimiento mecánico produce dos sonidos por cada oscilación del volante, el
 *tic* y el *toc*. Cada uno de ellos es un *batido*: un grupo de chasquidos breves
 del escape. A partir de los tiempos de los batidos, el programa obtiene:
 
-/ Marcha: cuánto adelanta o atrasa el reloj, en segundos por día (s/día). Una
-  marcha de +5 s/día significa que el reloj adelanta 5 segundos cada día.
+/ Marcha: cuánto adelanta o atrasa el reloj, en segundos por día (s/d). Una
+  marcha de +5 s/d significa que el reloj adelanta 5 segundos cada día.
 / Amplitud: cuánto gira el volante desde su posición de reposo, en grados. Un
   movimiento sano y con toda la cuerda suele dar entre 270° y 310° con la esfera
   arriba. Una amplitud baja suele indicar un muelle real débil, aceite sucio o

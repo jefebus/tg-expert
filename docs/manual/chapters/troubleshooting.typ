@@ -41,7 +41,7 @@ Security > Microphone* for tg-expert or for the terminal that started it.
 *The clock icon shows "!", BEAT shows a value marked with \~, or the rate is
 absurd (hundreds of s/d).*
 
-- With #ui[guess], the program may lock on the wrong beat rate when the
+- With #ui[auto], the program may lock on the wrong beat rate when the
   signal is weak. Set the beat rate by hand if you know it.
 - If you set the beat rate by hand, check it against the movement's data. 21600
   and 28800 bph are the most common values. An 18000 bph movement set to 21600

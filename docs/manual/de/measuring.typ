@@ -1,4 +1,5 @@
 #import "../lib.typ": *
+#import "../diagrams.typ": position
 
 = Eine Uhr messen <measuring>
 
@@ -22,7 +23,7 @@ Die Einzelheiten stehen in @runs.
 + Schlagen Sie die Schlagzahl und den Hebungswinkel des Werks nach. Werkdatenblätter und
   uhrmacherische Nachschlagewerke nennen beide.
 + Stellen Sie #ui[BEAT] auf die Schlagzahl. Wenn Sie sie nicht kennen, wählen Sie
-  #ui[Schätzung]. Das funktioniert bei den meisten Uhren, kann bei schwachem Signal aber falsch
+  #ui[auto]. Das funktioniert bei den meisten Uhren, kann bei schwachem Signal aber falsch
   sein.
 + Stellen Sie #ui[L.A.] auf den Hebungswinkel. Viele gängige Werke haben 50° bis 53°. Wenn Sie
   ihn nicht kennen, ist der Standardwert von 52° vernünftig, die Amplitude ist dann aber nur
@@ -44,15 +45,24 @@ Eine Uhr geht in verschiedenen Lagen unterschiedlich, weil die Schwerkraft unter
 die Unruh wirkt. Zeitwaagen verwenden diese Standardlagen:
 
 #table(
-  columns: 2,
-  table.header([Kürzel], [Lage]),
-  [DU], [Zifferblatt oben],
-  [DD], [Zifferblatt unten],
-  [CU], [Krone oben],
-  [CD], [Krone unten],
-  [CL], [Krone links],
-  [CR], [Krone rechts],
+  columns: (1fr,) * 6,
+  align: center + horizon,
+  table.header([DU], [DD], [CU], [CD], [CL], [CR]),
+  position("DU"),
+  position("DD"),
+  position("CU"),
+  position("CD"),
+  position("CL"),
+  position("CR"),
+  [Zifferblatt oben],
+  [Zifferblatt unten],
+  [Krone oben],
+  [Krone unten],
+  [Krone links],
+  [Krone rechts],
 )
+
+DU und DD sind von oben gezeichnet, die übrigen Lagen von vorn.
 
 Wählen Sie die neue Lage in der oberen Leiste, *bevor* Sie die Uhr drehen. Die Lage wird mit den
 Messwerten und den Aufnahmen aufgezeichnet. Prüfen Sie dann das Signal und warten Sie etwa eine

@@ -62,6 +62,9 @@ newest run with its snapshots, then the run before it, and so on. The newest
 snapshot of each run comes first. Snapshot tabs show a camera, and their tooltip
 names the run.
 
+#shot("tabs.png", [A paused session with two runs. The selected tab is the
+first snapshot of run 2.], width: 100%)
+
 == Deleting runs and snapshots <delete>
 
 There are three ways, which all do the same:
@@ -152,7 +155,7 @@ What changes:
 - A line in the notes records the correction.
 
 #note[The beat rate can't be corrected: measure again. For this reason you can
-only choose a watch with the beat rate of the measurement, or with #ui[guess],
+only choose a watch with the beat rate of the measurement, or with #ui[auto],
 and measurements with another beat rate are left as they are.]
 
 To correct the run being recorded, change the lift angle in the top bar. This
@@ -183,6 +186,8 @@ Unchecking a run leaves out everything under it.
   [#ui[Monochrome]], [Graphs in black and gray, for printing.],
   [#ui[Include the owner]], [The owner's name, which is otherwise left out.],
 )
+
+#shot("report-dialog.png", [The dialog that chooses the contents of the report.], width: 55%)
 
 === Layout
 

@@ -31,10 +31,12 @@ for:
 / Watch: one of the saved watches, which fills in its beat rate and lift angle.
   If you change either by hand, no watch is selected.
 / Beats per hour (bph) and Lift angle (degrees): those of the watch in the
-  recording. A wrong beat rate gives no results; #ui[guess] detects it.
+  recording. A wrong beat rate gives no results; #ui[auto] detects it.
 / Calibration (s/d): the cal value of the sound card the recording was made
   with. It starts as the current cal value, and is used only for this
   recording: the cal value of your own input device does not change.
+
+#shot("import-recording.png", [The dialog of an imported recording with one channel.], width: 55%)
 
 The watch, beat rate and lift angle you choose are also set in the top bar.
 
@@ -72,6 +74,8 @@ anywhere.
 / Close: closes the recording and goes back to the input device of the audio
   settings. Closing the window or choosing another input device does the same.
 
+#shot("recording-player.png", [The recording player.], width: 45%)
+
 The audio button in the top bar shows #ui[Recording: name · rate]. The #ui[cal]
 field shows the cal value of the recording; changing it affects only the
 recording.
@@ -107,7 +111,7 @@ Give either `--watch`, or `--bph` and `--lift-angle` together.
 #table(columns: (30%, 70%),
   table.header([Option], [Meaning]),
   [`--watch NAME`], [A saved watch, with its beat rate and lift angle.],
-  [`--bph N`], [The beat rate in bph, or `guess`.],
+  [`--bph N`], [The beat rate in bph, or `auto`.],
   [`--lift-angle N`], [The lift angle in degrees.],
   [`--cal N`], [The cal value of the sound card the recording was made with, in s/d. Default: 0.],
   [`--channel N`], [Analyze one channel, counted from 1. Default: all channels mixed.],
@@ -155,7 +159,7 @@ signal is good.
   good signal. The first readings come once the analysis has enough sound.
 - The tic and toc rows appear when both were measured separately for most of the
   recording.
-- With `--bph guess`, a beat rate that changes for more than a minute starts the
+- With `--bph auto`, a beat rate that changes for more than a minute starts the
   readings over.
 - A row without readings shows `no data`, not zero.
 

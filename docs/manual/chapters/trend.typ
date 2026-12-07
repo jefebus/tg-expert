@@ -23,9 +23,9 @@ session.]
 
 The Trend stops after 100 hours. Nothing is recorded during calibration.
 
-With #ui[BEAT] set to #ui[guess], the program can briefly recognize another
+With #ui[BEAT] set to #ui[auto], the program can briefly recognize another
 beat rate while the watch is turned or the signal is weak. Those readings are
-left out, and the Trend continues. Only a guessed beat rate that stays
+left out, and the Trend continues. Only a detected beat rate that stays
 different for a minute starts it over. For long measurements, set the beat rate
 by hand.
 
@@ -95,6 +95,8 @@ for at least 2 minutes; shorter ones are marked #ui[too short], and the
 positions not counted are shown in gray.
 A σ over 5 s/d is marked #ui[unsteady rate]: the average of that position
 is less reliable.
+
+#shot("positional.png", [The positional evaluation of a run measured in five positions.], width: 75%)
 
 The second table compares the results with the limits:
 
@@ -190,6 +192,8 @@ Then, for each position:
   to the front with the next position; #ui[Start measuring now] has the
   focus, so Enter starts it.
 
+#shot("guided.png", [The guided measurement in the third of five positions.], width: 55%)
+
 After the last position, the window shows the positional evaluation of the
 run (see @positional). #ui[Close] closes the run into its tab; a PDF report
 shows the evaluation on its first page.
@@ -246,7 +250,7 @@ Deleting is not available while calibrating or during a guided measurement.
 == Correlations
 
 The #ui[Correlations] page uses the same recorded readings. Its three scatter
-plots show amplitude → rate, beat error → rate and beat error → amplitude.
+plots show amplitude → rate, B.E. → rate and B.E. → amplitude.
 Points are not joined, and a relationship does not establish a cause. The
 position selector shows all positions as separate series or one position at
 a time. Colors and symbols remain consistent across the plots. #ui[(not set)]
@@ -260,8 +264,8 @@ independently of the position filter. Values outside those ranges are shown
 at the edge.
 
 Hover over a point for the elapsed time, recorded position and
-available values. A reading without amplitude can still appear in the beat
-error → rate plot; zero rate and zero beat error are valid. Settling
+available values. A reading without amplitude can still appear in the
+B.E. → rate plot; zero rate and zero beat error are valid. Settling
 readings are left out, although they still count for the axis ranges of the
 Trend. Older files do not mark them.
 

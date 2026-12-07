@@ -63,6 +63,9 @@ tramo más reciente con sus capturas, luego el anterior, y así sucesivamente. L
 captura más reciente de cada tramo va primero. Las pestañas de las capturas muestran
 una cámara, y su descripción emergente nombra el tramo.
 
+#shot("tabs.png", [Una sesión en pausa con dos tramos. La pestaña seleccionada es la
+primera captura del tramo 2.], width: 100%)
+
 == Eliminar tramos y capturas <delete>
 
 Hay tres maneras, que hacen lo mismo:
@@ -184,6 +187,8 @@ grabando. Al desmarcar un tramo se omite todo lo que contiene.
   [#ui[Monocromo]], [Gráficos en negro y gris, para imprimir.],
   [#ui[Incluir el propietario]], [El nombre del propietario, que de otro modo se omite.],
 )
+
+#shot("report-dialog.png", [El diálogo que elige el contenido del informe.], width: 55%)
 
 === Estructura
 

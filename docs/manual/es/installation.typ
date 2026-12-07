@@ -59,7 +59,7 @@ idioma.
 Algunas cosas son iguales en todos los idiomas, para poder comparar las lecturas con
 las de cualquier cronocomparador:
 
-- los números usan siempre el punto como separador decimal, como en +2.5 s/día;
+- los números usan siempre el punto como separador decimal, como en +2.5 s/d;
 - los encabezados de la tabla de resultados RATE, AMP., B.E., L.A. y BEAT, y sus
   unidades;
 - los códigos de posición DU, DD, CU, CD, CL y CR;

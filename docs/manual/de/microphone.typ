@@ -32,7 +32,7 @@ einigen Zentimetern Abstand.
   erneut.
 
 #shot("microphone-setup.jpg", [Ein Piezo-Mikrofon in einem Gehäuse zur Uhrmessung mit
-USB-Schnittstelle.], width: 60%)
+USB-Schnittstelle.], width: 60%, shared: true)
 
 == Verstärkung
 

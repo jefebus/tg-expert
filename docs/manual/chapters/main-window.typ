@@ -17,7 +17,7 @@ From left to right:
   angle. The save button stores the current values under a name, and the
   delete button removes the selected watch.
 / BEAT: the beat rate in bph. Choose a preset, type a value, or choose
-  #ui[guess] to let the program find it.
+  #ui[auto] to let the program find it.
 / L.A.: the lift angle in degrees, from 10 to 90.
 / Audio button: shows the audio input in use. Click it to open the audio
   settings.
@@ -80,13 +80,13 @@ The table at the top of each tab shows:
 
 At the left of the table, a clock icon shows the state of the signal:
 
-#table(columns: (22%, 78%),
+#block(breakable: false, table(columns: (22%, 78%),
   table.header([Clock icon], [State]),
-  [*0*], [No audio input.],
-  [*?*], [There is audio, but no beat rate has been recognized yet.],
-  [*!*], [No valid rhythm at the selected beat rate.],
-  [Plain clock face], [Audio and a valid beat period are detected.],
-)
+  [#clock-icon("no-input") *0*], [No audio input.],
+  [#clock-icon("no-beat") *?*], [There is audio, but no beat rate has been recognized yet.],
+  [#clock-icon("other-beat") *!*], [No valid rhythm at the selected beat rate.],
+  [#clock-icon("ok")], [Audio and a valid beat period are detected.],
+))
 
 The four squares beside it are the four analysis windows; a square is lit when
 its window has a valid period. Hover over the icon to see this explanation in
@@ -94,9 +94,9 @@ the program.
 
 == The paperstrip
 
-The paperstrip draws each beat as a dot. The newest beat is at the top, and the
-time labels on the left show how long ago the older ones were, in minutes and
-seconds.
+The paperstrip draws each beat as a dot. The newest beat is at the bottom,
+and the older ones move up. The labels on the left are the time since the
+measurement started, in minutes and seconds.
 
 #shot("paper-strip.png", [The paperstrip with its controls. Tic and toc form
 two close lines, with the amplitude history shown alongside.],
@@ -110,6 +110,15 @@ How to read it:
 - *Two separate lines*, one for the tic and one for the toc in another color:
   there is beat error.
 - *Scattered dots:* the signal is poor, or the movement is irregular.
+
+#strips([The same watch on time, gaining 20 s/d, losing 20 s/d, with a beat error, and
+with a poor signal.],
+  on-time: [On time],
+  gains: [Gains],
+  loses: [Loses],
+  beat-error: [Beat error],
+  poor-signal: [Poor signal],
+)
 
 The legend at the bottom lists the other lines:
 

@@ -1,4 +1,5 @@
 #import "../lib.typ": *
+#import "../diagrams.typ": position
 
 = Medir un reloj <measuring>
 
@@ -44,15 +45,24 @@ forma distinta sobre el volante. Los cronocomparadores usan estas posiciones
 normalizadas:
 
 #table(
-  columns: 2,
-  table.header([Código], [Posición]),
-  [DU], [Esfera arriba],
-  [DD], [Esfera abajo],
-  [CU], [Corona arriba],
-  [CD], [Corona abajo],
-  [CL], [Corona izquierda],
-  [CR], [Corona derecha],
+  columns: (1fr,) * 6,
+  align: center + horizon,
+  table.header([DU], [DD], [CU], [CD], [CL], [CR]),
+  position("DU"),
+  position("DD"),
+  position("CU"),
+  position("CD"),
+  position("CL"),
+  position("CR"),
+  [Esfera arriba],
+  [Esfera abajo],
+  [Corona arriba],
+  [Corona abajo],
+  [Corona izquierda],
+  [Corona derecha],
 )
+
+DU y DD están dibujadas desde arriba; las demás posiciones, de frente.
 
 Seleccione la nueva posición en la barra superior *antes* de girar el reloj. La
 posición se graba con las lecturas y las capturas. Después compruebe la señal y espere

@@ -16,7 +16,7 @@ saubere Linien im Gangdiagramm.], width: 65%)
   und wählen Sie Ihr #ui[Eingabegerät]. Klopfen Sie auf das Mikrofon: Die Anzeige
   #ui[Eingangspegel] muss ausschlagen.
 + *Geben Sie die Daten der Uhr ein.* Stellen Sie #ui[BEAT] auf die Schlagzahl des Werks
-  oder lassen Sie #ui[Schätzung] gewählt. Stellen Sie #ui[L.A.] auf den Hebungswinkel oder
+  oder lassen Sie #ui[auto] gewählt. Stellen Sie #ui[L.A.] auf den Hebungswinkel oder
   lassen Sie 52° stehen, wenn Sie ihn nicht kennen.
 + *Wählen Sie die Lage* in der oberen Leiste, zum Beispiel Zifferblatt oben, und legen Sie
   die Uhr so hin.
@@ -45,9 +45,9 @@ der eingegebene Hebungswinkel.]
 
 #block(breakable: false, table(columns: (36%, 64%),
   table.header([Was Sie sehen], [Was zu tun ist]),
-  [*0* auf dem Uhrsymbol], [Es gibt keinen Audioeingang. Wählen Sie ein anderes Eingabegerät.],
-  [*?* auf dem Uhrsymbol], [Es wird kein Schlag erkannt. Bringen Sie das Mikrofon näher an die Uhr und verringern Sie die Störgeräusche.],
-  [*!* auf dem Uhrsymbol], [Kein Schlag bei der gewählten Schlagzahl. Prüfen Sie #ui[BEAT] oder wählen Sie #ui[Schätzung].],
+  [#clock-icon("no-input") *0* auf dem Uhrsymbol], [Es gibt keinen Audioeingang. Wählen Sie ein anderes Eingabegerät.],
+  [#clock-icon("no-beat") *?* auf dem Uhrsymbol], [Es wird kein Schlag erkannt. Bringen Sie das Mikrofon näher an die Uhr und verringern Sie die Störgeräusche.],
+  [#clock-icon("other-beat") *!* auf dem Uhrsymbol], [Kein Schlag bei der gewählten Schlagzahl. Prüfen Sie #ui[BEAT] oder wählen Sie #ui[auto].],
   [Verstreute Punkte], [Das Signal ist schwach oder verrauscht. Versuchen Sie eine andere Stelle am Gehäuse.],
   [RATE, aber keine AMP.], [Das Signal reicht nur für die Gangabweichung. Verbessern Sie den Mikrofonkontakt.],
 ))

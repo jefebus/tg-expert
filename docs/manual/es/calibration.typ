@@ -8,16 +8,16 @@ tg-expert mide los tiempos de los batidos con el reloj de la tarjeta de sonido. 
 cualquier reloj de cuarzo barato, tiene un error, que puede ser de varias decenas de
 partes por millón (ppm) y cambia ligeramente con la temperatura.
 
-Ese error pasa directamente a RATE: 10 ppm son 0.864 s/día, y 50 ppm son 4.32 s/día.
+Ese error pasa directamente a RATE: 10 ppm son 0.864 s/d, y 50 ppm son 4.32 s/d.
 La calibración lo mide con un reloj de cuarzo. El resultado es el *valor cal*, en
-s/día, con el que el programa corrige todas las mediciones posteriores. En la
+s/d, con el que el programa corrige todas las mediciones posteriores. En la
 práctica, la amplitud y el error de batido no necesitan calibración.
 
 == Cómo
 
 Necesita un reloj de cuarzo, de pulsera o de pared, que haga un tic por segundo, como
 uno analógico con segundero. Su exactitud será la de la calibración, normalmente mejor
-que 0.5 s/día.
+que 0.5 s/d.
 
 1. Coloque el reloj de cuarzo muy cerca del micrófono, a ser posible tocándolo.
 2. Trabaje en una sala silenciosa. Apague los ventiladores y altavoces cercanos y no
@@ -47,7 +47,7 @@ Con los ajustes predeterminados del algoritmo, la calibración dura unos 15 minu
 el resultado. Los dos resultados deben coincidir con una diferencia de pocas décimas
 de segundo por día.
 
-#shot("calibration.png", [La calibración a la espera de una señal estable. El diagrama
+#shot("calibration.png", [La calibración en curso, al 40 %. El diagrama
 de marcha muestra los tics de referencia, y la parte derecha, las instrucciones.])
 
 == Cuánto dura su validez

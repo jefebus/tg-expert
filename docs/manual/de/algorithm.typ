@@ -28,7 +28,7 @@ benachbarter Schläge ist die Hälfte, *3600/bph Sekunden*. Bei 14400 bph dauert
 mit durchschnittlich 250 ms zwischen Tick und Tack.
 
 Wenn Sie die Schlagzahl des Werks kennen, wählen Sie sie, damit das Programm nahe dieser Periode sucht.
-#ui[Schätzung] schätzt den Rhythmus und ordnet ihn der nächstgelegenen Voreinstellung zu. Vergleichen Sie ein
+#ui[auto] schätzt den Rhythmus und ordnet ihn der nächstgelegenen Voreinstellung zu. Vergleichen Sie ein
 unerwartetes Ergebnis mit den Daten der Uhr: Auch eine stabile Schätzung kann dem falschen Rhythmus
 entsprechen. Die mit \~ markierte Schätzung ändert die gewählte Schlagzahl nicht.
 
@@ -109,7 +109,7 @@ Lässt sich die Konfiguration nicht speichern, erscheint ein Fehler, und die Än
 In den Tabellen finden Sie den ursprünglichen Wert und den Einstellbereich. Achten Sie besonders auf *± ms*: 20
 bedeutet 20 ms auf jeder Seite, nicht eine Suche von insgesamt 20 ms. Ohne ± beschreiben Millisekunden die Länge
 eines Fensters oder Segments. *×* ist ein Faktor; jeder Prozentsatz bezieht sich auf die verglichene Größe. Die
-Amplitude steht in Grad, die Kalibrierung verwendet auch Sekunden und s/t. Alle Zahlen verwenden einen
+Amplitude steht in Grad, die Kalibrierung verwendet auch Sekunden und s/d. Alle Zahlen verwenden einen
 Dezimalpunkt.
 
 Ein Wert im erlaubten Bereich reicht nicht immer: Nach der Umrechnung in Samples müssen die Fenster in den
@@ -151,7 +151,7 @@ Kalibrierungswerte.
   Bei gewählter Schlagzahl liegt die Mitte bei 7200/bph Sekunden: Mit 14400 bph
   und ±20 ms wird von 480 bis 520 ms gesucht, nicht von 230 bis 270.
   Erweitern Sie den Bereich, wenn der echte Zyklus außerhalb liegt.
-  Er wird auch mit #ui[Schätzung] zum Prüfen der Kandidaten verwendet.
+  Er wird auch mit #ui[auto] zum Prüfen der Kandidaten verwendet.
 / Suchhalbbreite für den Gegenschlag:
   Tack wird nahe der Mitte des gemessenen Zyklus gesucht. Mehr Spielraum
   kann bei tatsächlich ungleichen Tick/Tack-Abständen helfen, erlaubt
@@ -211,7 +211,7 @@ Kalibrierungswerte.
   Dieser Spielraum gehört zu jener zweiten Suche. Erweitern hilft, wenn
   das richtige Maximum außerhalb liegt; sonst kann ein benachbartes gewählt werden.
 / Mindestmaximum der kürzeren Periode:
-  Macht mit #ui[Schätzung] die Wahl einer kürzeren Periode strenger oder
+  Macht mit #ui[auto] die Wahl einer kürzeren Periode strenger oder
   großzügiger. Ihr Korrelationsmaximum muss diesen Anteil des ursprünglichen
   Maximums überschreiten. Ein höherer Prozentsatz lässt weniger kurze
   Kandidaten zu. Verglichen werden Korrelationsmaxima, keine Mikrofonlautstärken.
@@ -311,7 +311,7 @@ Sie hier etwas anpassen.
   [Anzahl der Beobachtungen], [`cal_count`], [900], [300–3600],
   [Kalibrierungsflankenschwelle (%)], [`cal_edge`], [5], [3–10],
   [Mindestabstand der Beobachtungen (s)], [`cal_interval`], [0.9], [0.5–2],
-  [Akzeptanzgenauigkeit der Anpassung (s/Tag)], [`cal_precision`], [0.1], [0.1–0.5],
+  [Akzeptanzgenauigkeit der Anpassung (s/d)], [`cal_precision`], [0.1], [0.1–0.5],
   [Untere Position in der gefalteten Sekunde (%)], [`cal_lock_low`], [40], [35–45],
   [Obere Position in der gefalteten Sekunde (%)], [`cal_lock_high`], [60], [55–65],
 )
@@ -332,7 +332,7 @@ Sie hier etwas anpassen.
   längerer Abstand verlängern das Sammeln.
 / Akzeptanzgenauigkeit der Anpassung:
   So viel Unsicherheit darf die Kalibrierung zur Annahme haben.
-  Der berechnete Wert muss darunter liegen, in s/t. Erhöhen erlaubt
+  Der berechnete Wert muss darunter liegen, in s/d. Erhöhen erlaubt
   eine weniger genaue Anpassung, verbessert aber weder die Referenz
   noch bestimmt es den Wert cal.
 / Untere Position in der gefalteten Sekunde:
@@ -352,6 +352,8 @@ Solange die #ui[Algorithmuskonfiguration…] geöffnet ist, zeigt der Echtzeit-R
 verarbeitet wird. Warten Sie auf die nächste Messung, um es zu sehen. Das Schließen des Dialogs stellt die vorherige
 Ansicht wieder her. Die Diagnoseansicht braucht mehr CPU und Speicher, wird nicht gespeichert und ändert die Ergebnisse
 nicht.
+
+#shot("algorithm-diagnostic.png", [Die Diagnoseansicht einer Uhr mit gutem Signal.], width: 85%)
 
 - #ui[Anzeigeoptionen] wählt die angezeigten Stufen, jede mit ihrer Farbe.
 - *Das Zeitdiagramm* zeigt höchstens die letzte Sekunde Ton. Alle Stufen teilen sich eine Skala. Die Zeiten beziehen

@@ -8,8 +8,8 @@ tg-expert misst die Zeitpunkte der Schläge mit dem Takt der Soundkarte. Wie jed
 Quarz hat er einen Fehler, der einige zehn Millionstel (parts per million, ppm) betragen kann und
 sich leicht mit der Temperatur ändert.
 
-Dieser Fehler geht direkt in RATE ein: 10 ppm sind 0.864 s/t, 50 ppm sind 4.32 s/t. Die
-Kalibrierung misst ihn mit einer Quarzuhr. Das Ergebnis ist der *Wert cal* in s/t, mit dem das
+Dieser Fehler geht direkt in RATE ein: 10 ppm sind 0.864 s/d, 50 ppm sind 4.32 s/d. Die
+Kalibrierung misst ihn mit einer Quarzuhr. Das Ergebnis ist der *Wert cal* in s/d, mit dem das
 Programm alle späteren Messungen korrigiert. Amplitude und Abfallfehler brauchen in der Praxis
 keine Kalibrierung.
 
@@ -17,7 +17,7 @@ keine Kalibrierung.
 
 Sie brauchen eine Quarzuhr, die einmal pro Sekunde tickt, zum Beispiel eine analoge
 Quarzarmbanduhr mit Sekundenzeiger. Ihre Genauigkeit wird zur Genauigkeit der Kalibrierung,
-typischerweise besser als 0.5 s/t.
+typischerweise besser als 0.5 s/d.
 
 1. Legen Sie die Quarzuhr ganz nah an das Mikrofon, am besten so, dass sie es berührt.
 2. Arbeiten Sie in einem ruhigen Raum. Schalten Sie Lüfter und Lautsprecher in der Nähe aus und
@@ -45,7 +45,7 @@ Mit den Standardeinstellungen des Algorithmus dauert die Kalibrierung etwa 15 Mi
 Ticks). Andere Einstellungen können die Dauer ändern. Wiederholen Sie sie einmal, um das Ergebnis
 zu bestätigen. Die beiden Ergebnisse sollten auf wenige Zehntelsekunden pro Tag übereinstimmen.
 
-#shot("calibration.png", [Die Kalibrierung wartet auf ein gleichmäßiges Signal. Das Gangdiagramm
+#shot("calibration.png", [Die laufende Kalibrierung bei 40 %. Das Gangdiagramm
 zeigt die Referenzticks, die rechte Seite die Anleitung.])
 
 == Wie lange sie gilt

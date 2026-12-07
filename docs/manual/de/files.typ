@@ -60,6 +60,9 @@ Nach #ui[Echtzeit] kommen die Aufnahmen des laufenden Abschnitts, dann der neues
 seinen Aufnahmen, dann der vorherige und so weiter. Die neueste Aufnahme jedes Abschnitts kommt
 zuerst. Aufnahme-Reiter zeigen eine Kamera, und ihr Tooltip nennt den Abschnitt.
 
+#shot("tabs.png", [Eine pausierte Sitzung mit zwei Abschnitten. Gewählt ist der Reiter der
+ersten Aufnahme von Abschnitt 2.], width: 100%)
+
 == Abschnitte und Aufnahmen löschen <delete>
 
 Es gibt drei Wege, die alle dasselbe tun:
@@ -147,7 +150,7 @@ Was sich ändert:
 - Eine Zeile in den Notizen hält die Korrektur fest.
 
 #note[Die Schlagzahl lässt sich nicht korrigieren: Messen Sie neu. Deshalb können Sie nur eine Uhr mit
-der Schlagzahl der Messung oder mit #ui[Schätzung] wählen, und Messungen mit einer anderen Schlagzahl
+der Schlagzahl der Messung oder mit #ui[auto] wählen, und Messungen mit einer anderen Schlagzahl
 bleiben, wie sie sind.]
 
 Um den laufenden Abschnitt zu korrigieren, ändern Sie den Hebungswinkel in der oberen Leiste. Sein
@@ -177,6 +180,8 @@ Abschnitt abgewählt, entfällt alles darunter.
   [#ui[Schwarzweiß]], [Diagramme in Schwarz und Grau, zum Drucken.],
   [#ui[Eigentümer aufnehmen]], [Der Name des Eigentümers, der sonst weggelassen wird.],
 )
+
+#shot("report-dialog.png", [Der Dialog zur Wahl des Berichtsinhalts.], width: 55%)
 
 === Aufbau
 

@@ -24,7 +24,7 @@ De izquierda a derecha:
   ajustes de audio.
 / Escuchar LIVE: reproduce la entrada de audio por los auriculares (consulte
   @live-listening).
-/ cal: el valor cal, de −100 a +100 s/día. Lo rellena la calibración; también se
+/ cal: el valor cal, de −100 a +100 s/d. Lo rellena la calibración; también se
   puede escribir.
 / Posición: la posición del reloj: esfera arriba, esfera abajo, corona arriba, corona
   abajo, corona izquierda, corona derecha o sin definir.
@@ -85,13 +85,13 @@ La tabla de la parte superior de cada pestaña muestra:
 
 A la izquierda de la tabla, un icono de reloj muestra el estado de la señal:
 
-#table(columns: (22%, 78%),
+#block(breakable: false, table(columns: (22%, 78%),
   table.header([Icono de reloj], [Estado]),
-  [*0*], [No hay entrada de audio.],
-  [*?*], [Hay audio, pero todavía no se ha reconocido una frecuencia de batido.],
-  [*!*], [No hay un ritmo válido a la frecuencia de batido seleccionada.],
-  [Esfera sola], [Se detectan audio y un período de batido válido.],
-)
+  [#clock-icon("no-input") *0*], [No hay entrada de audio.],
+  [#clock-icon("no-beat") *?*], [Hay audio, pero todavía no se ha reconocido una frecuencia de batido.],
+  [#clock-icon("other-beat") *!*], [No hay un ritmo válido a la frecuencia de batido seleccionada.],
+  [#clock-icon("ok")], [Se detectan audio y un período de batido válido.],
+))
 
 Los cuatro cuadrados de al lado son las cuatro ventanas de análisis; un cuadrado se
 enciende cuando su ventana tiene un período válido. Pase el cursor por el icono para
@@ -100,8 +100,8 @@ ver esta explicación en el programa.
 == El diagrama de marcha
 
 El diagrama de marcha dibuja cada batido como un punto. El batido más reciente está
-arriba, y las marcas de tiempo de la izquierda indican cuánto hace de los anteriores,
-en minutos y segundos.
+abajo, y los anteriores van subiendo. Las marcas de la izquierda son el tiempo desde que
+empezó la medición, en minutos y segundos.
 
 #shot("paper-strip.png", [El diagrama de marcha con sus controles. El tic y el toc
 forman dos líneas próximas, y al lado se ve la evolución de la amplitud.],
@@ -115,6 +115,15 @@ Cómo leerlo:
 - *Dos líneas separadas*, una del tic y otra del toc en otro color: hay error de
   batido.
 - *Puntos dispersos:* la señal es mala o el movimiento es irregular.
+
+#strips([El mismo reloj en hora, adelantando 20 s/d, atrasando 20 s/d, con error de
+batido y con mala señal.],
+  on-time: [En hora],
+  gains: [Adelanta],
+  loses: [Atrasa],
+  beat-error: [Error de batido],
+  poor-signal: [Mala señal],
+)
 
 La leyenda de la parte inferior indica las demás líneas:
 

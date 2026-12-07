@@ -16,7 +16,7 @@ waveforms and clean lines on the paperstrip.], width: 65%)
   your #ui[Input device]. Tap the microphone: the #ui[Input level] meter must
   jump.
 + *Enter the watch data.* Set #ui[BEAT] to the beat rate of the movement, or
-  leave it on #ui[guess]. Set #ui[L.A.] to its lift angle, or leave 52° if you
+  leave it on #ui[auto]. Set #ui[L.A.] to its lift angle, or leave 52° if you
   don't know it.
 + *Choose the position* in the top bar, for example dial up, and place the
   watch that way.
@@ -45,9 +45,9 @@ only as good as the lift angle you enter.]
 
 #block(breakable: false, table(columns: (36%, 64%),
   table.header([What you see], [What to do]),
-  [*0* on the clock icon], [There is no audio input. Choose another input device.],
-  [*?* on the clock icon], [No beat is recognized. Move the microphone closer and reduce the noise.],
-  [*!* on the clock icon], [No beat at the selected beat rate. Check #ui[BEAT], or choose #ui[guess].],
+  [#clock-icon("no-input") *0* on the clock icon], [There is no audio input. Choose another input device.],
+  [#clock-icon("no-beat") *?* on the clock icon], [No beat is recognized. Move the microphone closer and reduce the noise.],
+  [#clock-icon("other-beat") *!* on the clock icon], [No beat at the selected beat rate. Check #ui[BEAT], or choose #ui[auto].],
   [Scattered dots], [The signal is weak or noisy. Try another spot on the case.],
   [RATE but no AMP.], [The signal is good enough for the rate only. Improve the microphone contact.],
 ))

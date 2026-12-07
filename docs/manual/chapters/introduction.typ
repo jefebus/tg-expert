@@ -34,7 +34,7 @@ Two properties of the movement are needed to calculate them:
 == What tg-expert can do
 
 - Measure rate, amplitude and beat error in real time, in any position.
-- Guess the beat rate of an unknown movement.
+- Detect the beat rate of an unknown movement.
 - Show the beats on a paperstrip, so that irregularities are visible.
 - Record for up to 100 hours, with statistics per position.
 - Guide you through a sequence of positions and compare the results with the

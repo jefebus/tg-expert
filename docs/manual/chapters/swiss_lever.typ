@@ -1,4 +1,5 @@
 #import "../lib.typ": *
+#import "../diagrams.typ": pulses-diagram, sound-diagram
 
 = The sound of the Swiss lever escapement <swiss-lever>
 
@@ -65,7 +66,7 @@ Watch timing literature usually describes three main acoustic pulses within each
 + *Impulse.* The escape-wheel tooth travels along the impulse face and the pallet fork transfers energy to the balance. The sound is less regular and does not always appear as an isolated peak.
 + *Locking and banking.* The drop ends when the next escape-wheel tooth reaches the locking face. Immediately afterwards, the pallet fork completes its motion against the banking pin. This third pulse is usually the strongest.
 
-#shot("waveform_3_pulses.png", [Conceptual representation of the envelope of a tic or a toc.], width: 50%)
+#pulses-diagram([The three acoustic pulses of a tic or a toc, simplified.])
 
 The actual waveform contains bipolar oscillations, rebounds, and resonance tails. A short mechanical impact excites many frequencies in the movement, bridges, main plate, case, crystal, and the sensor itself. Therefore, the height of each peak depends not only on the mechanical contact but also on the contact point, watch position, microphone pressure, and frequency response of the recording system.
 
@@ -79,7 +80,7 @@ A difference in peak height between tic and toc does not by itself indicate a fa
 
 === What is measured on the sound
 
-#shot("parameters_from_sound.png", [How the rate, the beat error and the amplitude are obtained from the sound.], width: 100%)
+#sound-diagram([How the rate, the beat error and the amplitude are obtained from the sound.])
 
 == How tg-expert processes the sound
 

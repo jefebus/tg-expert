@@ -27,9 +27,11 @@ Ein Dialog zeigt dann Namen, Abtastrate und Dauer der Datei und fragt nach:
 / Uhr: eine der gespeicherten Uhren, die ihre Schlagzahl und ihren Hebungswinkel einträgt. Ändern Sie einen der
   beiden Werte von Hand, ist keine Uhr mehr gewählt.
 / Schläge pro Stunde (bph) und Hebungswinkel (Grad): die der Uhr in der Audiodatei. Eine falsche Schlagzahl ergibt
-  keine Ergebnisse; #ui[Schätzung] erkennt sie.
-/ Kalibrierung (s/Tag): der Wert cal der Soundkarte, mit der die Datei entstanden ist. Er ist mit dem aktuellen Wert
+  keine Ergebnisse; #ui[auto] erkennt sie.
+/ Kalibrierung (s/d): der Wert cal der Soundkarte, mit der die Datei entstanden ist. Er ist mit dem aktuellen Wert
   cal vorbelegt und gilt nur für diese Audiodatei: Der Wert cal Ihres eigenen Eingabegeräts ändert sich nicht.
+
+#shot("import-recording.png", [Der Dialog beim Importieren einer Audiodatei mit einem Kanal.], width: 55%)
 
 Die gewählte Uhr, Schlagzahl und der Hebungswinkel werden auch in der oberen Leiste eingestellt.
 
@@ -61,6 +63,8 @@ Position darin und ihre Länge. Sie können es beliebig verschieben.
 / Max. Tempo: analysiert die Audiodatei so schnell, wie der Computer kann.
 / Schließen: schließt die Audiodatei und kehrt zum Eingabegerät der Audioeinstellungen zurück. Das Schließen des
   Fensters oder die Wahl eines anderen Eingabegeräts tut dasselbe.
+
+#shot("recording-player.png", [Der Audiodatei-Player.], width: 45%)
 
 Die Audio-Schaltfläche in der oberen Leiste zeigt #ui[Audiodatei: Name · Rate]. Das Feld #ui[cal] zeigt den Wert cal
 der Audiodatei; eine Änderung betrifft nur die Audiodatei.
@@ -94,9 +98,9 @@ Geben Sie entweder `--watch` an, oder `--bph` und `--lift-angle` zusammen.
 #table(columns: (30%, 70%),
   table.header([Option], [Bedeutung]),
   [`--watch NAME`], [Eine gespeicherte Uhr mit ihrer Schlagzahl und ihrem Hebungswinkel.],
-  [`--bph N`], [Die Schlagzahl in bph, oder `guess` für die Schätzung.],
+  [`--bph N`], [Die Schlagzahl in bph, oder `auto`, um sie zu erkennen.],
   [`--lift-angle N`], [Der Hebungswinkel in Grad.],
-  [`--cal N`], [Der Wert cal der Soundkarte, mit der die Datei entstanden ist, in s/t. Standard: 0.],
+  [`--cal N`], [Der Wert cal der Soundkarte, mit der die Datei entstanden ist, in s/d. Standard: 0.],
   [`--channel N`], [Analysiert einen Kanal, gezählt ab 1. Standard: alle Kanäle gemischt.],
   [`--settling SECONDS`], [Lässt die ersten Sekunden der Audiodatei weg, statt die im Programm gespeicherte Stabilisierungszeit zu verwenden. `0` behält alles.],
   [`--tgj FILE`], [Speichert zusätzlich eine Sitzung mit einem Abschnitt, benannt nach der Audiodatei.],
@@ -140,7 +144,7 @@ Messwerte, einer alle 2 s, solange das Signal gut ist.
 - `Summarised` nennt den erfassten Teil der Audiodatei und wie viel davon ein gutes Signal hatte. Die ersten Messwerte
   kommen, sobald die Analyse genug Ton hat.
 - Die Zeilen tic und toc erscheinen, wenn beide für den größten Teil der Audiodatei getrennt gemessen wurden.
-- Mit `--bph guess` lässt eine Schlagzahl, die sich länger als eine Minute ändert, die Messwerte von vorn beginnen.
+- Mit `--bph auto` lässt eine Schlagzahl, die sich länger als eine Minute ändert, die Messwerte von vorn beginnen.
 - Eine Zeile ohne Messwerte zeigt `no data`, nicht null.
 
 === Rückgabewert

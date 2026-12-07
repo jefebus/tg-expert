@@ -52,7 +52,7 @@ estadística ni media. Solo las muestra la columna *actual*. Se guardan con el t
 
 == Estadísticas desde el inicio
 
-La tabla de la parte superior muestra, para la marcha (s/día), la amplitud (°) y el
+La tabla de la parte superior muestra, para la marcha (s/d), la amplitud (°) y el
 error de batido (ms):
 
 - *actual*: la última lectura;
@@ -90,23 +90,25 @@ La primera tabla muestra las posiciones medidas: el tiempo en cada una, la march
 y su σ, la amplitud (con el tic y el toc cuando se miden por separado) y el error de
 batido. Una posición solo cuenta si se midió durante al menos 2 minutos; las más cortas
 se marcan como #ui[demasiado breve], y las que no cuentan aparecen en gris. Una σ de
-más de 5 s/día se marca como #ui[marcha inestable]: la media de esa posición es menos
+más de 5 s/d se marca como #ui[marcha inestable]: la media de esa posición es menos
 fiable.
+
+#shot("positional.png", [La evaluación de un tramo medido en cinco posiciones.], width: 75%)
 
 La segunda tabla compara los resultados con los límites:
 
 #table(
   columns: (2.4fr, 1.2fr, 2.6fr),
   table.header([Criterio], [Límite], [Cómo se calcula aquí]),
-  [Marcha diaria media], [−4 / +6 s/día], [La media de las marchas de las posiciones;
+  [Marcha diaria media], [−4 / +6 s/d], [La media de las marchas de las posiciones;
     todas cuentan igual.],
-  [Diferencia horizontal − vertical], [−6 / +8 s/día], [La media de las posiciones
+  [Diferencia horizontal − vertical], [−6 / +8 s/d], [La media de las posiciones
     horizontales (DU, DD) menos la de las verticales (CU, CD, CL, CR).],
-  [Mayor diferencia entre posiciones], [≤ 10 s/día], [La mayor marcha media menos la
+  [Mayor diferencia entre posiciones], [≤ 10 s/d], [La mayor marcha media menos la
     menor.],
 )
 
-Los valores se comparan tal como se muestran, redondeados a 0.1 s/día, y cada uno se
+Los valores se comparan tal como se muestran, redondeados a 0.1 s/d, y cada uno se
 marca como #ui[dentro] o #ui[fuera].
 
 Lo que se puede evaluar depende de las posiciones medidas:
@@ -181,6 +183,8 @@ Después, para cada posición:
   al frente con la siguiente posición; #ui[Iniciar la medición ahora] tiene el foco, así
   que basta con pulsar Intro.
 
+#shot("guided.png", [La medición guiada en la tercera de cinco posiciones.], width: 55%)
+
 Tras la última posición, la ventana muestra la evaluación por posiciones del tramo
 (consulte @positional). #ui[Cerrar] cierra el tramo en su pestaña; un informe PDF
 muestra la evaluación en su primera página.
@@ -204,7 +208,7 @@ de batido. Cada uno tiene una línea discontinua en su media cuando esta cae en 
 visible. Una línea vertical con el código de posición (DU, DD, ...) marca cada cambio de
 posición. Los controles bajo la página ajustan:
 
-/ Marcha: el rango vertical del gráfico de marcha: #ui[Auto], ±10 s/día o ±50 s/día.
+/ Marcha: el rango vertical del gráfico de marcha: #ui[Auto], ±10 s/d o ±50 s/d.
 / B.E.: #ui[Todo] escala automáticamente el error de batido; elija < 1 ms o < 2 ms para
   un rango vertical fijo. Los valores mayores aparecen en el borde; los datos
   registrados y las estadísticas no cambian. Este ajuste también se aplica a las
@@ -237,7 +241,7 @@ No se puede borrar durante la calibración ni durante una medición guiada.
 == Correlaciones
 
 La página #ui[Correlaciones] usa las mismas lecturas registradas. Sus tres gráficos de
-dispersión muestran amplitud → marcha, error de batido → marcha y error de batido →
+dispersión muestran amplitud → marcha, B.E. → marcha y B.E. →
 amplitud. Los puntos no se unen, y una relación no demuestra una causa. El selector de
 posición muestra todas las posiciones como series separadas o una sola. Los colores y
 los símbolos son los mismos en todos los gráficos. #ui[(sin definir)] es una posición
@@ -251,8 +255,8 @@ El selector de tiempo #ui[Mostrar] y los rangos de los ejes se comparten con la 
 rangos aparecen en el borde.
 
 Pase el cursor por un punto para ver el tiempo transcurrido, la posición registrada y
-los valores disponibles. Una lectura sin amplitud puede aparecer en el gráfico error de
-batido → marcha; cero es un valor válido para ambos. Las lecturas en estabilización se
+los valores disponibles. Una lectura sin amplitud puede aparecer en el gráfico
+B.E. → marcha; cero es un valor válido para ambos. Las lecturas en estabilización se
 excluyen, aunque siguen contando para los rangos de los ejes de la tendencia. Los
 archivos antiguos no las marcan.
 

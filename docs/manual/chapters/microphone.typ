@@ -33,7 +33,7 @@ expensive microphone a few centimeters away.
   turning the watch.
 
 #shot("microphone-setup.jpg", [A piezo microphone housed in a case for
-watch measurement with USB interface.], width: 60%)
+watch measurement with USB interface.], width: 60%, shared: true)
 
 == Gain
 

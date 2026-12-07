@@ -17,12 +17,12 @@ Von links nach rechts:
   ihren Hebungswinkel ein. Die Speichern-Schaltfläche legt die aktuellen Werte unter einem
   Namen ab, die Löschen-Schaltfläche entfernt die gewählte Uhr.
 / BEAT: die Schlagzahl in bph. Wählen Sie eine Voreinstellung, geben Sie einen Wert ein, oder
-  wählen Sie #ui[Schätzung], damit das Programm sie findet.
+  wählen Sie #ui[auto], damit das Programm sie findet.
 / L.A.: der Hebungswinkel in Grad, von 10 bis 90.
 / Audio-Schaltfläche: zeigt den verwendeten Audioeingang. Ein Klick öffnet die
   Audioeinstellungen.
 / LIVE abhören: gibt den Audioeingang über Kopfhörer wieder (siehe @live-listening).
-/ cal: der Wert cal, von −100 bis +100 s/t. Die Kalibrierung trägt ihn ein; Sie können ihn
+/ cal: der Wert cal, von −100 bis +100 s/d. Die Kalibrierung trägt ihn ein; Sie können ihn
   auch eingeben.
 / Lage: die Lage der Uhr: Zifferblatt oben, Zifferblatt unten, Krone oben, Krone unten, Krone
   links, Krone rechts oder nicht gesetzt.
@@ -81,13 +81,13 @@ Die Tabelle oben in jedem Reiter zeigt:
 
 Links neben der Tabelle zeigt ein Uhrsymbol den Zustand des Signals:
 
-#table(columns: (26%, 74%),
+#block(breakable: false, table(columns: (26%, 74%),
   table.header([Uhrsymbol], [Zustand]),
-  [*0*], [Kein Audioeingang.],
-  [*?*], [Audio ist vorhanden, aber es wurde noch keine Schlagzahl erkannt.],
-  [*!*], [Kein gültiger Rhythmus bei der gewählten Schlagzahl.],
-  [Einfaches Zifferblatt], [Audio und eine gültige Schlagperiode werden erkannt.],
-)
+  [#clock-icon("no-input") *0*], [Kein Audioeingang.],
+  [#clock-icon("no-beat") *?*], [Audio ist vorhanden, aber es wurde noch keine Schlagzahl erkannt.],
+  [#clock-icon("other-beat") *!*], [Kein gültiger Rhythmus bei der gewählten Schlagzahl.],
+  [#clock-icon("ok")], [Audio und eine gültige Schlagperiode werden erkannt.],
+))
 
 Die vier Quadrate daneben sind die vier Analysefenster; ein Quadrat leuchtet, wenn sein Fenster
 eine gültige Periode hat. Halten Sie den Mauszeiger über das Symbol, um diese Erklärung im
@@ -95,8 +95,9 @@ Programm zu sehen.
 
 == Das Gangdiagramm
 
-Das Gangdiagramm zeichnet jeden Schlag als Punkt. Der neueste Schlag ist oben, und die
-Zeitangaben links zeigen in Minuten und Sekunden, wie lange die älteren zurückliegen.
+Das Gangdiagramm zeichnet jeden Schlag als Punkt. Der neueste Schlag ist unten,
+die älteren wandern nach oben. Die Angaben links sind die Zeit seit Beginn der Messung, in
+Minuten und Sekunden.
 
 #shot("paper-strip.png", [Das Gangdiagramm mit seinen Bedienelementen. Tick und Tack bilden
 zwei nahe beieinander liegende Linien, daneben der Amplitudenverlauf.],
@@ -110,6 +111,15 @@ So lesen Sie es:
 - *Zwei getrennte Linien*, eine für den Tick und eine in anderer Farbe für den Tack: Es gibt
   einen Abfallfehler.
 - *Verstreute Punkte:* Das Signal ist schlecht, oder das Werk läuft unregelmäßig.
+
+#strips([Dieselbe Uhr: genau, 20 s/d Vorgang, 20 s/d Nachgang, mit Abfallfehler und mit
+schlechtem Signal.],
+  on-time: [Geht richtig],
+  gains: [Geht vor],
+  loses: [Geht nach],
+  beat-error: [Abfallfehler],
+  poor-signal: [Schlechtes Signal],
+)
 
 Die Legende unten nennt die übrigen Linien:
 

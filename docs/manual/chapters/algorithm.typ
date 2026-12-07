@@ -31,7 +31,7 @@ At 14400 bph, for example, the cycle lasts 500 ms, with an average 250 ms
 between tic and toc.
 
 If you know the beat rate of the movement, select it, so that the program
-searches near that period. #ui[guess] estimates the rhythm and matches it to the
+searches near that period. #ui[auto] estimates the rhythm and matches it to the
 nearest preset.
 Check an unexpected result against the watch's specifications: even a stable
 estimate can represent the wrong rhythm. The estimate marked with \~
@@ -163,7 +163,7 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   Allows for a watch whose period differs from nominal. With a
   selected beat rate, the center is 7200/bph seconds: at 14400 bph and ±20 ms, the search
   covers 480–520 ms, not 230–270. Widen it if the real cycle falls outside
-  that window. It is also used with #ui[guess], to check the candidates.
+  that window. It is also used with #ui[auto], to check the candidates.
 / Opposite-beat search half-width:
   Toc is sought near the middle of the measured cycle. More room may help
   with genuinely uneven tic/toc timing, but also allows an unrelated peak
@@ -221,7 +221,7 @@ Saving movement settings does not overwrite locked, unedited calibration values.
   search. Widening it makes sense if the correct peak is outside; otherwise
   it may allow a neighboring peak to be chosen.
 / Minimum shorter-period peak:
-  With #ui[guess], makes the choice of a shorter period more or less demanding.
+  With #ui[auto], makes the choice of a shorter period more or less demanding.
   Its correlation peak must exceed this percentage of the original peak.
   Raising the percentage lets fewer shorter candidates through.
   These are correlation peaks, not the volume of microphone sounds.
@@ -322,7 +322,7 @@ drift to calculate the cal value. Check the placement and the noise (see
   [Observation count], [`cal_count`], [900], [300–3600],
   [Calibration edge threshold (%)], [`cal_edge`], [5], [3–10],
   [Minimum observation interval (s)], [`cal_interval`], [0.9], [0.5–2],
-  [Fit acceptance precision (s/day)], [`cal_precision`], [0.1], [0.1–0.5],
+  [Fit acceptance precision (s/d)], [`cal_precision`], [0.1], [0.1–0.5],
   [Lower position in folded second (%)], [`cal_lock_low`], [40], [35–45],
   [Upper position in folded second (%)], [`cal_lock_high`], [60], [55–65],
 )
@@ -360,6 +360,8 @@ While #ui[Algorithm configuration…] is open, the real-time tab shows how the
 sound is processed, stage by stage. Wait for the next measurement to see it.
 Closing the dialog restores the previous view. The diagnostic view uses more
 CPU and memory, is not saved, and does not change the results.
+
+#shot("algorithm-diagnostic.png", [The diagnostic view of a watch with a good signal.], width: 85%)
 
 - #ui[Display options] selects the stages to show, each with its color.
 - *The time graph* shows up to the last second of sound. All stages share one

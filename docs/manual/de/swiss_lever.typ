@@ -1,4 +1,5 @@
 #import "../lib.typ": *
+#import "../diagrams.typ": pulses-diagram, sound-diagram
 
 = Das Schlaggeräusch der Schweizer Ankerhemmung <swiss-lever>
 
@@ -65,7 +66,7 @@ Die Fachliteratur zur Uhrenmessung beschreibt in jedem Tick oder Tack meist drei
 + *Impuls.* Der Ankerradzahn läuft über die Hebefläche, und der Anker überträgt Energie auf die Unruh. Das Geräusch ist weniger regelmäßig und erscheint nicht immer als einzelnes Maximum.
 + *Sperrung und Anschlag.* Der Fall endet, wenn der nächste Ankerradzahn die Sperrfläche erreicht. Unmittelbar danach beendet der Anker seinen Weg am Anschlag. Dieser dritte Impuls ist meist der stärkste.
 
-#shot("waveform_3_pulses.png", [Prinzipdarstellung der Hüllkurve eines Ticks oder Tacks.], width: 50%)
+#pulses-diagram([Die drei akustischen Impulse eines Ticks oder Tacks, vereinfacht.])
 
 Die reale Signalform enthält bipolare Schwingungen, Rückpraller und Resonanzausläufer. Ein kurzer mechanischer Stoß regt viele Frequenzen in Werk, Brücken, Platine, Gehäuse, Glas und im Sensor selbst an. Die Höhe jedes Maximums hängt daher nicht nur vom mechanischen Kontakt ab, sondern auch von der Kontaktstelle, der Lage der Uhr, dem Anpressdruck des Mikrofons und dem Frequenzgang des Aufzeichnungssystems.
 
@@ -79,7 +80,7 @@ Ein Höhenunterschied zwischen den Maxima von Tick und Tack weist allein noch ni
 
 === Was am Geräusch gemessen wird
 
-#shot("parameters_from_sound.png", [Wie Gangabweichung, Abfallfehler und Amplitude aus dem Geräusch gewonnen werden.], width: 100%)
+#sound-diagram([Wie Gangabweichung, Abfallfehler und Amplitude aus dem Geräusch gewonnen werden.])
 
 == Wie tg-expert den Ton verarbeitet
 

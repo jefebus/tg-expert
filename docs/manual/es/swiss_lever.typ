@@ -1,4 +1,5 @@
 #import "../lib.typ": *
+#import "../diagrams.typ": pulses-diagram, sound-diagram
 
 = El sonido del escape suizo de áncora <swiss-lever>
 
@@ -65,7 +66,7 @@ La literatura sobre medición de relojes suele describir tres impulsos acústico
 + *Impulso.* El diente de la rueda de escape recorre la cara de impulso y el áncora transmite energía al volante. El sonido es menos regular y no siempre aparece como un pico aislado.
 + *Bloqueo y tope.* La caída termina cuando el siguiente diente de la rueda de escape alcanza la cara de bloqueo. Inmediatamente después, el áncora completa su recorrido contra el tope. Este tercer impulso suele ser el más fuerte.
 
-#shot("waveform_3_pulses.png", [Representación conceptual de la envolvente de un tic o un toc.], width: 50%)
+#pulses-diagram([Los tres impulsos acústicos de un tic o un toc, simplificados.])
 
 La forma de onda real contiene oscilaciones bipolares, rebotes y colas de resonancia. Un golpe mecánico breve excita muchas frecuencias en el movimiento, los puentes, la platina, la caja, el cristal y el propio sensor. Por eso la altura de cada pico no depende solo del contacto mecánico, sino también del punto de contacto, la posición del reloj, la presión del micrófono y la respuesta en frecuencia del sistema de grabación.
 
@@ -79,7 +80,7 @@ Una diferencia de altura entre los picos del tic y del toc no indica por sí sol
 
 === Qué se mide en el sonido
 
-#shot("parameters_from_sound.png", [Cómo se obtienen del sonido la marcha, el error de batido y la amplitud.], width: 100%)
+#sound-diagram([Cómo se obtienen del sonido la marcha, el error de batido y la amplitud.])
 
 == Cómo procesa el sonido tg-expert
 

@@ -14,8 +14,8 @@ Ein mechanisches Werk erzeugt pro Schwingung der Unruh zwei Geräusche, den *Tic
 den *Tack*. Jedes davon ist ein *Schlag*: eine Gruppe kurzer Klicks der Hemmung. Aus den
 Zeitpunkten der Schläge bestimmt das Programm:
 
-/ Gangabweichung: wie viel die Uhr vor- oder nachgeht, in Sekunden pro Tag (s/t). Eine
-  Gangabweichung von +5 s/t bedeutet, dass die Uhr jeden Tag 5 Sekunden vorgeht.
+/ Gangabweichung: wie viel die Uhr vor- oder nachgeht, in Sekunden pro Tag (s/d). Eine
+  Gangabweichung von +5 s/d bedeutet, dass die Uhr jeden Tag 5 Sekunden vorgeht.
 / Amplitude: wie weit die Unruh aus ihrer Ruhelage ausschwingt, in Grad. Ein gesundes,
   voll aufgezogenes Werk zeigt mit Zifferblatt oben typischerweise 270° bis 310°. Eine
   niedrige Amplitude weist oft auf eine schwache Zugfeder, verschmutztes Öl oder

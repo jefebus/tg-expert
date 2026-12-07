@@ -19,6 +19,7 @@
 = Glossary
 
 / Amplitude: the swing of the balance wheel from its rest position, in degrees.
+/ auto: the setting of BEAT with which the program finds the beat rate.
 / Beat: one tic or one toc. The balance wheel makes two beats per oscillation.
 / Beat error: how uneven the intervals from tic to toc and from toc to tic are,
   in ms. It is always positive.
@@ -30,7 +31,6 @@
 / dBFS: decibels relative to full scale. 0 dBFS is the loudest signal the
   input can record.
 / Full mode: the default way of analyzing the sound, with noise suppression.
-/ guess: the setting of BEAT with which the program finds the beat rate.
 / Lift angle: the angle over which the balance wheel is in contact with the
   escapement, in degrees.
 / Lift time: the time the balance wheel takes to pass through the lift angle.

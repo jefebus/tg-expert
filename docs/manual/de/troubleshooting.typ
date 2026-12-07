@@ -35,9 +35,9 @@ Audiosystem, oder beenden Sie JACK.
 == Falsche Schlagzahl
 
 *Das Uhrsymbol zeigt "!", BEAT zeigt einen mit \~ markierten Wert, oder die Gangabweichung ist absurd
-(Hunderte von s/t).*
+(Hunderte von s/d).*
 
-- Mit #ui[Schätzung] kann das Programm bei schwachem Signal auf eine falsche Schlagzahl einrasten. Stellen Sie
+- Mit #ui[auto] kann das Programm bei schwachem Signal auf eine falsche Schlagzahl einrasten. Stellen Sie
   sie von Hand ein, wenn Sie sie kennen.
 - Haben Sie die Schlagzahl von Hand eingestellt, vergleichen Sie sie mit den Werkdaten. 21600 und 28800 bph
   sind die häufigsten Werte. Ein Werk mit 18000 bph, das auf 21600 eingestellt ist, liegt außerhalb des
