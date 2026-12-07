@@ -32,7 +32,7 @@ static void pending_finish(GtkWidget *dialog, struct pending_dialog *p, int resp
 {
 	if(p->answered) return;
 	p->answered = 1;
-	if(p->done) p->done(response, p->data);
+	if(p->done) p->done(dialog, response, p->data);
 	if(p->free_data) p->free_data(p->data);
 	p->data = NULL;
 	if(dialog) gtk_widget_destroy(dialog);

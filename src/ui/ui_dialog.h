@@ -28,11 +28,13 @@
 
 /**
  * @brief What to do with the answer to a dialog.
- * @param response The response id (GTK_RESPONSE_...). GTK_RESPONSE_NONE when
- * the dialog was destroyed without an answer (e.g. with its parent).
+ * @param dialog The dialog, still alive, to read its widgets; NULL when it
+ * was destroyed without an answer (e.g. with its parent).
+ * @param response The response id (GTK_RESPONSE_...); GTK_RESPONSE_NONE when
+ * @p dialog is NULL.
  * @param data The data given to tg_dialog_open().
  */
-typedef void (*tg_dialog_done)(int response, void *data);
+typedef void (*tg_dialog_done)(GtkWidget *dialog, int response, void *data);
 
 /**
  * @brief Show a dialog without waiting for it. On the first response, @p done

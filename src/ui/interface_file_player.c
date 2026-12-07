@@ -127,16 +127,59 @@ static int recording_use_watch(struct main_window *w, const char *watch, int bph
 	return 1;
 }
 
+/* The Import recording dialog while it is open, for its answer */
+struct recording_options {
+	struct main_window *w;
+	struct audio_file_info info;
+	GtkWidget *channel_combo; // NULL for a mono recording
+	GtkWidget *cal_spin;
+	struct recording_watch r;
+};
+
+static void recording_options_free(void *data)
+{
+	struct recording_options *o = data;
+	audio_file_info_clear(&o->info);
+	g_free(o);
+}
+
+static void recording_options_answered(GtkWidget *dialog, int response, void *data)
+{
+	UNUSED(dialog);
+	struct recording_options *o = data;
+	if(response != GTK_RESPONSE_ACCEPT) return;
+	struct main_window *w = o->w;
+	int channel = AUDIO_FILE_MIX;
+	if(o->channel_combo) {
+		const gchar *id = gtk_combo_box_get_active_id(GTK_COMBO_BOX(o->channel_combo));
+		if(id) channel = atoi(id);
+	}
+	gtk_spin_button_update(GTK_SPIN_BUTTON(o->cal_spin));
+	int cal = (int)gtk_spin_button_get_value(GTK_SPIN_BUTTON(o->cal_spin));
+	gchar *watch = g_strdup(gtk_combo_box_get_active_id(GTK_COMBO_BOX(o->r.watch)));
+	int bph = bph_combo_value(o->r.bph);
+	if(bph < 0) bph = 0;
+	gtk_spin_button_update(GTK_SPIN_BUTTON(o->r.la));
+	double la = gtk_spin_button_get_value(GTK_SPIN_BUTTON(o->r.la));
+	if(recording_use_watch(w, watch && *watch ? watch : NULL, bph, la) &&
+		request_audio_file(w, o->info.path, channel, cal))
+		error("%s", _("The recording cannot be opened now."));
+	g_free(watch);
+}
+
 /* What the recording is, and the channel, watch and calibration to use with it */
 static void recording_options_dialog(struct main_window *w, const char *path)
 {
-	struct audio_file_info info = {0};
+	struct recording_options *o = g_new0(struct recording_options, 1);
+	o->w = w;
 	char *message = NULL;
-	if(audio_file_probe(path, &info, &message)) {
+	if(audio_file_probe(path, &o->info, &message)) {
 		error("%s", message ? message : _("The recording could not be opened."));
 		g_free(message);
+		recording_options_free(o);
 		return;
 	}
+	struct audio_file_info info = o->info; // a copy to read; o owns its strings
 
 	/* TRANSLATORS: a WAV or FLAC file used as the audio input: it is imported,
 	 * it is not a session file that is opened */
@@ -196,34 +239,36 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 	gtk_box_pack_start(GTK_BOX(content), heading, FALSE, FALSE, 0);
 	grid = tg_boxed_list_new();
 	gtk_box_pack_start(GTK_BOX(content), grid, FALSE, FALSE, 0);
-	struct recording_watch r = {.w = w, .updating = 1};
-	r.watch = gtk_combo_box_text_new();
-	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(r.watch), "", _(WATCH_NONE_LABEL));
+	struct recording_watch *r = &o->r;
+	r->w = w;
+	r->updating = 1;
+	r->watch = gtk_combo_box_text_new();
+	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(r->watch), "", _(WATCH_NONE_LABEL));
 	gchar **names = list_watches(w);
 	for(int i = 0; names[i]; i++)
-		gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(r.watch), names[i], names[i]);
+		gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(r->watch), names[i], names[i]);
 	g_strfreev(names);
 	const char *current_watch = selected_watch(w);
-	if(!current_watch || !gtk_combo_box_set_active_id(GTK_COMBO_BOX(r.watch), current_watch))
-		gtk_combo_box_set_active_id(GTK_COMBO_BOX(r.watch), "");
-	gtk_widget_set_tooltip_text(r.watch, _("Saved watches (bph and lift angle)"));
-	dialog_row(grid, _("Watch"), r.watch);
+	if(!current_watch || !gtk_combo_box_set_active_id(GTK_COMBO_BOX(r->watch), current_watch))
+		gtk_combo_box_set_active_id(GTK_COMBO_BOX(r->watch), "");
+	gtk_widget_set_tooltip_text(r->watch, _("Saved watches (bph and lift angle)"));
+	dialog_row(grid, _("Watch"), r->watch);
 
-	r.bph = bph_combo_new();
-	bph_combo_show(r.bph, w->bph);
-	gtk_widget_set_tooltip_text(r.bph,
+	r->bph = bph_combo_new();
+	bph_combo_show(r->bph, w->bph);
+	gtk_widget_set_tooltip_text(r->bph,
 		_("The beat rate of the watch in the recording,\n"
 		  "or \"guess\" to detect it."));
-	dialog_row(grid, _("Beats per hour (bph)"), r.bph);
+	dialog_row(grid, _("Beats per hour (bph)"), r->bph);
 
-	r.la = gtk_spin_button_new_with_range(MIN_LA, MAX_LA, 1);
-	gtk_entry_set_width_chars(GTK_ENTRY(r.la), 4);
-	gtk_spin_button_set_value(GTK_SPIN_BUTTON(r.la), w->la);
-	dialog_row(grid, _("Lift angle (degrees)"), r.la);
-	r.updating = 0;
-	g_signal_connect(r.watch, "changed", G_CALLBACK(recording_watch_changed), &r);
-	g_signal_connect(r.bph, "changed", G_CALLBACK(recording_values_changed), &r);
-	g_signal_connect(r.la, "value-changed", G_CALLBACK(recording_values_changed), &r);
+	r->la = gtk_spin_button_new_with_range(MIN_LA, MAX_LA, 1);
+	gtk_entry_set_width_chars(GTK_ENTRY(r->la), 4);
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(r->la), w->la);
+	dialog_row(grid, _("Lift angle (degrees)"), r->la);
+	r->updating = 0;
+	g_signal_connect(r->watch, "changed", G_CALLBACK(recording_watch_changed), r);
+	g_signal_connect(r->bph, "changed", G_CALLBACK(recording_values_changed), r);
+	g_signal_connect(r->la, "value-changed", G_CALLBACK(recording_values_changed), r);
 
 	GtkWidget *cal_spin = gtk_spin_button_new_with_range(MIN_CAL, MAX_CAL, 1);
 	gtk_spin_button_set_numeric(GTK_SPIN_BUTTON(cal_spin), FALSE);
@@ -240,34 +285,36 @@ static void recording_options_dialog(struct main_window *w, const char *path)
 	gtk_widget_set_margin_top(help, TG_SPACE_XS);
 	gtk_box_pack_start(GTK_BOX(content), help, FALSE, FALSE, 0);
 
-	gtk_widget_show_all(dialog);
-	int response = gtk_dialog_run(GTK_DIALOG(dialog));
-	int channel = AUDIO_FILE_MIX;
-	if(channel_combo) {
-		const gchar *id = gtk_combo_box_get_active_id(GTK_COMBO_BOX(channel_combo));
-		if(id) channel = atoi(id);
-	}
-	gtk_spin_button_update(GTK_SPIN_BUTTON(cal_spin));
-	int cal = (int)gtk_spin_button_get_value(GTK_SPIN_BUTTON(cal_spin));
-	gchar *watch = g_strdup(gtk_combo_box_get_active_id(GTK_COMBO_BOX(r.watch)));
-	int bph = bph_combo_value(r.bph);
-	if(bph < 0) bph = 0;
-	gtk_spin_button_update(GTK_SPIN_BUTTON(r.la));
-	double la = gtk_spin_button_get_value(GTK_SPIN_BUTTON(r.la));
-	gtk_widget_destroy(dialog);
+	o->channel_combo = channel_combo;
+	o->cal_spin = cal_spin;
+	tg_dialog_open(dialog, recording_options_answered, o, recording_options_free);
+}
 
-	if(response == GTK_RESPONSE_ACCEPT &&
-		recording_use_watch(w, watch && *watch ? watch : NULL, bph, la) &&
-		request_audio_file(w, info.path, channel, cal))
-		error("%s", _("The recording cannot be opened now."));
-	g_free(watch);
-	audio_file_info_clear(&info);
+static gchar *recording_folder = NULL; // where the last recording was chosen
+
+/* A recording chosen in the file chooser: its options next */
+static void recording_chosen(GtkWidget *dialog, int response, void *data)
+{
+	struct main_window *w = data;
+	if(response != GTK_RESPONSE_ACCEPT) return;
+	gchar *path = NULL;
+	GFile *gf = gtk_file_chooser_get_file(GTK_FILE_CHOOSER(dialog));
+	if(gf) {
+		path = g_file_get_path(gf);
+		g_object_unref(gf);
+	}
+	if(!path) return;
+	g_free(recording_folder);
+	recording_folder = g_path_get_dirname(path);
+	gchar *utf8 = g_filename_to_utf8(path, -1, NULL, NULL, NULL);
+	if(utf8) recording_options_dialog(w, utf8);
+	g_free(utf8);
+	g_free(path);
 }
 
 /* File > Import recording…, and "Audio file…" in the audio settings */
 void open_recording_dialog(struct main_window *w)
 {
-	static gchar *folder = NULL; // where the last recording was chosen
 	if(w->calibrate || w->calibration_stop_pending || w->restart_audio || w->restart_algorithm)
 		return;
 	GtkWidget *dialog = gtk_file_chooser_dialog_new(_("Import recording"),
@@ -288,25 +335,8 @@ void open_recording_dialog(struct main_window *w)
 	gtk_file_filter_add_pattern(all_filter, "*");
 	gtk_file_chooser_add_filter(chooser, all_filter);
 	gtk_file_chooser_set_filter(chooser, filter);
-	if(folder) gtk_file_chooser_set_current_folder(chooser, folder);
-
-	gchar *path = NULL;
-	if(gtk_dialog_run(GTK_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT) {
-		GFile *gf = gtk_file_chooser_get_file(chooser);
-		if(gf) {
-			path = g_file_get_path(gf);
-			g_object_unref(gf);
-		}
-	}
-	gtk_widget_destroy(dialog);
-	if(!path) return;
-
-	g_free(folder);
-	folder = g_path_get_dirname(path);
-	gchar *utf8 = g_filename_to_utf8(path, -1, NULL, NULL, NULL);
-	if(utf8) recording_options_dialog(w, utf8);
-	g_free(utf8);
-	g_free(path);
+	if(recording_folder) gtk_file_chooser_set_current_folder(chooser, recording_folder);
+	tg_dialog_open(dialog, recording_chosen, w, NULL);
 }
 
 /* The recording again from its start, in a new run, with the same channel and cal */

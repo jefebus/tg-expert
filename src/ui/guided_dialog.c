@@ -302,11 +302,32 @@ static void handle_start_position(struct guided_ui *ui)
 	rebuild(ui);
 }
 
+/* What the question about stopping needs once it is answered */
+struct stop_question {
+	struct main_window *w;
+	struct guided_ui *ui;
+};
+
+static void stop_answered(GtkWidget *dialog, int response, void *data)
+{
+	UNUSED(dialog);
+	struct stop_question *q = data;
+	struct main_window *w = q->w;
+	struct guided_ui *ui = q->ui;
+	// The measurement went on meanwhile, and may have ended or stopped (its
+	// window closed: ui is then no longer w->guided_ui and is not used)
+	if(response != GTK_RESPONSE_ACCEPT || w->guided_ui != ui || !guided_active(&ui->g))
+		return;
+	guided_stop(&ui->g, GUIDED_CANCEL_USER);
+	interface_close_run(w);
+	interface_update_sensitivity(w);
+	gtk_widget_destroy(ui->window);
+}
+
 /* Stop before the end, after asking: the positions measured stay in the run,
  * which is closed into its tab */
 static void handle_stop(struct guided_ui *ui)
 {
-	struct main_window *w = ui->w;
 	GtkWidget *d = gtk_message_dialog_new(GTK_WINDOW(ui->window),
 		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
 		GTK_BUTTONS_NONE, "%s", _("Stop the guided measurement?"));
@@ -318,14 +339,10 @@ static void handle_stop(struct guided_ui *ui)
 		/* TRANSLATORS: guided measurement: stop it before the end */
 		_("_Stop"), GTK_RESPONSE_ACCEPT, NULL);
 	gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_CANCEL);
-	int r = gtk_dialog_run(GTK_DIALOG(d));
-	gtk_widget_destroy(d);
-	// The measurement went on meanwhile, and may have ended or stopped
-	if(r != GTK_RESPONSE_ACCEPT || w->guided_ui != ui || !guided_active(&ui->g)) return;
-	guided_stop(&ui->g, GUIDED_CANCEL_USER);
-	interface_close_run(w);
-	interface_update_sensitivity(w);
-	gtk_widget_destroy(ui->window);
+	struct stop_question *q = g_new(struct stop_question, 1);
+	q->w = ui->w;
+	q->ui = ui;
+	tg_dialog_open(d, stop_answered, q, g_free);
 }
 
 /* The end: the run, on hold, is closed into its tab */

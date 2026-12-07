@@ -267,6 +267,12 @@ static void remove_runtime_timers(struct main_window *w)
 	}
 }
 
+static void startup_audio_answered(GtkWidget *dialog, int response, void *w)
+{
+	UNUSED(dialog);
+	if(response == GTK_RESPONSE_ACCEPT) audio_settings_open(w);
+}
+
 /* Shown once at startup when no input could be opened, with a way to fix it */
 static void startup_audio_warning(struct main_window *w)
 {
@@ -279,9 +285,7 @@ static void startup_audio_warning(struct main_window *w)
 	gtk_dialog_add_buttons(GTK_DIALOG(dialog), _("_Close"), GTK_RESPONSE_CLOSE,
 		_("_Audio settings…"), GTK_RESPONSE_ACCEPT, NULL);
 	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_ACCEPT);
-	int response = gtk_dialog_run(GTK_DIALOG(dialog));
-	gtk_widget_destroy(dialog);
-	if(response == GTK_RESPONSE_ACCEPT) audio_settings_open(w);
+	tg_dialog_open(dialog, startup_audio_answered, w, NULL);
 }
 
 /* One attempt to open the audio input. Errors are collected by the caller. */
@@ -632,6 +636,21 @@ static void handle_stop_calibration(GtkButton *button, struct main_window *w)
 	handle_calibrate(NULL, w);
 }
 
+static void start_listening(struct main_window *w);
+
+/* The warning about headphones, answered: listening starts on Continue */
+static void listen_warning_answered(GtkWidget *dialog, int response, void *data)
+{
+	UNUSED(dialog);
+	struct main_window *w = data;
+	if(response != GTK_RESPONSE_ACCEPT) {
+		w->listen_active = 0;
+		audio_settings_update(w);
+		return;
+	}
+	start_listening(w);
+}
+
 void handle_listen_toggled(GtkToggleButton *button, struct main_window *w)
 {
 	if(w->listen_updating) return;
@@ -641,6 +660,7 @@ void handle_listen_toggled(GtkToggleButton *button, struct main_window *w)
 		audio_settings_update(w);
 		return;
 	}
+	// The first time, a warning about headphones comes first
 	if(!w->listen_warning_shown) {
 		GtkWidget *dialog = gtk_message_dialog_new(GTK_WINDOW(w->window),
 			GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_WARNING,
@@ -650,16 +670,16 @@ void handle_listen_toggled(GtkToggleButton *button, struct main_window *w)
 		gtk_dialog_add_buttons(GTK_DIALOG(dialog), _("_Cancel"), GTK_RESPONSE_CANCEL,
 			_("_Continue"), GTK_RESPONSE_ACCEPT, NULL);
 		gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_CANCEL);
-		int response = gtk_dialog_run(GTK_DIALOG(dialog));
-		gtk_widget_destroy(dialog);
 		w->listen_warning_shown = 1;
-		if(response != GTK_RESPONSE_ACCEPT) {
-			w->listen_active = 0;
-			audio_settings_update(w);
-			return;
-		}
+		tg_dialog_open(dialog, listen_warning_answered, w, NULL);
+		return;
 	}
+	start_listening(w);
+}
 
+/* Live listening through the output device of the audio settings */
+static void start_listening(struct main_window *w)
+{
 	char *message = NULL;
 	if(!w->audio_ok ||
 		start_audio_monitor(get_audio_output_device(), w->listen_volume, &message)) {
@@ -719,8 +739,25 @@ static void apply_calibration_value(struct main_window *w, int value, gboolean p
 	}
 }
 
-static gboolean confirm_provisional_calibration(
-	struct main_window *w, const struct snapshot *snapshot)
+/* The provisional estimate of a calibration stopped early, and the window */
+struct calibration_question {
+	struct main_window *w;
+	int estimate;
+};
+
+static void provisional_calibration_answered(GtkWidget *dialog, int response, void *data)
+{
+	UNUSED(dialog);
+	struct calibration_question *q = data;
+	if(response == GTK_RESPONSE_ACCEPT && !q->w->zombie) {
+		apply_calibration_value(q->w, q->estimate, TRUE);
+		update_sensitivity(q->w);
+	}
+}
+
+/* Calibration stopped before it was complete: ask whether to use its
+ * provisional estimate; it is applied when the answer comes */
+static void ask_provisional_calibration(struct main_window *w, const struct snapshot *snapshot)
 {
 	char estimate[32], previous[32];
 	format_calibration_value(snapshot->cal_estimate_result, estimate, sizeof(estimate));
@@ -739,9 +776,10 @@ static gboolean confirm_provisional_calibration(
 	gtk_dialog_add_buttons(GTK_DIALOG(dialog), _("_Keep previous calibration"),
 		GTK_RESPONSE_CANCEL, _("_Apply estimate"), GTK_RESPONSE_ACCEPT, NULL);
 	gtk_dialog_set_default_response(GTK_DIALOG(dialog), GTK_RESPONSE_CANCEL);
-	int response = gtk_dialog_run(GTK_DIALOG(dialog));
-	gtk_widget_destroy(dialog);
-	return response == GTK_RESPONSE_ACCEPT;
+	struct calibration_question *q = g_new(struct calibration_question, 1);
+	q->w = w;
+	q->estimate = snapshot->cal_estimate_result;
+	tg_dialog_open(dialog, provisional_calibration_answered, q, g_free);
 }
 
 void request_algorithm_restart(struct main_window *w, int light)
@@ -871,9 +909,8 @@ guint refresh(struct main_window *w)
 			apply_calibration_value(w, w->active_snapshot->cal_result, FALSE);
 			save_on_change(w);
 		} else if(w->active_snapshot->cal_state == 0 &&
-			w->active_snapshot->cal_estimate_available &&
-			confirm_provisional_calibration(w, w->active_snapshot)) {
-			apply_calibration_value(w, w->active_snapshot->cal_estimate_result, TRUE);
+			w->active_snapshot->cal_estimate_available) {
+			ask_provisional_calibration(w, w->active_snapshot);
 		}
 		update_sensitivity(w);
 	}
@@ -896,9 +933,11 @@ static void computer_callback(void *w)
 	if(audio_file_max_speed_running()) return;
 	gdk_threads_add_idle((GSourceFunc)refresh, w);
 }
+
 /* Closing the message about a fatal error ends the program */
-static void quit_after_message(int response, void *app)
+static void quit_after_message(GtkWidget *dialog, int response, void *app)
 {
+	UNUSED(dialog);
 	UNUSED(response);
 	g_application_quit(G_APPLICATION(app));
 }
