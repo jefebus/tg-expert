@@ -38,8 +38,8 @@ static GtkWidget *current_measurement_tab(struct main_window *w)
 void delete_update(struct main_window *w)
 {
 	int enabled = current_measurement_tab(w) != NULL;
-	if(w->delete_item) set_menu_item_enabled(w, w->delete_item, enabled);
-	if(w->lift_angle_item) set_menu_item_enabled(w, w->lift_angle_item, enabled);
+	set_menu_item_enabled(w, w->delete_action, enabled);
+	set_menu_item_enabled(w, w->lift_angle_action, enabled);
 	if(w->delete_button)
 		gtk_widget_set_sensitive(
 			w->delete_button, enabled && !w->calibrate && !w->calibration_stop_pending);
@@ -171,7 +171,7 @@ static void lift_dialog_answered(GtkWidget *dialog, int response, void *data)
 	gtk_widget_queue_draw(w->notebook);
 }
 
-void handle_lift_angle(GtkMenuItem *m, struct main_window *w)
+void handle_lift_angle(GtkWidget *m, struct main_window *w)
 {
 	UNUSED(m);
 	GtkWidget *tab = current_measurement_tab(w);

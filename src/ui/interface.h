@@ -66,15 +66,16 @@ struct main_window {
 	GtkWidget *snapshot_name;
 	GtkWidget *snapshot_name_entry;
 	GtkWidget *snapshot_position_combo;
-	int position_updating; // set while the position combo is changed programmatically
-	int live_position;     // position for the next snapshot (real-time tab)
-	GtkWidget *cal_button; // "Start calibration" / "Stop calibration" menu item
+	int position_updating;	   // set while the position combo is changed programmatically
+	int live_position;	   // position for the next snapshot (real-time tab)
+	GSimpleAction *cal_action; // Tools > Start / Stop calibration
+	GMenu *cal_section;	   // its menu entry, whose label follows the state
 	GtkWidget *notebook;
-	GtkWidget *new_session_item;
-	GtkWidget *open_item;
-	GtkWidget *algorithm_item;
+	GSimpleAction *new_session_action;
+	GSimpleAction *open_action;
+	GSimpleAction *algorithm_action;
 	GtkWidget *algorithm_dialog;
-	GtkWidget *guided_item;		      // Tools > Guided measurement…
+	GSimpleAction *guided_action;	      // Tools > Guided measurement…
 	GtkWidget *positional_window;	      // Tools > Positional evaluation, NULL when closed
 	GtkWidget *positional_box;	      // its contents, rebuilt when the Trend changes
 	const struct trend *positional_trend; // the Trend it shows, and its readings then
@@ -83,11 +84,11 @@ struct main_window {
 	int guided_hold;	     // the run in progress is on hold: its Trend gets no readings
 	int guided_preset;	     // the last choices of the guided measurement (ini)
 	int guided_minutes;
-	GtkWidget *save_item;
-	GtkWidget *save_as_item;
-	GtkWidget *export_item;
-	GtkWidget *report_item; // File > Export report (PDF)
-	GtkWidget *session_bar; // notice about the watch of an opened session
+	GSimpleAction *save_action;
+	GSimpleAction *save_as_action;
+	GSimpleAction *export_action;
+	GSimpleAction *report_action; // File > Export report (PDF)
+	GtkWidget *session_bar;	      // notice about the watch of an opened session
 	GtkWidget *session_bar_label;
 	GtkWidget *session_bar_use; // "Use <watch> to continue measuring"
 	struct output_panel *active_panel;
@@ -112,20 +113,21 @@ struct main_window {
 	GtkWidget *record_button;  // "Record" / "Pause"
 	GtkWidget *live_tab_label; // title of the real-time tab, shows the state
 	int recording;
-	int run_number;		      // the current run, while recording
-	int64_t run_start;	      // when it started, seconds since 1970 UTC
-	struct snapshot *last_live;   // last usable live state of the current run, or NULL
-	gint64 last_live_us;	      // audio_clock_us() time it was copied
-	char *run_notes;	      // notes of the run being recorded (UTF-8, owned), or NULL
-	char *run_name;		      // name of the run being recorded (UTF-8, owned, the recording's file), or NULL
-	int run_last_snap;	      // the highest snapshot number given in the run being recorded
-	int run_number_used;	      // the highest run number given in the session, also of deleted runs
-	GtkWidget *delete_range_item; // Edit > Delete selected range
-	GtkWidget *delete_item;	      // Edit > Delete run or snapshot… (TG-35)
-	GtkWidget *lift_angle_item;   // Edit > Correct watch or lift angle…
-	GtkWidget *delete_button;     // the same, next to the name field of a run or snapshot tab
-	GtkWidget *recent_item;	      // File > Open recent (TG-36)
-	GtkWidget *recent_menu;	      // its submenu, one entry per recent session
+	int run_number;			    // the current run, while recording
+	int64_t run_start;		    // when it started, seconds since 1970 UTC
+	struct snapshot *last_live;	    // last usable live state of the current run, or NULL
+	gint64 last_live_us;		    // audio_clock_us() time it was copied
+	char *run_notes;		    // notes of the run being recorded (UTF-8, owned), or NULL
+	char *run_name;			    // name of the run being recorded (UTF-8, owned, the recording's file), or NULL
+	int run_last_snap;		    // the highest snapshot number given in the run being recorded
+	int run_number_used;		    // the highest run number given in the session, also of deleted runs
+	GSimpleAction *delete_range_action; // Edit > Delete selected range
+	GSimpleAction *delete_action;	    // Edit > Delete run or snapshot… (TG-35)
+	GSimpleAction *lift_angle_action;   // Edit > Correct watch or lift angle…
+	GtkWidget *delete_button;	    // the same, next to the name field of a run or snapshot tab
+	GSimpleAction *recent_action;	    // File > Open recent (TG-36), with the path
+	GMenu *recent_model;		    // its submenu, one entry per recent session
+	GMenu *recent_parent;		    // the part of File that has Open recent, at RECENT_POSITION
 
 	struct computer *computer;
 	struct snapshot *active_snapshot;
@@ -162,8 +164,8 @@ struct main_window {
 	int device_cal;			// the input device's cal, kept while a recording is the input
 
 	/* Recording controls (TG-07), shown only while a recording is the input */
-	GtkWidget *open_recording_item; // File > Import recording…
-	GtkWidget *file_player;		// the recording player window, shown while a recording is the input
+	GSimpleAction *open_recording_action; // File > Import recording…
+	GtkWidget *file_player;		      // the recording player window, shown while a recording is the input
 	GtkWidget *file_name_label;
 	GtkWidget *file_play_button;
 	GtkWidget *file_restart_button;

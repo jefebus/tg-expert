@@ -26,11 +26,11 @@ static void session_remember(struct main_window *w, const char *path);
 
 void update_export_item(struct main_window *w)
 {
-	if(!w->export_item) return;
+	if(!w->export_action) return;
 	struct trend *trend = current_trend(w, NULL);
 	int enabled = trend && trend->count > 0;
-	if(menu_item_wanted(w->export_item) != enabled)
-		set_menu_item_enabled(w, w->export_item, enabled);
+	if(menu_item_wanted(w->export_action) != enabled)
+		set_menu_item_enabled(w, w->export_action, enabled);
 }
 
 static void chooser_set_filters(GtkFileChooser *chooser, const char *extension)
@@ -645,11 +645,8 @@ static void session_new(struct main_window *w, struct session_step *st)
 
 /* ---- File > Open recent (TG-36) ---- */
 
-static void handle_open_recent(GtkMenuItem *item, struct main_window *w)
+void open_recent_session(struct main_window *w, const char *path)
 {
-	// Copied: opening the session rebuilds this menu
-	gchar *path = g_strdup(g_object_get_data(G_OBJECT(item), "path"));
-	if(!path) return;
 	if(!g_file_test(path, G_FILE_TEST_IS_REGULAR)) {
 		// The session in use stays as it is
 		session_message(w, GTK_MESSAGE_ERROR,
@@ -657,7 +654,6 @@ static void handle_open_recent(GtkMenuItem *item, struct main_window *w)
 			path);
 	} else
 		session_open(w, path, NULL, NULL, NULL); // asks first about unsaved changes
-	g_free(path);
 }
 
 /* gtk_widget_destroy() cannot be given to gtk_container_foreach() directly:
@@ -675,30 +671,39 @@ void container_clear(GtkContainer *container)
 }
 
 /* The entries of File > Open recent, from the settings: the file name,
- * with the whole path as tooltip */
+ * numbered. Each one activates win.open-recent with its path. */
 void recent_menu_update(struct main_window *w)
 {
-	if(!w->recent_menu) return;
-	container_clear(GTK_CONTAINER(w->recent_menu));
+	if(!w->recent_model) return;
+	g_menu_remove_all(w->recent_model);
 	gchar **list = session_recent_read(w->config_file, RECENT_SESSIONS_MAX);
-	int n = 0;
-	for(; list[n]; n++) {
+	for(int n = 0; list[n]; n++) {
 		gchar *base = g_path_get_basename(list[n]);
-		// Numbered, without mnemonics: a file name may contain "_"
-		gchar *label = g_strdup_printf("%d. %s", n + 1, base);
-		GtkWidget *item = gtk_menu_item_new_with_label(label);
-		gtk_widget_set_tooltip_text(item, list[n]);
-		g_object_set_data_full(G_OBJECT(item), "path", g_strdup(list[n]), g_free);
-		g_signal_connect(item, "activate", G_CALLBACK(handle_open_recent), w);
-		gtk_menu_shell_append(GTK_MENU_SHELL(w->recent_menu), item);
-		gtk_widget_show(item);
+		// Numbered, and "_" doubled: a menu label takes "_" for a mnemonic
+		gchar **parts = g_strsplit(base, "_", -1);
+		gchar *escaped = g_strjoinv("__", parts);
+		gchar *label = g_strdup_printf("%d. %s", n + 1, escaped);
+		GMenuItem *item = g_menu_item_new(label, NULL);
+		g_menu_item_set_action_and_target_value(
+			item, "win.open-recent", g_variant_new_string(list[n]));
+		g_menu_append_item(w->recent_model, item);
+		g_object_unref(item);
 		g_free(label);
+		g_free(escaped);
+		g_strfreev(parts);
 		g_free(base);
 	}
+	// The submenu with its entries, or a greyed entry without any
+	if(w->recent_parent) {
+		g_menu_remove(w->recent_parent, RECENT_POSITION);
+		if(list[0])
+			g_menu_insert_submenu(w->recent_parent, RECENT_POSITION, _("Open recent"),
+				G_MENU_MODEL(w->recent_model));
+		else
+			g_menu_insert(w->recent_parent, RECENT_POSITION, _("Open recent"),
+				"win.open-recent-none");
+	}
 	g_strfreev(list);
-	g_object_set_data(G_OBJECT(w->recent_item), "has-entries", GINT_TO_POINTER(n > 0));
-	gtk_widget_set_sensitive(
-		w->recent_item, n > 0 && !w->calibrate && !w->calibration_stop_pending);
 }
 
 /* A session file opened or saved: first in File > Open recent, kept in the settings */
@@ -913,19 +918,19 @@ void session_watch_change(struct main_window *w, const char *name, session_done 
 	tg_dialog_open(d, watch_question_answered, q, watch_question_free);
 }
 
-void handle_new_session(GtkMenuItem *m, struct main_window *w)
+void handle_new_session(GtkWidget *m, struct main_window *w)
 {
 	UNUSED(m);
 	session_new(w, NULL);
 }
 
-void handle_save(GtkMenuItem *m, struct main_window *w)
+void handle_save(GtkWidget *m, struct main_window *w)
 {
 	UNUSED(m);
 	session_save(w, step_new(w, NULL, NULL, NULL));
 }
 
-void handle_save_as(GtkMenuItem *m, struct main_window *w)
+void handle_save_as(GtkWidget *m, struct main_window *w)
 {
 	UNUSED(m);
 	session_save_as(w, step_new(w, NULL, NULL, NULL));
@@ -976,7 +981,7 @@ static char *csv_suggested_name(struct main_window *w)
 
 static void csv_path_chosen(struct main_window *w, const char *path, int format, void *data);
 
-void export_trend_csv(GtkMenuItem *m, struct main_window *w)
+void export_trend_csv(GtkWidget *m, struct main_window *w)
 {
 	UNUSED(m);
 	struct trend *trend = current_trend(w, NULL);
@@ -1058,7 +1063,7 @@ static void open_chooser_answered(GtkWidget *dialog, int response, void *data)
 	g_free(filename);
 }
 
-void handle_open_session(GtkMenuItem *m, struct main_window *w)
+void handle_open_session(GtkWidget *m, struct main_window *w)
 {
 	UNUSED(m);
 	GtkWidget *dialog = gtk_file_chooser_dialog_new(_("Open session"), GTK_WINDOW(w->window),

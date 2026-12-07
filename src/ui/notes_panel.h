@@ -72,11 +72,11 @@ void notes_panel_show_measurement(
  */
 void notes_panel_forget(struct notes_panel *np, char **target); // the notes are being freed
 /**
- * @brief Connect a menu toggle to panel visibility.
+ * @brief Connect the check entry of the menu to panel visibility.
  * @param np Notes panel.
- * @param check_item Toggle menu item.
+ * @param action Its action, with a boolean state.
  */
-void notes_panel_attach_toggle(struct notes_panel *np, GtkWidget *check_item);
+void notes_panel_attach_toggle(struct notes_panel *np, GSimpleAction *action);
 /**
  * @brief Read the saved panel visibility preference.
  * @param w Main window containing the settings.

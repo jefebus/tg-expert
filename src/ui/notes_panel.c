@@ -56,10 +56,10 @@ struct notes_panel {
 	GtkWidget *measurement_title;
 	GtkWidget *measurement_view;
 	GtkTextBuffer *measurement_buffer;
-	GtkWidget *toggle; // check menu item, or NULL
-	char **target;	   // the notes shown (of a run or snapshot), NULL if none
-	int updating;	   // the widgets are being filled from the session
-	int width;	   // px, chosen by dragging the grip at the left edge
+	GSimpleAction *toggle; // View > Project and notes panel (boolean state), or NULL
+	char **target;	       // the notes shown (of a run or snapshot), NULL if none
+	int updating;	       // the widgets are being filled from the session
+	int width;	       // px, chosen by dragging the grip at the left edge
 	int dragging;
 	double drag_x; // pointer x (root) and width when the drag started
 	int drag_width;
@@ -203,10 +203,12 @@ static void handle_hide(GtkButton *b, struct notes_panel *np)
 	notes_panel_set_visible(np, 0);
 }
 
-static void handle_toggle(GtkCheckMenuItem *item, struct notes_panel *np)
+/* The check entry of the menu, chosen: its state is what is asked */
+static void handle_toggle(GSimpleAction *action, GVariant *state, struct notes_panel *np)
 {
+	g_simple_action_set_state(action, state);
 	if(np->updating) return;
-	notes_panel_set_visible(np, gtk_check_menu_item_get_active(item));
+	notes_panel_set_visible(np, g_variant_get_boolean(state));
 }
 
 static int remembered_width(struct main_window *w)
@@ -471,10 +473,10 @@ void notes_panel_forget(struct notes_panel *np, char **target)
 	if(np && np->target == target) notes_panel_show_measurement(np, NULL, NULL, NULL);
 }
 
-void notes_panel_attach_toggle(struct notes_panel *np, GtkWidget *check_item)
+void notes_panel_attach_toggle(struct notes_panel *np, GSimpleAction *action)
 {
-	np->toggle = check_item;
-	g_signal_connect(check_item, "toggled", G_CALLBACK(handle_toggle), np);
+	np->toggle = action;
+	g_signal_connect(action, "change-state", G_CALLBACK(handle_toggle), np);
 }
 
 int notes_panel_remembered_visible(struct main_window *w)
@@ -496,7 +498,7 @@ void notes_panel_set_visible(struct notes_panel *np, int visible)
 	g_key_file_set_boolean(np->w->config_file, "tg", CONFIG_KEY_VISIBLE, visible);
 	if(np->toggle) {
 		np->updating++;
-		gtk_check_menu_item_set_active(GTK_CHECK_MENU_ITEM(np->toggle), visible);
+		g_simple_action_set_state(np->toggle, g_variant_new_boolean(visible));
 		np->updating--;
 	}
 }

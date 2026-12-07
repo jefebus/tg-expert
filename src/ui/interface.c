@@ -490,7 +490,7 @@ gboolean delete_event(GtkWidget *widget, GdkEvent *event, gpointer w)
 	return TRUE; // closed by quit(), once the unsaved changes are answered
 }
 
-void handle_quit(GtkMenuItem *m, struct main_window *w)
+void handle_quit(GtkWidget *m, struct main_window *w)
 {
 	UNUSED(m);
 	if(!w->zombie) session_confirm_discard(w, quit_if_ok, NULL, NULL);
@@ -563,52 +563,42 @@ static void update_sensitivity(struct main_window *w)
 	// The audio settings dialog locks itself when audio cannot be changed
 	audio_settings_update(w);
 
-	// Always allow stopping a running calibration, whichever tab is shown
-	gtk_widget_set_sensitive(w->cal_button,
-		(live || w->calibrate) && !w->restart_algorithm && !w->calibration_stop_pending &&
-			!w->algorithm_dialog);
-	gtk_menu_item_set_label(GTK_MENU_ITEM(w->cal_button),
-		w->calibrate ? _("Stop calibration") : _("Start calibration"));
+	// Always allow stopping a running calibration, whichever tab is shown;
+	// a guided measurement controls the run, and calibration would stop it
+	int guided = guided_window_active(w);
+	int calibration_allowed = (live || w->calibrate) && !w->restart_algorithm &&
+		!w->calibration_stop_pending && !w->algorithm_dialog && !guided;
+	action_set_enabled(w->cal_action, calibration_allowed);
+	calibration_menu_update(w);
 
 	// Other menu entries are locked while calibrating (Quit stays available)
-	gtk_widget_set_sensitive(w->new_session_item, !calibration_locked);
-	gtk_widget_set_sensitive(w->open_item, !calibration_locked);
-	if(w->recent_item)
-		gtk_widget_set_sensitive(w->recent_item,
-			!calibration_locked &&
-				GPOINTER_TO_INT(g_object_get_data(
-					G_OBJECT(w->recent_item), "has-entries")));
-	if(w->open_recording_item)
-		gtk_widget_set_sensitive(w->open_recording_item,
-			!calibration_locked && !w->restart_audio && !w->restart_algorithm);
+	action_set_enabled(w->new_session_action, !calibration_locked);
+	action_set_enabled(w->open_action, !calibration_locked);
+	action_set_enabled(w->recent_action, !calibration_locked);
+	action_set_enabled(w->open_recording_action,
+		!calibration_locked && !w->restart_audio && !w->restart_algorithm && !guided);
 	file_player_update(w);
-	// The guided measurement controls the run, and calibration would stop it
-	int guided = guided_window_active(w);
 	if(w->record_button)
 		gtk_widget_set_sensitive(w->record_button, !calibration_locked && !guided);
-	if(guided) gtk_widget_set_sensitive(w->cal_button, FALSE);
 	if(w->active_panel && w->active_panel->calibration_stop_button)
-		gtk_widget_set_sensitive(w->active_panel->calibration_stop_button,
-			gtk_widget_get_sensitive(w->cal_button));
-	if(w->open_recording_item && guided)
-		gtk_widget_set_sensitive(w->open_recording_item, FALSE);
-	// Its positions are physical: not with a recording as the input
-	if(w->guided_item)
 		gtk_widget_set_sensitive(
-			w->guided_item, !calibration_locked && (guided || !audio_file_is_open()));
+			w->active_panel->calibration_stop_button, calibration_allowed);
+	// Its positions are physical: not with a recording as the input
+	action_set_enabled(
+		w->guided_action, !calibration_locked && (guided || !audio_file_is_open()));
 	update_position_combo(w);
 	/* Readings of the live Trend are not deleted while calibrating, nor during a
 	 * guided measurement, which counts them (TG-45) */
 	if(w->active_panel) op_set_trend_editing(w->active_panel, !calibration_locked && !guided);
-	gtk_widget_set_sensitive(w->algorithm_item,
+	action_set_enabled(w->algorithm_action,
 		!calibration_locked && !w->restart_audio && !w->restart_algorithm &&
 			!w->algorithm_dialog);
-	gtk_widget_set_sensitive(w->save_item, !calibration_locked);
-	gtk_widget_set_sensitive(w->save_as_item, !calibration_locked);
-	if(w->export_item)
-		gtk_widget_set_sensitive(
-			w->export_item, menu_item_wanted(w->export_item) && !calibration_locked);
-	if(w->report_item) gtk_widget_set_sensitive(w->report_item, !calibration_locked);
+	action_set_enabled(w->save_action, !calibration_locked);
+	action_set_enabled(w->save_as_action, !calibration_locked);
+	if(w->export_action)
+		action_set_enabled(w->export_action,
+			menu_item_wanted(w->export_action) && !calibration_locked);
+	action_set_enabled(w->report_action, !calibration_locked);
 	delete_update(w);
 }
 
@@ -627,7 +617,7 @@ void interface_update_sensitivity(struct main_window *w)
 	update_sensitivity(w);
 }
 
-void handle_calibrate(GtkMenuItem *b, struct main_window *w)
+void handle_calibrate(GtkWidget *b, struct main_window *w)
 {
 	UNUSED(b);
 	if(guided_window_active(w)) return;
@@ -966,7 +956,7 @@ static void start_interface(GApplication *app, void *p)
 	w->positional_box = NULL;
 	w->positional_trend = NULL;
 	w->positional_count = 0;
-	w->guided_item = NULL;
+	w->guided_action = NULL;
 	w->guided_ui = NULL;
 	w->guided_hold = 0;
 	w->guided_preset = GUIDED_PRESET_5;
@@ -1001,7 +991,7 @@ static void start_interface(GApplication *app, void *p)
 	w->pending_audio_file_channel = AUDIO_FILE_MIX;
 	w->pending_audio_file_cal = 0;
 	w->device_cal = 0;
-	w->open_recording_item = NULL;
+	w->open_recording_action = NULL;
 	w->file_player = NULL;
 	w->file_name_label = NULL;
 	w->file_play_button = NULL;
@@ -1026,10 +1016,15 @@ static void start_interface(GApplication *app, void *p)
 	w->window = NULL;
 	w->notebook = NULL;
 	w->snapshot_position_combo = NULL;
-	w->new_session_item = NULL;
-	w->save_as_item = NULL;
-	w->export_item = NULL;
-	w->report_item = NULL;
+	w->new_session_action = NULL;
+	w->open_action = NULL;
+	w->save_action = NULL;
+	w->save_as_action = NULL;
+	w->export_action = NULL;
+	w->report_action = NULL;
+	w->algorithm_action = NULL;
+	w->cal_action = NULL;
+	w->cal_section = NULL;
 	w->session_bar = NULL;
 	w->session_bar_label = NULL;
 	w->session_bar_use = NULL;
@@ -1053,12 +1048,13 @@ static void start_interface(GApplication *app, void *p)
 	w->run_name = NULL;
 	w->run_last_snap = 0;
 	w->run_number_used = 0;
-	w->delete_range_item = NULL;
-	w->delete_item = NULL;
-	w->lift_angle_item = NULL;
+	w->delete_range_action = NULL;
+	w->delete_action = NULL;
+	w->lift_angle_action = NULL;
 	w->delete_button = NULL;
-	w->recent_item = NULL;
-	w->recent_menu = NULL;
+	w->recent_action = NULL;
+	w->recent_model = NULL;
+	w->recent_parent = NULL;
 
 	load_config(w);
 	set_audio_output_device_name(w->audio_output_device_name);

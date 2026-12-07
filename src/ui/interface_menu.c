@@ -22,18 +22,28 @@
 
 #include "interface_internal.h"
 
-/* Menu items whose availability depends on the program state (e.g. "Export
- * data" only with Trend readings) remember the wanted state here, so that
- * calibration can lock them and later restore them correctly. */
-void set_menu_item_enabled(struct main_window *w, GtkWidget *item, int enabled)
+/* The menus are a GMenu model whose entries activate actions of the window
+ * ("win.save"...): an action disabled greys its entry and its shortcut out.
+ * GTK 4 builds its menus the same way. */
+
+void action_set_enabled(GSimpleAction *action, int enabled)
 {
-	g_object_set_data(G_OBJECT(item), "enabled-wanted", GINT_TO_POINTER(enabled ? 1 : 2));
-	gtk_widget_set_sensitive(item, enabled && !w->calibrate && !w->calibration_stop_pending);
+	if(action) g_simple_action_set_enabled(action, enabled != 0);
 }
 
-int menu_item_wanted(GtkWidget *item)
+/* Actions whose availability depends on the program state (e.g. "Export
+ * data" only with Trend readings) remember the wanted state here, so that
+ * calibration can lock them and later restore them correctly. */
+void set_menu_item_enabled(struct main_window *w, GSimpleAction *action, int enabled)
 {
-	return GPOINTER_TO_INT(g_object_get_data(G_OBJECT(item), "enabled-wanted")) != 2;
+	if(!action) return;
+	g_object_set_data(G_OBJECT(action), "enabled-wanted", GINT_TO_POINTER(enabled ? 1 : 2));
+	action_set_enabled(action, enabled && !w->calibrate && !w->calibration_stop_pending);
+}
+
+int menu_item_wanted(GSimpleAction *action)
+{
+	return GPOINTER_TO_INT(g_object_get_data(G_OBJECT(action), "enabled-wanted")) != 2;
 }
 
 /* Path of the installed manual, or NULL if it is not there. It is looked for
@@ -106,7 +116,7 @@ static gchar *find_manual(void)
 /* Open the manual in the PDF viewer, or the releases page if it is not installed.
  * On Windows, GLib starts the viewer through gspawn-win64-helper.exe, which
  * the installer ships next to the executable (packaging/tg-expert_resources). */
-static void handle_manual(GtkMenuItem *m, struct main_window *w)
+static void handle_manual(GtkWidget *m, struct main_window *w)
 {
 	UNUSED(m);
 	gchar *path = find_manual();
@@ -142,13 +152,99 @@ static void bar_label(GtkWidget *bar, const char *text, const char *tooltip)
 }
 
 /* An entry of the main menu (label with a mnemonic) and its submenu */
-static GtkWidget *menu_add(GtkWidget *main_menu, const char *label)
+static GMenu *menu_add(GMenu *main_menu, const char *label)
 {
-	GtkWidget *item = gtk_menu_item_new_with_mnemonic(label);
-	GtkWidget *menu = gtk_menu_new();
-	gtk_menu_item_set_submenu(GTK_MENU_ITEM(item), menu);
-	gtk_menu_shell_append(GTK_MENU_SHELL(main_menu), item);
+	GMenu *menu = g_menu_new();
+	g_menu_append_submenu(main_menu, label, G_MENU_MODEL(menu));
+	g_object_unref(menu); // main_menu holds it
 	return menu;
+}
+
+/* A part of a menu, between separators */
+static GMenu *menu_section(GMenu *menu)
+{
+	GMenu *section = g_menu_new();
+	g_menu_append_section(menu, NULL, G_MENU_MODEL(section));
+	g_object_unref(section);
+	return section;
+}
+
+/* An action of the window, "win.<name>", and its entry in @p menu */
+static GSimpleAction *menu_action(struct main_window *w, GMenu *menu, const char *name,
+	const char *label, GCallback activate)
+{
+	GSimpleAction *action = g_simple_action_new(name, NULL);
+	if(activate) g_signal_connect(action, "activate", activate, w);
+	g_action_map_add_action(G_ACTION_MAP(w->window), G_ACTION(action));
+	g_object_unref(action); // the window holds it
+	if(menu) {
+		gchar *detailed = g_strconcat("win.", name, NULL);
+		g_menu_append(menu, label, detailed);
+		g_free(detailed);
+	}
+	return action;
+}
+
+static void menu_accel(struct main_window *w, const char *action, const char *accel)
+{
+	const char *accels[] = {accel, NULL};
+	gtk_application_set_accels_for_action(w->app, action, accels);
+}
+
+/* The activate handlers of the actions: they call the handlers of the
+ * window, which do not depend on how they are reached */
+#define MENU_HANDLER(name, call)                                             \
+	static void act_##name(GSimpleAction *a, GVariant *v, gpointer data) \
+	{                                                                    \
+		UNUSED(a);                                                   \
+		UNUSED(v);                                                   \
+		struct main_window *w = data;                                \
+		call;                                                        \
+	}
+
+static void handle_delete_range(GtkWidget *item, struct main_window *w);
+static void handle_about(GtkWidget *m, struct main_window *w);
+MENU_HANDLER(new_session, handle_new_session(NULL, w))
+MENU_HANDLER(open, handle_open_session(NULL, w))
+MENU_HANDLER(import_recording, open_recording_dialog(w))
+MENU_HANDLER(save, handle_save(NULL, w))
+MENU_HANDLER(save_as, handle_save_as(NULL, w))
+MENU_HANDLER(export_data, export_trend_csv(NULL, w))
+MENU_HANDLER(export_report, report_dialog_open(w))
+MENU_HANDLER(quit, handle_quit(NULL, w))
+MENU_HANDLER(delete_range, handle_delete_range(NULL, w))
+MENU_HANDLER(delete_tab, handle_delete(NULL, w))
+MENU_HANDLER(lift_angle, handle_lift_angle(NULL, w))
+MENU_HANDLER(audio_settings, audio_settings_open(w))
+MENU_HANDLER(algorithm, algorithm_settings_open(w))
+MENU_HANDLER(calibration, handle_calibrate(NULL, w))
+MENU_HANDLER(guided, guided_window_open(w))
+MENU_HANDLER(positional, positional_window_open(w))
+MENU_HANDLER(manual, handle_manual(NULL, w))
+MENU_HANDLER(about, handle_about(NULL, w))
+MENU_HANDLER(main_menu, gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(w->menu_button), TRUE))
+
+/* File > Open recent: the entry carries the path of its session */
+static void act_open_recent(GSimpleAction *a, GVariant *path, gpointer data)
+{
+	UNUSED(a);
+	open_recent_session(data, g_variant_get_string(path, NULL));
+}
+
+/* Tools > Start calibration, or Stop calibration while calibrating */
+void calibration_menu_update(struct main_window *w)
+{
+	if(!w->cal_section) return;
+	const char *label = w->calibrate ? _("Stop calibration") : _("Start calibration");
+	gchar *current = NULL;
+	if(g_menu_model_get_n_items(G_MENU_MODEL(w->cal_section)) > 0)
+		g_menu_model_get_item_attribute(
+			G_MENU_MODEL(w->cal_section), 0, G_MENU_ATTRIBUTE_LABEL, "s", &current);
+	if(g_strcmp0(current, label)) {
+		if(current) g_menu_remove(w->cal_section, 0);
+		g_menu_append(w->cal_section, label, "win.calibration");
+	}
+	g_free(current);
 }
 
 /* "tg-expert 0.14.0 — Project (file.tgj) *" (session_window_title) without
@@ -244,7 +340,7 @@ GdkPixbuf *program_icon(int size)
 	return p;
 }
 
-static void handle_about(GtkMenuItem *m, struct main_window *w)
+static void handle_about(GtkWidget *m, struct main_window *w)
 {
 	UNUSED(m);
 	/* All the texts are the program's own, so that they follow its translation.
@@ -276,16 +372,18 @@ static struct output_panel *selected_output_panel(struct main_window *w)
 	return op ? op : w->active_panel;
 }
 
-static void edit_menu_show(GtkWidget *menu, struct main_window *w)
+/* The main menu opens: Edit > Delete selected range follows the selection
+ * of the Trend shown */
+static void main_menu_toggled(GtkToggleButton *button, struct main_window *w)
 {
-	UNUSED(menu);
+	if(!gtk_toggle_button_get_active(button)) return;
 	struct output_panel *op = selected_output_panel(w);
 	int enabled = op && op->trend_delete_button &&
 		gtk_widget_get_sensitive(op->trend_delete_button);
-	set_menu_item_enabled(w, w->delete_range_item, enabled);
+	set_menu_item_enabled(w, w->delete_range_action, enabled);
 }
 
-static void handle_delete_range(GtkMenuItem *item, struct main_window *w)
+static void handle_delete_range(GtkWidget *item, struct main_window *w)
 {
 	UNUSED(item);
 	struct output_panel *op = selected_output_panel(w);
@@ -306,12 +404,6 @@ void init_main_window(struct main_window *w)
 
 	gtk_window_set_title(GTK_WINDOW(w->window), PROGRAM_NAME " " VERSION);
 	gtk_window_set_icon_name(GTK_WINDOW(w->window), ICON_NAME);
-
-	// Keyboard shortcuts of the menu entries, shown next to them. They only work
-	// while the entry is available, so the calibration locks apply to them too.
-	GtkAccelGroup *accel = gtk_accel_group_new();
-	gtk_window_add_accel_group(GTK_WINDOW(w->window), accel);
-	g_object_unref(accel);
 
 	// Header bar: the session in the title, the watch in the subtitle
 	// (header_update); Record/Pause and Take Snapshot at the start, the main
@@ -347,7 +439,7 @@ void init_main_window(struct main_window *w)
 	gtk_button_set_image(GTK_BUTTON(w->menu_button),
 		gtk_image_new_from_icon_name("open-menu-symbolic", GTK_ICON_SIZE_BUTTON));
 	gtk_widget_set_tooltip_text(w->menu_button, _("Main menu (F10)"));
-	gtk_widget_add_accelerator(w->menu_button, "clicked", accel, GDK_KEY_F10, 0, 0);
+	g_signal_connect(w->menu_button, "toggled", G_CALLBACK(main_menu_toggled), w);
 	gtk_header_bar_pack_end(GTK_HEADER_BAR(w->header_bar), w->menu_button);
 
 	w->listen_button = gtk_toggle_button_new_with_label(_("Listen LIVE"));
@@ -502,180 +594,119 @@ void init_main_window(struct main_window *w)
 		name_label); // "Current run:" on runs
 
 	make_file_player(w);
-	// Main menu: File, Edit, View, Settings, Tools, Help
-	GtkWidget *main_menu = gtk_menu_new();
-	GtkWidget *file_menu = menu_add(main_menu, _("_File"));
-	GtkWidget *edit_menu = menu_add(main_menu, _("_Edit"));
-	GtkWidget *view_menu = menu_add(main_menu, _("_View"));
-	GtkWidget *settings_menu = menu_add(main_menu, _("_Settings"));
-	GtkWidget *tools_menu = menu_add(main_menu, _("_Tools"));
-	GtkWidget *help_menu = menu_add(main_menu, _("_Help"));
+	// Main menu: File, Edit, View, Settings, Tools, Help. Keyboard shortcuts
+	// are those of the actions, shown next to the entries; they only work while
+	// the action is enabled, so the calibration locks apply to them too.
+	GMenu *main_menu = g_menu_new();
+	GMenu *file_menu = menu_add(main_menu, _("_File"));
+	GMenu *edit_menu = menu_add(main_menu, _("_Edit"));
+	GMenu *view_menu = menu_add(main_menu, _("_View"));
+	GMenu *settings_menu = menu_add(main_menu, _("_Settings"));
+	GMenu *tools_menu = menu_add(main_menu, _("_Tools"));
+	GMenu *help_menu = menu_add(main_menu, _("_Help"));
 
 	// File: the session (one document with the project, the runs and the
 	// snapshots), importing recordings, data export and Quit
-	w->new_session_item = gtk_menu_item_new_with_label(_("New session"));
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->new_session_item);
-	g_signal_connect(w->new_session_item, "activate", G_CALLBACK(handle_new_session), w);
-	gtk_widget_add_accelerator(w->new_session_item, "activate", accel, GDK_KEY_n,
-		GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
-
-	w->open_item = gtk_menu_item_new_with_label(_("Open session…"));
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->open_item);
-	g_signal_connect(w->open_item, "activate", G_CALLBACK(handle_open_session), w);
-	gtk_widget_add_accelerator(
-		w->open_item, "activate", accel, GDK_KEY_o, GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
-
-	// The last sessions opened or saved (TG-36), the newest first
-	w->recent_item = gtk_menu_item_new_with_label(_("Open recent"));
-	w->recent_menu = gtk_menu_new();
-	gtk_menu_item_set_submenu(GTK_MENU_ITEM(w->recent_item), w->recent_menu);
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->recent_item);
+	GMenu *section = menu_section(file_menu);
+	w->new_session_action = menu_action(
+		w, section, "new-session", _("New session"), G_CALLBACK(act_new_session));
+	menu_accel(w, "win.new-session", "<Control>n");
+	w->open_action =
+		menu_action(w, section, "open", _("Open session…"), G_CALLBACK(act_open));
+	menu_accel(w, "win.open", "<Control>o");
+	// The last sessions opened or saved (TG-36), the newest first; without
+	// any, a greyed entry (an action never enabled) instead of the submenu
+	w->recent_model = g_menu_new(); // w holds it
+	w->recent_parent = section;
+	menu_action(w, section, "open-recent-none", _("Open recent"), NULL);
+	action_set_enabled(
+		G_SIMPLE_ACTION(g_action_map_lookup_action(G_ACTION_MAP(w->window), "open-recent-none")),
+		FALSE);
+	w->recent_action = g_simple_action_new("open-recent", G_VARIANT_TYPE_STRING);
+	g_signal_connect(w->recent_action, "activate", G_CALLBACK(act_open_recent), w);
+	g_action_map_add_action(G_ACTION_MAP(w->window), G_ACTION(w->recent_action));
+	g_object_unref(w->recent_action);
 	recent_menu_update(w);
-
 	// A WAV or FLAC recording as the audio input (TG-07)
-	w->open_recording_item = gtk_menu_item_new_with_label(_("Import recording…"));
-	gtk_widget_set_tooltip_text(w->open_recording_item,
-		_("Analyze a WAV or FLAC recording instead of the live input."));
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->open_recording_item);
-	g_signal_connect_swapped(
-		w->open_recording_item, "activate", G_CALLBACK(open_recording_dialog), w);
+	w->open_recording_action = menu_action(w, section, "import-recording",
+		_("Import recording…"), G_CALLBACK(act_import_recording));
 
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), gtk_separator_menu_item_new());
-
-	w->save_item = gtk_menu_item_new_with_label(_("Save"));
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->save_item);
-	g_signal_connect(w->save_item, "activate", G_CALLBACK(handle_save), w);
-	gtk_widget_add_accelerator(
-		w->save_item, "activate", accel, GDK_KEY_s, GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
-
-	w->save_as_item = gtk_menu_item_new_with_label(_("Save as…"));
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->save_as_item);
-	g_signal_connect(w->save_as_item, "activate", G_CALLBACK(handle_save_as), w);
-	gtk_widget_add_accelerator(w->save_as_item, "activate", accel, GDK_KEY_s,
-		GDK_CONTROL_MASK | GDK_SHIFT_MASK, GTK_ACCEL_VISIBLE);
-
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), gtk_separator_menu_item_new());
+	section = menu_section(file_menu);
+	w->save_action = menu_action(w, section, "save", _("Save"), G_CALLBACK(act_save));
+	menu_accel(w, "win.save", "<Control>s");
+	w->save_as_action =
+		menu_action(w, section, "save-as", _("Save as…"), G_CALLBACK(act_save_as));
+	menu_accel(w, "win.save-as", "<Control><Shift>s");
 
 	// The Trend of the selected tab, as CSV (TG-02), and the session report (TG-16)
-	w->export_item = gtk_menu_item_new_with_label(_("Export data…"));
-	gtk_widget_set_tooltip_text(
-		w->export_item, _("Export the Trend of the selected tab as CSV."));
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->export_item);
-	g_signal_connect(w->export_item, "activate", G_CALLBACK(export_trend_csv), w);
-	gtk_widget_add_accelerator(
-		w->export_item, "activate", accel, GDK_KEY_e, GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
-	set_menu_item_enabled(w, w->export_item, FALSE);
+	section = menu_section(file_menu);
+	w->export_action = menu_action(
+		w, section, "export-data", _("Export data…"), G_CALLBACK(act_export_data));
+	menu_accel(w, "win.export-data", "<Control>e");
+	set_menu_item_enabled(w, w->export_action, FALSE);
+	w->report_action = menu_action(w, section, "export-report", _("Export report…"),
+		G_CALLBACK(act_export_report));
+	menu_accel(w, "win.export-report", "<Control>p");
 
-	// The PDF report of the session (TG-16)
-	w->report_item = gtk_menu_item_new_with_label(_("Export report…"));
-	gtk_widget_set_tooltip_text(w->report_item, _("Write a PDF report of the session."));
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), w->report_item);
-	g_signal_connect_swapped(w->report_item, "activate", G_CALLBACK(report_dialog_open), w);
-	gtk_widget_add_accelerator(
-		w->report_item, "activate", accel, GDK_KEY_p, GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
+	section = menu_section(file_menu);
+	menu_action(w, section, "quit", _("Quit"), G_CALLBACK(act_quit));
+	menu_accel(w, "win.quit", "<Control>q");
 
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), gtk_separator_menu_item_new());
-
-	GtkWidget *quit_item = gtk_menu_item_new_with_label(_("Quit"));
-	gtk_menu_shell_append(GTK_MENU_SHELL(file_menu), quit_item);
-	g_signal_connect(quit_item, "activate", G_CALLBACK(handle_quit), w);
-	gtk_widget_add_accelerator(
-		quit_item, "activate", accel, GDK_KEY_q, GDK_CONTROL_MASK, GTK_ACCEL_VISIBLE);
-
-	// Edit: changes to the selected Trend or saved measurements
-	w->delete_range_item = gtk_menu_item_new_with_label(_("Delete selected range"));
-	gtk_menu_shell_append(GTK_MENU_SHELL(edit_menu), w->delete_range_item);
-	g_signal_connect(w->delete_range_item, "activate", G_CALLBACK(handle_delete_range), w);
-	set_menu_item_enabled(w, w->delete_range_item, FALSE);
-
-	// The run or snapshot of the selected tab (TG-35). No shortcut: Delete
-	// keys belong to the text entries.
-	w->delete_item = gtk_menu_item_new_with_label(_("Delete run or snapshot…"));
-	gtk_widget_set_tooltip_text(w->delete_item,
-		_("Delete the run or snapshot of the selected tab. A run is deleted with its snapshots."));
-	gtk_menu_shell_append(GTK_MENU_SHELL(edit_menu), w->delete_item);
-	g_signal_connect(w->delete_item, "activate", G_CALLBACK(handle_delete), w);
-	set_menu_item_enabled(w, w->delete_item, FALSE);
-
-	gtk_menu_shell_append(GTK_MENU_SHELL(edit_menu), gtk_separator_menu_item_new());
-
+	// Edit: changes to the selected Trend or saved measurements. Delete run or
+	// snapshot has no shortcut: Delete keys belong to the text entries.
+	section = menu_section(edit_menu);
+	w->delete_range_action = menu_action(w, section, "delete-range",
+		_("Delete selected range"), G_CALLBACK(act_delete_range));
+	set_menu_item_enabled(w, w->delete_range_action, FALSE);
+	w->delete_action = menu_action(w, section, "delete", _("Delete run or snapshot…"),
+		G_CALLBACK(act_delete_tab));
+	set_menu_item_enabled(w, w->delete_action, FALSE);
 	// A run or snapshot measured with the wrong watch: its watch and lift angle
 	// corrected, its amplitudes rescaled
-	w->lift_angle_item = gtk_menu_item_new_with_label(_("Correct watch or lift angle…"));
-	gtk_widget_set_tooltip_text(w->lift_angle_item,
-		_("Give the run or snapshot of the selected tab the watch or the lift angle it should "
-		  "have been measured with: its amplitudes are recalculated."));
-	gtk_menu_shell_append(GTK_MENU_SHELL(edit_menu), w->lift_angle_item);
-	g_signal_connect(w->lift_angle_item, "activate", G_CALLBACK(handle_lift_angle), w);
-	set_menu_item_enabled(w, w->lift_angle_item, FALSE);
-	g_signal_connect(edit_menu, "show", G_CALLBACK(edit_menu_show), w);
+	section = menu_section(edit_menu);
+	w->lift_angle_action = menu_action(w, section, "lift-angle",
+		_("Correct watch or lift angle…"), G_CALLBACK(act_lift_angle));
+	set_menu_item_enabled(w, w->lift_angle_action, FALSE);
 
-	// View: show or hide the project and notes panel
-	GtkWidget *notes_item = gtk_check_menu_item_new_with_label(_("Project and notes panel"));
-	gtk_menu_shell_append(GTK_MENU_SHELL(view_menu), notes_item);
+	// View: show or hide the project and notes panel (a check entry: the
+	// action has a state)
+	GSimpleAction *notes_action =
+		g_simple_action_new_stateful("notes-panel", NULL, g_variant_new_boolean(FALSE));
+	g_action_map_add_action(G_ACTION_MAP(w->window), G_ACTION(notes_action));
+	g_object_unref(notes_action);
+	g_menu_append(view_menu, _("Project and notes panel"), "win.notes-panel");
 
 	// Settings: audio system, input device and rate; algorithm parameters
-	GtkWidget *audio_settings_item = gtk_menu_item_new_with_label(_("Audio settings…"));
-	gtk_menu_shell_append(GTK_MENU_SHELL(settings_menu), audio_settings_item);
-	g_signal_connect_swapped(
-		audio_settings_item, "activate", G_CALLBACK(audio_settings_open), w);
+	menu_action(w, settings_menu, "audio-settings", _("Audio settings…"),
+		G_CALLBACK(act_audio_settings));
+	w->algorithm_action = menu_action(w, settings_menu, "algorithm",
+		_("Algorithm configuration…"), G_CALLBACK(act_algorithm));
 
-	w->algorithm_item = gtk_menu_item_new_with_label(_("Algorithm configuration…"));
-	gtk_menu_shell_append(GTK_MENU_SHELL(settings_menu), w->algorithm_item);
-	g_signal_connect_swapped(
-		w->algorithm_item, "activate", G_CALLBACK(algorithm_settings_open), w);
-
-	// Tools: Start / Stop calibration (label switches with the state)
-	w->cal_button = gtk_menu_item_new_with_label(_("Start calibration"));
-	gtk_widget_set_tooltip_text(w->cal_button,
-		_("Measures the error of\n"
-		  "your sound card clock,\n"
-		  "using a quartz watch\n"
-		  "ticking once per second\n"
-		  "as reference.\n"
-		  "\n"
-		  "Takes about 15 minutes\n"
-		  "with default settings.\n"
-		  "The result is stored\n"
-		  "in the cal field."));
-	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), w->cal_button);
-	g_signal_connect(w->cal_button, "activate", G_CALLBACK(handle_calibrate), w);
-
-	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), gtk_separator_menu_item_new());
-
-	// Tools: a preset sequence of positions measured in one run (TG-11)
-	w->guided_item = gtk_menu_item_new_with_label(_("Guided measurement…"));
-	gtk_widget_set_tooltip_text(w->guided_item,
-		_("Measure the watch in a sequence of positions, one after the other, "
-		  "with the settling and the time chosen, in one run."));
-	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), w->guided_item);
-	g_signal_connect_swapped(w->guided_item, "activate", G_CALLBACK(guided_window_open), w);
-
-	// Tools: the positions of the selected Trend against the COSC criteria (TG-43)
-	GtkWidget *positional_item = gtk_menu_item_new_with_label(_("Positional evaluation…"));
-	gtk_widget_set_tooltip_text(positional_item,
-		_("Check the rates of the positions in the Trend of the selected tab against the "
-		  "COSC chronometer criteria, for orientation."));
-	gtk_menu_shell_append(GTK_MENU_SHELL(tools_menu), positional_item);
-	g_signal_connect_swapped(
-		positional_item, "activate", G_CALLBACK(positional_window_open), w);
+	// Tools: Start / Stop calibration (the label follows the state), a preset
+	// sequence of positions measured in one run (TG-11), and the positions of
+	// the selected Trend against the COSC criteria (TG-43)
+	w->cal_section = menu_section(tools_menu);
+	w->cal_action = menu_action(w, NULL, "calibration", NULL, G_CALLBACK(act_calibration));
+	calibration_menu_update(w);
+	section = menu_section(tools_menu);
+	w->guided_action = menu_action(
+		w, section, "guided", _("Guided measurement…"), G_CALLBACK(act_guided));
+	menu_action(w, section, "positional", _("Positional evaluation…"),
+		G_CALLBACK(act_positional));
 
 	// Help: user manual and About
-	GtkWidget *manual_item = gtk_menu_item_new_with_label(_("User manual"));
-	gtk_widget_set_tooltip_text(manual_item, _("Open the user manual (PDF)."));
-	gtk_menu_shell_append(GTK_MENU_SHELL(help_menu), manual_item);
-	g_signal_connect(manual_item, "activate", G_CALLBACK(handle_manual), w);
-	gtk_widget_add_accelerator(
-		manual_item, "activate", accel, GDK_KEY_F1, 0, GTK_ACCEL_VISIBLE);
+	section = menu_section(help_menu);
+	menu_action(w, section, "manual", _("User manual"), G_CALLBACK(act_manual));
+	menu_accel(w, "win.manual", "F1");
+	section = menu_section(help_menu);
+	menu_action(w, section, "about", _("About tg-expert"), G_CALLBACK(act_about));
 
-	gtk_menu_shell_append(GTK_MENU_SHELL(help_menu), gtk_separator_menu_item_new());
-
-	GtkWidget *about_item = gtk_menu_item_new_with_label(_("About tg-expert"));
-	gtk_menu_shell_append(GTK_MENU_SHELL(help_menu), about_item);
-	g_signal_connect(about_item, "activate", G_CALLBACK(handle_about), w);
-
-	gtk_widget_show_all(main_menu);
-	gtk_menu_button_set_popup(GTK_MENU_BUTTON(w->menu_button), main_menu);
+	// The main menu itself opens with F10, as the menu bar did
+	menu_action(w, NULL, "main-menu", NULL, G_CALLBACK(act_main_menu));
+	menu_accel(w, "win.main-menu", "F10");
+	gtk_menu_button_set_use_popover(GTK_MENU_BUTTON(w->menu_button), FALSE);
+	gtk_menu_button_set_menu_model(GTK_MENU_BUTTON(w->menu_button), G_MENU_MODEL(main_menu));
+	g_object_unref(main_menu);
 
 	// Notice about the watch of an opened session, hidden until then
 	w->session_bar = gtk_info_bar_new();
@@ -703,7 +734,7 @@ void init_main_window(struct main_window *w)
 	gtk_container_add(GTK_CONTAINER(overlay), w->notebook);
 	w->notes = notes_panel_new(w);
 	gtk_overlay_add_overlay(GTK_OVERLAY(overlay), notes_panel_widget(w->notes));
-	notes_panel_attach_toggle(w->notes, notes_item);
+	notes_panel_attach_toggle(w->notes, notes_action);
 	gtk_notebook_set_scrollable(GTK_NOTEBOOK(w->notebook), TRUE);
 	gtk_notebook_set_show_tabs(GTK_NOTEBOOK(w->notebook), FALSE);
 	gtk_notebook_set_show_border(GTK_NOTEBOOK(w->notebook), FALSE);

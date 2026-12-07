@@ -95,7 +95,7 @@ gboolean delete_event(GtkWidget *widget, GdkEvent *event, gpointer w);
  * @param m Activated menu item.
  * @param w Main window.
  */
-void handle_quit(GtkMenuItem *m, struct main_window *w);
+void handle_quit(GtkWidget *m, struct main_window *w);
 /** @brief Refresh the selected watch position control.
  * @param w Main window.
  */
@@ -104,7 +104,7 @@ void update_position_combo(struct main_window *w);
  * @param b Activated menu item.
  * @param w Main window.
  */
-void handle_calibrate(GtkMenuItem *b, struct main_window *w);
+void handle_calibrate(GtkWidget *b, struct main_window *w);
 /** @brief Handle the listening toggle.
  * @param button Changed toggle.
  * @param w Main window.
@@ -337,6 +337,13 @@ void handle_session_bar_response(GtkInfoBar *bar, gint response, struct main_win
  * @param w Main window.
  */
 void recent_menu_update(struct main_window *w);
+/* Where Open recent is in its part of the File menu */
+#define RECENT_POSITION 2
+/** @brief File > Open recent: open one of its sessions.
+ * @param w Main window.
+ * @param path Session path.
+ */
+void open_recent_session(struct main_window *w, const char *path);
 /** @brief Open a session and replace the current session on success, after
  * asking about unsaved changes.
  * @param w Main window.
@@ -363,27 +370,27 @@ void session_watch_change(struct main_window *w, const char *name, session_done 
  * @param m Activated menu item.
  * @param w Main window.
  */
-void handle_new_session(GtkMenuItem *m, struct main_window *w);
+void handle_new_session(GtkWidget *m, struct main_window *w);
 /** @brief Save the current session.
  * @param m Activated menu item.
  * @param w Main window.
  */
-void handle_save(GtkMenuItem *m, struct main_window *w);
+void handle_save(GtkWidget *m, struct main_window *w);
 /** @brief Save the current session under a chosen path.
  * @param m Activated menu item.
  * @param w Main window.
  */
-void handle_save_as(GtkMenuItem *m, struct main_window *w);
+void handle_save_as(GtkWidget *m, struct main_window *w);
 /** @brief Export the selected Trend as CSV.
  * @param m Activated menu item.
  * @param w Main window.
  */
-void export_trend_csv(GtkMenuItem *m, struct main_window *w);
+void export_trend_csv(GtkWidget *m, struct main_window *w);
 /** @brief Choose and open a session.
  * @param m Activated menu item.
  * @param w Main window.
  */
-void handle_open_session(GtkMenuItem *m, struct main_window *w);
+void handle_open_session(GtkWidget *m, struct main_window *w);
 
 /* interface_runs.c */
 /** @brief Update deletion controls for the selected measurement.
@@ -394,7 +401,7 @@ void delete_update(struct main_window *w);
  * @param m Activated menu item.
  * @param w Main window.
  */
-void handle_lift_angle(GtkMenuItem *m, struct main_window *w);
+void handle_lift_angle(GtkWidget *m, struct main_window *w);
 /** @brief Confirm deletion of a run or snapshot tab.
  * @param w Main window.
  * @param tab Tab to delete.
@@ -445,17 +452,27 @@ void file_player_update(struct main_window *w);
 void make_file_player(struct main_window *w);
 
 /* interface_menu.c */
-/** @brief Set a menu item's availability in the current window state.
- * @param w Main window.
- * @param item Menu item.
+/** @brief Enable or disable an action of the menus (and its shortcut).
+ * @param action The action, or NULL (nothing happens).
  * @param enabled Nonzero to enable it.
  */
-void set_menu_item_enabled(struct main_window *w, GtkWidget *item, int enabled);
-/** @brief Read the requested availability of a menu item.
- * @param item Menu item.
- * @return Nonzero if the item is wanted enabled.
+void action_set_enabled(GSimpleAction *action, int enabled);
+/** @brief Set the wanted availability of a menu action; calibration keeps
+ * it disabled meanwhile.
+ * @param w Main window.
+ * @param action The action, or NULL.
+ * @param enabled Nonzero to enable it.
  */
-int menu_item_wanted(GtkWidget *item);
+void set_menu_item_enabled(struct main_window *w, GSimpleAction *action, int enabled);
+/** @brief Read the requested availability of a menu action.
+ * @param action The action.
+ * @return Nonzero if it is wanted enabled.
+ */
+int menu_item_wanted(GSimpleAction *action);
+/** @brief Tools > Start calibration, or Stop calibration while calibrating.
+ * @param w Main window.
+ */
+void calibration_menu_update(struct main_window *w);
 /** @brief Build the main window's menus and controls.
  * @param w Main window to initialize.
  */
