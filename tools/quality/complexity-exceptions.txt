@@ -28,7 +28,6 @@ src/core/computer.c:start_computer
 src/ui/render/correlations.c:correlation_tooltip
 src/ui/render/correlations.c:correlation_values
 src/ui/render/correlations.c:render_correlation
-src/ui/interface_session.c:choose_file_for_save_with_options
 src/ui/interface.c:computer_terminated
 src/ui/interface_session.c:csv_suggested_name
 src/ui/interface_file_player.c:file_player_update
@@ -36,7 +35,7 @@ src/ui/interface_runs.c:handle_lift_angle
 src/ui/interface_menu.c:init_main_window
 src/ui/interface_file_player.c:recording_options_dialog
 src/ui/interface.c:refresh
-src/ui/interface_session.c:session_open
+src/ui/interface_session.c:session_open_now
 src/ui/interface.c:start_interface
 src/ui/interface_tabs.c:tab_order_compare
 src/ui/interface.c:update_sensitivity

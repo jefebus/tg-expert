@@ -490,7 +490,7 @@ void audio_settings_open(struct main_window *w)
 	as->level_timeout = g_timeout_add(LEVEL_UPDATE_MS, (GSourceFunc)update_level, as);
 	update_level(as);
 
-	gtk_widget_show_all(as->dialog);
+	tg_show_all(as->dialog);
 	gtk_window_present(GTK_WINDOW(as->dialog));
 }
 

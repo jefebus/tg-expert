@@ -238,7 +238,7 @@ void positional_window_update(struct main_window *w, int force)
 	GtkWidget *box = w->positional_box;
 	container_clear(GTK_CONTAINER(box));
 	build(w, box);
-	gtk_widget_show_all(box);
+	tg_show_all(box);
 }
 
 static void window_destroyed(GtkWidget *window, struct main_window *w)
@@ -287,5 +287,5 @@ void positional_window_open(struct main_window *w)
 	gtk_box_pack_start(GTK_BOX(outer), buttons, FALSE, FALSE, 0);
 
 	positional_window_update(w, 1);
-	gtk_widget_show_all(window);
+	tg_show_all(window);
 }

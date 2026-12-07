@@ -75,6 +75,7 @@
 #include "guided_dialog.h"
 #include "report.h"
 #include "report_dialog.h"
+#include "ui_gtk.h"
 #include "ui_style.h"
 #include "ui_dialog.h"
 

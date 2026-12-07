@@ -298,17 +298,17 @@ typedef void (*save_path_done)(struct main_window *w, const char *path, int choi
 
 /**
  * @brief Choose a save path, asking before replacing a file, without
- * waiting: @p done is called once with the answer.
+ * waiting: @p done is called exactly once with the answer (and frees
+ * @p data if it has to).
  * @param w Main window owning the chooser.
  * @param title Dialog title.
  * @param suggestion Suggested filename.
  * @param extension Extension to append when needed.
  * @param done Called with the path, or NULL.
  * @param data Passed to @p done.
- * @param free_data Frees @p data after @p done, or NULL.
  */
 void choose_path_for_save(struct main_window *w, const char *title, const char *suggestion,
-	const char *extension, save_path_done done, void *data, GDestroyNotify free_data);
+	const char *extension, save_path_done done, void *data);
 
 /* Destroys every child of container (to rebuild its contents) */
 /**

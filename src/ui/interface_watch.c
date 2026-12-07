@@ -245,7 +245,7 @@ void handle_watch_save(GtkButton *b, struct main_window *w)
 	gtk_box_pack_start(GTK_BOX(area), entry, FALSE, FALSE, 0);
 	g_free(prefill);
 
-	gtk_widget_show_all(area);
+	tg_show_all(area);
 	gtk_widget_grab_focus(entry);
 	g_object_set_data(G_OBJECT(dialog), "name-entry", entry);
 	tg_dialog_open(dialog, watch_save_answered, w, NULL);

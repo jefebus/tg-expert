@@ -407,7 +407,7 @@ void algorithm_settings_open(struct main_window *w)
 					g_ptr_array_add(expert_items, expert_rows[i]);
 		}
 	}
-	gtk_widget_show_all(dialog);
+	tg_show_all(dialog);
 	for(int i = ALG_CAL_COUNT; i < ALG_COUNT; i++)
 		g_object_set_data(G_OBJECT(spins[i]), "calibration-edited", NULL);
 	g_signal_connect(expert, "toggled", G_CALLBACK(set_expert_visibility), expert_items);

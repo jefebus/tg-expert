@@ -118,6 +118,27 @@ static void lift_dialog_changed(struct lift_dialog *ld)
 	gtk_dialog_set_response_sensitive(GTK_DIALOG(ld->dialog), GTK_RESPONSE_ACCEPT, fits);
 }
 
+/* The lift angle la applied to the tab of op and, with every, to the
+ * others measured with its old lift angle, except those of another beat
+ * rate than watch_bph (when a watch was chosen): they were measured on
+ * another watch. Returns 1 if a tab was changed. */
+static int correct_tabs(
+	struct main_window *w, struct output_panel *op, double la, double old, int every, int watch_bph)
+{
+	int changed = 0;
+	int pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
+	for(int i = 0; i < pages; i++) {
+		GtkWidget *t = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
+		struct output_panel *o = g_object_get_data(G_OBJECT(t), "op-pointer");
+		if(!o || (o != op && !(every && measurement_same_lift_angle(o->snst->la, old))))
+			continue;
+		if(watch_bph >= 0 && !measurement_watch_fits(watch_bph, o->snst)) continue;
+		apply_lift_angle(o, la);
+		changed = 1;
+	}
+	return changed;
+}
+
 /* The correction chosen, applied to the tab and, if asked, to the others
  * measured with the same lift angle */
 static void lift_dialog_answered(GtkWidget *dialog, int response, void *data)
@@ -129,7 +150,6 @@ static void lift_dialog_answered(GtkWidget *dialog, int response, void *data)
 	GtkWidget *tab = ld->tab;
 	struct output_panel *op = g_object_get_data(G_OBJECT(tab), "op-pointer");
 	double old = ld->old;
-	int pages;
 	double la = gtk_spin_button_get_value(GTK_SPIN_BUTTON(ld->spin));
 	int every = ld->all && gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(ld->all));
 	gchar *watch = ld->watch_bph >= 0 &&
@@ -145,17 +165,7 @@ static void lift_dialog_answered(GtkWidget *dialog, int response, void *data)
 
 	int changed = 0;
 	if(!measurement_same_lift_angle(la, old)) {
-		pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
-		for(int i = 0; i < pages; i++) {
-			GtkWidget *t = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
-			struct output_panel *o = g_object_get_data(G_OBJECT(t), "op-pointer");
-			if(!o || (o != op && !(every && measurement_same_lift_angle(o->snst->la, old))))
-				continue;
-			// Those of another beat rate were measured on another watch
-			if(watch_bph >= 0 && !measurement_watch_fits(watch_bph, o->snst)) continue;
-			apply_lift_angle(o, la);
-			changed = 1;
-		}
+		changed = correct_tabs(w, op, la, old, every, watch_bph);
 		gtk_spin_button_set_value(
 			GTK_SPIN_BUTTON(w->la_spin_button), la); // the tab's, shown
 	}
@@ -278,7 +288,7 @@ void handle_lift_angle(GtkWidget *m, struct main_window *w)
 	gtk_label_set_max_width_chars(GTK_LABEL(l), 55);
 	gtk_label_set_xalign(GTK_LABEL(l), 0);
 	gtk_box_pack_start(GTK_BOX(box), l, FALSE, FALSE, 0);
-	gtk_widget_show_all(ld->dialog);
+	tg_show_all(ld->dialog);
 	g_signal_connect_swapped(ld->watch_combo, "changed", G_CALLBACK(lift_dialog_changed), ld);
 	lift_dialog_changed(ld);
 
@@ -339,7 +349,7 @@ static void delete_answered(GtkWidget *dialog, int response, void *data)
 	// Each tab, once removed, forgets its notes and marks the session
 	// changed (handle_tab_closed)
 	for(int i = 0; i < count; i++)
-		gtk_widget_destroy(targets[i]);
+		tg_remove(targets[i]); // destroyed with its last reference
 	g_free(targets);
 	tabs_reorder(w);
 	update_export_item(w);

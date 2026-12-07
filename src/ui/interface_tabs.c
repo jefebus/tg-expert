@@ -289,7 +289,7 @@ GtkWidget *make_tab_label(char *name, struct output_panel *panel_to_close)
 		update_tab_label(panel_to_close->panel);
 	}
 
-	gtk_widget_show_all(hbox);
+	tg_show_all(hbox);
 	// icon only exists with panel_to_close; runs have no camera
 	if(icon && panel_to_close && panel_to_close->snst->saved_state) gtk_widget_hide(icon);
 
@@ -331,7 +331,7 @@ struct output_panel *add_new_tab(struct snapshot *s, char *name, struct main_win
 	op_set_trend_changed_callback(op, handle_trend_changed, w);
 	g_object_set_data(G_OBJECT(op->panel), "main-window", w); // for its close button
 	GtkWidget *label = make_tab_label(name, op);
-	gtk_widget_show_all(op->panel);
+	tg_show_all(op->panel);
 
 	op_set_border(w->active_panel, 5);
 	gtk_notebook_set_show_tabs(GTK_NOTEBOOK(w->notebook), TRUE);

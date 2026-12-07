@@ -43,6 +43,7 @@ TG_HDRS = src/tg.h \
 	  src/core/watch_position.h \
 	  src/ui/render/waveform_render.h \
 	  src/ui/ui_dialog.h \
+	  src/ui/ui_gtk.h \
 	  src/ui/ui_style.h
 
 tg_expert_SOURCES = src/core/algo.c \
@@ -520,12 +521,22 @@ LINTFLAGS = -Werror
 CPPCHECK = cppcheck
 CPPCHECK_EXIT = 1
 LINT_CFILES = $(sort $(filter %.c,$(tg_expert_SOURCES) $(tg_expert_cli_SOURCES)))
-lint: lint-gcc lint-cppcheck
+lint: lint-gcc lint-deprecated lint-cppcheck
 lint-gcc: $(DR_LIBS)
 	@status=0; for f in $(LINT_CFILES); do \
 		$(CC) -fsyntax-only -Wall -Wextra $(LINTFLAGS) $(DEFS) $(tg_expert_dbg_CPPFLAGS) \
 			$(AM_CFLAGS) -I$(srcdir)/src $(srcdir)/$$f || \
 			{ echo "lint-gcc: $$f failed"; status=1; }; \
+	done; exit $$status
+# GTK's deprecated API hidden: what GTK 4 removed must not come back
+# (docs/DESIGN-GUIDE.md, phase 2)
+lint-deprecated: $(DR_LIBS)
+	@status=0; for f in $(LINT_CFILES); do \
+		$(CC) -fsyntax-only -Wall -Wextra $(LINTFLAGS) $(DEFS) $(tg_expert_dbg_CPPFLAGS) \
+			-DGTK_DISABLE_DEPRECATED -DGDK_DISABLE_DEPRECATED \
+			-DGDK_PIXBUF_DISABLE_DEPRECATED -DG_DISABLE_DEPRECATED \
+			$(AM_CFLAGS) -I$(srcdir)/src $(srcdir)/$$f || \
+			{ echo "lint-deprecated: $$f failed"; status=1; }; \
 	done; exit $$status
 lint-cppcheck:
 	$(CPPCHECK) --enable=warning,performance,portability --inline-suppr --quiet \
@@ -542,7 +553,7 @@ check-headers: $(DR_LIBS)
 			$(AM_CFLAGS) -I$(srcdir)/src - || \
 			{ echo "check-headers: $$h failed"; status=1; }; \
 	done; exit $$status
-.PHONY: metrics check-metrics coverage quality format format-check lint lint-gcc lint-cppcheck check-headers
+.PHONY: metrics check-metrics coverage quality format format-check lint lint-gcc lint-deprecated lint-cppcheck check-headers
 
 # Memory verification (docs/quality/PLAN.md, phase 2).
 # make test-asan: a copy of the tree in build-asan/ built with AddressSanitizer

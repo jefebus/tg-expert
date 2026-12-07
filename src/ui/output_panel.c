@@ -1845,7 +1845,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_box_pack_start(GTK_BOX(hbox2), right_box, TRUE, TRUE, 0);
 	op->right_stack = gtk_stack_new();
 	op->right_switcher = gtk_stack_switcher_new();
-	gtk_widget_set_no_show_all(op->right_switcher, TRUE);
+	tg_keep_hidden(op->right_switcher);
 	gtk_stack_switcher_set_stack(
 		GTK_STACK_SWITCHER(op->right_switcher), GTK_STACK(op->right_stack));
 	gtk_widget_set_halign(op->right_switcher, GTK_ALIGN_START);
@@ -2034,7 +2034,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	}
 	gtk_widget_set_tooltip_text(op->debug_layers[TRACE_STAGE_COUNT + 2],
 		_("The last tested threshold is shown, even if the amplitude was rejected."));
-	gtk_widget_show_all(options_box);
+	tg_show_all(options_box);
 	gtk_box_pack_start(GTK_BOX(navigation), gtk_label_new(_("Time window")), FALSE, FALSE, 0);
 	op->debug_span = gtk_combo_box_text_new();
 	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(op->debug_span), "50", "50 ms");
@@ -2072,16 +2072,16 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_box_pack_start(GTK_BOX(debug_box),
 		titled_frame(op->debug_drawing_area, _("Autocorrelation (lag)")), FALSE, TRUE, 0);
 	tg_set_draw_func(op->debug_drawing_area, debug_draw_event, op);
-	gtk_widget_show_all(debug_scroll);
+	tg_show_all(debug_scroll);
 	gtk_widget_hide(debug_scroll);
-	gtk_widget_set_no_show_all(debug_scroll, TRUE);
+	tg_keep_hidden(debug_scroll);
 
 	// GtkStack only switches to visible children
-	gtk_widget_show_all(vbox3);
-	gtk_widget_show_all(trend_page);
-	gtk_widget_show_all(correlations_page);
-	gtk_widget_show_all(cal_info);
-	gtk_widget_set_no_show_all(cal_info, TRUE);
+	tg_show_all(vbox3);
+	tg_show_all(trend_page);
+	tg_show_all(correlations_page);
+	tg_show_all(cal_info);
+	tg_keep_hidden(cal_info);
 	update_right_side(op);
 	update_detection_status(op);
 	update_trend_selection_controls(op);

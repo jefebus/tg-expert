@@ -120,6 +120,17 @@ static void add_recent_file(const char *filename)
 	g_free(uri);
 }
 
+/* What a save dialog asks for */
+struct save_request {
+	const char *title;
+	const char *suggestion; // file name, or NULL
+	const char *extension;	// ".tgj"
+	GtkWidget *extra;	// shown in the dialog, or NULL
+	GtkWidget *choice;	// a combo box in extra, or NULL
+	int force_extension;	// add the extension whatever the filter
+	int session_folder;	// open in the folder of the session
+};
+
 /* A save dialog while it is open, and then the question about replacing */
 struct save_choice {
 	struct main_window *w;
@@ -130,13 +141,11 @@ struct save_choice {
 	char *path;	   // the path chosen
 	save_path_done done;
 	void *data;
-	GDestroyNotify free_data;
 };
 
 static void save_choice_finish(struct save_choice *c, const char *path)
 {
 	if(c->done) c->done(c->w, path, c->choice_value, c->data);
-	if(c->free_data) c->free_data(c->data);
 	g_free(c->extension);
 	g_free(c->path);
 	g_free(c);
@@ -173,18 +182,17 @@ static void save_chooser_answered(GtkWidget *dialog, int response, void *data)
 
 /* A save dialog: @p done gets the path chosen (with the extension when the
  * filter or force_extension asks for it), after asking before replacing a
- * file; NULL if cancelled. @p extra is shown in the dialog; @p choice, a
- * combo box in it, gives the choice passed to @p done. The dialog opens in
- * the folder of the session when @p session_folder is set. */
-static void choose_save_path(struct main_window *w, const char *title, const char *suggestion,
-	const char *extension, GtkWidget *extra, GtkWidget *choice, int force_extension,
-	int session_folder, save_path_done done, void *data, GDestroyNotify free_data)
+ * file; NULL if cancelled. It is called exactly once. */
+static void choose_save_path(
+	struct main_window *w, const struct save_request *rq, save_path_done done, void *data)
 {
+	const char *title = rq->title, *suggestion = rq->suggestion, *extension = rq->extension;
+	GtkWidget *extra = rq->extra;
 	GtkWidget *dialog = gtk_file_chooser_dialog_new(title, GTK_WINDOW(w->window),
 		GTK_FILE_CHOOSER_ACTION_SAVE, _("Cancel"), GTK_RESPONSE_CANCEL, _("Save"),
 		GTK_RESPONSE_ACCEPT, NULL);
 	GtkFileChooser *chooser = GTK_FILE_CHOOSER(dialog);
-	if(session_folder && w->session_path) {
+	if(rq->session_folder && w->session_path) {
 		gchar *dir = g_path_get_dirname(w->session_path);
 		gtk_file_chooser_set_current_folder(chooser, dir);
 		g_free(dir);
@@ -193,25 +201,24 @@ static void choose_save_path(struct main_window *w, const char *title, const cha
 	chooser_set_filters(chooser, extension);
 	if(extra) {
 		gtk_file_chooser_set_extra_widget(chooser, extra);
-		gtk_widget_show_all(extra);
+		tg_show_all(extra);
 	}
 	struct save_choice *c = g_new0(struct save_choice, 1);
 	c->w = w;
 	c->extension = g_strdup(extension);
-	c->force_extension = force_extension;
-	c->choice = choice;
+	c->force_extension = rq->force_extension;
+	c->choice = rq->choice;
 	c->choice_value = -1;
 	c->done = done;
 	c->data = data;
-	c->free_data = free_data;
 	tg_dialog_open(dialog, save_chooser_answered, c, NULL);
 }
 
 void choose_path_for_save(struct main_window *w, const char *title, const char *suggestion,
-	const char *extension, save_path_done done, void *data, GDestroyNotify free_data)
+	const char *extension, save_path_done done, void *data)
 {
-	choose_save_path(
-		w, title, suggestion, extension, NULL, NULL, 1, 1, done, data, free_data);
+	struct save_request rq = {title, suggestion, extension, NULL, NULL, 1, 1};
+	choose_save_path(w, &rq, done, data);
 }
 
 /* ---- The session ----
@@ -455,7 +462,7 @@ static void save_as_chosen(struct main_window *w, const char *path, int choice, 
 static void session_save_as(struct main_window *w, struct session_step *st)
 {
 	char *suggestion = session_suggested_name(w);
-	choose_path_for_save(w, _("Save session"), suggestion, ".tgj", save_as_chosen, st, NULL);
+	choose_path_for_save(w, _("Save session"), suggestion, ".tgj", save_as_chosen, st);
 	g_free(suggestion);
 }
 
@@ -600,7 +607,7 @@ static void session_clear(struct main_window *w)
 			i++;
 			continue;
 		}
-		gtk_widget_destroy(tab);
+		tg_remove(tab); // destroyed with its last reference
 	}
 	w->session_updating--;
 	project_metadata_free(&w->project);
@@ -656,18 +663,12 @@ void open_recent_session(struct main_window *w, const char *path)
 		session_open(w, path, NULL, NULL, NULL); // asks first about unsaved changes
 }
 
-/* gtk_widget_destroy() cannot be given to gtk_container_foreach() directly:
- * its type is not that of a GtkCallback, and calling a function through a
- * pointer of another type is undefined behaviour */
-static void destroy_child(GtkWidget *child, gpointer data)
-{
-	UNUSED(data);
-	gtk_widget_destroy(child);
-}
-
 void container_clear(GtkContainer *container)
 {
-	gtk_container_foreach(container, destroy_child, NULL);
+	GList *children = gtk_container_get_children(container);
+	for(GList *l = children; l; l = l->next)
+		tg_remove(l->data); // destroyed with their last reference
+	g_list_free(children);
 }
 
 /* The entries of File > Open recent, from the settings: the file name,
@@ -1008,8 +1009,9 @@ void export_trend_csv(GtkWidget *m, struct main_window *w)
 		w->csv_format == CSV_FORMAT_LOCALIZED && has_localized_format ? 1 : 0);
 	gtk_box_pack_start(GTK_BOX(format_box), format_combo, FALSE, FALSE, 0);
 
-	choose_save_path(w, _("Export Trend as CSV"), suggestion, ".csv", format_box, format_combo,
-		1, 0, csv_path_chosen, NULL, NULL);
+	struct save_request rq = {
+		_("Export Trend as CSV"), suggestion, ".csv", format_box, format_combo, 1, 0};
+	choose_save_path(w, &rq, csv_path_chosen, NULL);
 	g_free(suggestion);
 }
 

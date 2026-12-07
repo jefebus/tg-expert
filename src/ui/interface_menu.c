@@ -727,7 +727,7 @@ void init_main_window(struct main_window *w)
 	gtk_widget_set_tooltip_text(w->session_bar_use,
 		_("Selects the watch and applies its bph and lift angle to new measurements."));
 	g_signal_connect(w->session_bar, "response", G_CALLBACK(handle_session_bar_response), w);
-	gtk_widget_set_no_show_all(w->session_bar, TRUE);
+	tg_keep_hidden(w->session_bar);
 	gtk_box_pack_start(GTK_BOX(vbox), w->session_bar, FALSE, FALSE, 0);
 
 	// The tabs, and the project and notes panel floating over their right
@@ -754,7 +754,7 @@ void init_main_window(struct main_window *w)
 	gtk_notebook_append_page(GTK_NOTEBOOK(w->notebook), w->active_panel->panel, tab_label);
 
 	gtk_window_maximize(GTK_WINDOW(w->window));
-	gtk_widget_show_all(w->window);
+	tg_show_all(w->window);
 	gtk_widget_hide(w->snapshot_name);
 	file_player_update(w);
 	notes_panel_set_visible(w->notes, notes_panel_remembered_visible(w));

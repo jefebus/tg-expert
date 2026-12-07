@@ -419,7 +419,7 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	gtk_box_pack_start(GTK_BOX(notes), scrolled(np->measurement_view), TRUE, TRUE, 0);
 	gtk_stack_add_named(GTK_STACK(np->measurement_stack), notes, "notes");
 
-	gtk_widget_show_all(np->box);
+	tg_show_all(np->box);
 	notes_panel_show_measurement(np, NULL, NULL, NULL);
 	gtk_stack_set_visible_child_name(GTK_STACK(np->stack), "project");
 	notes_panel_show_project(np);

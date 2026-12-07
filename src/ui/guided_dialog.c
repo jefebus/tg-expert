@@ -481,7 +481,7 @@ static void rebuild(struct guided_ui *ui)
 	case GUIDED_DONE: build_done(ui, ui->box); break;
 	case GUIDED_CANCELLED: build_cancelled(ui, ui->box); break;
 	}
-	gtk_widget_show_all(ui->box);
+	tg_show_all(ui->box);
 }
 
 /* ---- With the program ---- */
@@ -585,5 +585,5 @@ void guided_window_open(struct main_window *w)
 	gtk_container_set_border_width(GTK_CONTAINER(ui->box), TG_SPACE_LG);
 	gtk_container_add(GTK_CONTAINER(window), ui->box);
 	rebuild(ui);
-	gtk_widget_show_all(window);
+	tg_show_all(window);
 }

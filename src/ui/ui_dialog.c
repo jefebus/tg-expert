@@ -19,6 +19,7 @@
 /* Dialogs that do not block: see ui_dialog.h */
 
 #include "ui_dialog.h"
+#include "ui_gtk.h"
 
 struct pending_dialog {
 	tg_dialog_done done;
@@ -102,7 +103,7 @@ void tg_dialog_open(GtkWidget *dialog, tg_dialog_done done, void *data, GDestroy
 		gtk_window_set_modal(GTK_WINDOW(dialog), TRUE);
 	g_signal_connect(dialog, "response", G_CALLBACK(handle_response), p);
 	g_signal_connect(dialog, "destroy", G_CALLBACK(handle_destroy), p);
-	gtk_widget_show_all(dialog);
+	tg_show_all(dialog);
 	gtk_window_present(GTK_WINDOW(dialog));
 }
 

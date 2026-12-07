@@ -593,5 +593,5 @@ void make_file_player(struct main_window *w)
 	gtk_box_pack_end(GTK_BOX(hbox), w->file_close_button, FALSE, FALSE, 0);
 	g_signal_connect(w->file_close_button, "clicked", G_CALLBACK(handle_file_close), w);
 
-	gtk_widget_show_all(vbox);
+	tg_show_all(vbox);
 }

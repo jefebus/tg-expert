@@ -210,13 +210,7 @@ static void report_question_free(void *data)
 	g_free(q);
 }
 
-static void report_data_free_all(void *data)
-{
-	report_data_free(data);
-	g_free(data);
-}
-
-/* The report written to the file chosen */
+/* The report written to the file chosen; the copy is freed either way */
 static void report_path_chosen(struct main_window *w, const char *path, int choice, void *data)
 {
 	UNUSED(choice);
@@ -246,6 +240,8 @@ static void report_path_chosen(struct main_window *w, const char *path, int choi
 			g_free(uri);
 		}
 	}
+	report_data_free(d);
+	g_free(d);
 }
 
 /* The copy of the session, then the file it goes to */
@@ -257,9 +253,68 @@ static void report_write(struct main_window *w, struct report_data *d)
 	const char *name =
 		d->project.title && *d->project.title ? d->project.title : d->project.watch_label;
 	char *suggestion = session_suggest_filename_ext(day, name, ".pdf");
-	choose_path_for_save(w, _("Export report"), suggestion, ".pdf", report_path_chosen, d,
-		report_data_free_all);
+	choose_path_for_save(w, _("Export report"), suggestion, ".pdf", report_path_chosen, d);
 	g_free(suggestion);
+}
+
+/* The settings of the report and of the session it shows, copied */
+static void report_copy_settings(const struct report_question *q, struct report_data *d)
+{
+	struct main_window *w = q->w;
+	project_metadata_copy(&d->project, &w->project);
+	d->include_owner = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(q->owner));
+	d->theme = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(q->mono)) ? RENDER_DOC_MONO
+									    : RENDER_DOC_COLOR;
+	GDateTime *now = g_date_time_new_now_local();
+	d->date = now ? g_date_time_format(now, "%Y-%m-%d %H:%M") : g_strdup("");
+	if(now) g_date_time_unref(now);
+	d->paperstrip_tick_seconds = w->paperstrip_tick_seconds;
+	d->paperstrip_window_seconds = w->paperstrip_window_seconds;
+	d->summary = chosen(q->summary);
+	// The program icon for the page header, in greys for a monochrome report
+	d->logo = program_icon(256);
+	if(d->logo && d->theme == RENDER_DOC_MONO) {
+		GdkPixbuf *grey = gdk_pixbuf_copy(d->logo);
+		if(grey) {
+			gdk_pixbuf_saturate_and_pixelate(d->logo, grey, 0, FALSE);
+			g_object_unref(d->logo);
+			d->logo = grey;
+		}
+	}
+}
+
+/* The measurements chosen, copied: the runs in the order recorded, the
+ * current state and the other snapshots */
+static void report_copy_measurements(const struct report_question *q, struct report_data *d)
+{
+	struct main_window *w = q->w;
+	int64_t now_s = g_get_real_time() / G_USEC_PER_SEC;
+	d->runs = g_new0(struct report_run, q->run_count + 1);
+	for(int k = 0; k < q->run_count; k++)
+		if(chosen(q->runs[k].check))
+			copy_run(w, &q->runs[k], &d->runs[d->run_count++], now_s);
+	qsort(d->runs, d->run_count, sizeof(*d->runs), run_order);
+
+	// The snapshot shown now; it may have become unusable meanwhile
+	const struct snapshot *live = w->active_snapshot;
+	if(q->current_ok && chosen(q->current) && live && live->pb && !live->calibrate) {
+		d->current = measurement_copy(live, _("Current state"));
+		struct snapshot *c = d->current.snapshot;
+		if(!c->timestamp) c->timestamp = get_timestamp(c->is_light);
+		c->wall_time = now_s;
+		c->audio_status = w->active_panel->audio_status;
+		c->position = w->live_position;
+		free(c->notes);
+		c->notes = NULL;
+	}
+	d->others = g_new0(struct report_measurement, q->other_count + 1);
+	for(int i = 0; i < q->other_count; i++) {
+		if(!chosen(q->others[i])) continue;
+		struct output_panel *op = g_object_get_data(G_OBJECT(q->other_tabs[i]), "op-pointer");
+		if(op)
+			d->others[d->other_count++] =
+				measurement_copy(op->snst, tab_title(q->other_tabs[i]));
+	}
 }
 
 /* Export: the chosen parts copied at once (the report shows this moment),
@@ -269,66 +324,10 @@ static void report_answered(GtkWidget *dialog, int response, void *data)
 	UNUSED(dialog);
 	struct report_question *q = data;
 	if(response != GTK_RESPONSE_ACCEPT) return;
-	struct main_window *w = q->w;
-	const struct snapshot *live;
-	// The copy, at once: the report shows this moment
-	struct report_data d;
-	memset(&d, 0, sizeof(d));
-	{
-		project_metadata_copy(&d.project, &w->project);
-		d.include_owner = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(q->owner));
-		d.theme = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(q->mono)) ? RENDER_DOC_MONO
-										   : RENDER_DOC_COLOR;
-		GDateTime *now = g_date_time_new_now_local();
-		d.date = now ? g_date_time_format(now, "%Y-%m-%d %H:%M") : g_strdup("");
-		if(now) g_date_time_unref(now);
-		d.paperstrip_tick_seconds = w->paperstrip_tick_seconds;
-		d.paperstrip_window_seconds = w->paperstrip_window_seconds;
-		d.summary = chosen(q->summary);
-		// The program icon for the page header, in greys for a monochrome report
-		d.logo = program_icon(256);
-		if(d.logo && d.theme == RENDER_DOC_MONO) {
-			GdkPixbuf *grey = gdk_pixbuf_copy(d.logo);
-			if(grey) {
-				gdk_pixbuf_saturate_and_pixelate(d.logo, grey, 0, FALSE);
-				g_object_unref(d.logo);
-				d.logo = grey;
-			}
-		}
-
-		// The chosen q->runs, in the order recorded
-		int64_t now_s = g_get_real_time() / G_USEC_PER_SEC;
-		d.runs = g_new0(struct report_run, q->run_count + 1);
-		for(int k = 0; k < q->run_count; k++)
-			if(chosen(q->runs[k].check))
-				copy_run(w, &q->runs[k], &d.runs[d.run_count++], now_s);
-		qsort(d.runs, d.run_count, sizeof(*d.runs), run_order);
-
-		// The snapshot shown now; it may have become unusable meanwhile
-		live = w->active_snapshot;
-		if(q->current_ok && chosen(q->current) && live && live->pb && !live->calibrate) {
-			d.current = measurement_copy(live, _("Current state"));
-			struct snapshot *c = d.current.snapshot;
-			if(!c->timestamp) c->timestamp = get_timestamp(c->is_light);
-			c->wall_time = now_s;
-			c->audio_status = w->active_panel->audio_status;
-			c->position = w->live_position;
-			free(c->notes);
-			c->notes = NULL;
-		}
-		d.others = g_new0(struct report_measurement, q->other_count + 1);
-		for(int i = 0; i < q->other_count; i++) {
-			if(!chosen(q->others[i])) continue;
-			struct output_panel *op =
-				g_object_get_data(G_OBJECT(q->other_tabs[i]), "op-pointer");
-			if(op)
-				d.others[d.other_count++] =
-					measurement_copy(op->snst, tab_title(q->other_tabs[i]));
-		}
-	}
-	struct report_data *copy = g_new(struct report_data, 1);
-	*copy = d;
-	report_write(w, copy); // freed once written
+	struct report_data *d = g_new0(struct report_data, 1);
+	report_copy_settings(q, d);
+	report_copy_measurements(q, d);
+	report_write(q->w, d); // freed once written
 }
 
 void report_dialog_open(struct main_window *w)
@@ -461,7 +460,7 @@ void report_dialog_open(struct main_window *w)
 	gtk_widget_set_sensitive(owner, w->project.owner && *w->project.owner);
 	gtk_box_pack_start(GTK_BOX(area), owner, FALSE, FALSE, 0);
 
-	gtk_widget_show_all(area);
+	tg_show_all(area);
 	struct report_question *q = g_new0(struct report_question, 1);
 	q->w = w;
 	q->runs = runs;
