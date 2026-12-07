@@ -120,7 +120,12 @@ PaHostApiIndex Pa_GetDefaultHostApi(void)
 
 const PaHostApiInfo *Pa_GetHostApiInfo(PaHostApiIndex index)
 {
-	return pa_fake.initialized && index >= 0 && index < 2 ? &apis[index] : NULL;
+	static PaHostApiInfo named[2];
+	if(!pa_fake.initialized || index < 0 || index >= 2) return NULL;
+	if(!pa_fake.api_names[index]) return &apis[index];
+	named[index] = apis[index];
+	named[index].name = pa_fake.api_names[index];
+	return &named[index];
 }
 
 PaHostApiIndex Pa_HostApiTypeIdToHostApiIndex(PaHostApiTypeId type)
@@ -138,8 +143,12 @@ PaDeviceIndex Pa_GetDeviceCount(void)
 
 const PaDeviceInfo *Pa_GetDeviceInfo(PaDeviceIndex index)
 {
-	return pa_fake.initialized && index >= 0 && index < device_count() ? &devices[index]
-									   : NULL;
+	static PaDeviceInfo named[PA_FAKE_DEVICES + 1];
+	if(!pa_fake.initialized || index < 0 || index >= device_count()) return NULL;
+	if(!pa_fake.device_names[index]) return &devices[index];
+	named[index] = devices[index];
+	named[index].name = pa_fake.device_names[index];
+	return &named[index];
 }
 
 PaError Pa_IsFormatSupported(const PaStreamParameters *input, const PaStreamParameters *output,

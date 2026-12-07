@@ -350,7 +350,8 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/ui_session \
 		  tests/ui_runs \
 		  tests/ui_recording \
-		  tests/ui_panels
+		  tests/ui_panels \
+		  tests/manual_shots
 
 # What most tests link: the real error() and the names of the positions
 TEST_COMMON = src/core/error.c src/core/watch_position.c
@@ -427,6 +428,8 @@ tests_ui_session_SOURCES = tests/ui_session.c $(TEST_UI)
 tests_ui_runs_SOURCES = tests/ui_runs.c $(TEST_UI)
 tests_ui_recording_SOURCES = tests/ui_recording.c $(TEST_UI)
 tests_ui_panels_SOURCES = tests/ui_panels.c $(TEST_UI)
+# Not a test: it saves the screenshots of the manual (tests/manual_shots.c)
+tests_manual_shots_SOURCES = tests/manual_shots.c $(TEST_UI)
 # Apart from TEST_RUN: test-valgrind leaves them out (GTK is slow there, with leaks of its own)
 TEST_RUN_UI = tests/ui_dialogs$(EXEEXT) \
 	      tests/ui_session$(EXEEXT) \

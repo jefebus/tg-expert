@@ -55,7 +55,13 @@ void ui_settle(void);
 #define ui_wait(W, DONE) ui_wait_for((W), (DONE), #DONE, __FILE__, __LINE__)
 void ui_wait_for(struct main_window *w, int (*done)(struct main_window *w), const char *what,
 	const char *file, int line);
-/* Play a watch (21600 bph) to the sound card until the program measures it, with a run being
+/* The watch that is played: its bph and its sound, n frames in the first of the channels,
+ * g_malloc()ed. By default a simple one of 21600 bph; tests/manual_shots.c sets its own. */
+extern struct ui_watch {
+	int bph;
+	float *(*sound)(long n, int channels, int rate);
+} ui_watch;
+/* Play the watch to the sound card until the program measures it, with a run being
  * recorded. The Trend is left empty, and from then on its clock only moves with ui_readings()
  * and ui_advance(). */
 void ui_signal(struct main_window *w);

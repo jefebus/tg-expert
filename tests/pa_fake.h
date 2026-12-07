@@ -26,6 +26,8 @@ struct pa_fake_state {
 	int extra_output;  // a second output device, number 4
 	int opened;	   // streams opened so far
 	int rates[8];	   // the sample rates every device accepts, ended by 0
+	const char *api_names[2];			// shown instead of the fake names, if set
+	const char *device_names[PA_FAKE_DEVICES + 1];	// (the screenshots of the manual)
 	struct pa_fake_stream streams[PA_FAKE_STREAMS];
 	struct pa_fake_stream *input, *output; // the latest of each, NULL if none
 };

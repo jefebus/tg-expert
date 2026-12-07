@@ -6,7 +6,6 @@
 
 #define WAIT_S 60 // for what takes well under a second; the sanitizers are slow
 #define SIGNAL_S 20
-#define WATCH_BPH 21600
 #define CLOCK_HZ 1000
 
 static char *folder;
@@ -200,9 +199,9 @@ static void activated(GApplication *app, const char *name)
 	current_test(w);
 	CHECK_DIALOGS_DONE();
 	if(session_is_modified(w))
-		ui_expect("Save the changes to the current session?", GTK_RESPONSE_REJECT);
+		ui_expect(_("Save the changes to the current session?"), GTK_RESPONSE_REJECT);
 	g_timeout_add_seconds(WAIT_S, too_long, (gpointer)name);
-	gtk_menu_item_activate(GTK_MENU_ITEM(ui_menu_item(w, "Quit")));
+	gtk_menu_item_activate(GTK_MENU_ITEM(ui_menu_item(w, _("Quit"))));
 	CHECK_DIALOGS_DONE();
 }
 
@@ -271,7 +270,7 @@ static float *watch_signal(long n, int channels, int rate)
 		seed = seed * 1103515245u + 12345u;
 		x[i * channels] = 0.002f * (((seed >> 16) & 0x7fff) / 16384.0f - 1);
 	}
-	const double beat = 3600.0 * rate / WATCH_BPH;
+	const double beat = 3600.0 * rate / ui_watch.bph;
 	static const double offsets_ms[3] = {0, 4, 9}, levels[3] = {0.25, 0.6, 1.0};
 	for(long b = 0; b * beat < n; b++)
 		for(int p = 0; p < 3; p++) {
@@ -282,6 +281,8 @@ static float *watch_signal(long n, int channels, int rate)
 		}
 	return x;
 }
+
+struct ui_watch ui_watch = {21600, watch_signal};
 
 static int measured(struct main_window *w)
 {
@@ -309,12 +310,13 @@ void ui_cycle(struct main_window *w)
 void ui_play(struct main_window *w, int seconds)
 {
 	int rate = (int)pa_fake.input->rate;
-	float *x = watch_signal(rate, pa_fake.input->channels, rate); // whole beats: they follow on
 	for(int i = 0; i < seconds; i++) {
+		// The default watch has whole beats in a second: they follow on
+		float *x = ui_watch.sound(rate, pa_fake.input->channels, rate);
 		pa_fake_feed(x, (unsigned long)rate);
+		g_free(x);
 		ui_cycle(w);
 	}
-	g_free(x);
 }
 
 static void put(FILE *f, unsigned v, int bytes)
@@ -328,7 +330,7 @@ void ui_write_recording(const char *path, int seconds, int channels)
 	const int rate = 44100;
 	long n = (long)seconds * rate;
 	unsigned size = (unsigned)(2 * n * channels);
-	float *x = watch_signal(n, channels, rate);
+	float *x = ui_watch.sound(n, channels, rate);
 	FILE *f = g_fopen(path, "wb");
 	CHECK(f);
 	fwrite("RIFF", 1, 4, f);
@@ -354,11 +356,11 @@ void ui_signal(struct main_window *w)
 	CHECK(pa_fake.input && pa_fake.input->active);
 	int rate = (int)pa_fake.input->rate;
 	long n = (long)SIGNAL_S * rate;
-	float *x = watch_signal(n, pa_fake.input->channels, rate);
+	float *x = ui_watch.sound(n, pa_fake.input->channels, rate);
 	pa_fake_feed(x, (unsigned long)n);
 	g_free(x);
 	ui_wait(w, measured);
-	CHECK(w->active_snapshot->guessed_bph == WATCH_BPH);
+	CHECK(w->active_snapshot->guessed_bph == ui_watch.bph);
 	/* The sound just played gives readings too, some of them still to come: a whole cycle
 	 * computes all that are due, and they are thrown away */
 	analyse(w);
@@ -387,7 +389,7 @@ void ui_readings(struct main_window *w, int count, double rate, double amp)
 		struct snapshot *s = snapshot_clone(w->active_snapshot);
 		// What compute_results() turns into this rate and amplitude
 		double sample_rate = s->nominal_sr * (1 + (double)w->cal / (10 * 3600 * 24));
-		s->pb->period = 7200 * sample_rate / (WATCH_BPH * (1 + rate / (24 * 3600)));
+		s->pb->period = 7200 * sample_rate / (ui_watch.bph * (1 + rate / (24 * 3600)));
 		s->pb->amp = amp / w->la;
 		s->is_old = s->rate_only = 0;
 		s->reading_us = audio_clock_us();
