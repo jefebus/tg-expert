@@ -27,7 +27,7 @@
   set text(font: "DejaVu Sans", size: 9.3pt, fill: ink, lang: lang)
   set par(
     leading: 1.10em,
-    spacing: 0.8em,
+    spacing: 1.7em, // more than the leading, so that paragraphs stand apart
     justify: false,
   )
   set heading(numbering: "1.1")
@@ -40,9 +40,9 @@
     v(0.4em)
   }
   show heading.where(level: 2): set text(size: 11pt, weight: "bold", fill: teal)
-  show heading.where(level: 2): set block(above: 1.8em, below: 0.6em, sticky: true)
+  show heading.where(level: 2): set block(above: 1.8em, below: 1em, sticky: true)
   show heading.where(level: 3): set text(size: 10pt, weight: "bold", fill: teal)
-  show heading.where(level: 3): set block(above: 1.3em, below: 0.4em, sticky: true)
+  show heading.where(level: 3): set block(above: 1.8em, below: 1em, sticky: true)
   show link: underline
 
   set table(
@@ -73,7 +73,10 @@
     #text(size: 9pt, fill: teal)[#edition #version]
   ]
   pagebreak()
-  outline(depth: 2)
+  {
+    set par(leading: 0.8em)
+    outline(depth: 2)
+  }
   body
 }
 

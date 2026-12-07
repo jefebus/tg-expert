@@ -1,31 +1,51 @@
 #import "../lib.typ": *
 
 = Eine Uhr messen <measuring>
-== bph und Hebungswinkel einstellen
-1. Schlagzahl und Hebungswinkel des Werks nachschlagen. Werkdatenblätter und
-  uhrmacherische Nachschlagewerke nennen beide. Viele gängige Werke haben
-  einen Hebungswinkel zwischen 50° und 53°. Der Standardwert von 52° ist eine
-  vernünftige Annahme, wenn der Wert unbekannt ist, die Amplitude ist dann
-  aber nur eine Näherung.
-2. #ui[BEAT] auf die Schlagzahl einstellen oder #ui[Schätzung] wählen. Die
-  Schätzung funktioniert bei den meisten Uhren, bei schwachem Signal ist
-  jedoch eine falsche Schätzung möglich. Ist die Schlagzahl bekannt, sollte
-  sie eingestellt werden.
-3. #ui[L.A.] auf den Hebungswinkel einstellen.
-Eine Änderung von bph, Hebungswinkel oder cal startet die
-Langzeitstatistik neu.
+
+== Abschnitte, Aufnahmen, Sitzungen und Verlauf <concepts>
+
+Vier Wörter kommen im ganzen Handbuch vor:
+
+/ Abschnitt: eine Zeit ununterbrochener Aufzeichnung. Er beginnt mit #ui[Aufzeichnen] und endet
+  mit #ui[Pause].
+/ Verlauf: die Messwerte eines Abschnitts über die Zeit: Gangabweichung, Amplitude und
+  Abfallfehler. Er gehört zum Abschnitt.
+/ Aufnahme: ein Moment eines Abschnitts: seine Ergebnistabelle, sein Gangdiagramm und seine
+  Signalformen. Sie hat keinen Verlauf.
+/ Sitzung: alles, was an einer Uhr gemessen wurde, mit allen Abschnitten und Aufnahmen. Sie wird
+  als eine `.tgj`-Datei gespeichert.
+
+Die Einzelheiten stehen in @runs.
+
+== Schlagzahl und Hebungswinkel einstellen
+
++ Schlagen Sie die Schlagzahl und den Hebungswinkel des Werks nach. Werkdatenblätter und
+  uhrmacherische Nachschlagewerke nennen beide.
++ Stellen Sie #ui[BEAT] auf die Schlagzahl. Wenn Sie sie nicht kennen, wählen Sie
+  #ui[Schätzung]. Das funktioniert bei den meisten Uhren, kann bei schwachem Signal aber falsch
+  sein.
++ Stellen Sie #ui[L.A.] auf den Hebungswinkel. Viele gängige Werke haben 50° bis 53°. Wenn Sie
+  ihn nicht kennen, ist der Standardwert von 52° vernünftig, die Amplitude ist dann aber nur
+  eine Näherung.
+
+#note[Eine Änderung der Schlagzahl, des Hebungswinkels oder des Werts cal lässt den Verlauf des
+laufenden Abschnitts von vorn beginnen.]
+
 == Gespeicherte Uhren
-Für eine Uhr, die Sie oft messen, bph und Hebungswinkel einstellen und die
-Speichern-Schaltfläche neben der Uhrenliste drücken. Anschließend einen Namen
-vergeben. Wird die Uhr später gewählt, setzt dies beide Werte. Die
-Löschen-Schaltfläche entfernt die gewählte Uhr aus der Liste.
+
+Stellen Sie für eine Uhr, die Sie oft messen, Schlagzahl und Hebungswinkel ein, drücken Sie die
+Speichern-Schaltfläche neben der Uhrenliste und geben Sie ihr einen Namen. Wird die Uhr später
+gewählt, stellt das beide Werte ein. Die Löschen-Schaltfläche entfernt die gewählte Uhr aus der
+Liste.
+
 == Lagen
-Eine Uhr geht in verschiedenen Lagen unterschiedlich, weil die Schwerkraft
-unterschiedlich auf die Unruh wirkt. Zeitwaagen verwenden diese
-Standardlagen:
+
+Eine Uhr geht in verschiedenen Lagen unterschiedlich, weil die Schwerkraft unterschiedlich auf
+die Unruh wirkt. Zeitwaagen verwenden diese Standardlagen:
+
 #table(
   columns: 2,
-  [*Code*], [*Lage*],
+  table.header([Kürzel], [Lage]),
   [DU], [Zifferblatt oben],
   [DD], [Zifferblatt unten],
   [CU], [Krone oben],
@@ -33,22 +53,35 @@ Standardlagen:
   [CL], [Krone links],
   [CR], [Krone rechts],
 )
-Die Lage in der oberen Leiste wählen, bevor die Uhr in diese Lage gebracht
-wird. Die Lage wird mit den Messwerten und den Aufnahmen gespeichert. Nach dem
-Drehen der Uhr etwa eine Minute warten, damit sich die Messwerte einpendeln
-können.
-== Aufnahmen
-#ui[Messung festhalten] (Strg+Leertaste) behält die aktuelle Messung in einem
-neuen Reiter. Der Reiter trägt die Nummer des Abschnitts und der Aufnahme
-sowie die Lage: #ui[2.3 (DU)] ist die dritte Aufnahme von Abschnitt 2,
-Zifferblatt oben (siehe @runs). Eine Aufnahme behält die Ergebnistabelle, das
-Gangdiagramm und die Signalformen so, wie sie waren; der Verlauf gehört zum
-Abschnitt, dessen Aufzeichnung weiterläuft.
-In einem Aufnahme-Reiter:
-- lässt sich im Feld #ui[Aktuelle Aufnahme] ein Name hinzufügen; er steht nach
-  der Nummer;
-- lässt sich die Lage in der oberen Leiste ändern;
-- wird der Reiter mit dem × in seinem Titel geschlossen.
-Ein typischer Ablauf: mit Zifferblatt oben messen, eine Aufnahme machen, die
-Uhr auf Krone unten drehen, warten, die nächste Aufnahme machen und so weiter.
-Anschließend die Sitzung speichern: Eine Datei enthält alle Aufnahmen (siehe @files).
+
+Wählen Sie die neue Lage in der oberen Leiste, *bevor* Sie die Uhr drehen. Die Lage wird mit den
+Messwerten und den Aufnahmen aufgezeichnet. Prüfen Sie dann das Signal und warten Sie etwa eine
+Minute, damit sich die Messwerte stabilisieren.
+
+== Aufnahmen machen
+
+#ui[Messung festhalten] (Strg+Leertaste) behält die aktuelle Messung in einem neuen Reiter. Sein
+Titel enthält die Nummer des Abschnitts, die Nummer der Aufnahme und die Lage: #ui[2.3 (DU)] ist
+die dritte Aufnahme von Abschnitt 2, Zifferblatt oben.
+
+In einem Aufnahme-Reiter können Sie:
+
+- im Feld #ui[Aktuelle Aufnahme] einen Namen hinzufügen, der nach der Nummer steht;
+- die Lage in der oberen Leiste ändern, bis die Sitzung gespeichert und wieder geöffnet wird;
+- die Aufnahme mit dem × im Titel des Reiters löschen.
+
+#note[Das × schließt den Reiter nicht nur: Es löscht die Aufnahme aus der Sitzung. Das Programm
+fragt vorher (siehe @delete).]
+
+== Eine typische Sitzung
+
++ Wählen Sie Zifferblatt oben, legen Sie die Uhr hin und warten Sie, bis sich die Messwerte
+  stabilisiert haben.
++ Machen Sie eine Aufnahme.
++ Wählen Sie die nächste Lage, drehen Sie die Uhr, warten Sie und machen Sie eine weitere
+  Aufnahme.
++ Wiederholen Sie das für die anderen Lagen.
++ Speichern Sie die Sitzung. Eine Datei enthält alle Aufnahmen (siehe @files).
+
+#ui[Geführte Messung…] im Menü #ui[Werkzeuge] führt Sie durch die Lagen und misst für jede die
+Zeit (siehe @guided).

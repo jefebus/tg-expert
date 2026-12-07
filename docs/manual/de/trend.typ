@@ -1,305 +1,282 @@
 #import "../lib.typ": *
 
 = Langzeitmessung <trend>
-Die Gangabweichung einer Uhr ändert sich, wenn sich die Zugfeder entspannt
-und wenn die Uhr zwischen Lagen wechselt. Die Seite #ui[Verlauf] zeichnet die
-Messung über Stunden auf, sodass diese Änderungen sichtbar werden.
-#shot("trend.png", [Die Seite Verlauf mit Statistiken und Diagrammen der
-aufgezeichneten Messwerte.])
+
+Die Gangabweichung einer Uhr ändert sich, wenn sich die Zugfeder entspannt und wenn die Uhr die Lage
+wechselt. Der *Verlauf* zeichnet die Messwerte eines Abschnitts über Stunden auf, sodass diese
+Änderungen sichtbar werden.
+
+#shot("trend.png", [Die Seite Verlauf mit Statistiken und Diagrammen der aufgezeichneten
+Messwerte.])
+
 == Aufzeichnung
-Alle 2 Sekunden, solange das Signal gut ist, zeichnet das Programm
-Gangabweichung, Amplitude und Abfallfehler mit der gewählten Lage auf.
-Zeiträume ohne gutes Signal werden ausgelassen.
-Die Aufzeichnung beginnt neu, wenn sich eine Einstellung ändert, die die
-Ergebnisse beeinflusst: bph, Hebungswinkel, cal, der Audioeingang, die
-Abtastrate oder die Option #ui[Leichter Algorithmus]. #ui[Zurücksetzen] startet sie von
-Hand neu. Nach 100 Stunden endet die Aufzeichnung.
-Ist #ui[BEAT] auf #ui[Schätzung] eingestellt, kann das Programm kurzzeitig
-eine andere Schlagzahl erkennen, während die Uhr gedreht wird oder das Signal
-schwach ist. Diese Messwerte werden ausgelassen und die Aufzeichnung läuft
-weiter. Nur eine geschätzte Schlagzahl, die eine Minute lang abweicht, startet
-die Aufzeichnung neu. Bei langen Aufzeichnungen sollte die Schlagzahl von
-Hand eingestellt werden.
-Während der Kalibrierung wird nichts aufgezeichnet.
 
-== Stabilisierung nach einem Lagenwechsel
+Alle 2 Sekunden, solange das Signal gut ist, zeichnet das Programm Gangabweichung, Amplitude und
+Abfallfehler mit der gewählten Lage auf. Zeiten ohne gutes Signal werden ausgelassen.
 
-Stellen Sie auf der Live-Verlaufsseite die #ui[Stabilisierungszeit (s)] ein
-(standardmäßig 0, was sie deaktiviert). Die Einstellung bleibt
-zwischen Sitzungen erhalten; Änderungen gelten für den nächsten Countdown.
+#note(color: orange)[Der Verlauf des laufenden Abschnitts *wird gelöscht und beginnt von vorn*, wenn Sie
+die Schlagzahl, den Hebungswinkel, den Wert cal, den Audioeingang, die Abtastrate oder eine beliebige
+Algorithmuseinstellung ändern und wenn Sie #ui[Zurücksetzen] drücken. Um ihn zu behalten, drücken Sie
+zuerst #ui[Pause]: Der Abschnitt kommt mit seinem Verlauf in einen eigenen Reiter. Speichern Sie dann die
+Sitzung.]
 
-Wählen Sie die neue Lage zuerst in der Software und bewegen Sie *danach* die
-Uhr. Beim Wechsel von einer eingestellten Lage zu einer anderen, auch zu
-#ui[ohne], beginnt der Countdown sofort und läuft auch ohne gutes Signal
-weiter. Die Rückkehr zu einer zuvor verwendeten Lage startet ihn erneut. Die
-erste Auswahl aus #ui[ohne] und eine bereits beim Aufzeichnungsbeginn
-eingestellte Lage starten keinen Countdown. #ui[Zurücksetzen] startet oder
-verlängert keinen Countdown; ein bereits laufender Countdown läuft weiter.
+Der Verlauf endet nach 100 Stunden. Während der Kalibrierung wird nichts aufgezeichnet.
 
-Messwerte mit gutem Signal während des Countdowns bleiben erhalten, werden
-in den Diagrammen hinterlegt und im CSV als #ui[Stabilisierung] markiert.
-Sie werden aus der Gesamt- und Lagenstatistik einschließlich Lagenfehler und
-Diagramm-Mittelwerten ausgeschlossen. Die Spalte *aktuell* zeigt weiterhin
-den letzten Messwert. Aufnahmen speichern die Markierungen; ältere
-Programmversionen können sie ignorieren.
+Steht #ui[BEAT] auf #ui[Schätzung], kann das Programm kurzzeitig eine andere Schlagzahl erkennen,
+während die Uhr gedreht wird oder das Signal schwach ist. Diese Messwerte werden ausgelassen, und der
+Verlauf geht weiter. Nur eine geschätzte Schlagzahl, die eine Minute lang abweicht, lässt ihn von vorn
+beginnen. Stellen Sie die Schlagzahl bei langen Messungen von Hand ein.
+
+== Stabilisierungszeit <settling>
+
+Die ersten Messwerte nach einem Start oder einem Lagenwechsel sind oft nicht repräsentativ.
+#ui[Stabilisierungszeit (s)] auf der Seite #ui[Verlauf] des Echtzeit-Reiters lässt sie aus der Statistik
+weg. Der Standardwert 0 schaltet sie ab. Eine Änderung gilt für den nächsten Countdown.
+
+Der Countdown beginnt:
+
+- beim Programmstart;
+- mit jedem neuen Abschnitt und jeder neuen Sitzung;
+- beim Wechsel von einer Lage zu einer anderen oder zu #ui[(nicht gesetzt)].
+
+Er läuft auch ohne gutes Signal. #ui[Zurücksetzen] startet ihn nicht neu.
+
+#note[Wählen Sie die neue Lage im Programm, *bevor* Sie die Uhr drehen, damit der Countdown die Bewegung
+abdeckt.]
+
+Die Messwerte während des Countdowns bleiben erhalten, sind in den Diagrammen hinterlegt und in den
+exportierten Daten als #ui[Stabilisierung] markiert, gehen aber in keine Statistik und keinen Mittelwert
+ein. Nur die Spalte *aktuell* zeigt sie. Sie werden mit dem Abschnitt gespeichert.
 
 == Statistik seit dem Start
-Die Tabelle oben zeigt für Gangabweichung (s/t), Amplitude (°) und
-Abfallfehler (ms):
+
+Die Tabelle oben zeigt für Gangabweichung (s/t), Amplitude (°) und Abfallfehler (ms):
+
 - *aktuell*: den letzten Messwert;
 - *Mittelw.*: den Mittelwert;
 - *Min.* und *Max.*;
 - *Spanne*: Max. minus Min.;
 - *σ*: die Standardabweichung.
 
-Werden Tick- und Tack-Amplitude getrennt gemessen, erscheinen unter der
-Amplitudenzeile zwei eingerückte Zeilen mit denselben Statistiken für jeden
-Schlag einzeln.
-Darunter zeigt die Seite, wie lange die Aufzeichnung läuft, welchen Anteil
-dieser Zeit ein gutes Signal vorlag, und die verwendeten Werte für bph,
-Hebungswinkel und cal.
+Werden Tick- und Tack-Amplitude getrennt gemessen, erscheinen unter der Amplitudenzeile zwei eingerückte
+Zeilen mit denselben Statistiken für jeden Schlag einzeln.
+
+Darunter zeigt die Seite, wie lange der Verlauf läuft, welchen Anteil dieser Zeit ein gutes Signal
+vorlag, und die verwendete Schlagzahl, den Hebungswinkel und den Wert cal.
+
 == Statistik pro Lage
-Wurde die Lage während der Aufzeichnung eingestellt, zeigt eine zweite
-Tabelle für jede Lage die darin verbrachte Zeit sowie die mittlere
-Gangabweichung, Amplitude und den mittleren Abfallfehler. Messwerte ohne
-eingestellte Lage werden unter #ui[ohne] aufgeführt.
-Bei zwei oder mehr Lagen zeigt die Seite den *Lagenfehler*: die größte
-Differenz zwischen den mittleren Gangabweichungen der Lagen. Ein kleiner
-Lagenfehler bedeutet, dass die Uhr gut reguliert ist.
+
+War die Lage während der Aufzeichnung gesetzt, zeigt eine zweite Tabelle für jede Lage die darin
+verbrachte Zeit und die mittlere Gangabweichung, die mittlere Amplitude und den mittleren Abfallfehler.
+Messwerte ohne gesetzte Lage stehen unter #ui[ohne].
+
+Bei zwei oder mehr Lagen zeigt die Seite den *Lagenfehler*: die größte Differenz zwischen den mittleren
+Gangabweichungen der Lagen. Ein kleiner Lagenfehler bedeutet, dass die Uhr gut reguliert ist.
 
 == Lagenbewertung <positional>
 
-Wählen Sie im Menü #ui[Werkzeuge] #ui[Lagenbewertung…], um die Statistik pro
-Lage des Verlaufs mit den Chronometerkriterien der COSC zu vergleichen
-(ISO 3159, Werke über 20 mm). Das Fenster bleibt neben dem Hauptfenster
-offen. Es zeigt den Verlauf des gewählten Reiters, des Echtzeit-Reiters oder
-eines Abschnitts, und wird mit jedem neuen Messwert und beim Wechsel des
-Reiters aktualisiert. Eine Aufnahme hat keinen Verlauf und kann daher nicht
-bewertet werden.
+Wählen Sie #ui[Lagenbewertung…] im Menü #ui[Werkzeuge], um die Statistik pro Lage des Verlaufs mit den
+Chronometerkriterien der COSC zu vergleichen (ISO 3159, Werke über 20 mm). Das Fenster bleibt neben dem
+Hauptfenster offen. Es zeigt den Verlauf des gewählten Reiters, des Echtzeit-Reiters oder eines
+Abschnitts, und wird mit jedem neuen Messwert und beim Wechsel des Reiters aktualisiert. Eine Aufnahme
+hat keinen Verlauf und kann daher nicht bewertet werden.
 
-Die erste Tabelle listet die gemessenen Lagen: die Zeit in jeder Lage, die
-mittlere Gangabweichung und ihr σ, die Amplitude (mit Tick und Tack, wenn sie
-getrennt gemessen werden) und den Abfallfehler. Eine Lage zählt nur, wenn sie
-mindestens 2 Minuten gemessen wurde; kürzere werden mit #ui[zu kurz]
-markiert, und nicht gezählte Lagen erscheinen grau. Ein σ über 5 s/d wird als #ui[unruhiger Gang] markiert: der
+Die erste Tabelle listet die gemessenen Lagen auf: die Zeit in jeder Lage, die mittlere Gangabweichung
+und ihr σ, die Amplitude (mit Tick und Tack, wenn sie getrennt gemessen werden) und den Abfallfehler. Eine
+Lage zählt nur, wenn sie mindestens 2 Minuten gemessen wurde; kürzere werden mit #ui[zu kurz] markiert,
+und nicht gezählte Lagen erscheinen grau. Ein σ über 5 s/t wird als #ui[unruhiger Gang] markiert: Der
 Mittelwert dieser Lage ist weniger zuverlässig.
 
 Die zweite Tabelle vergleicht die Ergebnisse mit den Grenzen:
 
 #table(
   columns: (2.4fr, 1fr, 2.6fr),
-  [*Kriterium*], [*Grenze*], [*Berechnung hier*],
-  [Mittlerer täglicher Gang], [−4 / +6 s/d], [Der Mittelwert der mittleren
-    Gangabweichungen der Lagen; jede Lage zählt gleich.],
-  [Differenz horizontal − vertikal], [−6 / +8 s/d], [Der Mittelwert der
-    horizontalen Lagen (DU, DD) minus der Mittelwert der vertikalen (CU, CD,
-    CL, CR).],
-  [Größte Differenz zwischen den Lagen], [≤ 10 s/d], [Die größte mittlere
-    Gangabweichung minus die kleinste.],
+  table.header([Kriterium], [Grenze], [Berechnung hier]),
+  [Mittlerer täglicher Gang], [−4 / +6 s/t], [Der Mittelwert der Gangabweichungen der Lagen; jede Lage
+    zählt gleich.],
+  [Differenz horizontal − vertikal], [−6 / +8 s/t], [Der Mittelwert der horizontalen Lagen (DU, DD) minus
+    der der vertikalen (CU, CD, CL, CR).],
+  [Größte Differenz zwischen den Lagen], [≤ 10 s/t], [Die größte mittlere Gangabweichung minus die
+    kleinste.],
 )
 
-Die Werte werden so verglichen, wie sie angezeigt werden, auf 0,1 s/d
-gerundet, und jeweils als #ui[innerhalb] oder #ui[außerhalb] markiert.
+Die Werte werden so verglichen, wie sie angezeigt werden, auf 0.1 s/t gerundet, und jeweils als
+#ui[innerhalb] oder #ui[außerhalb] markiert.
 
 Was bewertet werden kann, hängt von den gemessenen Lagen ab:
 
-- Mit nur einer Lage oder ohne eingestellte Lage wird nur der mittlere
-  tägliche Gang bewertet: der dieser Lage oder der aller Messwerte. Die
-  anderen Kriterien zeigen #ui[erfordert zwei oder mehr Lagen].
-- Mit zwei oder mehr Lagen wird auch die größte Differenz bewertet, und die
-  Differenz horizontal − vertikal, wenn mindestens eine horizontale und eine
-  vertikale Lage vorliegen. Messwerte ohne Lage werden dann
-  #ui[nicht gezählt].
+- Mit nur einer Lage oder ohne gesetzte Lage wird nur der mittlere tägliche Gang bewertet: der dieser Lage
+  oder der aller Messwerte. Die anderen Kriterien zeigen #ui[erfordert zwei oder mehr Lagen].
+- Mit zwei oder mehr Lagen wird auch die größte Differenz bewertet, und die Differenz horizontal −
+  vertikal, wenn mindestens eine horizontale und eine vertikale Lage vorliegen. Messwerte ohne Lage werden
+  dann #ui[nicht gezählt].
 
-ISO 3159 misst beide horizontalen Lagen und drei vertikale; bei weniger zeigt
-das Fenster, wie viele gezählt wurden. Bei mehreren Lagen zeigt es außerdem
-zwei Kennwerte, die die Norm nicht begrenzt: den Amplitudenabfall von den
-horizontalen zu den vertikalen Lagen und den größten Abfallfehler der Lagen.
+ISO 3159 misst beide horizontalen Lagen und drei vertikale; bei weniger zeigt das Fenster, wie viele
+gezählt wurden. Bei mehreren Lagen zeigt es außerdem zwei Kennwerte, die die Norm nicht begrenzt: den
+Amplitudenabfall von den horizontalen zu den vertikalen Lagen und den größten Abfallfehler der Lagen.
 
-#note[Die Bewertung dient nur zur Orientierung und ist keine Zertifizierung.
-ISO 3159 prüft ein ungehäustes Werk 15 Tage lang in fünf Lagen und bei drei
-Temperaturen mit täglichen Gangwerten. Hier sind die Gangwerte die der
-Zeitwaage, und die mittlere und die größte Gangschwankung, die thermische
-Variation und die Gangwiederaufnahme können nicht bewertet werden.]
+#note[Die Bewertung dient nur zur Orientierung und ist keine Zertifizierung. ISO 3159 prüft ein
+ungehäustes Werk 15 Tage lang in fünf Lagen und bei drei Temperaturen mit täglichen Gangwerten. Hier sind
+die Gangwerte die der Zeitwaage, und die mittlere und die größte Gangschwankung (wie die Norm sie
+definiert), die thermische Variation und die Gangwiederaufnahme können nicht bewertet werden.]
 
-Ein PDF-Bericht enthält die Bewertung auf seiner ersten Seite für jeden
-gewählten Abschnitt, der in zwei oder mehr Lagen gemessen wurde (siehe
-@files).
+Ein PDF-Bericht enthält die Bewertung auf seiner ersten Seite für jeden gewählten Abschnitt, der in zwei
+oder mehr Lagen gemessen wurde (siehe @report).
 
-Für eine aussagekräftige Bewertung stellen Sie die Lage in der oberen Leiste
-ein, bevor Sie die Uhr drehen, verwenden Sie eine Stabilisierungszeit und
-messen Sie jede Lage mehrere Minuten lang. #ui[Geführte Messung…] macht das
-Schritt für Schritt (siehe @guided).
+Für eine aussagekräftige Bewertung wählen Sie die Lage in der oberen Leiste, bevor Sie die Uhr drehen,
+verwenden Sie eine Stabilisierungszeit und messen Sie jede Lage mehrere Minuten lang.
+#ui[Geführte Messung…] macht das Schritt für Schritt (siehe @guided).
 
 == Geführte Messung <guided>
 
-Wählen Sie im Menü #ui[Werkzeuge] #ui[Geführte Messung…], um die Uhr in einer
-Folge von Lagen zu messen, eine nach der anderen, in einem Abschnitt. Ein
-schwebendes Fenster führt Sie hindurch. Dasselbe geht von Hand mit
-#ui[Aufzeichnen]/#ui[Pause] und der Lagenauswahl; das Fenster macht es nur
-einfacher.
+Wählen Sie #ui[Geführte Messung…] im Menü #ui[Werkzeuge], um die Uhr in einer Folge von Lagen zu messen,
+eine nach der anderen, in einem Abschnitt. Ein schwebendes Fenster führt Sie hindurch. Dasselbe geht von
+Hand mit #ui[Aufzeichnen]/#ui[Pause] und der Lagenauswahl; das Fenster macht es nur einfacher.
 
 Wählen Sie zuerst:
 
-/ Lagen: eine der Folgen der Tabelle.
-/ Zeit pro Lage (min): wie lange jede Lage gemessen wird, ohne
-  Stabilisierung; 2 bis 60 Minuten, Standard 5. Mindestens 2 Minuten, damit
-  jede Lage in der Lagenbewertung zählt.
-/ Stabilisierungszeit (s): die Sekunden, die nach dem Start jeder Lage
-  ausgelassen werden. Es ist die Stabilisierungszeit der Verlaufsseite und
-  wird auch dort geändert. Ist die Stabilisierung aus, werden 30 s
-  empfohlen.
+/ Lagen: eine der Folgen aus der Tabelle.
+/ Zeit pro Lage (min): wie lange jede Lage gemessen wird, ohne Stabilisierung; 2 bis 60 Minuten,
+  Standard 5. Mindestens 2 Minuten, damit jede Lage in der Lagenbewertung zählt.
+/ Stabilisierungszeit (s): die Sekunden, die nach dem Start jeder Lage ausgelassen werden. Es ist die
+  Stabilisierungszeit der Seite #ui[Verlauf] (siehe @settling) und ändert sich auch dort. Ist sie
+  abgeschaltet, werden 30 s vorgeschlagen.
 
 #table(
   columns: (1.6fr, 2fr),
-  [*Folge*], [*Lagen, in dieser Reihenfolge*],
+  table.header([Folge], [Lagen, in dieser Reihenfolge]),
   [2 Lagen], [DU, CD],
   [3 Lagen (Werkstatt)], [DU, CD, CL],
   [5 Lagen (COSC, ISO 3159)], [DU, DD, CU, CD, CL],
   [6 Lagen], [DU, DD, CU, CD, CL, CR],
 )
 
-#ui[Starten] wählt den Echtzeit-Reiter, in dem die Messung verfolgt werden
-kann. Das Fenster zeigt die Gesamtzeit und welcher Abschnitt verwendet wird. Die
-Messung wird im laufenden Abschnitt aufgezeichnet, wenn er leer ist: keine
-Messwerte, keine Aufnahmen und keine Notizen. Sonst wird dieser Abschnitt in
-seinen Reiter geschlossen, und ein neuer Abschnitt beginnt. Die erste Zeile
-der Notizen des Abschnitts beschreibt die Messung. Das Programm merkt sich
-Ihre Auswahl.
+#ui[Starten] wählt den Echtzeit-Reiter, in dem die Messung verfolgt werden kann. Das Fenster zeigt die
+Gesamtzeit und welcher Abschnitt verwendet wird. Die Messung wird im laufenden Abschnitt aufgezeichnet,
+wenn er leer ist: keine Messwerte, keine Aufnahmen und keine Notizen. Sonst wird dieser Abschnitt in seinen
+Reiter geschlossen, und ein neuer beginnt. Die erste Zeile der Notizen des Abschnitts beschreibt die
+Messung. Das Programm merkt sich Ihre Auswahl.
 
 Dann, für jede Lage:
 
-1. Das Fenster zeigt die Lage, und das Programm stellt sie in der oberen
-  Leiste ein. Der Abschnitt wartet: nichts wird aufgezeichnet.
-2. Legen oder drehen Sie die Uhr und drücken Sie #ui[Messung jetzt starten].
-  Es gibt kein automatisches Weiter: das Programm wartet immer auf Sie.
-3. Die Stabilisierungszeit läuft, dann die Messzeit. Der Countdown folgt den
-  Messwerten der Lage, derselben Zeit, die die Lagenbewertung zählt: ohne
-  Signal läuft die Zeit nicht weiter, und das Fenster zeigt es an. Lassen
-  Sie die Uhr ungestört.
-4. Ist die Zeit erreicht, wartet der Abschnitt wieder, und das Fenster kommt
-  mit der nächsten Lage nach vorn; #ui[Messung jetzt starten] hat den Fokus,
-  sodass die Eingabetaste sie startet.
+1. Das Fenster zeigt die Lage, und das Programm stellt sie in der oberen Leiste ein. Der Abschnitt wartet:
+  Nichts wird aufgezeichnet.
+2. Legen oder drehen Sie die Uhr und drücken Sie #ui[Messung jetzt starten]. Es geht nicht automatisch
+  weiter: Das Programm wartet immer auf Sie.
+3. Die Stabilisierungszeit läuft, dann die Messzeit. Der Countdown folgt den Messwerten der Lage, derselben
+  Zeit, die die Lagenbewertung zählt: Ohne Signal läuft die Zeit nicht weiter, und das Fenster zeigt es an.
+  Lassen Sie die Uhr ungestört.
+4. Ist die Zeit erreicht, wartet der Abschnitt wieder, und das Fenster kommt mit der nächsten Lage nach
+  vorn; #ui[Messung jetzt starten] hat den Fokus, sodass die Eingabetaste sie startet.
 
-Nach der letzten Lage zeigt das Fenster die Lagenbewertung des Abschnitts
-(siehe @positional). #ui[Schließen] schließt den Abschnitt in seinen Reiter;
-ein PDF-Bericht zeigt die Bewertung auf seiner ersten Seite.
+Nach der letzten Lage zeigt das Fenster die Lagenbewertung des Abschnitts (siehe @positional).
+#ui[Schließen] schließt den Abschnitt in seinen Reiter; ein PDF-Bericht zeigt die Bewertung auf seiner
+ersten Seite.
 
-Während die Messung läuft, sind #ui[Aufzeichnen]/#ui[Pause], die Lagenauswahl
-des Echtzeit-Reiters, die Kalibrierung und #ui[Audiodatei importieren…]
-gesperrt. Aufnahmen können weiter gemacht werden. #ui[Beenden…] fragt
-zuerst, behält dann die bereits gemessenen Lagen im Abschnitt und schließt
-ihn in seinen Reiter; das Schließen des Fensters tut dasselbe. Beginnt der
-Verlauf neu, weil sich eine Einstellung der Messung ändert oder
-#ui[Zurücksetzen] gedrückt wird, endet die Messung, und die gemessenen Lagen
-sind verloren. Mit einer importierten Aufnahme ist die geführte Messung
-nicht verfügbar, da ihre Lagen die einer echten Uhr sind. Eine Lage kann
-innerhalb derselben Messung nicht erneut gemessen werden: beginnen Sie eine
-neue.
+Während die Messung läuft, sind #ui[Aufzeichnen]/#ui[Pause], die Lagenauswahl des Echtzeit-Reiters, die
+Kalibrierung und #ui[Audiodatei importieren…] gesperrt. Aufnahmen können Sie weiterhin machen.
+
+- #ui[Beenden…] fragt zuerst, behält dann die bereits gemessenen Lagen und schließt den Abschnitt in seinen
+  Reiter. Das Schließen des Fensters tut dasselbe.
+- Eine Lage lässt sich in derselben Messung nicht erneut messen: Beginnen Sie eine neue.
+- Mit einer importierten Audiodatei ist die geführte Messung nicht verfügbar.
+
+#note(color: orange)[Beginnt der Verlauf von vorn, weil Sie eine Einstellung ändern oder #ui[Zurücksetzen]
+drücken, endet die geführte Messung, und die gemessenen Lagen sind verloren.]
+
 == Diagramme
-Unten teilen sich drei Diagramme eine Zeitachse: Gangabweichung, Amplitude
-und Abfallfehler. Jedes zeigt eine gestrichelte Linie für den Mittelwert,
-wenn dieser im sichtbaren Bereich liegt. Eine senkrechte Linie mit dem
-Lagenkürzel (DU, DD, ...) markiert jeden Lagenwechsel. Die Bedienelemente
-unten auf der Seite legen fest:
-/ Gangabweichung: den vertikalen Bereich des Gangabweichungs-Diagramms:
-  #ui[Auto], #ui[±10 s/t] oder #ui[±50 s/t].
-/ Abfallfehler: #ui[Alle] skaliert den Abfallfehler automatisch; < 1 ms und
-  < 2 ms legen die Obergrenze fest. Größere Werte erscheinen am Rand; Daten
-  und Statistiken bleiben unverändert. Die Einstellung gilt auch für Korrelationen.
-/ Zeige: den angezeigten Zeitraum: #ui[Alle], #ui[Letzte Std.],
-  #ui[Letzte 6 Std.] oder #ui[Letzte 24 Std.].
 
-== Einen Zeitraum löschen
+Unten teilen sich drei Diagramme eine Zeitachse: Gangabweichung, Amplitude und Abfallfehler. Jedes zeigt
+eine gestrichelte Linie für seinen Mittelwert, wenn dieser im sichtbaren Bereich liegt. Eine senkrechte
+Linie mit dem Lagenkürzel (DU, DD, ...) markiert jeden Lagenwechsel. Die Bedienelemente unter der Seite
+legen fest:
 
-Ein Zeitraum mit schlechten Messwerten, etwa durch Störgeräusche, eine
-schlechte Abnahme oder die Minuten, in denen die Uhr neu gelegt wird, lässt
-sich aus dem Verlauf herausschneiden, ohne den Rest der Messung zu verlieren.
-Ziehen Sie über die Diagramme, in beliebiger Richtung und Höhe: der Zeitraum
-wird in allen drei Diagrammen zugleich schattiert, und die Zeile unter der
-Seite zeigt seine Zeiten und wie viele Messwerte er enthält. Auch ein
-Zeitraum ohne Messwerte, eine Stille, kann gewählt werden. Ein Klick oder
-#ui[Esc] hebt die Auswahl auf; das Ziehen allein löscht nichts.
+/ Gangabweichung: den senkrechten Bereich des Gangabweichungs-Diagramms: #ui[Auto], ±10 s/t oder ±50 s/t.
+/ Abfallfehler: #ui[Alle] skaliert den Abfallfehler automatisch; < 1 ms und < 2 ms legen einen festen
+  senkrechten Bereich fest. Größere Werte erscheinen am Rand; die aufgezeichneten Daten und die Statistik
+  bleiben unverändert. Die Einstellung gilt auch für die Korrelationen.
+/ Zeige: den angezeigten Zeitraum: #ui[Alle] oder die letzten 1, 6 oder 24 Stunden.
 
-#ui[Ausgewählten Zeitraum löschen] fragt zuerst nach, mit dem Zeitraum und
-der Zahl der Messwerte, und schneidet ihn dann heraus. Die späteren Messwerte
-rücken um seine Länge nach vorn, sodass beide Teile ohne Lücke
-aneinanderschließen, und die Aufzeichnung wird um diese Zeit kürzer. Die
-Statistik, die Statistik pro Lage, die Lagenbewertung, die Korrelationen, die
-exportierten Daten und der PDF-Bericht werden aus den übrigen Messwerten neu
-berechnet, mit denselben Regeln (Messwerte in Stabilisierung und ohne
-Amplitude zählen weiterhin nicht). bph, Hebungswinkel, Kalibrierung und die
-Werte in der Ergebnisleiste ändern sich nicht. Auf der Live-Registerkarte geht
-die Aufzeichnung nach der Verbindungsstelle weiter.
+== Einen Zeitraum löschen <delete-range>
 
-Es gibt kein Rückgängigmachen. Die Sitzungsdatei ändert sich erst beim
-Speichern; nach dem Speichern und erneuten Öffnen bleibt der Schnitt
-erhalten. Während der Kalibrierung und einer geführten Messung ist das
-Löschen nicht möglich.
+Ein Zeitraum mit schlechten Messwerten, etwa durch Störgeräusche, schlechten Kontakt oder die Minuten, in
+denen die Uhr hingelegt wird, lässt sich aus dem Verlauf herausschneiden, ohne den Rest der Messung zu
+verlieren:
+
++ Ziehen Sie über die Diagramme. Der Zeitraum wird in allen dreien schattiert, und die Zeile unter der Seite
+  zeigt seine Zeiten und wie viele Messwerte er enthält. Es kann auch eine Stille ohne Messwerte sein. Ein
+  Klick oder #ui[Esc] hebt die Auswahl auf.
++ Wählen Sie #ui[Ausgewählten Zeitraum löschen] im Menü #ui[Bearbeiten] und bestätigen Sie.
+
+Die Messwerte nach dem Zeitraum rücken um seine Länge nach vorn, sodass beide Teile ohne Lücke
+aneinanderschließen und der Verlauf um diese Zeit kürzer wird. Die Statistik, die Statistik pro Lage, die
+Lagenbewertung, die Korrelationen, die exportierten Daten und der PDF-Bericht werden aus den übrigen
+Messwerten neu berechnet, mit denselben Regeln (Messwerte in Stabilisierung und ohne Amplitude bleiben
+weiterhin weg). Die Ergebnistabelle ändert sich nicht. Im Echtzeit-Reiter geht die Aufzeichnung weiter.
+
+#note[Das lässt sich nicht rückgängig machen. Die Datei ändert sich erst, wenn Sie die Sitzung speichern.]
+
+Während der Kalibrierung und einer geführten Messung ist das Löschen nicht möglich.
 
 == Korrelationen
 
-Die Seite #ui[Korrelationen] verwendet dieselben aufgezeichneten Messwerte.
-Die drei Streudiagramme zeigen Amplitude → Gangabweichung, Abfallfehler →
-Gangabweichung und Abfallfehler → Amplitude. Die Punkte werden nicht
-verbunden; ein Zusammenhang beweist keine Ursache. Der Lagenfilter zeigt alle
-Lagen als getrennte Reihen oder eine einzelne Lage. Farben und Symbole sind
-in allen Diagrammen gleich. #ui[(nicht gesetzt)] bezeichnet eine unbekannte,
-keine weitere physische Lage.
+Die Seite #ui[Korrelationen] verwendet dieselben aufgezeichneten Messwerte. Ihre drei Streudiagramme zeigen
+Amplitude → Gangabweichung, Abfallfehler → Gangabweichung und Abfallfehler → Amplitude. Die Punkte werden
+nicht verbunden, und ein Zusammenhang beweist keine Ursache. Die Lagenauswahl zeigt alle Lagen als getrennte
+Reihen oder eine einzelne Lage. Farben und Symbole sind in allen Diagrammen gleich. #ui[(nicht gesetzt)] ist
+eine unbekannte Lage, keine weitere physische.
 
-#shot("correlations.png", [Die Seite Korrelationen mit ihren drei
-Streudiagrammen und dem Lagenfilter.])
+#shot("correlations.png", [Die Seite Korrelationen mit ihren drei Streudiagrammen und dem Lagenfilter.])
 
-Der Zeitraum #ui[Zeige] und die Achsenbereiche werden unabhängig vom
-Lagenfilter mit Verlauf geteilt. Werte außerhalb dieser Bereiche erscheinen
-am Rand. Ein Hinweis beim Überfahren eines Punkts zeigt die vergangene Zeit,
-aufgezeichnete Lage und verfügbaren Werte. Ein Messwert ohne Amplitude kann
-im Diagramm Abfallfehler → Gangabweichung erscheinen; null ist für beide
-Werte gültig. Als Stabilisierung markierte Messwerte werden ausgeschlossen,
-beeinflussen aber weiterhin die Achsenbereiche von Verlauf. In alten Dateien
-ohne solche Markierungen lassen sie sich nicht identifizieren. Werte mit nur
-Gangabweichung werden nicht im Verlauf aufgezeichnet.
+Die Zeitauswahl #ui[Zeige] und die Achsenbereiche werden mit der Seite #ui[Verlauf] geteilt, unabhängig vom
+Lagenfilter. Werte außerhalb dieser Bereiche erscheinen am Rand.
 
-Jeder Messwert behält die bei der Aufzeichnung gewählte Lage. Der Verlauf
-speichert nicht den Beginn des Audiofensters des Detektors; Fenster über
-einen Lagenwechsel lassen sich daher nicht zuverlässig erkennen oder
-ausschließen. Alte Dateien ohne aufgezeichnete Lagen werden als
-#ui[(nicht gesetzt)] dargestellt; Dateien ohne Verlauf enthalten keine
-Korrelationspunkte.
+Halten Sie den Mauszeiger über einen Punkt, um die vergangene Zeit, die aufgezeichnete Lage und die
+verfügbaren Werte zu sehen. Ein Messwert ohne Amplitude kann im Diagramm Abfallfehler → Gangabweichung
+trotzdem erscheinen; null ist für beide ein gültiger Wert. Messwerte in Stabilisierung werden ausgelassen,
+zählen aber weiterhin für die Achsenbereiche des Verlaufs. Ältere Dateien markieren sie nicht.
 
-== Daten exportieren
+Jeder Messwert hat die Lage, die bei seiner Aufzeichnung gewählt war. Ein Messwert kurz nach einem Wechsel
+kann noch Ton aus der vorherigen Lage enthalten; eine Stabilisierungszeit lässt diese Messwerte weg.
+Messwerte aus älteren Dateien ohne Lagen werden als #ui[(nicht gesetzt)] gezeigt.
 
-Wählen Sie im Menü #ui[Datei] #ui[Daten exportieren…], um die
-Verlaufsdaten der aktiven Registerkarte zu speichern. Die Zeitwerte sind die
-verstrichenen Sekunden seit Beginn der Aufzeichnung, keine Uhrzeiten. Die
-Datei enthält Lagenkürzel und Messeinstellungen. Aufgezeichnet werden nur
-Messwerte mit gutem Signal, daher erscheinen ausgelassene Zeiträume als
-Lücken; die Zeilen sind als gültig oder in Stabilisierung markiert. Ist keine Amplitude
-verfügbar, bleibt das Feld leer.
+== Daten exportieren <export>
 
-Der Algorithmus wird als #ui[Leicht (angepasst)] oder #ui[Vollständig
-(angepasst)] gekennzeichnet, wenn ein in diesem Modus verwendeter
-Messparameter vom Standard abweicht. Kalibrierungsparameter zählen nicht,
-ebenso wenig Rauschunterdrückungsparameter im leichten Modus. Aufnahmen
-bewahren diese Information; ältere Aufnahmen ohne sie werden als #ui[Leicht]
-oder #ui[Vollständig] exportiert.
+Wählen Sie #ui[Daten exportieren…] im Menü #ui[Datei] (Strg+E), um den Verlauf des gewählten Reiters als
+CSV-Datei zu speichern.
 
-Im Speicherdialog können Sie zwischen portablem CSV (Komma als Trennzeichen,
-Dezimalpunkt) und lokalisiertem CSV (Semikolon als Trennzeichen,
-Dezimalkomma) wählen. Das lokalisierte Format wird nur angezeigt, wenn die
-Oberflächensprache Deutsch oder Spanisch ist. Die Auswahl wird gespeichert
-und bei späteren Exporten, auch nach einem Programmneustart, wiederverwendet.
-Spaltennamen und beschreibende Werte richten sich nach der
-Oberflächensprache; die Lagenkürzel bleiben unverändert.
-Beide Formate verwenden UTF-8 mit Byte-Reihenfolge-Markierung, damit Excel
-Sonderzeichen erkennt.
+- Die Zeiten sind Sekunden seit Beginn des Verlaufs, keine Uhrzeiten.
+- Jede Zeile enthält das Lagenkürzel und die Messeinstellungen und ist als #ui[Gültig] oder
+  #ui[Stabilisierung] markiert.
+- Zeiten ohne gutes Signal haben keine Zeilen.
+- Die Amplitude ist leer, wenn sie nicht verfügbar war.
 
-== Gangreserve messen
-1. Die Uhr voll aufziehen und die Lage einstellen.
-2. Die Messung starten und die Uhr ungestört liegen lassen.
-3. Nach einigen Stunden zurückkehren. Das Amplitudendiagramm zeigt, wie die
-  Amplitude mit dem Ablaufen der Zugfeder sinkt, und das
-  Gangabweichungs-Diagramm zeigt, wie die Gangabweichung ihr folgt.
-4. Eine Aufnahme machen und speichern. Die Daten des Verlaufs werden mit
-  gespeichert.
-#note[*Vor dem Ändern von Einstellungen:* Erstellen und speichern Sie eine Aufnahme, wenn die aktuelle Verlaufsaufzeichnung erhalten bleiben soll. Änderungen an bph, Hebungswinkel, cal, Audioeingang, Abtastrate oder Algorithmuseinstellungen setzen die Verlaufsdaten zurück. Für lange Aufzeichnungen die bekannte Schlagzahl eingeben, anstatt sich auf die automatische Erkennung zu verlassen.]
+Der Algorithmus wird als #ui[Leicht (angepasst)] oder #ui[Vollständig (angepasst)] gekennzeichnet, wenn ein
+in diesem Modus verwendeter Messparameter vom Standard abweicht. Kalibrierungsparameter zählen nicht, ebenso
+wenig die der Rauschunterdrückung im leichten Modus. Ältere Dateien enthalten diese Information nicht und
+werden als #ui[Leicht] oder #ui[Vollständig] exportiert.
+
+Wählen Sie portables CSV (Komma als Trennzeichen, Dezimalpunkt) oder, wenn die Oberfläche deutsch oder
+spanisch ist, lokalisiertes CSV (Semikolon als Trennzeichen, Dezimalkomma). Das gewählte Format wird
+gespeichert und bei späteren Exporten wiederverwendet, auch nach einem Neustart des Programms. Spaltennamen
+und beschreibende Werte folgen der Sprache der Oberfläche; die Lagenkürzel bleiben gleich. Beide Formate
+verwenden UTF-8 mit Byte-Reihenfolge-Markierung, damit Excel Umlaute erkennt.
+
+== Die Uhr beim Ablaufen verfolgen
+
+Um zu sehen, wie sich Gangabweichung und Amplitude ändern, während sich die Zugfeder entspannt:
+
++ Stellen Sie Schlagzahl, Hebungswinkel und Lage ein. Ändern Sie weder diese noch andere Einstellungen, bis
+  Sie fertig sind.
++ Ziehen Sie die Uhr voll auf und legen Sie sie hin.
++ Drücken Sie #ui[Pause], falls ein Abschnitt läuft, und dann #ui[Aufzeichnen], um mit leerem Verlauf zu
+  beginnen.
++ Lassen Sie die Uhr so lange wie nötig ungestört, bis zu 100 Stunden. Speichern Sie die Sitzung von Zeit zu
+  Zeit (Strg+S); die Aufzeichnung geht weiter.
++ Drücken Sie #ui[Pause], um den Abschnitt zu beenden, und speichern Sie die Sitzung erneut. Der Verlauf wird
+  mit dem Abschnitt gespeichert.
+
+Das Amplitudendiagramm zeigt, wie die Amplitude sinkt, während sich die Zugfeder entspannt, und das
+Gangabweichungs-Diagramm, wie die Gangabweichung ihr folgt.
+
+#note[Eine Aufnahme behält den Verlauf nicht. Speichern Sie stattdessen die Sitzung.]

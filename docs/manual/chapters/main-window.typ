@@ -4,158 +4,141 @@
 
 #shot("main-window.png", [The main window while measuring a 28800 bph watch.])
 
-The window has a top bar, a row of tabs, the results table, the paperstrip on
-the left and, on the right, the waveform, Trend or Correlations page.
+The window has a menu bar, a top bar, a row of tabs, the results table, the
+paperstrip on the left and, on the right, the #ui[Waveforms], #ui[Trend] or
+#ui[Correlations] page. The first tab is the *real-time tab*, with the live
+measurement. The other tabs hold runs and snapshots (see @concepts).
 
 == The top bar
 
 From left to right:
 
-/ Watch: a list of saved watches. Selecting one sets its bph and lift angle.
-  The save button stores the current bph and lift angle under a name, and the
+/ Watch: the list of saved watches. Selecting one sets its beat rate and lift
+  angle. The save button stores the current values under a name, and the
   delete button removes the selected watch.
 / BEAT: the beat rate in bph. Choose a preset, type a value, or choose
   #ui[guess] to let the program find it.
 / L.A.: the lift angle in degrees, from 10 to 90.
 / Audio button: shows the audio input in use. Click it to open the audio
   settings.
-/ cal: the calibration value in s/d, from −100 to +100 s/d. It is filled in by
-  calibration, and it can also be typed in.
-/ Position: the watch position (dial up, dial down, crown up, crown down,
-  crown left, crown right, or not set).
-/ Record / Pause: starts and ends a run, a period of continuous recording
-  (see @runs).
-/ Take Snapshot: keeps the current measurement in a new tab, without
-  stopping the recording. Only while recording. The shortcut is Ctrl+Space.
-/ Current snapshot: the name of the selected snapshot tab, which can be
-  edited.
-The menu bar at the top of the window has six menus:
+/ Listen LIVE: plays the audio input through headphones (see @live-listening).
+/ cal: the cal value, from −100 to +100 s/d. Calibration fills it in; you can
+  also type it.
+/ Position: the position of the watch: dial up, dial down, crown up, crown
+  down, crown left, crown right, or not set.
+/ Record / Pause: starts and ends a run (see @runs).
+/ Take Snapshot: keeps the current measurement in a new tab, without stopping
+  the recording. It is available only while recording.
+/ Current snapshot / Current run: the name of the snapshot or run in the
+  selected tab, which you can edit, with a delete button.
 
-/ File: #ui[New session], #ui[Open session…], #ui[Open recent],
-  #ui[Import recording…], #ui[Save], #ui[Save as…], #ui[Export data…],
-  #ui[Export report…] (see @files) and #ui[Quit].
-/ Edit: #ui[Delete selected range] (see @trend),
-  #ui[Delete run or snapshot…] and #ui[Correct watch or lift angle…]
-  (see @lift-angle-correction).
-/ View: #ui[Project and notes panel], which shows or hides that panel.
-/ Settings: #ui[Audio settings…] and #ui[Algorithm configuration…].
-/ Tools: #ui[Start calibration] (#ui[Stop calibration] while calibrating;
-  also available in the calibration panel),
-  #ui[Guided measurement…] (see @guided) and #ui[Positional evaluation…]
-  (see @positional).
-/ Help: #ui[User manual] and #ui[About tg-expert], with the version, the
-  licence and a link to the source code on GitHub.
+== The menus
 
-Keyboard shortcuts, shown next to the menu entries: Ctrl+N new session,
-Ctrl+O open session, Ctrl+S save, Ctrl+Shift+S save as, Ctrl+E export data,
-Ctrl+P export report,
-Ctrl+Q quit, F1 user manual, and Ctrl+Space to take a snapshot. A shortcut
-only works while its entry is available (for example, not while calibrating).
+#block(breakable: false, table(columns: (14%, 86%),
+  table.header([Menu], [Entries]),
+  [File], [#ui[New session], #ui[Open session…], #ui[Open recent],
+    #ui[Import recording…] (see @recordings), #ui[Save], #ui[Save as…],
+    #ui[Export data…] (see @export), #ui[Export report…] (see @report) and #ui[Quit].],
+  [Edit], [#ui[Delete selected range] (see @delete-range),
+    #ui[Delete run or snapshot…] (see @delete) and
+    #ui[Correct watch or lift angle…] (see @lift-angle-correction).],
+  [View], [#ui[Project and notes panel] (see @notes-panel).],
+  [Settings], [#ui[Audio settings…] (see @audio-setup) and
+    #ui[Algorithm configuration…] (see @algorithm-configuration).],
+  [Tools], [#ui[Start calibration] or #ui[Stop calibration] (see @calibration),
+    #ui[Guided measurement…] (see @guided) and #ui[Positional evaluation…]
+    (see @positional).],
+  [Help], [#ui[User manual] and #ui[About tg-expert], with the version, the
+    license and a link to the source code.],
+))
 
-== Project and notes panel <notes-panel>
-It floats over the right part of the tabs and covers them only partly, so
-that most of the graphs stay in view while you write. It is hidden at first:
-#ui[Project and notes panel] in the #ui[View] menu shows or hides it, and its
-close button hides it. Drag the strip along its left edge to change its width.
-The program remembers whether it was shown and its width. It has two pages:
+== Keyboard shortcuts
 
-/ Project: #ui[Project name], #ui[Job reference], #ui[Owner] and
-  #ui[Last service] (a year, a month or a day: `YYYY`, `YYYY-MM` or
-  `YYYY-MM-DD`, kept as typed; an invalid date is shown in red and not saved
-  until it is valid), in the foldable #ui[Identification] group; the watch
-  of the session, which is the one chosen in the saved watches list and is
-  not edited here; and the #ui[General notes].
-/ Measurement: the notes of the run or snapshot in the selected tab, with
-  its title (#ui[Notes of: Run 2], #ui[Notes of: 2.3 (DU)]). Each run and
-  each snapshot has its own notes, empty at first. On the real-time tab,
-  while recording, they are the notes of the run being recorded
-  (#ui[Notes of: Run 3 (in progress)]); they go with the run to its tab on
-  #ui[Pause]. While paused no run is being recorded, and the page says so.
+#table(columns: (22%, 28%, 22%, 28%),
+  table.header([Shortcut], [Action], [Shortcut], [Action]),
+  [Ctrl+Space], [Take a snapshot], [Ctrl+E], [Export data],
+  [Ctrl+N], [New session], [Ctrl+P], [Export report],
+  [Ctrl+O], [Open session], [F1], [User manual],
+  [Ctrl+S], [Save], [Ctrl+Q], [Quit],
+  [Ctrl+Shift+S], [Save as], [], [],
+)
 
-#shot("notes_project.png", [The Project page, with identification details and
-general notes.], width: 60%)
-
-#shot("notes_measurement.png", [The Measurement page, with notes for a
-snapshot.], width: 65%)
-
-What you type changes the session at once (there is no Apply button) and is
-saved with it. Notes are plain text, up to 64 KiB each.
-
-The detection process and the #ui[Algorithm configuration…] dialog are
-described in @algorithm, with the complete parameter reference in
-@algorithm-configuration.
+A shortcut only works while its menu entry or button is available.
 
 == The results table
 
 The table at the top of each tab shows:
 
 / RATE: the rate in s/d, corrected with the cal value.
-/ AMP.: the amplitude in degrees, when it can be measured. When the tic and
-  toc amplitudes are measured separately, they are shown in parentheses after
-  the mean: `244° (246°/242°)` where the first value is the tic and the
-  second is the toc.
+/ AMP.: the amplitude in degrees, when it can be measured. When tic and toc are
+  measured separately, both follow the average in parentheses:
+  `244° (246°/242°)` is 246° for the tic and 242° for the toc.
 / B.E.: the beat error in ms.
 / L.A.: the lift angle used.
 / BEAT: the beat rate used, in bph. A value marked with \~ is a free estimate,
-  shown when the signal doesn't match the selected bph.
+  shown when the signal doesn't match the selected beat rate.
 
-At the left of the table, a clock icon and four squares show the state of the
-signal. Each square is one analysis window with a valid period. The clock
-shows:
+At the left of the table, a clock icon shows the state of the signal:
 
-- *0*: no audio input;
-- *?*: there is audio, but no beat rate has been recognized yet;
-- *!*: no valid rhythm at the selected beat rate;
-- the plain clock face: audio and a valid beat period are detected.
+#table(columns: (22%, 78%),
+  table.header([Clock icon], [State]),
+  [*0*], [No audio input.],
+  [*?*], [There is audio, but no beat rate has been recognized yet.],
+  [*!*], [No valid rhythm at the selected beat rate.],
+  [Plain clock face], [Audio and a valid beat period are detected.],
+)
 
-Hover over the icon to see this explanation in the program.
+The four squares beside it are the four analysis windows; a square is lit when
+its window has a valid period. Hover over the icon to see this explanation in
+the program.
 
 == The paperstrip
 
-The paperstrip draws each beat as a dot. Time runs downwards. The horizontal
-position of a dot is the time of the beat within the window, so a watch that
-keeps time draws vertical lines. A watch that gains draws lines leaning one
-way, and a watch that loses draws lines leaning the other way. Tic and toc are
-drawn in different colors. When beat error is present, they form two separate
-lines.
+The paperstrip draws each beat as a dot. The newest beat is at the top, and the
+time labels on the left show how long ago the older ones were, in minutes and
+seconds.
 
-The paperstrip has a fixed width. Two scales run along the top and share the
-same vertical grid lines: the amplitude in degrees, and the time within the
-window in ms. The time labels on the left are minutes and seconds.
+#shot("paper-strip.png", [The paperstrip with its controls. Tic and toc form
+two close lines, with the amplitude history shown alongside.],
+width: 45%)
 
-Dots crossing either vertical margin reappear at the opposite margin. The
-wrap interval follows the current ms scale and zoom. Near a margin, a dot
-can appear on both sides; Center still puts the newest beat in the middle.
+How to read it:
 
-The other lines, as listed in the legend at the bottom:
+- *Vertical lines:* the watch keeps time.
+- *Lines leaning right toward the top:* the watch gains.
+- *Lines leaning left toward the top:* the watch loses.
+- *Two separate lines*, one for the tic and one for the toc in another color:
+  there is beat error.
+- *Scattered dots:* the signal is poor, or the movement is irregular.
+
+The legend at the bottom lists the other lines:
 
 - *amplitude*: the pink line, read on the degree scale at the top;
 - *rate guide*: the dashed blue lines lean with the measured rate, smoothed
   over about 10 seconds. When the dots run parallel to them, the rate is
   steady.
 
-#shot("paper-strip.png", [The paperstrip with its controls. Tic and toc form
-two close lines, with the amplitude history shown alongside.],
-width: 45%)
+Two scales along the top share the vertical grid lines: the amplitude in
+degrees, and the time in ms. A dot that crosses one side margin reappears at
+the opposite one. Near a margin, a dot can appear on both sides.
 
 The buttons below the strip:
 
 / < and >: shift the strip by one grid division.
-/ Clear: erases the strip and starts it over (live tab only).
+/ Clear: erases the strip and starts it over (real-time tab only).
 / Center: puts the newest beat in the middle of the strip.
-/ −, 1x, +: zoom. The zoom levels are 0.25×, 0.5×, 1×, 2×, 4× and 8×.
-  At 1× the strip is one beat wide. 1x returns to that level.
+/ −, 1x, +: zoom, from 0.25× to 8×. At 1× the strip is about 30 ms wide. #ui[1x]
+  returns to that level.
 
 The settings below the buttons:
 
 / Y mark (s): the time between marks on the vertical axis, in seconds. + and
-  − change it by 1 s. Smaller values, such as 0.5, can be typed.
-/ Y window (s): the time span shown vertically, in seconds. It is fixed and
-  does not change by itself.
+  − change it by 1 s. You can type smaller values, such as 0.5.
+/ Y window (s): the time span shown vertically, in seconds.
 
-== The waveform panels
+== The waveform panels <waveforms>
 
-The #ui[Waveforms] page on the right shows the averaged sound of the beats:
+The #ui[Waveforms] page shows the averaged sound of the beats:
 
 / Tic: the averaged sound of the first beat.
 / Toc: the averaged sound of the second beat.
@@ -164,52 +147,56 @@ The #ui[Waveforms] page on the right shows the averaged sound of the beats:
 #shot("waveform-panels.png", [The waveform panels. Each beat shows the
 separate clicks of the escapement.])
 
+Sharp, separate clicks mean a good signal. A flat or fuzzy waveform means the
+microphone isn't picking up the watch well.
+
 The tic and toc panels have a ms scale at the bottom and an amplitude scale in
-degrees at the top. For accepted measurements, the blue vertical line marks
-the detected peak near unlocking and the amplitude-colored line marks the
-final pulse-group peak used as the other endpoint. The green curve shows the
-smoothed waveform used by the amplitude detector. Older saved snapshots may
-not contain this curve; it cannot be reconstructed exactly from their data.
-The view expands to the left when needed to include the
-configured minimum amplitude; the highlighted
-windows in the full-period panel expand to match. This changes only the
-display, not the amplitude detection.
+degrees at the top. When the amplitude is accepted, they also show how it was
+measured:
 
-A clean waveform with sharp, separate clicks means a good signal. A flat or
-fuzzy waveform means the microphone isn't picking up the watch well.
-The status line below the waveforms stays in place when empty. Hover over a
-truncated message to see its full text.
+- the *blue line* marks the start of the lift time, near unlocking;
+- the *line in the amplitude color* marks its end, in the final pulse group;
+- the *green curve* is the smoothed waveform used to find both. Snapshots from
+  older versions may not have it.
 
-When the beat is detected but amplitude cannot be measured, the status below
-the waveforms says "Amplitude unavailable". Rate and beat error remain
-available; the beat error is not refined using lift-pulse timing. The debug
-build also shows the reason for the amplitude rejection.
+The view expands to the left when needed to include the configured minimum
+amplitude. This changes only the display.
 
-Opening #ui[Algorithm configuration…] temporarily shows the algorithm
-diagnostic view in the live panel and starts capture automatically. Wait for
-the next measurement. Closing the dialog stops capture and restores the
-previous view. The colored
-checkboxes in that menu select the processing stages; the time graph shows up
-to the last second of the analysis block on a shared scale that does not change
-when layers are selected. Its time axis is relative to the tic, or to the
-block end if the tic reference is unavailable. The window selector and position
-slider adjust the view; areas outside the captured samples are blank. Noise
-suppression is absent in Light mode. Tic and toc show the folded waveform and
-the exact amplitude detector output on independent vertical scales; the
-threshold uses the detector scale and is the last one tested, even on
-rejection. For accepted detections, the double arrow spans the measured lift
-time from the detected peak near unlocking to the first local maximum in the
-final pulse group, and shows the corresponding individual amplitude. The
-arrow is shown when #ui[Lift interval] is selected. These acoustic references do not
-prove the identity of a mechanical event. Autocorrelation has its own lag
-axis. Diagnostic stages cost CPU and memory while the dialog is open, are not
-saved in files, and do not change the calculation. The green smoothed waveform
-is saved separately with new snapshots.
+The line below the panels reports what is missing. Hover over it if the text is
+cut off.
 
-If a stable period is found but tic and toc cannot be separated, the display
-switches automatically to "Rate only": beat error and amplitude are shown as
-unavailable, and no new waveform, paperstrip events, or Trend readings are
-produced until tic and toc can be detected again. Earlier trace and Trend
-history remain visible.
+/ Amplitude unavailable: the beat is detected, but the amplitude can't be
+  measured. RATE and B.E. remain available, but B.E. is less refined.
+/ Rate only: the period is stable, but tic and toc can't be separated. Only
+  RATE is updated: there is no beat error, amplitude or waveform, and the
+  paperstrip and the Trend get nothing new until tic and toc are detected
+  again.
 
 The #ui[Trend] and #ui[Correlations] pages are described in @trend.
+
+== The project and notes panel <notes-panel>
+
+This panel holds the details of the session and your notes. Show or hide it
+with #ui[Project and notes panel] in the #ui[View] menu. It floats over the
+right part of the tabs; drag its left edge to change its width.
+
+/ Project: #ui[Project name], #ui[Job reference], #ui[Owner] and
+  #ui[Last service], in the foldable #ui[Identification] group; the watch of
+  the session, which is chosen in the top bar; and the #ui[General notes].
+/ Measurement: the notes of the run or snapshot in the selected tab. On the
+  real-time tab they are the notes of the run being recorded, and they go with
+  it to its tab on #ui[Pause]. While paused there is no run to write notes for,
+  and the page says so.
+
+#shot("notes_project.png", [The Project page, with identification details and
+general notes.], width: 50%)
+
+#shot("notes_measurement.png", [The Measurement page, with notes for a
+snapshot.], width: 55%)
+
+Enter #ui[Last service] as `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. An invalid date
+is shown in red and is not saved.
+
+What you type changes the session at once; there is no Apply button. Notes are
+plain text, up to 64 KiB each, and can use simple formatting for the PDF report
+(see @report-notes).

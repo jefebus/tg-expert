@@ -2,33 +2,48 @@
 
 = Measuring a watch <measuring>
 
-== Setting bph and lift angle
+== Runs, snapshots, sessions and the Trend <concepts>
 
-1. Look up the movement's beat rate and lift angle. Movement data sheets and
-  watchmaking references list both. Many common movements use a lift angle
-  between 50° and 53°. The default of 52° is a reasonable guess when the
-  value is unknown, but the amplitude is then approximate.
-2. Set #ui[BEAT] to the beat rate, or choose #ui[guess]. Guessing works for
-  most watches, but a wrong guess is possible with a weak signal. When the
-  beat rate is known, set it.
-3. Set #ui[L.A.] to the lift angle.
+Four words appear throughout this manual:
 
-Changing bph, lift angle or cal restarts the long-term statistics.
+/ Run: a period of continuous recording. It starts with #ui[Record] and ends
+  with #ui[Pause].
+/ Trend: the history of the readings of a run: rate, amplitude and beat error
+  over time. It belongs to the run.
+/ Snapshot: one moment of a run: its results table, paperstrip and waveforms.
+  It has no Trend.
+/ Session: everything measured on a watch, with all its runs and snapshots. It
+  is saved as one `.tgj` file.
+
+@runs has the details.
+
+== Setting the beat rate and the lift angle
+
++ Look up the beat rate and the lift angle of the movement. Movement data
+  sheets and watchmaking references list both.
++ Set #ui[BEAT] to the beat rate. If you don't know it, choose #ui[guess]. This
+  works for most watches, but the guess can be wrong with a weak signal.
++ Set #ui[L.A.] to the lift angle. Many common movements use 50° to 53°. If you
+  don't know it, the default of 52° is reasonable, but the amplitude is then
+  approximate.
+
+#note[Changing the beat rate, the lift angle or the cal value starts the Trend
+of the current run over.]
 
 == Saved watches
 
-For a watch you measure often, set its bph and lift angle and press the save
-button next to the watch list. Give it a name. Selecting the watch later sets
-both values. The delete button removes the selected watch from the list.
+For a watch you measure often, set its beat rate and lift angle, press the save
+button next to the watch list and give it a name. Selecting the watch later
+sets both values. The delete button removes the selected watch from the list.
 
 == Positions
 
 A watch runs differently in different positions, because gravity acts on the
-balance differently. Timegraphers use these standard positions:
+balance wheel differently. Timegraphers use these standard positions:
 
 #table(
   columns: 2,
-  [*Code*], [*Position*],
+  table.header([Code], [Position]),
   [DU], [Dial up],
   [DD], [Dial down],
   [CU], [Crown up],
@@ -37,25 +52,33 @@ balance differently. Timegraphers use these standard positions:
   [CR], [Crown right],
 )
 
-Select the position in the top bar before placing the watch in it. The
-position is recorded with the readings and the snapshots. Wait about a
-minute after turning the watch, so the readings can settle.
+Select the new position in the top bar *before* you turn the watch. The position
+is recorded with the readings and the snapshots. Then check the signal and wait
+about a minute, so that the readings can settle.
 
-== Snapshots
+== Taking snapshots
 
-#ui[Take Snapshot] (Ctrl+Space) keeps the current measurement in a new tab.
-The tab is titled with the run and the snapshot number, and the position:
-#ui[2.3 (DU)] is the third snapshot of run 2, dial up (see @runs). A
-snapshot keeps the results table, the paperstrip and the waveforms as they
-were; the Trend belongs to the run, which goes on recording.
+#ui[Take Snapshot] (Ctrl+Space) keeps the current measurement in a new tab. Its
+title has the number of the run, the number of the snapshot and the position:
+#ui[2.3 (DU)] is the third snapshot of run 2, dial up.
 
-In a snapshot tab:
+In a snapshot tab you can:
 
-- a name can be added in the #ui[Current snapshot] field; it is shown after
-  the number;
-- the position can be changed in the top bar;
-- the tab is closed with the × in its title.
+- add a name in the #ui[Current snapshot] field, shown after the number;
+- change the position in the top bar, until the session is saved and opened
+  again;
+- delete the snapshot with the × in the tab title.
 
-A typical session: measure dial up, take a snapshot, turn the watch crown
-down, wait, take another snapshot, and so on. Then save the session: one
-file holds all the snapshots (see @files).
+#note[The × doesn't just close the tab: it deletes the snapshot from the
+session. The program asks first (see @delete).]
+
+== A typical session
+
++ Select dial up, place the watch and wait for the readings to settle.
++ Take a snapshot.
++ Select the next position, turn the watch, wait and take another snapshot.
++ Repeat for the other positions.
++ Save the session. One file holds all the snapshots (see @files).
+
+#ui[Guided measurement…] in the #ui[Tools] menu leads you through the positions
+and times each one (see @guided).

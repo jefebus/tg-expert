@@ -7,10 +7,10 @@
 
 #table(
   columns: 2,
-  [*Item*], [*Range*],
+  table.header([Item], [Range]),
   [Beat rate], [8100 to 72000 bph],
   [Lift angle], [10° to 90°, default 52°],
-  [cal], [−100.0 to +100.0 s/d],
+  [cal value], [−100.0 to +100.0 s/d],
   [Sample rates], [22.05, 32, 44.1 and 48 kHz, if the device supports them],
   [Trend recording], [one reading every 2 s, up to 100 hours],
   [Calibration], [about 15 minutes by default (900 ticks of a 1 Hz quartz reference)],
@@ -19,21 +19,44 @@
 = Glossary
 
 / Amplitude: the swing of the balance wheel from its rest position, in degrees.
-/ Beat: one tic or one toc. The balance makes two beats per oscillation.
-/ Beat error: the positive timing asymmetry between the alternating Tic-to-Toc and Toc-to-Tic semiperiods, in ms.
-/ bph: beats per hour.
-/ cal: the correction for the sound card clock, in s/d.
+/ Beat: one tic or one toc. The balance wheel makes two beats per oscillation.
+/ Beat error: how uneven the intervals from tic to toc and from toc to tic are,
+  in ms. It is always positive.
+/ Beat rate: the number of beats per hour the movement is designed for.
+/ bph: beats per hour, the unit of the beat rate.
+/ cal value: the error of the sound card clock, in s/d, used to correct the
+  rate.
+/ Calibration: the procedure that measures the cal value, using a quartz watch.
 / dBFS: decibels relative to full scale. 0 dBFS is the loudest signal the
   input can record.
-/ Lift angle: the angle over which the balance is in contact with the
+/ Full mode: the default way of analyzing the sound, with noise suppression.
+/ guess: the setting of BEAT with which the program finds the beat rate.
+/ Lift angle: the angle over which the balance wheel is in contact with the
   escapement, in degrees.
+/ Lift time: the time the balance wheel takes to pass through the lift angle.
+  The amplitude is calculated from it.
+/ Light mode: a faster way of analyzing the sound, less stable and more
+  sensitive to noise.
 / Paperstrip: the display of beat times, named after the paper charts of
   older timegraphers.
+/ Period: the time from one tic to the next tic. It contains two beats.
+/ Position: how the watch is held: dial up (DU), dial down (DD), crown up (CU),
+  crown down (CD), crown left (CL) or crown right (CR).
 / Positional error: the largest difference in average rate between
   positions.
 / Rate: the gain or loss of the watch, in s/d.
-/ Snapshot: a frozen copy of a measurement, kept in its own tab.
+/ Real-time tab: the first tab, with the live measurement.
+/ Recording: a WAV or FLAC file with the sound of a watch.
+/ Run: a period of continuous recording, from #ui[Record] to #ui[Pause].
+/ s/d: seconds per day, the unit of the rate.
+/ Session: everything measured on a watch, saved as one `.tgj` file.
+/ Settings file: `tg-expert.ini`, where the program keeps its settings.
+/ Settling time: the seconds left out of the statistics after a start or a
+  change of position.
+/ Snapshot: one moment of a run, kept in its own tab.
+/ Tic, toc: the two alternating beats of a watch.
 / .tgj: the file format of Tg, tg-timer and tg-expert.
+/ Trend: the history of the readings of a run.
 
 = Credits and license
 

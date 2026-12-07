@@ -1,6 +1,6 @@
 #import "../lib.typ": *
 
-= First start
+= Audio setup <audio-setup>
 
 On start, tg-expert opens the default input device of the default audio
 system. If no input can be opened, it shows the message #ui[No audio input
@@ -8,8 +8,8 @@ could be opened.] with a button to the audio settings.
 
 == The audio settings dialog
 
-Open it with #ui[Audio settings…] in the #ui[Settings] menu, or by clicking the audio button in the top bar, which shows the
-input currently in use.
+Open it with #ui[Audio settings…] in the #ui[Settings] menu, or click the audio
+button in the top bar, which shows the input in use.
 
 #shot("audio-settings.png", [The audio settings dialog. The line near the
 bottom shows the input in use.], width: 55%)
@@ -28,11 +28,13 @@ bottom shows the input in use.], width: 55%)
 / Input level: a meter showing the level of the incoming signal in dBFS,
   updated while the dialog is open.
 
-Changes take effect at once: the audio input restarts, and the measurement
-starts over. The choice is saved and used at the next start.
+Changes take effect at once and are used at the next start.
 
-Audio settings can't be changed during calibration, or while a snapshot tab
-is selected. The dialog says so when that is the case.
+#note[Changing the input or the sample rate restarts the measurement and starts
+the Trend over.]
+
+The input settings can be changed only on the real-time tab, and nothing can be
+changed during calibration. The dialog says so when that is the case.
 
 == Checking the input level
 
@@ -44,7 +46,8 @@ Hold the watch against the microphone and watch the meter.
 - Tapping the microphone should make the meter jump. If it doesn't, the
   program is listening to a different device.
 
-The status indicator next to the clock in the results table tells you
-whether the program recognizes a beat. See @main-window.
+The clock icon in the results table tells you whether the program recognizes a
+beat (see @main-window).
 
-#note[Calibrate the sound card before trusting the rate (see @calibration). The cal value is retained between sessions. Recalibrate after changing the audio input or sample rate; see @calibration for the other cases.]
+#note(color: orange)[Calibrate the sound card before trusting the rate, and
+again after changing the audio input or the sample rate (see @calibration).]

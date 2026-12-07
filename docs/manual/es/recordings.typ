@@ -1,72 +1,132 @@
 #import "../lib.typ": *
 
 = Archivos de audio (WAV y FLAC) <recordings>
-Una grabación de un reloj en un archivo WAV o FLAC puede usarse como entrada de audio en lugar del micrófono. Se analiza exactamente igual que el sonido en directo: el diagrama de marcha, las lecturas, las formas de onda y la Tendencia funcionan como siempre, y los tramos y las capturas se toman del mismo modo (véase @runs). Sirve para medir una grabación hecha con otro aparato, para comparar ajustes del algoritmo sobre el mismo sonido o para analizar rápidamente una grabación larga.
+
+Un archivo WAV o FLAC con el sonido de un reloj puede ser la entrada de audio en lugar
+del micrófono. Se analiza exactamente igual que el sonido en directo: el diagrama de
+marcha, las lecturas, las formas de onda y la tendencia funcionan como siempre, y los
+tramos y las capturas se hacen de la misma manera. Úselo para:
+
+- medir un sonido grabado con otro aparato;
+- comparar ajustes del algoritmo con el mismo sonido;
+- analizar con rapidez una grabación larga.
 
 == Importar un archivo de audio
-Un archivo de audio se importa, no se abre: pasa a ser la entrada de audio de la sesión en uso, que conserva sus tramos y capturas. Las sesiones se abren con #ui[Abrir sesión…] (véase @files).
+
+Un archivo de audio se importa, no se abre: pasa a ser la entrada de audio de la sesión
+actual, que conserva sus tramos y capturas. Hay tres maneras:
 
 - #ui[Importar archivo de audio…] en el menú #ui[Archivo];
-- #ui[Archivo de audio…] al final de la lista #ui[Dispositivo de entrada] de los ajustes de audio;
-- indicar un archivo `.wav` o `.flac` en la línea de órdenes: `tg-expert reloj.flac`. Se mezclan todos sus canales y se usa la calibración actual.
+- #ui[Archivo de audio…] al final de la lista #ui[Dispositivo de entrada] de los ajustes
+  de audio;
+- un archivo `.wav` o `.flac` en la línea de comandos: `tg-expert reloj.flac`. Se mezclan
+  todos sus canales y se usa el valor cal actual.
 
-Tras elegir el archivo, un diálogo muestra su nombre, su frecuencia de muestreo y su duración, y pide:
+Un diálogo muestra entonces el nombre, la frecuencia de muestreo y la duración del
+archivo, y pide:
 
-- #ui[Canal], en archivos con más de un canal: #ui[Todos los canales mezclados] o un solo canal. Use un solo canal si solo ese lleva el micrófono, o si el otro tiene más ruido.
-- #ui[Reloj]: uno de los relojes guardados, que rellena su frecuencia y su ángulo de alzamiento. Si se cambia a mano cualquiera de los dos, deja de haber un reloj elegido.
-- #ui[Frecuencia (bph)] y #ui[Ángulo de alzamiento (grados)] del reloj de la grabación, como en la barra superior. Una frecuencia equivocada no da ningún resultado; #ui[auto] la detecta.
-- #ui[Calibración (s/día)]: la calibración de la tarjeta de sonido con la que se hizo la grabación, medida como en @calibration. Se rellena con la calibración actual. Solo se usa mientras el archivo de audio es la entrada: el dispositivo de entrada conserva la suya, que es la que se guarda en los ajustes.
+/ Canal: en archivos con más de un canal, #ui[Todos los canales mezclados] o uno solo.
+  Use uno solo cuando el micrófono esté únicamente en él o cuando el otro tenga más
+  ruido.
+/ Reloj: uno de los relojes guardados, que rellena su frecuencia de batido y su ángulo
+  de alzamiento. Si cambia uno de los dos a mano, no queda ningún reloj seleccionado.
+/ Frecuencia (bph) y Ángulo de alzamiento (grados): los del reloj del archivo de audio.
+  Una frecuencia de batido equivocada no da resultados; #ui[auto] la detecta.
+/ Calibración (s/día): el valor cal de la tarjeta de sonido con la que se hizo el
+  archivo. Empieza con el valor cal actual y solo se usa para este archivo: el valor cal
+  de su propio dispositivo de entrada no cambia.
 
-El reloj, la frecuencia y el ángulo de alzamiento elegidos pasan a ser los de la barra superior.
+El reloj, la frecuencia de batido y el ángulo de alzamiento que elija se ponen también en
+la barra superior.
 
-Las frecuencias de muestreo admitidas son 22.05, 32, 44.1 y 48 kHz. Los archivos con otras frecuencias se rechazan con un mensaje; conviértalos antes con un editor de audio. Los archivos WAV pueden ser PCM de enteros o de coma flotante; se aceptan archivos FLAC de cualquier resolución.
+Las frecuencias de muestreo admitidas son 22.05, 32, 44.1 y 48 kHz. Convierta antes con un
+editor de audio los archivos que tengan otra. Los archivos WAV pueden ser PCM de enteros
+o de coma flotante, y los FLAC pueden tener cualquier profundidad de bits.
 
-== Tramos
-Importar un archivo de audio comienza un tramo nuevo, desde el principio de la grabación; si se estaba grabando un tramo con la entrada anterior, termina y pasa a su pestaña. Los tiempos del tramo, de la Tendencia y del diagrama de marcha son tiempos de la grabación, no del reloj del ordenador.
+== Tramos de un archivo de audio
 
-Un tramo grabado desde un archivo lleva su nombre, sin la extensión y recortado a 40 caracteres: #ui[Tramo 3 take_01]. Sus notas empiezan por #ui[Creado a partir del archivo de audio: take_01.flac]. Ambos pueden cambiarse como los de cualquier otro tramo.
+- Al importar un archivo de audio empieza un tramo nuevo, desde el principio del archivo.
+  Si se estaba grabando un tramo de la entrada anterior, termina y pasa a su pestaña.
+- Los tiempos del tramo, de la tendencia y del diagrama de marcha son tiempos del archivo
+  de audio, no horas del día.
+- El tramo recibe el nombre del archivo, sin la extensión y cortado a 40 caracteres:
+  #ui[Tramo 3 take_01]. Sus notas empiezan con #ui[Creado a partir del archivo de audio:
+  take_01.flac]. Puede cambiar ambas cosas.
+- Al final del archivo, la reproducción se detiene y el tramo pasa a su propia pestaña,
+  como con #ui[Pausar]. El archivo sigue abierto y se puede reproducir otra vez en un
+  tramo nuevo.
 
-Al final del archivo, la reproducción se detiene y el tramo se cierra en su propia pestaña, como con #ui[Pausar]. El archivo sigue abierto: puede reproducirse de nuevo desde el principio, en un tramo nuevo.
+#note[El archivo de audio no se guarda en la sesión. El archivo `.tgj` solo conserva las
+mediciones, igual que con el micrófono.]
 
 == El reproductor de archivo de audio
-Mientras un archivo de audio es la entrada, se muestra sobre la ventana principal una pequeña ventana #ui[Reproductor de archivo de audio] con sus controles. Puede moverse a cualquier sitio y vuelve a mostrarse donde se dejó.
 
-- El nombre del archivo.
-- La barra de progreso muestra la posición en el archivo y su duración, en `minutos:segundos`.
-- #ui[Reproducir / Pausar] reproduce o pausa el archivo. Al final, lo reproduce de nuevo desde el principio, en un tramo nuevo.
-- #ui[⏮] reproduce el archivo de nuevo desde el principio, en un tramo nuevo, con el mismo canal y la misma calibración.
-- #ui[Velocidad máx.] analiza el archivo tan rápido como pueda el ordenador, en lugar de en tiempo real (véase más abajo).
-- #ui[Cerrar] cierra el archivo de audio y vuelve al dispositivo de entrada de los ajustes de audio. Cerrar la ventana, o elegir otro dispositivo en los ajustes de audio, hace lo mismo.
+Mientras la entrada es un archivo de audio, una pequeña ventana #ui[Reproductor de
+archivo de audio] muestra el nombre del archivo, la posición en él y su duración. Puede
+moverla a cualquier sitio.
 
-La barra superior muestra #ui[Archivo de audio: nombre · frecuencia] en lugar del dispositivo de entrada. El campo cal muestra la calibración del archivo; cambiarlo solo cambia la calibración del archivo.
+/ Reproducir / Pausar: reproduce el archivo o lo detiene. Al final, lo reproduce otra vez
+  desde el principio, en un tramo nuevo.
+/ ⏮: reproduce otra vez el archivo desde el principio, en un tramo nuevo, con el mismo
+  canal y el mismo valor cal.
+/ Velocidad máx.: analiza el archivo tan rápido como pueda el ordenador.
+/ Cerrar: cierra el archivo de audio y vuelve al dispositivo de entrada de los ajustes de
+  audio. Cerrar la ventana o elegir otro dispositivo de entrada hace lo mismo.
+
+El botón de audio de la barra superior muestra #ui[Archivo de audio: nombre · frecuencia].
+El campo #ui[cal] muestra el valor cal del archivo; cambiarlo solo afecta al archivo.
 
 == Escucha y velocidad máxima
-En tiempo real, #ui[Escuchar LIVE] reproduce el archivo por el dispositivo de salida, igual que con el micrófono.
 
-Con #ui[Velocidad máx.] el archivo se analiza tan rápido como pueda el ordenador, normalmente muchas veces más rápido que en tiempo real. Las lecturas de la Tendencia son las mismas que en tiempo real: cada una analiza el sonido que termina en el mismo instante de la grabación, cada 2 s, vaya tan rápido como vaya el análisis, y son las mismas que da `tg-expert-cli`. La pantalla se actualiza cada 2 s de la grabación, así que el diagrama de marcha y las lecturas saltan; la Tendencia recibe igualmente todas sus lecturas. A velocidad máxima no hay escucha. Para abrir un archivo a velocidad máxima desde la línea de órdenes, añada `--max-speed`: `tg-expert --max-speed reloj.flac`. La opción no tiene efecto si el programa ya está abierto: el archivo se importa en él, a la velocidad elegida allí.
+En tiempo real, #ui[Escuchar LIVE] reproduce el archivo de audio por el dispositivo de
+salida.
 
-#note[El archivo de audio no se guarda en la sesión: el archivo `.tgj` solo contiene las mediciones, igual que con el micrófono.]
+Con #ui[Velocidad máx.], el análisis suele ser muchas veces más rápido que el tiempo real,
+y no hay escucha. Las lecturas de la tendencia son las mismas que en tiempo real, una por
+cada 2 s del archivo, y las mismas que las de `tg-expert-cli`. La pantalla también se
+actualiza cada 2 s del archivo, así que el diagrama de marcha y las lecturas avanzan a
+saltos.
 
-== Desde la línea de órdenes <cli>
-`tg-expert-cli` analiza un archivo de audio sin abrir la ventana, sin dispositivo de audio y sin esperar al tiempo real, e imprime un resumen de toda la grabación. Se instala junto a `tg-expert` (en macOS, en `tg-expert.app/Contents/MacOS`). Sus textos están en inglés en todos los sistemas, con punto decimal, para que puedan leerlos los scripts.
+Para importar a velocidad máxima desde la línea de comandos, añada `--max-speed`:
+`tg-expert --max-speed reloj.flac`. Si el programa ya está abierto, el archivo se importa
+en él a la velocidad elegida allí, y la opción no tiene efecto.
 
-```
-tg-expert-cli --bph 21600 --lift-angle 52 --cal 0 toma.flac
-tg-expert-cli --watch "Reverso" --cal +1.5 --tgj toma.tgj toma.wav
-```
+== Desde la línea de comandos <cli>
 
-- El reloj: o bien `--watch NOMBRE`, un reloj guardado con sus bph y su ángulo de alzamiento, o bien `--bph` (un número, o `guess`) y `--lift-angle` juntos.
-- `--cal`: la calibración de la tarjeta de sonido con la que se hizo la grabación, en s/día, como en el programa. Sin ella se usa 0; el resumen muestra el valor usado.
-- `--channel N` analiza un solo canal, desde 1; por defecto se mezclan todos.
-- `--settling SEGUNDOS` deja fuera las lecturas de los primeros segundos de la grabación (véase @trend), en lugar del tiempo de estabilización guardado en el programa. `--settling 0` las conserva todas.
-- `--tgj ARCHIVO` guarda además la grabación como una sesión con un tramo, con el nombre de la grabación, como hace el programa al final de un archivo de audio. Un archivo existente solo se sustituye con `--force`.
-- Mientras analiza, una línea en la salida de errores muestra el progreso: la parte y los segundos de la grabación analizados, la velocidad y qué parte ha tenido hasta ese momento una señal buena. Se muestra cuando la salida de errores es un terminal; `--progress` la muestra siempre, `-q` nunca.
-- `--diagnose` imprime además en la salida de errores cómo terminaron los ciclos de análisis (uno por lectura de la Tendencia, cada 2 s de grabación), con el estado de detección del programa, y por qué los ciclos con marcha no tuvieron amplitud.
-
-El resumen tiene este aspecto:
+`tg-expert-cli` analiza un archivo de audio sin ventana ni dispositivo de audio, más
+rápido que en tiempo real, y escribe un resumen de todo el archivo. Se instala junto a
+`tg-expert` (en macOS, en `tg-expert.app/Contents/MacOS`). Su texto está siempre en
+inglés, con punto decimal, para que puedan leerlo los scripts.
 
 ```
-Recording:    toma.flac
+tg-expert-cli --bph 21600 --lift-angle 52 --cal 0 take.flac
+tg-expert-cli --watch "Reverso" --cal +1.5 --tgj take.tgj take.wav
+```
+
+Indique `--watch`, o bien `--bph` y `--lift-angle` juntos.
+
+#table(columns: (30%, 70%),
+  table.header([Opción], [Significado]),
+  [`--watch NAME`], [Un reloj guardado, con su frecuencia de batido y su ángulo de alzamiento.],
+  [`--bph N`], [La frecuencia de batido en bph, o `guess` para detectarla.],
+  [`--lift-angle N`], [El ángulo de alzamiento en grados.],
+  [`--cal N`], [El valor cal de la tarjeta de sonido con la que se hizo el archivo, en s/día. Predeterminado: 0.],
+  [`--channel N`], [Analiza un solo canal, contando desde 1. Predeterminado: todos los canales mezclados.],
+  [`--settling SECONDS`], [Excluye los primeros segundos del archivo, en lugar de usar el tiempo de estabilización guardado en el programa. `0` conserva todo.],
+  [`--tgj FILE`], [Guarda además una sesión con un tramo, que recibe el nombre del archivo de audio.],
+  [`--force`], [Permite que `--tgj` sustituya un archivo existente.],
+  [`--progress`, `-q`], [Muestra siempre, o nunca, el progreso. De forma predeterminada se muestra cuando la salida de error es un terminal.],
+  [`--diagnose`], [Escribe además en la salida de error cómo terminaron los ciclos de análisis y por qué no tuvieron amplitud los que tenían marcha.],
+)
+
+Los parámetros del algoritmo, el modo, el tiempo de estabilización y los relojes guardados
+proceden del archivo de ajustes (consulte @settings-file), que no se modifica.
+
+=== El resumen
+
+#block(breakable: false)[
+```
+Recording:    take.flac
               48000 Hz, 2 channels, all mixed, 1200.0 s
 Beat rate:    21600 bph
 Lift angle:   52 deg
@@ -84,13 +144,30 @@ Beat error (ms)        0.05    0.012     0.03     0.08
 
 Analysed in 21.4 s (56.1x real time)
 ```
+]
 
-Las filas de tic y toc aparecen cuando ambos golpes se midieron por separado
-durante la mayor parte de la grabación. Muestran las mismas estadísticas que
-la fila de amplitud, para cada golpe de forma independiente.
+Las estadísticas son las de la página #ui[Tendencia]: media (`mean`), desviación típica
+(`sd`), mínimo y máximo de las lecturas, una cada 2 s mientras la señal es buena.
 
-Qué incluye, para comparar una grabación con otros cronocomparadores: las lecturas de la Tendencia (véase @trend), una cada 2 s de la grabación mientras la señal es buena, tal como las registra el programa al reproducir el archivo a velocidad máxima. Se dejan fuera las lecturas sin señal estable, las que solo tienen marcha y las del tiempo de estabilización; la amplitud se deja fuera donde no está disponible. Las estadísticas son las de la página Tendencia: media, desviación típica, mínimo y máximo. #ui[Summarised] indica la parte de la grabación que abarcan y, como la página Tendencia, qué parte de ella tuvo una señal buena: las primeras lecturas llegan cuando el análisis tiene sonido suficiente, y con `--bph guess` una frecuencia que cambia durante más de un minuto hace empezar de nuevo las lecturas. Una medida sin lecturas muestra `no data`, no cero.
+- Se excluyen las lecturas sin señal estable, las que solo tienen marcha y las del tiempo
+  de estabilización. La amplitud se excluye donde no está disponible.
+- `Summarised` indica la parte del archivo que se abarca y cuánta tuvo buena señal. Las
+  primeras lecturas llegan cuando el análisis tiene suficiente sonido.
+- Las filas tic y toc aparecen cuando ambos se midieron por separado en la mayor parte del
+  archivo.
+- Con `--bph guess`, si la frecuencia de batido cambia durante más de un minuto, las
+  lecturas empiezan de nuevo.
+- Una fila sin lecturas muestra `no data`, no cero.
 
-Se usan los ajustes de `tg-expert.ini` como en el programa: la configuración del algoritmo, el algoritmo ligero, el tiempo de estabilización y los relojes guardados. El archivo no se modifica.
+=== Código de salida
 
-El código de salida es 0 si se analizó la grabación, también sin lecturas; 2 si las opciones no son válidas o el reloj no está guardado; 3 si el archivo de audio no puede leerse o tiene una frecuencia de muestreo no admitida; 4 si el archivo de sesión no puede escribirse, ya existe o no hay nada que guardar en él; 1 si hay un error interno. Los mensajes van a la salida de errores.
+#table(columns: (14%, 86%),
+  table.header([Código], [Significado]),
+  [0], [El archivo de audio se analizó, aunque no hubiera lecturas.],
+  [1], [Error interno.],
+  [2], [Opciones no válidas, o un reloj que no está guardado.],
+  [3], [El archivo de audio no se puede leer, o su frecuencia de muestreo no se admite.],
+  [4], [El archivo de sesión no se puede escribir, ya existe o no hay nada que guardar.],
+)
+
+Los mensajes van a la salida de error.

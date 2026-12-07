@@ -214,7 +214,8 @@ doc_DATA = $(MANUALS)
 CLEANFILES = $(MANUALS)
 MANUAL_DIR = $(srcdir)/docs/manual
 MANUAL_EN = $(srcdir)/version $(MANUAL_DIR)/main.typ $(MANUAL_DIR)/lib.typ \
-	    $(MANUAL_DIR)/chapters/introduction.typ $(MANUAL_DIR)/chapters/installation.typ \
+	    $(MANUAL_DIR)/chapters/introduction.typ $(MANUAL_DIR)/chapters/quick-start.typ \
+	    $(MANUAL_DIR)/chapters/installation.typ \
 	    $(MANUAL_DIR)/chapters/first-start.typ $(MANUAL_DIR)/chapters/microphone.typ \
 	    $(MANUAL_DIR)/chapters/main-window.typ $(MANUAL_DIR)/chapters/measuring.typ \
 	    $(MANUAL_DIR)/chapters/algorithm.typ \
@@ -223,7 +224,8 @@ MANUAL_EN = $(srcdir)/version $(MANUAL_DIR)/main.typ $(MANUAL_DIR)/lib.typ \
 	    $(MANUAL_DIR)/chapters/troubleshooting.typ \
 	    $(MANUAL_DIR)/chapters/appendix.typ
 MANUAL_ES = $(srcdir)/version $(MANUAL_DIR)/main-es.typ $(MANUAL_DIR)/lib.typ \
-	    $(MANUAL_DIR)/es/introduction.typ $(MANUAL_DIR)/es/installation.typ \
+	    $(MANUAL_DIR)/es/introduction.typ $(MANUAL_DIR)/es/quick-start.typ \
+	    $(MANUAL_DIR)/es/installation.typ \
 	    $(MANUAL_DIR)/es/first-start.typ $(MANUAL_DIR)/es/microphone.typ \
 	    $(MANUAL_DIR)/es/main-window.typ $(MANUAL_DIR)/es/measuring.typ \
 	    $(MANUAL_DIR)/es/algorithm.typ \
@@ -232,7 +234,8 @@ MANUAL_ES = $(srcdir)/version $(MANUAL_DIR)/main-es.typ $(MANUAL_DIR)/lib.typ \
 	    $(MANUAL_DIR)/es/troubleshooting.typ \
 	    $(MANUAL_DIR)/es/appendix.typ
 MANUAL_DE = $(srcdir)/version $(MANUAL_DIR)/main-de.typ $(MANUAL_DIR)/lib.typ \
-	    $(MANUAL_DIR)/de/introduction.typ $(MANUAL_DIR)/de/installation.typ \
+	    $(MANUAL_DIR)/de/introduction.typ $(MANUAL_DIR)/de/quick-start.typ \
+	    $(MANUAL_DIR)/de/installation.typ \
 	    $(MANUAL_DIR)/de/first-start.typ $(MANUAL_DIR)/de/microphone.typ \
 	    $(MANUAL_DIR)/de/main-window.typ $(MANUAL_DIR)/de/measuring.typ \
 	    $(MANUAL_DIR)/de/algorithm.typ \

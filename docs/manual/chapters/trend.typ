@@ -3,8 +3,8 @@
 = Long-term measurement <trend>
 
 The rate of a watch changes as the mainspring unwinds and as the watch moves
-between positions. The #ui[Trend] page records the measurement over hours, so
-that these changes become visible.
+between positions. The *Trend* records the readings of a run over hours, so that
+these changes become visible.
 
 #shot("trend.png", [The Trend page with statistics and graphs of the recorded
 readings.])
@@ -15,36 +15,41 @@ Every 2 seconds, while the signal is good, the program records the rate,
 amplitude and beat error, with the selected position. Periods without a
 good signal are left out.
 
-The recording starts over when a setting that changes the results changes:
-bph, lift angle, cal, the audio input, the sample rate or the light
-algorithm. #ui[Reset] starts it over by hand. Recording stops after 100 hours.
+#note(color: orange)[The Trend of the current run is *erased and starts over* when
+you change the beat rate, the lift angle, the cal value, the audio input, the
+sample rate or any algorithm setting, and when you press #ui[Reset]. To keep it,
+press #ui[Pause] first: the run goes to its own tab with its Trend. Then save the
+session.]
+
+The Trend stops after 100 hours. Nothing is recorded during calibration.
 
 With #ui[BEAT] set to #ui[guess], the program can briefly recognize another
 beat rate while the watch is turned or the signal is weak. Those readings are
-left out, and the recording continues. Only a guessed beat rate that stays
-different for a minute starts the recording over. For long recordings, set
-the beat rate by hand.
-Nothing is recorded during calibration.
+left out, and the Trend continues. Only a guessed beat rate that stays
+different for a minute starts it over. For long measurements, set the beat rate
+by hand.
 
-== Settling at startup and after a position change
+== Settling time <settling>
 
-On the live Trend page, set #ui[Settling time (s)] (default 0, which disables
-it). The setting is saved between sessions and changes apply to
-the next countdown.
+The first readings after a start or a change of position are often not
+representative. #ui[Settling time (s)], on the #ui[Trend] page of the real-time
+tab, leaves them out of the statistics. The default, 0, turns it off. A change
+applies to the next countdown.
 
-The countdown begins when the application starts and runs even without a good
-signal, so initial readings affected by the smoothing window are excluded.
-Select the new position in the software *before* physically moving the
-watch. When changing from a named position to another position, including
-#ui[not set], the countdown begins immediately and runs even without a good
-signal. Returning to a previously used position starts it again. #ui[Reset]
-does not start or restart a countdown; an active one continues.
+The countdown starts:
 
-Good-signal readings during the countdown are retained, shaded in the
-graphs, and marked #ui[Settling] in CSV exports. They are excluded from
-overall and per-position statistics, including positional error and graph
-averages. The *now* column still shows the latest reading. Snapshots save
-the settling markers; older application versions may ignore them.
+- when the program starts;
+- with each new run and each new session;
+- when you change from one position to another, or to #ui[(not set)].
+
+It runs even without a good signal. #ui[Reset] does not restart it.
+
+#note[Select the new position in the program *before* you turn the watch, so that
+the countdown covers the movement.]
+
+The readings taken during the countdown are kept, shaded in the graphs and marked
+#ui[Settling] in the exported data, but no statistic or average includes them.
+Only the *now* column shows them. They are saved with the run.
 
 == Statistics since the start
 
@@ -61,8 +66,8 @@ When tic and toc amplitudes are measured separately, two indented rows appear
 under the amplitude row, showing the same statistics for each beat
 independently.
 
-Below it, the page shows how long the recording has run, the share of that
-time with a good signal, and the bph, lift angle and cal used.
+Below it, the page shows how long the Trend has run, the share of that time with
+a good signal, and the beat rate, lift angle and cal value used.
 
 == Statistics per position
 
@@ -87,19 +92,19 @@ The first table lists the positions measured: the time in each, the average
 rate and its σ, the amplitude (with tic and toc when they are measured
 separately) and the beat error. A position counts only when it was measured
 for at least 2 minutes; shorter ones are marked #ui[too short], and the
-positions not counted are shown in grey.
-A σ over 5 s/d is marked #ui[unsteady rate]: the mean of that position is
-less reliable.
+positions not counted are shown in gray.
+A σ over 5 s/d is marked #ui[unsteady rate]: the average of that position
+is less reliable.
 
 The second table compares the results with the limits:
 
 #table(
   columns: (2.4fr, 1fr, 2.6fr),
-  [*Criterion*], [*Limit*], [*How it is calculated here*],
-  [Average daily rate], [−4 / +6 s/d], [The mean of the average rates of the
+  table.header([Criterion], [Limit], [How it is calculated here]),
+  [Average daily rate], [−4 / +6 s/d], [The average of the rates of the
     positions, each position counting the same.],
-  [Difference horizontal − vertical], [−6 / +8 s/d], [The mean of the
-    horizontal positions (DU, DD) minus the mean of the vertical ones (CU, CD,
+  [Difference horizontal − vertical], [−6 / +8 s/d], [The average of
+    the horizontal positions (DU, DD) minus that of the vertical ones (CU, CD,
     CL, CR).],
   [Largest difference between positions], [≤ 10 s/d], [The largest average
     rate minus the smallest.],
@@ -127,11 +132,11 @@ the positions.
 #note[The evaluation is for orientation only, not a certification. ISO 3159
 tests a bare movement for 15 days, in five positions and at three
 temperatures, with daily rates. Here the rates are those of the timegrapher,
-and the mean and greatest variation of rates, the thermal variation and the
+and the mean and greatest variation of rates (as the standard defines them), the thermal variation and the
 rate resumption cannot be evaluated.]
 
 A PDF report includes the evaluation on its first page for each chosen run
-measured in two or more positions (see @files).
+measured in two or more positions (see @report).
 
 For a useful evaluation, set the position in the top bar before turning the
 watch, use a settling time, and measure each position for several minutes.
@@ -152,12 +157,12 @@ First choose:
   included; 2 to 60 minutes, 5 by default. At least 2 minutes, so that each
   position counts in the positional evaluation.
 / Settling time (s): the seconds left out after each position is started. It
-  is the settling time of the Trend page and is changed there too. When
+  is the settling time of the #ui[Trend] page (see @settling) and is changed there too. When
   settling is off, 30 s are suggested.
 
 #table(
   columns: (1.6fr, 2fr),
-  [*Sequence*], [*Positions, in this order*],
+  table.header([Sequence], [Positions, in this order]),
   [2 positions], [DU, CD],
   [3 positions (workshop)], [DU, CD, CL],
   [5 positions (COSC, ISO 3159)], [DU, DD, CU, CD, CL],
@@ -191,14 +196,16 @@ shows the evaluation on its first page.
 
 While the measurement runs, #ui[Record]/#ui[Pause], the position selector of
 the real-time tab, calibration and #ui[Import recording…] are locked.
-Snapshots can still be taken. #ui[Stop…] asks first, then keeps the
-positions already measured in the run and closes it into its tab; closing
-the window does the same. If the Trend starts over, because a setting of the
-measurement changes or #ui[Reset] is pressed, the measurement stops and the
-positions measured are lost. The guided measurement is not available with an
-imported recording, since its positions are those of a real watch. A
-position cannot be measured again within the same measurement: start a new
-one.
+You can still take snapshots.
+
+- #ui[Stop…] asks first, then keeps the positions already measured and closes the
+  run into its tab. Closing the window does the same.
+- A position can't be measured again within the same measurement: start a new one.
+- Guided measurement is not available with an imported recording.
+
+#note(color: orange)[If the Trend starts over, because you change a setting or
+press #ui[Reset], the guided measurement stops and the positions measured are
+lost.]
 
 == Graphs
 
@@ -214,29 +221,27 @@ controls below the page set:
   data and statistics are unchanged. This setting also applies to Correlations.
 / Show: the time shown: #ui[All], or the last 1, 6 or 24 hours.
 
-== Deleting a range
+== Deleting a range <delete-range>
 
 A stretch of bad readings, such as noise, a poor pickup or the minutes spent
 placing the watch, can be cut out of the Trend without losing the rest of the
-measurement. Drag across the graphs, in either direction and at any height:
-the range is shaded on the three graphs at once, and the line under the page
-shows its times and how many readings it holds. A range without readings, a
-silence, can be selected too. A click or #ui[Esc] cancels the selection, and
-dragging alone deletes nothing.
+measurement:
 
-#ui[Delete selected range] asks first, showing the range and the number of
-readings, and then cuts it out. The readings after the range move back by its
-length, so the two parts meet without a gap, and the recording becomes that
-much shorter. The statistics, the statistics per position, the positional
++ Drag across the graphs. The range is shaded on all three, and the line under the
+  page shows its times and how many readings it holds. It can also be a silence,
+  without readings. A click or #ui[Esc] cancels the selection.
++ Choose #ui[Delete selected range] in the #ui[Edit] menu and confirm.
+
+The readings after the range move back by its length, so that the two parts meet
+without a gap, and the Trend becomes that much shorter. The statistics, the statistics per position, the positional
 evaluation, the correlations, the exported data and the PDF report are
 computed again from the remaining readings, with the same rules (settling
-readings and readings without amplitude are still left out). The bph, lift
-angle, calibration and the readings on the results bar do not change. On the
-real-time tab the recording goes on after the join.
+readings and readings without amplitude are still left out). The results table
+does not change. On the real-time tab the recording goes on.
 
-There is no undo. The session file changes only when it is saved; saving and
-opening it again keeps the cut. Deleting is not available while calibrating
-or during a guided measurement.
+#note[There is no undo. The file changes only when you save the session.]
+
+Deleting is not available while calibrating or during a guided measurement.
 
 == Correlations
 
@@ -244,7 +249,7 @@ The #ui[Correlations] page uses the same recorded readings. Its three scatter
 plots show amplitude → rate, beat error → rate and beat error → amplitude.
 Points are not joined, and a relationship does not establish a cause. The
 position selector shows all positions as separate series or one position at
-a time. Colours and symbols remain consistent across the plots. #ui[(not set)]
+a time. Colors and symbols remain consistent across the plots. #ui[(not set)]
 is an unknown position, not an additional physical position.
 
 #shot("correlations.png", [The Correlations page with its three scatter plots
@@ -252,33 +257,35 @@ and position filter.])
 
 The #ui[Show] time selector and the axis ranges are shared with Trend,
 independently of the position filter. Values outside those ranges are shown
-at the edge. Hover over a point for the elapsed time, recorded position and
+at the edge.
+
+Hover over a point for the elapsed time, recorded position and
 available values. A reading without amplitude can still appear in the beat
-error → rate plot; zero rate and zero beat error are valid. Readings marked
-as settling are excluded, although they still contribute to Trend's axis
-ranges. Older files without settling markers cannot identify such readings.
-Rate-only readings are not recorded in Trend.
+error → rate plot; zero rate and zero beat error are valid. Settling
+readings are left out, although they still count for the axis ranges of the
+Trend. Older files do not mark them.
 
-Each reading retains the position selected when it was recorded. The history
-does not store the start of the detector's audio window, so readings whose
-window crosses a position change cannot be identified or excluded reliably.
-Older files without recorded positions are shown as #ui[(not set)]; files
-without Trend history cannot supply correlation points.
+Each reading has the position selected when it was recorded. A reading taken just
+after a change may still include sound from the previous position; a settling
+time leaves these readings out. Readings from older files without positions are
+shown as #ui[(not set)].
 
-== Exporting data
+== Exporting data <export>
 
-Choose #ui[Export data…] in the #ui[File] menu to save the Trend data
-from the active tab. Time values are elapsed seconds from the start of the
-recording, not clock times. The file includes position codes and the
-measurement settings. Only readings with a good signal are recorded, so
-omitted periods appear as gaps; rows are marked valid or settling. Amplitude
-is empty when it was not available.
+Choose #ui[Export data…] in the #ui[File] menu (Ctrl+E) to save the Trend of the
+selected tab as a CSV file.
+
+- Times are seconds from the start of the Trend, not clock times.
+- Each row has the position code and the measurement settings, and is marked
+  #ui[Valid] or #ui[Settling].
+- Periods without a good signal have no rows.
+- The amplitude is empty when it was not available.
 
 The algorithm is marked #ui[Light (custom)] or #ui[Full (custom)] if any
 measurement parameter used in that mode differs from its default. Calibration
 parameters do not count, nor do noise suppression parameters in Light mode.
-Snapshots retain this information; older snapshots without it are exported as
-#ui[Light] or #ui[Full].
+Older files do not have this information and are exported as #ui[Light] or
+#ui[Full].
 
 Choose portable CSV (comma separator and decimal point) or, when the
 interface is in Spanish or German, localized CSV (semicolon separator and
@@ -288,12 +295,21 @@ follow the interface language; position codes remain the standard codes.
 Both formats use UTF-8 with a byte order mark so Excel recognizes accented
 characters.
 
-== Measuring a power reserve
+== Following the watch as it runs down
 
-1. Wind the watch fully and set the position.
-2. Start the measurement and leave the watch undisturbed.
-3. Come back after some hours. The amplitude graph shows the amplitude
-  falling as the mainspring unwinds, and the rate graph shows how the rate
-  follows it.
-4. Take a snapshot and save it. The Trend data is saved with it.
-#note[*Before changing settings:* take a snapshot and save it if you need to keep the current Trend recording. Changing bph, lift angle, cal, audio input, sample rate, or algorithm settings resets the Trend data. For long recordings, enter the known bph instead of relying on automatic detection.]
+To see how the rate and the amplitude change as the mainspring unwinds:
+
++ Set the beat rate, the lift angle and the position. Don't change them, or any
+  other setting, until you finish.
++ Wind the watch fully and place it.
++ Press #ui[Pause] if a run is in progress, then #ui[Record], to start with an
+  empty Trend.
++ Leave the watch undisturbed for as long as you need, up to 100 hours. Save the
+  session from time to time (Ctrl+S); the recording goes on.
++ Press #ui[Pause] to end the run, and save the session again. The Trend is saved
+  with the run.
+
+The amplitude graph shows the amplitude falling as the mainspring unwinds, and the
+rate graph shows how the rate follows it.
+
+#note[A snapshot does not keep the Trend. Save the session instead.]
