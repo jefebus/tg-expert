@@ -1,28 +1,5 @@
 # Changelog
 
-## Unreleased
-
-### Changed
-
-- New pictures of the watch positions, which can be told apart at a glance: in
-  DU and DD the watch lies on a table, in the others it is upright. They are in
-  the manual, in the position selector and in Tools > Guided measurement….
-- The interface uses GTK 4 (4.8 or later). The Debian package depends on
-  libgtk-4-1, and the Windows installer bundles GTK 4.
-- New look of the main window: the menu bar, then a measurement bar that
-  starts with Record/Pause, Take Snapshot and Listen LIVE; the readouts and
-  the graphs in rounded black panels with their titles above them; the
-  paper strip buttons in groups with icons.
-- The tic and toc waveforms no longer jump sideways: 0 ms is the mean of the
-  falls detected so far, and the amplitude scale starts there too. The
-  measurements do not change.
-- The tables of the Trend page take less height: their lines are closer and, if
-  the window is wide enough, they are side by side. The graphs are taller.
-- Export data asks for the CSV format in the file chooser.
-- Audio settings and Import recording show one setting per row, in groups.
-- The main action of a dialog is highlighted; Discard and Delete are shown
-  in red.
-
 ## 0.14.0
 
 ### Added
@@ -51,6 +28,24 @@
   language. `tg-expert-cli --bph` takes `auto` too; `guess` still works.
 - B.E. and s/d are written the same in every language.
 - Run tabs no longer show a position in their title; snapshots still do.
+- New pictures of the watch positions, which can be told apart at a glance: in
+  DU and DD the watch lies on a table, in the others it is upright. They are in
+  the manual, in the position selector and in Tools > Guided measurement….
+- The interface uses GTK 4 (4.8 or later). The Debian package depends on
+  libgtk-4-1, and the Windows installer bundles GTK 4.
+- New look of the main window: the menu bar, then a measurement bar that
+  starts with Record/Pause, Take Snapshot and Listen LIVE; the readouts and
+  the graphs in rounded black panels with their titles above them; the
+  paper strip buttons in groups with icons.
+- The tic and toc waveforms no longer jump sideways: 0 ms is the mean of the
+  falls detected so far, and the amplitude scale starts there too. The
+  measurements do not change.
+- The tables of the Trend page take less height: their lines are closer and, if
+  the window is wide enough, they are side by side. The graphs are taller.
+- Export data asks for the CSV format in the file chooser.
+- Audio settings and Import recording show one setting per row, in groups.
+- The main action of a dialog is highlighted; Discard and Delete are shown
+  in red.
 
 ### Fixed
 
