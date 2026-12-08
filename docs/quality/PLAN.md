@@ -92,7 +92,7 @@ that is wanted (today: tags and by hand).
 | `computer.c`: calibration path (`compute_update_cal`, `compute_events_cal`, `copy_calibration_estimate`) | **done**: `tests/ui_recording.c` plays a quartz clock and checks the value |
 | `config.c`: `load_config()` | not tested: it reads the user's folder; make the path a parameter |
 | The window and its dialogs | **done**: `tests/ui_*.c` run the whole program on a fake sound card and answer its dialogs (`tests/ui_harness.h`). `ui` went from 39.5 % to 96.7 % (MSYS2, 7 December 2026), no file under 90 %. Left, in `render`: the tooltip and the position selector of `correlations.c` (85 %) |
-| Raise `min_coverage` in `tools/quality/thresholds.json` | `ui` raised to 93, to be checked in the next CI run (measured on MSYS2 only); `core`, `render` and `cli` still have the first minimums |
+| Raise `min_coverage` in `tools/quality/thresholds.json` | raised to `core` 91, `render` 95, `ui` 95 and `cli` 92, one point under the measurement (92.9, 96.9, 96.8 and 93.6 %; MSYS2, 8 December 2026); to be checked in the next CI run |
 | `audio.c` measured apart | `tests/audio_device` exists; check its number in the next coverage run |
 
 ### 0.3 Housekeeping before merging the branch
