@@ -206,9 +206,9 @@ static void algorithm_dialog_response(
 	if(response == RESPONSE_RESET) {
 		tg_toggle_set(GTK_WIDGET(state->light), FALSE);
 		for(int i = 0; i < ALG_COUNT; i++)
-			if(state->spins[i] &&
-				(i < ALG_CAL_COUNT ||
-					tg_toggle_get(GTK_WIDGET(state->calibration_expert))))
+			if((i < ALG_CAL_COUNT ||
+				   tg_toggle_get(GTK_WIDGET(state->calibration_expert))) &&
+				state->spins[i])
 				gtk_spin_button_set_value(GTK_SPIN_BUTTON(state->spins[i]),
 					algorithm_parameter_info[i].initial);
 	} else if(response == GTK_RESPONSE_APPLY || response == GTK_RESPONSE_OK) {
