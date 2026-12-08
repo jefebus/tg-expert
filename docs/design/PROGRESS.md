@@ -191,9 +191,9 @@ Left to check on the real systems:
 
 - Windows: build the MSI in MSYS2 and run it; the list of icons and
   translations (`?` lines are optional). The third-party notices
-  (`packaging/third-party`) still list GTK 3 and must be collected again
-  with `collect_msi_notices.sh` for the GTK 4 runtime (graphene, gtk4...).
-- macOS: the app bundle with Homebrew's gtk4.
+  (`packaging/third-party`) list the GTK 4 runtime of MSYS2.
+- macOS: the app bundle with Homebrew's gtk4, and that the third-party
+  notices cover every library in its `Contents/Frameworks`.
 - The measurement bar wraps to two rows below about 1500 px wide (GTK 4
   widgets are a little wider); it wrapped before too, at a smaller width.
 

@@ -8,13 +8,12 @@ component in the licenses/ directory.
 
 Components with collected texts
 ------------------------------
-  adwaita-icon-theme-legacy — licenses/adwaita-icon-theme-legacy/
   adwaita-icon-theme — licenses/adwaita-icon-theme/
-  at-spi2-core — licenses/at-spi2-core/
   brotli — licenses/brotli/
   bzip2 — licenses/bzip2/
   cairo — licenses/cairo/
   expat — licenses/expat/
+  fftw — licenses/fftw/
   fontconfig — licenses/fontconfig/
   freetype — licenses/freetype/
   fribidi — licenses/fribidi/
@@ -22,8 +21,12 @@ Components with collected texts
   gdk-pixbuf — licenses/gdk-pixbuf/
   gettext — licenses/gettext/
   glib — licenses/glib/
+  graphene — licenses/graphene/
   graphite2 — licenses/graphite2/
-  gtk3 — licenses/gtk3/
+  gst-plugins-bad — licenses/gst-plugins-bad/
+  gst-plugins-base — licenses/gst-plugins-base/
+  gstreamer — licenses/gstreamer/
+  gtk4 — licenses/gtk4/
   harfbuzz — licenses/harfbuzz/
   hicolor-icon-theme — licenses/hicolor-icon-theme/
   jbigkit — licenses/jbigkit/
@@ -40,12 +43,14 @@ Components with collected texts
   libtiff — licenses/libtiff/
   libwebp — licenses/libwebp/
   libxml2 — licenses/libxml2/
+  lzo2 — licenses/lzo2/
+  orc — licenses/orc/
   pango — licenses/pango/
   pcre2 — licenses/pcre2/
   pixman — licenses/pixman/
   portaudio — licenses/portaudio/
+  vulkan-loader — licenses/vulkan-loader/
   winpthreads — licenses/winpthreads/
   xz — licenses/xz/
   zlib — licenses/zlib/
   zstd — licenses/zstd/
-  fftw — licenses/fftw/

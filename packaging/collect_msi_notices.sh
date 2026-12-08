@@ -45,6 +45,7 @@ while IFS=$'\t' read -r pkg version declared paths; do
         gdk-pixbuf2)     component=gdk-pixbuf ;;
         gettext-runtime) component=gettext ;;
         glib2)           component=glib ;;
+        gst-plugins-bad-libs) component=gst-plugins-bad ;;
         libgcc|libstdc++) component=gcc ;;
         libwinpthread)   component=winpthreads ;;
         libdatrie)       component=libdatrie ;;
