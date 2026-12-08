@@ -704,8 +704,9 @@ void init_main_window(struct main_window *w)
 	w->live_tab_label = gtk_widget_get_first_child(tab_label);
 	gtk_notebook_append_page(GTK_NOTEBOOK(w->notebook), w->active_panel->panel, tab_label);
 
-	gtk_window_maximize(GTK_WINDOW(w->window));
 	tg_show_all(w->window);
+	// Once shown: the Wayland server of WSL ends a program whose window starts maximized
+	gtk_window_maximize(GTK_WINDOW(w->window));
 	gtk_widget_hide(w->snapshot_name);
 	file_player_update(w);
 	notes_panel_set_visible(w->notes, notes_panel_remembered_visible(w));
