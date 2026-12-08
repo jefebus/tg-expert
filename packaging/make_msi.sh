@@ -26,6 +26,7 @@ then
 	exit 1
 fi
 
+PREFIX=${MINGW_PREFIX:?Run this script from the UCRT64 shell}
 RESOURCES=`cd "$1"; pwd`
 TARGET="$ABSDIR/../msi"
 
@@ -72,7 +73,7 @@ cp -r "$RESOURCES"/. "$STAGE"
 # added since make_msi_resources.sh ran) is taken from MSYS2 too
 for exe in tg-expert.exe tg-expert-cli.exe
 do
-	ldd "$exe" | sed -n 's|.*=> \(.*mingw64/bin/[^ ]*\.dll\).*|\1|Ip' | while read -r dll
+	ldd "$exe" | sed -n "s|.*=> \(.*${PREFIX##*/}/bin/[^ ]*\.dll\).*|\1|Ip" | while read -r dll
 	do
 		if test ! -f "$STAGE/$(basename "$dll")"
 		then

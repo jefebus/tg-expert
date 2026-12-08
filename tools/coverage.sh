@@ -41,7 +41,7 @@ fi
 if [ -z "$gcovr" ] || ! command -v "$gcovr" >/dev/null 2>&1; then
 	echo "coverage.sh: gcovr is not installed (or GCOVR is wrong)." >&2
 	echo "  Ubuntu: sudo apt-get install gcovr" >&2
-	echo "  MSYS2:  pacman -S mingw-w64-ucrt-x86_64-gcovr   (no package for MINGW64)" >&2
+	echo "  MSYS2:  pacman -S mingw-w64-ucrt-x86_64-gcovr" >&2
 	exit 2
 fi
 echo "coverage.sh: gcovr: $gcovr${GCOV:+, gcov: $GCOV}"

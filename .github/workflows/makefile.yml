@@ -87,7 +87,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
   windows:
-    name: Windows (MSYS2 MINGW64)
+    name: Windows (MSYS2 UCRT64)
     runs-on: windows-latest
     defaults:
       run:
@@ -96,14 +96,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           path-type: inherit
           update: true
           install: >-
             git make autoconf automake libtool util-linux
-            mingw-w64-x86_64-gcc mingw-w64-x86_64-pkgconf
-            mingw-w64-x86_64-gtk4 mingw-w64-x86_64-portaudio
-            mingw-w64-x86_64-fftw mingw-w64-x86_64-gettext-tools
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-gtk4 mingw-w64-ucrt-x86_64-portaudio
+            mingw-w64-ucrt-x86_64-fftw mingw-w64-ucrt-x86_64-gettext-tools
       - name: Build and test
         run: |
           set -e
@@ -127,13 +127,7 @@ jobs:
           set -o pipefail
           objdump -p ./tg-expert.exe | grep 'DLL Name:'
       - name: Collect Windows runtime DLLs and resources
-        run: |
-          set -euo pipefail
-          script=packaging/make_msi_resources.sh
-          if grep -q '^SOURCE=$(cygpath ' "$script"; then
-            sed -i 's/^SOURCE=$(cygpath .*$/SOURCE=${MSI_RESOURCE_PREFIX:?}/' "$script"
-          fi
-          MSI_RESOURCE_PREFIX="$MINGW_PREFIX" bash "$script"
+        run: bash packaging/make_msi_resources.sh
       - name: Prepare DejaVu Sans for Typst
         shell: pwsh
         run: |

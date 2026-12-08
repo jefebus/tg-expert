@@ -617,7 +617,7 @@ The existing workflow (`makefile.yml`) builds packages and is only launched by t
 | `memcheck-valgrind` | ubuntu | tests and CLI on the corpus with Valgrind and `.valgrind.supp`, `--error-exitcode=1` | tag or manual | yes |
 | `sanitizers` | ubuntu | build with `-fsanitize=address,undefined`, tests and CLI on the corpus | tag or manual | yes |
 | `docs` | ubuntu | `doxygen` with warnings as errors in the core, HTML published as an artifact | tag or manual | yes |
-| `windows-smoke` | windows (MSYS2 MINGW64) | build and `make quality` in the main environment, so the Windows target does not break | tag or manual | yes |
+| `windows-smoke` | windows (MSYS2 UCRT64) | build and `make quality` in the main environment, so the Windows target does not break | tag or manual | yes |
 | `corpus-regression` | ubuntu | `tests/corpus/regression.py` against the baseline results | tag or manual | yes |
 
 The `windows-smoke` job matters: the quality tools run on Linux, but the main target is Windows, so every release must also build and pass the tests there.

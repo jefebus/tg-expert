@@ -2,7 +2,7 @@
 # Lists the MSYS2 packages that the files of the MSI come from, and their
 # licence texts: the two TSV files that collect_msi_notices.sh reads.
 #
-# From the MINGW64 shell, after building the program:
+# From the UCRT64 shell, after building the program:
 #   bash packaging/make_msi_resources.sh
 #   bash packaging/audit_msi_runtime.sh output-dir     (takes some minutes)
 #   bash packaging/collect_msi_notices.sh output-dir
@@ -19,7 +19,7 @@ fi
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.."; pwd)
 out=$1
 resources=${2:-$root/msi-resources}
-prefix=${MINGW_PREFIX:?Run this script from the MINGW64 shell}
+prefix=${MINGW_PREFIX:?Run this script from the UCRT64 shell}
 
 [[ -d "$resources" ]] || {
     echo "Error: $resources not found, run make_msi_resources.sh first" >&2
@@ -39,7 +39,7 @@ mapfile -t files < <(
     {
         (cd "$resources"; find . -type f) | sed -e 's|^\./||' -e '/\//!s|^|bin/|'
         for exe in tg-expert.exe tg-expert-cli.exe; do
-            ldd "$root/$exe" | sed -n 's|.*=> .*mingw64/\(bin/[^ ]*\.dll\).*|\1|Ip'
+            ldd "$root/$exe" | sed -n "s|.*=> .*${prefix##*/}/\(bin/[^ ]*\.dll\).*|\1|Ip"
         done
     } | sort -u
 )

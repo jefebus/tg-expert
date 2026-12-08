@@ -5,7 +5,8 @@ set -euo pipefail
 DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")"; pwd)
 ROOT=$(cd "$DIR/.."; pwd)
 LIST="$ROOT/packaging/tg-expert_resources"
-SOURCE=$(cygpath -u 'C:\msys64\mingw64')
+# The MSYS2 environment of the shell, /ucrt64
+SOURCE=${MINGW_PREFIX:?Run this script from the UCRT64 shell}
 TARGET="$ROOT/msi-resources"
 
 if test ! -f "$LIST"
@@ -66,7 +67,7 @@ do
 		files+=("$dep")
 		pending+=("$dep")
 		echo "Added (needed by $file): $dep"
-	done < <(ldd "$SOURCE/$file" | sed -n 's|.*=> .*mingw64/bin/\([^ ]*\.dll\).*|\1|Ip')
+	done < <(ldd "$SOURCE/$file" | sed -n "s|.*=> .*${SOURCE##*/}/bin/\([^ ]*\.dll\).*|\1|Ip")
 done
 
 if test "${#files[@]}" -eq 0

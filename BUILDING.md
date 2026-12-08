@@ -42,13 +42,13 @@ Windows installer: the [WiX Toolset v3](https://wixtoolset.org) (`heat`,
 
 ## Install the packages
 
-### Windows (MSYS2 MINGW64)
+### Windows (MSYS2 UCRT64)
 
-Install [MSYS2](https://www.msys2.org), open the "MSYS2 MINGW64" shell and run:
+Install [MSYS2](https://www.msys2.org), open the "MSYS2 UCRT64" shell and run:
 
 ```sh
-pacman -S --needed mingw-w64-x86_64-gcc make pkg-config mingw-w64-x86_64-gtk4 \
-  mingw-w64-x86_64-portaudio mingw-w64-x86_64-fftw git autoconf automake libtool
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc make pkg-config mingw-w64-ucrt-x86_64-gtk4 \
+  mingw-w64-ucrt-x86_64-portaudio mingw-w64-ucrt-x86_64-fftw git autoconf automake libtool
 ```
 
 ### Debian and Ubuntu
@@ -153,7 +153,7 @@ Write the `-D` options as above, each in its own quotes: kept in a shell
 variable, the space in `"tg-expert"` splits them.
 
 To find a crash, run the debug build under gdb (`pacman -S
-mingw-w64-x86_64-gdb` in MSYS2):
+mingw-w64-ucrt-x86_64-gdb` in MSYS2):
 
 ```sh
 make tg-expert-dbg
@@ -218,11 +218,11 @@ The invented names and notes are in the table at the top of the file, in each
 language. The drawings are not screenshots: they are in `docs/manual/diagrams.typ`.
 
 On Windows, winget installs Typst outside the MSYS2 PATH. Add its folder to
-the PATH in the MINGW64 shell, or build the PDF from PowerShell.
+the PATH in the UCRT64 shell, or build the PDF from PowerShell.
 
 ## Windows installer
 
-Build the installer in the MSYS2 MINGW64 shell, from the source folder:
+Build the installer in the MSYS2 UCRT64 shell, from the source folder:
 
 1. Put `typst` in the PATH, so `make_msi.sh` builds the three manuals. Without
    it, the script uses `tg-expert-manual-0.10.0.pdf`, `-0.10.0-es.pdf` and
@@ -236,10 +236,10 @@ Build the installer in the MSYS2 MINGW64 shell, from the source folder:
    ```
 
    This copies the files listed in `packaging/tg-expert_resources` from
-   `C:\msys64\mingw64` into `msi-resources/`, and every DLL they load
+   the UCRT64 environment of MSYS2 into `msi-resources/`, and every DLL they load
    (found with `ldd`), so the list names only the main libraries. A line
-   starting with `?` is copied only if MSYS2 has the file. It expects MSYS2
-   in `C:\msys64`. `make_msi.sh` checks again with `ldd` that the programs
+   starting with `?` is copied only if MSYS2 has the file. `make_msi.sh`
+   checks again with `ldd` that the programs
    find all their DLLs and takes any missing one from MSYS2.
 3. Build the MSI:
 

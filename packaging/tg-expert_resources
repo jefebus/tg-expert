@@ -1,4 +1,4 @@
-# Runtime files bundled in the MSI, relative to C:\msys64\mingw64.
+# Runtime files bundled in the MSI, relative to C:\msys64\ucrt64.
 # make_msi_resources.sh adds every DLL these files need (ldd), so the list
 # names the main libraries; a line starting with ? is copied if it exists.
 # GTK 4: the libraries

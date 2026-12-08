@@ -24,7 +24,7 @@ make test-asan     # the tests and the CLI with AddressSanitizer and UBSan
 ```
 
 `clang-format` and `cppcheck` come from the MSYS2 packages
-`mingw-w64-x86_64-clang-tools-extra` and `mingw-w64-x86_64-cppcheck`.
+`mingw-w64-ucrt-x86_64-clang-tools-extra` and `mingw-w64-ucrt-x86_64-cppcheck`.
 The formatting depends on the version of `clang-format`: the code is
 formatted with 22.1.8, and the CI installs that exact one
 (`pip install clang-format==22.1.8`). If `pacman` brings another and

@@ -9,7 +9,7 @@ fi
 audit=$1
 packages="$audit/windows-package-licenses.tsv"
 manifest="$audit/windows-runtime-manifest.tsv"
-prefix=${MINGW_PREFIX:?Ejecuta este script desde MINGW64}
+prefix=${MINGW_PREFIX:?Ejecuta este script desde UCRT64}
 
 for file in "$packages" "$manifest"; do
     [[ -s "$file" ]] || { printf 'Falta el TSV: %s\n' "$file" >&2; exit 1; }
@@ -39,7 +39,7 @@ while IFS=$'\t' read -r pkg version declared paths; do
     paths=${paths%$'\r'}
 
     # Stable upstream names, independent of the package manager.
-    component=${pkg#mingw-w64-x86_64-}
+    component=${pkg#"${MINGW_PACKAGE_PREFIX:?}"-}
     case "$component" in
         atk)             component=at-spi2-core ;;
         gdk-pixbuf2)     component=gdk-pixbuf ;;

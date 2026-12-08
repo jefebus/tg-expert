@@ -10,8 +10,8 @@
 # touched.
 #
 # The compiler must have the sanitizers. On Linux, gcc and clang do. On
-# MSYS2 the MINGW64 gcc has no ASan: use the CLANG64 shell, with the packages
-#   pacman -S mingw-w64-clang-x86_64-{toolchain,gtk3,portaudio,fftw,pkgconf,gettext-tools} \
+# MSYS2 the UCRT64 gcc has no ASan: use the CLANG64 shell, with the packages
+#   pacman -S mingw-w64-clang-x86_64-{toolchain,gtk4,portaudio,fftw,pkgconf,gettext-tools} \
 #             autoconf automake libtool make git python
 # Leaks are not looked for here (LeakSanitizer does not exist on Windows and
 # GTK leaks a lot at exit): that is the job of Valgrind, make test-valgrind.

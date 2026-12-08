@@ -257,7 +257,7 @@ done and tested first, while the app still builds as today.
 ### Phase 3 — Switch to GTK 4 (1–2 weeks)
 
 1. `configure.ac`: `gtk4` instead of `gtk+-3.0`; BUILDING.md, CI, Debian,
-   MSI (`mingw-w64-x86_64-gtk4`) and macOS (`brew install gtk4`) packaging.
+   MSI (`mingw-w64-ucrt-x86_64-gtk4`) and macOS (`brew install gtk4`) packaging.
 2. Mechanical renames: `gtk_box_pack_*` → `gtk_box_append` (+ `hexpand`/
    `vexpand`/`halign`), `gtk_container_add` → type-specific setters,
    `gtk_window_set_position` removed, `gdk_screen` → `gdk_display`.
