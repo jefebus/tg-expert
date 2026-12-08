@@ -52,7 +52,7 @@ static void test_trend_range(struct main_window *w)
 
 	/* A drag, in either direction, shades the range; a click or Escape forgets it */
 	guint plain = ui_picture(area);
-	select_range(live, 100, 30);
+	select_range(live, 100.5, 30.5); // not on a reading, which the rounding could leave out
 	CHECK_SHOWN(live->panel, "Selected 0:30 to 1:40: 35 readings");
 	CHECK(ui_picture(area) != plain && gtk_widget_get_sensitive(live->trend_delete_button));
 	CHECK(ui_mouse(area, GDK_BUTTON_PRESS, x_at(live, 50)));
