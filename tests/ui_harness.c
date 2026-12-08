@@ -137,6 +137,18 @@ gboolean g_app_info_launch_default_for_uri(const char *uri, GAppLaunchContext *c
 	return FALSE;
 }
 
+#ifdef G_OS_WIN32
+/* The headers declare these functions as dllimport: the program calls them through the pointers
+ * __imp_*, not by name. Without these, the linker takes the pointers from the library, together
+ * with a second definition of each function. */
+#define REPLACE_IMPORT(F)                      \
+	extern __typeof__(F) *const __imp_##F; \
+	__typeof__(F) *const __imp_##F = F
+REPLACE_IMPORT(gtk_file_chooser_get_file);
+REPLACE_IMPORT(gtk_file_chooser_set_current_folder);
+REPLACE_IMPORT(g_app_info_launch_default_for_uri);
+#endif
+
 /* ---- The program ---- */
 
 static void remove_folder(const char *path)
