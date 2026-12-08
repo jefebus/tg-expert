@@ -514,6 +514,7 @@ void init_main_window(struct main_window *w)
 	for(pos = POS_NONE; pos < POS_COUNT; pos++)
 		gtk_combo_box_text_append_text(
 			GTK_COMBO_BOX_TEXT(w->snapshot_position_combo), watch_position_label(pos));
+	tg_position_combo_add_pictures(w->snapshot_position_combo);
 	gtk_combo_box_set_active(GTK_COMBO_BOX(w->snapshot_position_combo), w->live_position);
 	gtk_widget_set_tooltip_text(w->snapshot_position_combo,
 		_("Position of the watch.\n"

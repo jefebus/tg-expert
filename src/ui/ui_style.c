@@ -38,6 +38,54 @@ void ui_style_init(void)
 	g_object_unref(provider);
 }
 
+/* The picture of a position, or NULL if not set. GTK draws it at the size and
+ * the density of the screen where it is shown. */
+static GIcon *position_icon(int position)
+{
+	const char *position_code = watch_position_code(position);
+	if(!position_code) return NULL;
+	char *code = g_ascii_strdown(position_code, -1);
+	char *uri = g_strdup_printf("resource:///io/github/jefebus/tg-expert/position-%s.svg", code);
+	GFile *file = g_file_new_for_uri(uri);
+	GIcon *icon = g_file_icon_new(file);
+	g_object_unref(file);
+	g_free(uri);
+	g_free(code);
+	return icon;
+}
+
+GtkWidget *tg_position_picture(int position, int size)
+{
+	GIcon *icon = position_icon(position);
+	GtkWidget *image = icon ? gtk_image_new_from_gicon(icon) : gtk_image_new();
+	gtk_image_set_pixel_size(GTK_IMAGE(image), size);
+	g_clear_object(&icon);
+	return image;
+}
+
+static void set_position_cell(GtkCellLayout *layout, GtkCellRenderer *cell, GtkTreeModel *model,
+	GtkTreeIter *iter, gpointer data)
+{
+	UNUSED(layout);
+	UNUSED(data);
+	GtkTreePath *path = gtk_tree_model_get_path(model, iter);
+	GIcon *icon = position_icon(gtk_tree_path_get_indices(path)[0]);
+	gtk_tree_path_free(path);
+	g_object_set(cell, "gicon", icon, NULL);
+	g_clear_object(&icon);
+}
+
+void tg_position_combo_add_pictures(GtkWidget *combo)
+{
+	GtkCellRenderer *cell = gtk_cell_renderer_pixbuf_new();
+	g_object_set(cell, "xpad", TG_SPACE_XS, NULL);
+	gtk_cell_layout_pack_start(GTK_CELL_LAYOUT(combo), cell, FALSE);
+	gtk_cell_layout_reorder(GTK_CELL_LAYOUT(combo), cell, 0);
+	gtk_cell_layout_set_cell_data_func(
+		GTK_CELL_LAYOUT(combo), cell, set_position_cell, NULL, NULL);
+	tg_add_class(combo, TG_CLASS_POSITION); // the size of the pictures, in style.css
+}
+
 GtkWidget *tg_boxed_list_new(void)
 {
 	GtkWidget *list = gtk_list_box_new();

@@ -11,35 +11,9 @@
 
 // ---- The positions of the watch ----
 
-// One position: DU and DD seen from above, the others from the front
-#let position(code) = drawing(box(width: 20mm, height: 20mm, {
-  let c = 10mm
-  let angle = (DU: 0deg, DD: 180deg, CU: -90deg, CD: 90deg, CL: 180deg, CR: 0deg).at(code)
-  let back = code == "DD"
-  place(rotate(angle, origin: center, box(width: 20mm, height: 20mm, {
-    // The crown, at 3 o'clock
-    place(dx: c + 7.2mm, dy: c - 1.1mm, rect(width: 2mm, height: 2.2mm, radius: 0.4mm, fill: orange.darken(35%), stroke: 0.5pt + ink))
-    place(dx: c - 7.5mm, dy: c - 7.5mm, circle(radius: 7.5mm, fill: if back { luma(215) } else { white }, stroke: 1.2pt + navy))
-    if back {
-      place(dx: c - 5.2mm, dy: c - 5.2mm, circle(radius: 5.2mm, stroke: 0.6pt + luma(110)))
-      for i in range(6) {
-        place(dx: c + 6.35mm * calc.cos(i * 60deg) - 0.5mm, dy: c + 6.35mm * calc.sin(i * 60deg) - 0.5mm,
-          circle(radius: 0.5mm, fill: luma(110)))
-      }
-    } else {
-      for i in range(12) {
-        let long = if i == 9 { 2.2mm } else { 1mm } // 12 o'clock
-        let (x, y) = (calc.cos(i * 30deg), calc.sin(i * 30deg))
-        place(line(start: (c + 6.6mm * x, c + 6.6mm * y), end: (c + (6.6mm - long) * x, c + (6.6mm - long) * y),
-          stroke: (if i == 9 { 1.6pt } else { 0.7pt }) + navy))
-      }
-      // Ten past ten
-      place(line(start: (c, c), end: (c - 2.7mm, c - 1.7mm), stroke: (paint: ink, thickness: 1.3pt, cap: "round")))
-      place(line(start: (c, c), end: (c + 4mm, c - 2.4mm), stroke: (paint: ink, thickness: 0.9pt, cap: "round")))
-      place(dx: c - 0.5mm, dy: c - 0.5mm, circle(radius: 0.5mm, fill: ink))
-    }
-  })))
-}))
+// One position: DU and DD lying on a table, the others upright, seen from the
+// front. The program shows the same pictures.
+#let position(code) = image("../../icons/positions/position-" + lower(code) + ".svg", width: 20mm, alt: code)
 
 // ---- The sound of the beats ----
 

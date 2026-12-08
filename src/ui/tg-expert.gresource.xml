@@ -3,5 +3,12 @@
 <gresources>
   <gresource prefix="/io/github/jefebus/tg-expert">
     <file>style.css</file>
+    <!-- The positions of the watch, in icons/positions -->
+    <file>position-du.svg</file>
+    <file>position-dd.svg</file>
+    <file>position-cu.svg</file>
+    <file>position-cd.svg</file>
+    <file>position-cl.svg</file>
+    <file>position-cr.svg</file>
   </gresource>
 </gresources>

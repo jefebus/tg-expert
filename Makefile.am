@@ -157,16 +157,21 @@ tg_expert_dbg_SOURCES = $(tg_expert_SOURCES)
 tg_expert_prf_SOURCES = $(tg_expert_SOURCES)
 tg_expert_vlg_SOURCES = $(tg_expert_SOURCES)
 
-# The stylesheet of the window (and any later resource) is compiled into
+# The pictures of the positions of the watch, in the program and in the manual
+POSITIONS_DIR = icons/positions
+POSITIONS = $(POSITIONS_DIR)/position-du.svg $(POSITIONS_DIR)/position-dd.svg \
+	    $(POSITIONS_DIR)/position-cu.svg $(POSITIONS_DIR)/position-cd.svg \
+	    $(POSITIONS_DIR)/position-cl.svg $(POSITIONS_DIR)/position-cr.svg
+# The stylesheet of the window and the pictures of the positions are compiled into
 # the program: glib-compile-resources writes src/ui/resources.c from
 # src/ui/tg-expert.gresource.xml, and ui_style.c loads it from there
 RESOURCES_XML = src/ui/tg-expert.gresource.xml
-RESOURCES_FILES = src/ui/style.css
+RESOURCES_FILES = src/ui/style.css $(POSITIONS)
 RESOURCES_C = src/ui/resources.c
 $(RESOURCES_C): $(srcdir)/$(RESOURCES_XML) $(addprefix $(srcdir)/,$(RESOURCES_FILES))
 	@mkdir -p src/ui
 	$(GLIB_COMPILE_RESOURCES) --target=$@ --sourcedir=$(srcdir)/src/ui \
-		--generate-source $(srcdir)/$(RESOURCES_XML)
+		--sourcedir=$(srcdir)/$(POSITIONS_DIR) --generate-source $(srcdir)/$(RESOURCES_XML)
 nodist_tg_expert_SOURCES = $(RESOURCES_C)
 nodist_tg_expert_dbg_SOURCES = $(RESOURCES_C)
 nodist_tg_expert_prf_SOURCES = $(RESOURCES_C)
@@ -269,6 +274,8 @@ MANUAL_DE = $(srcdir)/version $(MANUAL_DIR)/main-de.typ $(MANUAL_DIR)/lib.typ \
 	    $(MANUAL_DIR)/de/troubleshooting.typ \
 	    $(MANUAL_DIR)/de/appendix.typ
 TYPST_FLAGS = --root "$(srcdir)"
+# The drawings of the manual are the same in every language
+$(MANUALS) $(MANUAL_HTML): $(MANUAL_DIR)/diagrams.typ $(addprefix $(srcdir)/,$(POSITIONS))
 tg-expert-manual.pdf: $(MANUAL_EN)
 	$(TYPST) compile $(TYPST_FLAGS) $(MANUAL_DIR)/main.typ $@
 tg-expert-manual-es.pdf: $(MANUAL_ES)

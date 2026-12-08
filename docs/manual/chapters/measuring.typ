@@ -60,7 +60,8 @@ balance wheel differently. Timegraphers use these standard positions:
   [Crown right],
 )
 
-DU and DD are drawn from above, the other positions from the front.
+In DU and DD the watch lies flat. In the other positions it is upright, seen from the
+front, and the crown (in orange) points up, down, left or right.
 
 Select the new position in the top bar *before* you turn the watch. The position
 is recorded with the readings and the snapshots. Then check the signal and wait

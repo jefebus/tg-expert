@@ -104,3 +104,9 @@ list.tg-boxed-list > row:last-child {
 	background-color: #ffe2a1;
 	font-weight: bold;
 }
+
+/* The pictures of the positions in their combo box (ui_style.c) */
+.tg-position cellview,
+.tg-position popover {
+	-gtk-icon-size: 24px;
+}

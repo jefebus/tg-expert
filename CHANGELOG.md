@@ -4,6 +4,9 @@
 
 ### Changed
 
+- New pictures of the watch positions, which can be told apart at a glance: in
+  DU and DD the watch lies on a table, in the others it is upright. They are in
+  the manual, in the position selector and in Tools > Guided measurement….
 - The interface uses GTK 4 (4.8 or later). The Debian package depends on
   libgtk-4-1, and the Windows installer bundles GTK 4.
 - New look of the main window: the menu bar, then a measurement bar that

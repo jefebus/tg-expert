@@ -17,6 +17,10 @@
 
 #include "tg.h"
 
+// Pictures of the positions, in pixels: the current one, and those of the sequence
+#define STEP_PICTURE_SIZE 96
+#define SEQUENCE_PICTURE_SIZE 56
+
 struct guided_ui {
 	struct main_window *w;
 	GtkWidget *window;
@@ -24,7 +28,7 @@ struct guided_ui {
 	struct guided g;
 	// Configuration
 	GtkWidget *preset_combo, *minutes_spin, *settling_spin;
-	GtkWidget *positions_label, *total_label, *run_label, *start_button;
+	GtkWidget *positions_box, *total_label, *run_label, *start_button;
 	// Settling and measuring, updated in place
 	GtkWidget *status_label, *progress, *signal_label;
 	GtkWidget *action_button; // what the user presses next, focused when a position ends
@@ -102,6 +106,28 @@ static const char *unavailable(struct main_window *w)
 	return NULL;
 }
 
+/* The positions in their order, each with its picture and its name */
+static void show_positions(GtkWidget *box, const int *positions, int n)
+{
+	GtkWidget *child;
+	while((child = gtk_widget_get_first_child(box)))
+		gtk_box_remove(GTK_BOX(box), child);
+	for(int i = 0; i < n; i++) {
+		GtkWidget *column = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_XS);
+		tg_box_pack(GTK_BOX(column),
+			tg_position_picture(positions[i], SEQUENCE_PICTURE_SIZE), FALSE, FALSE, 0);
+		char *text = g_strdup_printf("%d. %s", i + 1, watch_position_label(positions[i]));
+		GtkWidget *name = gtk_label_new(text);
+		g_free(text);
+		gtk_label_set_wrap(GTK_LABEL(name), TRUE);
+		gtk_label_set_justify(GTK_LABEL(name), GTK_JUSTIFY_CENTER);
+		gtk_label_set_width_chars(GTK_LABEL(name), 11);
+		gtk_label_set_max_width_chars(GTK_LABEL(name), 11);
+		tg_box_pack(GTK_BOX(column), name, FALSE, FALSE, 0);
+		tg_box_pack(GTK_BOX(box), column, FALSE, FALSE, 0);
+	}
+}
+
 /* The positions of the preset, the total time, and which run is used */
 static void config_changed(struct guided_ui *ui)
 {
@@ -109,12 +135,7 @@ static void config_changed(struct guided_ui *ui)
 	if(ui->g.state != GUIDED_CONFIG || !ui->preset_combo) return;
 	const int *positions;
 	int n = guided_preset_positions(chosen_preset(ui), &positions);
-	GString *list = g_string_new(NULL);
-	for(int i = 0; i < n; i++)
-		g_string_append_printf(
-			list, "%s%d. %s", i ? "\n" : "", i + 1, watch_position_label(positions[i]));
-	gtk_label_set_text(GTK_LABEL(ui->positions_label), list->str);
-	g_string_free(list, TRUE);
+	show_positions(ui->positions_box, positions, n);
 
 	int minutes = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(ui->minutes_spin));
 	int settling = gtk_spin_button_get_value_as_int(GTK_SPIN_BUTTON(ui->settling_spin));
@@ -194,7 +215,6 @@ static void grid_label(GtkWidget *grid, int row, const char *text)
 {
 	GtkWidget *l = gtk_label_new(text);
 	gtk_label_set_xalign(GTK_LABEL(l), 0);
-	gtk_label_set_yalign(GTK_LABEL(l), 0);
 	gtk_grid_attach(GTK_GRID(grid), l, 0, row, 1, 1);
 }
 
@@ -217,28 +237,28 @@ static void build_config(struct guided_ui *ui, GtkWidget *box)
 	gtk_combo_box_set_active(GTK_COMBO_BOX(ui->preset_combo), w->guided_preset);
 	gtk_grid_attach(GTK_GRID(grid), ui->preset_combo, 1, 0, 1, 1);
 
-	ui->positions_label = gtk_label_new(NULL);
-	gtk_label_set_xalign(GTK_LABEL(ui->positions_label), 0);
-	gtk_grid_attach(GTK_GRID(grid), ui->positions_label, 1, 1, 1, 1);
+	ui->positions_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
+	tg_box_pack(GTK_BOX(box), ui->positions_box, FALSE, FALSE, 0);
+	grid = new_grid(box);
 
 	/* TRANSLATORS: guided measurement: minutes measured in each position */
-	grid_label(grid, 2, _("Time per position (min)"));
+	grid_label(grid, 0, _("Time per position (min)"));
 	ui->minutes_spin =
 		gtk_spin_button_new_with_range(GUIDED_MIN_MINUTES, GUIDED_MAX_MINUTES, 1);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(ui->minutes_spin), w->guided_minutes);
 	gtk_widget_set_tooltip_text(ui->minutes_spin,
 		_("Time measured in each position, settling not included. At least 2 minutes, "
 		  "so that each position counts in the positional evaluation."));
-	gtk_grid_attach(GTK_GRID(grid), ui->minutes_spin, 1, 2, 1, 1);
+	gtk_grid_attach(GTK_GRID(grid), ui->minutes_spin, 1, 0, 1, 1);
 
-	grid_label(grid, 3, _("Settling time (s)"));
+	grid_label(grid, 1, _("Settling time (s)"));
 	ui->settling_spin = gtk_spin_button_new_with_range(0, TREND_MAX_SETTLING_S, 1);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(ui->settling_spin),
 		w->settling_seconds > 0 ? w->settling_seconds : GUIDED_SUGGESTED_SETTLING_S);
 	gtk_widget_set_tooltip_text(ui->settling_spin,
 		_("Seconds left out after each position is started, while the rate settles. "
 		  "It is the settling time of the Trend page, and is changed there too."));
-	gtk_grid_attach(GTK_GRID(grid), ui->settling_spin, 1, 3, 1, 1);
+	gtk_grid_attach(GTK_GRID(grid), ui->settling_spin, 1, 1, 1, 1);
 
 	if(w->settling_seconds <= 0) {
 		/* TRANSLATORS: guided measurement; %d is a number of seconds */
@@ -356,14 +376,22 @@ static void handle_finish(struct guided_ui *ui)
 	tg_window_destroy(ui->window);
 }
 
-/* "Position 2 of 5" and the position, large */
+/* The picture of the position, "Position 2 of 5" and the position, large */
 static void add_step_heading(struct guided_ui *ui, GtkWidget *box)
 {
+	int position = guided_position(&ui->g);
+	GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
+	GtkWidget *text = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
+	gtk_widget_set_valign(text, GTK_ALIGN_CENTER);
+	if(watch_position_code(position))
+		tg_box_pack(GTK_BOX(row), tg_position_picture(position, STEP_PICTURE_SIZE), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(row), text, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(box), row, FALSE, FALSE, 0);
 	/* TRANSLATORS: guided measurement: step of the sequence, "Position 2 of 5" */
 	gchar *step = g_strdup_printf(_("Position %d of %d"), ui->g.step + 1, guided_steps(&ui->g));
-	add_labelf(box, "<b>%s</b>", step);
+	add_labelf(text, "<b>%s</b>", step);
 	g_free(step);
-	add_labelf(box, "<big><b>%s</b></big>", watch_position_label(guided_position(&ui->g)));
+	add_labelf(text, "<big><b>%s</b></big>", watch_position_label(position));
 }
 
 static void build_place(struct guided_ui *ui, GtkWidget *box)
@@ -470,7 +498,7 @@ static void rebuild(struct guided_ui *ui)
 	gtk_window_set_default_widget(GTK_WINDOW(ui->window), NULL);
 	container_clear(ui->box);
 	ui->preset_combo = ui->minutes_spin = ui->settling_spin = NULL;
-	ui->positions_label = ui->total_label = ui->run_label = ui->start_button = NULL;
+	ui->positions_box = ui->total_label = ui->run_label = ui->start_button = NULL;
 	ui->status_label = ui->progress = ui->signal_label = NULL;
 	ui->action_button = NULL;
 	switch(ui->g.state) {

@@ -62,7 +62,8 @@ normalizadas:
   [Corona derecha],
 )
 
-DU y DD están dibujadas desde arriba; las demás posiciones, de frente.
+En DU y DD el reloj está tumbado. En las demás posiciones está vertical, visto de
+frente, y la corona (en naranja) apunta hacia arriba, abajo, la izquierda o la derecha.
 
 Seleccione la nueva posición en la barra superior *antes* de girar el reloj. La
 posición se graba con las lecturas y las capturas. Después compruebe la señal y espere

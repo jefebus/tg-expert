@@ -62,7 +62,8 @@ die Unruh wirkt. Zeitwaagen verwenden diese Standardlagen:
   [Krone rechts],
 )
 
-DU und DD sind von oben gezeichnet, die übrigen Lagen von vorn.
+Bei DU und DD liegt die Uhr flach. In den übrigen Lagen steht sie senkrecht, von vorn
+gesehen, und die Krone (orange) zeigt nach oben, unten, links oder rechts.
 
 Wählen Sie die neue Lage in der oberen Leiste, *bevor* Sie die Uhr drehen. Die Lage wird mit den
 Messwerten und den Aufnahmen aufgezeichnet. Prüfen Sie dann das Signal und warten Sie etwa eine

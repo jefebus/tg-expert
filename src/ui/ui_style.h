@@ -40,6 +40,7 @@
 #define TG_CLASS_BOXED_LIST "tg-boxed-list"    /**< GtkListBox shown as a card of rows */
 #define TG_CLASS_HEADING "tg-heading"	       /**< Section heading in a dialog */
 #define TG_CLASS_MEASURE_BAR "tg-measure-bar"  /**< The bar under the menu bar */
+#define TG_CLASS_POSITION "tg-position"	       /**< Combo box with the pictures of the positions */
 #define TG_CLASS_COMPACT "compact"	       /**< Spin button with small +/- buttons */
 #define TG_CLASS_MODIFIED "algorithm-modified" /**< Parameter changed from its default */
 
@@ -56,6 +57,20 @@
  * do nothing.
  */
 void ui_style_init(void);
+
+/**
+ * @brief The picture of a watch position (icons/positions).
+ * @param position Position from enum watch_position, not POS_NONE.
+ * @param size Width and height in pixels.
+ * @return A GtkImage.
+ */
+GtkWidget *tg_position_picture(int position, int size);
+
+/**
+ * @brief Show the picture of each position before its name in a combo box.
+ * @param combo A GtkComboBoxText whose rows are those of enum watch_position.
+ */
+void tg_position_combo_add_pictures(GtkWidget *combo);
 
 /**
  * @brief A list of settings shown as a card of rows (DESIGN-GUIDE.md, 4.2).
