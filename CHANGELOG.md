@@ -16,6 +16,8 @@
 - The tic and toc waveforms no longer jump sideways: 0 ms is the mean of the
   falls detected so far, and the amplitude scale starts there too. The
   measurements do not change.
+- The tables of the Trend page take less height: their lines are closer and, if
+  the window is wide enough, they are side by side. The graphs are taller.
 - Export data asks for the CSV format in the file chooser.
 - Audio settings and Import recording show one setting per row, in groups.
 - The main action of a dialog is highlighted; Discard and Delete are shown

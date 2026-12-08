@@ -1048,6 +1048,7 @@ static void trend_options(GtkWidget *widget, struct output_panel *op, struct tre
 	if(font < 12) font = 12;
 	*o = (struct trend_render_options){
 		.sections = TREND_RENDER_STATS | TREND_RENDER_GRAPHS,
+		.compact = 1,
 		.span_s = op->trend_span_s,
 		.rate_range = op->trend_rate_range,
 		.be_range = op->trend_be_range,
@@ -1073,7 +1074,7 @@ static void trend_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int area_
 	struct trend_render_options o;
 	trend_options(widget, op, &o);
 	// Room for the statistics and the graphs: the page scrolls if the window is smaller
-	int min_height = (int)ceil(render_trend_min_height(op->trend, o.font));
+	int min_height = (int)ceil(render_trend_min_height(op->trend, a.width, o.font));
 	if(min_height != GPOINTER_TO_INT(g_object_get_data(G_OBJECT(widget), "min-height"))) {
 		g_object_set_data(G_OBJECT(widget), "min-height", GINT_TO_POINTER(min_height));
 		g_idle_add(apply_trend_min_height, g_object_ref(widget));

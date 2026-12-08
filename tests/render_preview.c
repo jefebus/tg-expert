@@ -481,10 +481,12 @@ static void edge_trend_page(void)
 	/* The height that the page needs */
 	struct trend *plain = edge_trend(60, 0, 1);
 	struct trend *several = edge_trend(60, 2, 1);
-	CHECK(render_trend_min_height(NULL, 12) == 0);
-	CHECK(render_trend_min_height(&empty, 12) == 0);
-	CHECK(render_trend_min_height(plain, 12) > 0);
-	CHECK(render_trend_min_height(plain, 16) > render_trend_min_height(plain, 12));
+	CHECK(render_trend_min_height(NULL, 600, 12) == 0);
+	CHECK(render_trend_min_height(&empty, 600, 12) == 0);
+	CHECK(render_trend_min_height(plain, 600, 12) > 0);
+	CHECK(render_trend_min_height(plain, 600, 16) > render_trend_min_height(plain, 600, 12));
+	// Side by side, the tables need less height
+	CHECK(render_trend_min_height(several, 800, 12) < render_trend_min_height(several, 400, 12));
 	CHECK(render_trend_stats_height(several, 12) > render_trend_stats_height(plain, 12));
 
 	/* With readings: no position set, one, several without amplitude, the 100 h limit,

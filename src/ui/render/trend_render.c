@@ -224,38 +224,146 @@ double render_trend_time_at(const struct trend_time_axis *axis, double x)
 	return axis->t0 + f * (axis->t1 - axis->t0);
 }
 
-/* Height that the statistics (TREND_RENDER_STATS alone) take with this text
- * size: the same steps as render_trend(), for a trend with readings */
+/* The positions with readings, besides "not set" */
+static int trend_set_positions(const struct trend *t)
+{
+	int n = 0;
+	for(int p = POS_NONE + 1; t && p < POS_COUNT; p++)
+		if(t->pos_rate[p].n) n++;
+	return n;
+}
+
+/* Where the statistics and the table of positions go. Compact, for the screen: the
+ * lines are closer and, if the width allows, the tables are side by side, so that
+ * the graphs get the height. */
+struct trend_tables {
+	double line;   // from one row to the next
+	int beside;    // the table of positions is beside the statistics, not under them
+	double x, w;   // the statistics
+	double px, pw; // the table of positions
+};
+
+#define TREND_BESIDE_MIN_FONTS 56 // least width for the tables side by side, in text sizes
+
+static struct trend_tables trend_tables_layout(
+	const struct trend *t, double width, double font, int compact)
+{
+	struct trend_tables l = {.line = font * (compact ? 1.2 : 1.35)};
+	l.beside = compact && trend_set_positions(t) && width - 8 >= TREND_BESIDE_MIN_FONTS * font;
+	// Of limited width, centred: on a wide area (or a page) the columns do not drift apart
+	double w = fmin(width - 8, font * (l.beside ? 66 : 42));
+	l.x = l.px = (width - w) / 2;
+	l.w = l.pw = w;
+	if(l.beside) {
+		l.w = w * 0.57;
+		l.pw = w * 0.37;
+		l.px = l.x + w - l.pw;
+	}
+	return l;
+}
+
+/* The table of positions, from y; returns where it ends */
+static double trend_draw_positions(cairo_t *c, const struct render_theme *th, const struct trend *t,
+	double font, const struct trend_tables *l, double y)
+{
+	const double line = l->line, x0 = l->px;
+	const double label_w = l->pw * 0.24, col_w = (l->pw - label_w - 6) / 4;
+	char s[96], d[32];
+	cairo_set_font_size(c, font * 0.8);
+	static const char *pos_heads[4] = {
+		/* TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column */
+		N_("time"),
+		/* TRANSLATORS: Trend page column head: average rate in this position. Short, shown in a narrow column */
+		N_("rate"),
+		/* TRANSLATORS: Trend page column head: average amplitude in this position. Short, shown in a narrow column */
+		N_("ampl."),
+		/* TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column */
+		N_("B.E.")};
+	render_set_rgb(c, th->axis, 0.6);
+	/* TRANSLATORS: Trend page column head over the list of watch positions. Short, shown in a narrow column */
+	trend_text(c, x0 + 4, y, 0, _("Position"));
+	for(int i = 0; i < 4; i++)
+		trend_text(
+			c, x0 + label_w + (i + 1) * col_w, y, 1, _(pos_heads[i]));
+	y += line;
+	cairo_set_font_size(c, font);
+	double best = 0, worst = 0;
+	int first = 1;
+	for(int p = POS_NONE; p < POS_COUNT; p++) {
+		if(!t->pos_rate[p].n) continue;
+		const char *code = watch_position_code(p);
+		render_set_rgb(c, th->axis, code ? 0.9 : 0.6);
+		/* TRANSLATORS: Trend page: readings taken while no watch position was set. Short, shown in a narrow column */
+		trend_text(c, x0 + 4, y, 0, code ? code : _("not set"));
+		format_duration(d, sizeof(d), t->pos_rate[p].n * TREND_INTERVAL_S);
+		trend_text(c, x0 + label_w + col_w, y, 1, d);
+		double rate = trend_stats_mean(&t->pos_rate[p]);
+		snprintf(s, sizeof(s), "%+.1f", rate);
+		render_set_rgb(c, th->rate, 1);
+		trend_text(c, x0 + label_w + 2 * col_w, y, 1, s);
+		if(t->pos_amp[p].n)
+			snprintf(s, sizeof(s), "%.0f",
+				trend_stats_mean(&t->pos_amp[p]));
+		else
+			snprintf(s, sizeof(s), "\xE2\x80\x94");
+		render_set_rgb(c, th->amp, 1);
+		trend_text(c, x0 + label_w + 3 * col_w, y, 1, s);
+		snprintf(s, sizeof(s), "%.2f", trend_stats_mean(&t->pos_be[p]));
+		render_set_rgb(c, th->be, 1);
+		trend_text(c, x0 + label_w + 4 * col_w, y, 1, s);
+		y += line;
+		if(code) {
+			if(first || rate > best) best = rate;
+			if(first || rate < worst) worst = rate;
+			first = 0;
+		}
+	}
+	cairo_set_font_size(c, font * 0.8);
+	render_set_rgb(c, th->axis, 0.7);
+	if(trend_set_positions(t) >= 2)
+		snprintf(s, sizeof(s),
+			_("Positional error (largest difference in rate): %.1f s/d"),
+			best - worst);
+	else
+		snprintf(s, sizeof(s), "%s",
+			_("Measure more positions to see the positional error."));
+	trend_text(c, x0 + 4, y, 0, s);
+	y += line * 1.2;
+	return y;
+}
+
+/* Height that the statistics take with this layout: the same steps as
+ * render_trend(), for a trend with readings */
+static double trend_tables_height(
+	const struct trend *t, double font, const struct trend_tables *l)
+{
+	const double line = l->line, top = font + 4;
+	// Column heads, rate, amplitude row(s), beat error, duration and coverage, settings
+	int amp_rows = t && (t->tic_amp.n || t->toc_amp.n) ? 3 : 1;
+	double stats = (3 + amp_rows + 0.85 + 1.2) * line;
+	int rows = trend_set_positions(t);
+	if(!rows) return top + stats + line * 1.2;
+	if(t->pos_rate[POS_NONE].n) rows++;
+	double positions = (1 + rows + 1.2) * line;
+	return top + (l->beside ? fmax(stats, positions) : stats + positions);
+}
+
 double render_trend_stats_height(const struct trend *t, double font)
 {
-	const double line = font * 1.35;
-	double y = font + 4;
-	y += line; // column heads
-	int amp_rows = t && (t->tic_amp.n || t->toc_amp.n) ? 3 : 1;
-	y += (2 + amp_rows) * line; // rate, amplitude row(s), beat error
-	y += line * 0.85;	    // duration and coverage
-	y += line * 1.2;	    // settings
-	int set_positions = 0, rows = 0;
-	for(int p = POS_NONE; p < POS_COUNT; p++) {
-		if(!t || !t->pos_rate[p].n) continue;
-		rows++;
-		if(p != POS_NONE) set_positions++;
-	}
-	if(set_positions)
-		y += line + rows * line + line * 1.2;
-	else
-		y += line * 1.2;
-	return y;
+	struct trend_tables l = trend_tables_layout(t, 0, font, 0);
+	return trend_tables_height(t, font, &l);
 }
 
 #define TREND_GRAPHS_MIN_FONTS 11 // least room for the three graphs, in text sizes
 
-/* Height that the statistics and the graphs need with this text size, so that
- * the screen can scroll instead of leaving the graphs out; 0 without readings */
-double render_trend_min_height(const struct trend *t, double font)
+/* Height that the compact statistics and the graphs need with this width and text
+ * size, so that the screen can scroll instead of leaving the graphs out; 0 without
+ * readings */
+double render_trend_min_height(const struct trend *t, double width, double font)
 {
 	if(!t || !t->count) return 0;
-	return render_trend_stats_height(t, font) + TREND_GRAPHS_MIN_FONTS * font + font + 6;
+	struct trend_tables l = trend_tables_layout(t, width, font, 1);
+	return trend_tables_height(t, font, &l) + TREND_GRAPHS_MIN_FONTS * font + font + 6;
 }
 
 /* The Trend page in a width x height area at the origin of c: the statistics
@@ -295,19 +403,18 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 
 	char s[96];
 	int i;
-	const double line = font * 1.35;
+	const struct trend_tables tables = trend_tables_layout(t, width, font, o->compact);
+	const double line = tables.line;
 	const double elapsed = trend_elapsed(t);
 	const struct trend_sample *last = &t->samples[t->count - 1];
 	double y = font + 4;
 	char d[32];
 
 	if(o->sections & TREND_RENDER_STATS) {
-		// Statistics since the start, in a table of limited width, centred: on a
-		// wide area (or a page) the columns do not drift apart
-		const double table_w = fmin(width - 8, font * 42);
-		const double x0 = (width - table_w) / 2;
+		// Statistics since the start
+		const double table_w = tables.w, x0 = tables.x;
 		const double label_w = table_w * 0.24;
-		double col_w = (table_w - label_w - 6) / 6;
+		const double col_w = (table_w - label_w - 6) / 6;
 		/* The last head is the sigma symbol: not translated, it is not marked */
 		static const char *heads[6] = {
 			/* TRANSLATORS: Trend page column head: the latest reading. Short, shown in a narrow column */
@@ -392,72 +499,12 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 		trend_text(c, x0 + 4, y, 0, s);
 		y += line * 1.2;
 
-		// Per position, if positions were set
-		int set_positions = 0;
-		for(i = POS_NONE + 1; i < POS_COUNT; i++)
-			if(t->pos_rate[i].n) set_positions++;
-		if(set_positions) {
-			col_w = (table_w - label_w - 6) / 4;
-			static const char *pos_heads[4] = {
-				/* TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column */
-				N_("time"),
-				/* TRANSLATORS: Trend page column head: average rate in this position. Short, shown in a narrow column */
-				N_("rate"),
-				/* TRANSLATORS: Trend page column head: average amplitude in this position. Short, shown in a narrow column */
-				N_("ampl."),
-				/* TRANSLATORS: Trend page column head: beat error in this position. Short, shown in a narrow column */
-				N_("B.E.")};
-			render_set_rgb(c, th->axis, 0.6);
-			/* TRANSLATORS: Trend page column head over the list of watch positions. Short, shown in a narrow column */
-			trend_text(c, x0 + 4, y, 0, _("Position"));
-			for(i = 0; i < 4; i++)
-				trend_text(
-					c, x0 + label_w + (i + 1) * col_w, y, 1, _(pos_heads[i]));
-			y += line;
-			cairo_set_font_size(c, font);
-			double best = 0, worst = 0;
-			int first = 1;
-			for(int p = POS_NONE; p < POS_COUNT; p++) {
-				if(!t->pos_rate[p].n) continue;
-				const char *code = watch_position_code(p);
-				render_set_rgb(c, th->axis, code ? 0.9 : 0.6);
-				/* TRANSLATORS: Trend page: readings taken while no watch position was set. Short, shown in a narrow column */
-				trend_text(c, x0 + 4, y, 0, code ? code : _("not set"));
-				format_duration(d, sizeof(d), t->pos_rate[p].n * TREND_INTERVAL_S);
-				trend_text(c, x0 + label_w + col_w, y, 1, d);
-				double rate = trend_stats_mean(&t->pos_rate[p]);
-				snprintf(s, sizeof(s), "%+.1f", rate);
-				render_set_rgb(c, th->rate, 1);
-				trend_text(c, x0 + label_w + 2 * col_w, y, 1, s);
-				if(t->pos_amp[p].n)
-					snprintf(s, sizeof(s), "%.0f",
-						trend_stats_mean(&t->pos_amp[p]));
-				else
-					snprintf(s, sizeof(s), "\xE2\x80\x94");
-				render_set_rgb(c, th->amp, 1);
-				trend_text(c, x0 + label_w + 3 * col_w, y, 1, s);
-				snprintf(s, sizeof(s), "%.2f", trend_stats_mean(&t->pos_be[p]));
-				render_set_rgb(c, th->be, 1);
-				trend_text(c, x0 + label_w + 4 * col_w, y, 1, s);
-				y += line;
-				if(code) {
-					if(first || rate > best) best = rate;
-					if(first || rate < worst) worst = rate;
-					first = 0;
-				}
-			}
-			cairo_set_font_size(c, font * 0.8);
-			render_set_rgb(c, th->axis, 0.7);
-			if(set_positions >= 2)
-				snprintf(s, sizeof(s),
-					_("Positional error (largest difference in rate): %.1f s/d"),
-					best - worst);
-			else
-				snprintf(s, sizeof(s), "%s",
-					_("Measure more positions to see the positional error."));
-			trend_text(c, x0 + 4, y, 0, s);
-			y += line * 1.2;
-		} else {
+		// Per position, if positions were set: beside the statistics or under them
+		if(tables.beside)
+			y = fmax(y, trend_draw_positions(c, th, t, font, &tables, font + 4));
+		else if(trend_set_positions(t))
+			y = trend_draw_positions(c, th, t, font, &tables, y);
+		else {
 			cairo_set_font_size(c, font * 0.8);
 			render_set_rgb(c, th->axis, 0.6);
 			trend_text(c, x0 + 4, y, 0,

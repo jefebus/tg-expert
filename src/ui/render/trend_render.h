@@ -31,6 +31,7 @@
 #define TREND_RENDER_GRAPHS 2 // the three graphs on a shared time axis
 
 struct trend_render_options {
+	int compact;	    // tables with closer lines, side by side if they fit (the screen)
 	int sections;	    // TREND_RENDER_* flags
 	int span_s;	    // time shown, 0 = everything since the start
 	int rate_range;	    // s/d either side of 0, 0 = automatic
@@ -91,11 +92,12 @@ double render_trend_time_at(const struct trend_time_axis *axis, double x);
  */
 double render_trend_stats_height(const struct trend *t, double font);
 /**
- * @brief Calculate the minimum height for a Trend display.
+ * @brief Calculate the minimum height for a compact Trend display.
  * @param t Trend to display.
+ * @param width Width of the display.
  * @param font Text size.
  * @return Minimum height.
  */
-double render_trend_min_height(const struct trend *t, double font);
+double render_trend_min_height(const struct trend *t, double width, double font);
 
 #endif
