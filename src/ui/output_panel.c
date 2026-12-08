@@ -892,6 +892,7 @@ static void handle_clear_trace(GtkButton *b, struct output_panel *op)
 				op->snst->amps_count * sizeof(*op->snst->amps_time));
 			op->snst->trace_zoom = 1.0;
 			op->computer->clear_trace = 1;
+			op->computer->clear_zero = 1;
 		}
 		unlock_computer(op->computer);
 		gtk_widget_queue_draw(op->paperstrip_drawing_area);

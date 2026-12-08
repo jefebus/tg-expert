@@ -172,6 +172,13 @@ en grados arriba. Cuando la amplitud se acepta, muestran también cómo se midi�
 - la *curva verde* es la forma de onda suavizada con la que se encuentran ambos. Las
   capturas de versiones anteriores pueden no tenerla.
 
+Las dos escalas parten de 0 ms, la media de los finales del tiempo de alzamiento
+detectados hasta el momento. Permanecen quietas: si un análisis encuentra otro final,
+solo se mueve su línea. La amplitud que aparece en AMP. sale de la distancia entre las
+dos líneas. La media empieza de nuevo con #ui[Borrar], con una sesión nueva o con
+otro reloj, otra entrada, otra frecuencia u otro ángulo de alzamiento. También tras unos
+cinco segundos sin batido, o cuando el sonido cambia durante unos dos segundos.
+
 La vista se amplía hacia la izquierda cuando hace falta para incluir la amplitud
 mínima configurada. Esto solo cambia la presentación.
 

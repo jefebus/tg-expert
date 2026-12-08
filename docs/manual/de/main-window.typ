@@ -168,6 +168,13 @@ Wird die Amplitude akzeptiert, zeigen sie auch, wie sie gemessen wurde:
 - die *grüne Kurve* ist die geglättete Signalform, mit der beide gefunden werden. Aufnahmen
   älterer Versionen enthalten sie möglicherweise nicht.
 
+Beide Skalen beginnen bei 0 ms, dem Mittelwert der bisher erkannten Enden der Hebungszeit. Sie
+bleiben stehen: Findet eine Analyse ein anderes Ende, bewegt sich nur dessen Linie. Die Amplitude
+in AMP. ergibt sich aus dem Abstand der beiden Linien. Der Mittelwert beginnt neu mit
+#ui[Löschen], mit einer neuen Sitzung oder mit einer anderen Uhr, einem anderen Eingang, einer
+anderen Schlagzahl oder einem anderen Hebungswinkel. Ebenso nach etwa fünf Sekunden ohne Schlag
+oder wenn sich der Klang etwa zwei Sekunden lang ändert.
+
 Die Ansicht erweitert sich bei Bedarf nach links, um die eingestellte Mindestamplitude
 einzubeziehen. Das ändert nur die Darstellung.
 

@@ -745,6 +745,11 @@ static int serialize_snapshot(FILE *f, struct snapshot *s, char *name, const str
 	SERIALIZE(double, pb->toc_pulse);
 	if(s->pb->tic_fall_offset != 0) SERIALIZE(double, pb->tic_fall_offset);
 	if(s->pb->toc_fall_offset != 0) SERIALIZE(double, pb->toc_fall_offset);
+	if(s->pb->zero_set) { // optional, older versions skip them
+		SERIALIZE(int, pb->zero_set);
+		SERIALIZE(double, pb->tic_zero);
+		SERIALIZE(double, pb->toc_zero);
+	}
 	SERIALIZE(int, is_old);
 	SERIALIZE(int, rate_only);
 	SERIALIZE(uint64_t, timestamp);
@@ -907,6 +912,9 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 		SCAN(double, pb->toc_pulse);
 		SCAN(double, pb->tic_fall_offset);
 		SCAN(double, pb->toc_fall_offset);
+		SCAN(int, pb->zero_set);
+		SCAN(double, pb->tic_zero);
+		SCAN(double, pb->toc_zero);
 		SCAN(int, is_old);
 		SCAN(int, rate_only);
 		SCAN(uint64_t, timestamp);
@@ -939,6 +947,10 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 	if((*s)->pb->period <= 0 || (*s)->pb->sample_count < ceil((*s)->pb->period)) goto error;
 	if((*s)->pb->smooth_waveform && (*s)->pb->smooth_count != (int)ceil((*s)->pb->period))
 		goto error;
+	// Zeros that cannot be real are dropped: the graphs are drawn as without them
+	if(!(fabs((*s)->pb->tic_zero) < (*s)->pb->period) ||
+		!(fabs((*s)->pb->toc_zero) < (*s)->pb->period))
+		(*s)->pb->zero_set = 0;
 	debug("serializer: checking timestamp\n");
 	if(!(*s)->timestamp) goto error;
 	// A wall-clock time that cannot be real is dropped, the snapshot is kept

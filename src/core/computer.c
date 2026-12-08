@@ -149,6 +149,7 @@ static void compute_update(struct computer *c, uint64_t end)
 	if(i >= 0) {
 		if(c->actv->pb) pb_destroy_clone(c->actv->pb);
 		c->actv->pb = pb_clone(&p[i]);
+		beat_zero_update(&c->zero, c->actv->pb, c->actv->la);
 		c->actv->is_old = 0;
 		c->actv->rate_only = 0;
 		c->actv->signal = i == NSTEPS - 1 && p[i].amp < 0 ? signal - 1 : signal;
@@ -278,6 +279,7 @@ static void compute_cycles(struct computer *c)
 		c->pdata->reading_last_toc = 0;
 		c->pdata->reading_last_period = 0;
 		c->events_end = 0;
+		beat_zero_reset(&c->zero);
 	}
 
 	int readings = 0;
@@ -346,6 +348,21 @@ void compute_results(struct snapshot *s)
 		s->guessed_bph = s->bph ? s->bph : DEFAULT_BPH;
 }
 
+void computer_clear_zero(struct computer *c)
+{
+	if(!c) return;
+	lock_computer(c);
+	c->clear_zero = 1;
+	unlock_computer(c);
+}
+
+/* With the computer locked, before a cycle: the mean is only used by its thread */
+static void take_clear_zero(struct computer *c)
+{
+	if(c->clear_zero) beat_zero_reset(&c->zero);
+	c->clear_zero = 0;
+}
+
 static void *computing_thread(void *void_computer)
 {
 	struct computer *c = void_computer;
@@ -358,6 +375,7 @@ static void *computing_thread(void *void_computer)
 		int calibrate = c->calibrate;
 		c->actv->bph = c->bph;
 		c->actv->la = c->la;
+		take_clear_zero(c);
 		void (*callback)(void *) = c->callback;
 		void *callback_data = c->callback_data;
 		pthread_mutex_unlock(&c->mutex);
@@ -561,6 +579,7 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	c->recompute = 0;
 	c->calibrate = 0;
 	c->clear_trace = 0;
+	c->clear_zero = 0;
 	/* Set by the caller before the first cycle; without a callback (as in
 	 * tg-expert-cli) the results are only taken from curr */
 	c->bph = bph;
@@ -574,6 +593,7 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	c->next_reading = 0;
 	c->next_reading_set = 0;
 	c->events_end = 0;
+	beat_zero_reset(&c->zero);
 
 	if(pthread_mutex_init(&c->mutex, NULL)) goto thread_init_error;
 	mutex_initialized = 1;

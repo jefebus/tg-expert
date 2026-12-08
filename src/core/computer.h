@@ -27,6 +27,7 @@
 
 #include "algo.h"
 #include "audio.h"
+#include "beat_zero.h"
 #include "watch_position.h"
 
 struct snapshot {
@@ -126,6 +127,7 @@ struct computer {
 	int bph;
 	double la; // deg
 	int clear_trace;
+	int clear_zero; // start the 0 ms of the tic and toc graphs over
 	void (*callback)(void *);
 	void *callback_data;
 	/* Analysis cycles asked for by a recording played at maximum speed
@@ -136,6 +138,7 @@ struct computer {
 
 	struct processing_data *pdata;
 	struct calibration_data *cdata;
+	struct beat_zero zero; // the 0 ms of the tic and toc graphs
 
 	struct snapshot *actv;
 	struct snapshot *curr;
@@ -190,6 +193,11 @@ void lock_computer(struct computer *c);
  * @param c Computer to unlock.
  */
 void unlock_computer(struct computer *c);
+/**
+ * @brief Start the 0 ms of the tic and toc graphs over in the next cycle.
+ * @param c Computer, not locked by the caller; NULL does nothing.
+ */
+void computer_clear_zero(struct computer *c);
 /**
  * @brief Wait for a requested analysis cycle to finish.
  * @param c Computer to wait on.

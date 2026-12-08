@@ -10,6 +10,9 @@
   starts with Record/Pause, Take Snapshot and Listen LIVE; the readouts and
   the graphs in rounded black panels with their titles above them; the
   paper strip buttons in groups with icons.
+- The tic and toc waveforms no longer jump sideways: 0 ms is the mean of the
+  falls detected so far, and the amplitude scale starts there too. The
+  measurements do not change.
 - Export data asks for the CSV format in the file chooser.
 - Audio settings and Import recording show one setting per row, in groups.
 - The main action of a dialog is highlighted; Discard and Delete are shown

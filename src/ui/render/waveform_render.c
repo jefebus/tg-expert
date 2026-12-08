@@ -149,6 +149,14 @@ static void draw_ms_axis(cairo_t *c, const struct render_theme *th, double width
 	cairo_show_text(c, "ms");
 }
 
+/* The 0 ms of the tic or toc, in samples before its reference: the mean of the falls
+ * (beat_zero.c), or the reference itself in older files */
+static double beat_zero(const struct processing_buffers *p, int is_toc)
+{
+	if(!p || !p->zero_set) return 0;
+	return is_toc ? p->toc_zero : p->tic_zero;
+}
+
 /* Tic or toc panel: the averaged sound of one beat, the amplitude scale on
  * top, the ms axis below and the detected lift pulse */
 static void render_beat(cairo_t *c, double width, double height, const struct snapshot *snst,
@@ -204,13 +212,17 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 	int old = snst->is_old;
 	double period = p ? p->period / snst->sample_rate : 7200. / snst->guessed_bph;
 	double fall_offset = p ? (is_toc ? p->toc_fall_offset : p->tic_fall_offset) : 0;
-	double fall_ms = p && snst->sample_rate > 0 ? 1000 * fall_offset / snst->sample_rate : 0;
+	double zero = beat_zero(p, is_toc);
+	// The amplitude scale starts at the zero; without one, at the fall
+	double scale_ms = p && !p->zero_set && snst->sample_rate > 0
+		? 1000 * fall_offset / snst->sample_rate
+		: 0;
 
 	// Amplitude scale (top half): solid every 50 deg, dotted every 10 deg
 	for(i = 10; i < 360; i += 10) {
 		if(2 * i < snst->la) continue;
 		double t = period * amplitude_to_time(snst->la, i);
-		double x = width * (negative_span - fall_ms - 1000 * t) / total_span;
+		double x = width * (negative_span - scale_ms - 1000 * t) / total_span;
 		if(x < 0 || x >= width) continue;
 		if(th->id == RENDER_SCREEN) x = round(x);
 		cairo_move_to(c, snap(th, x), snap(th, 0));
@@ -224,7 +236,7 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 	render_set_rgb(c, th->amp, 1);
 	for(i = 50; i < 360; i += 50) {
 		double t = period * amplitude_to_time(snst->la, i);
-		double x = width * (negative_span - fall_ms - 1000 * t) / total_span;
+		double x = width * (negative_span - scale_ms - 1000 * t) / total_span;
 		if(x < 0 || x >= width) continue;
 		if(th->id == RENDER_SCREEN) x = round(x);
 		if(x > last_x) {
@@ -243,7 +255,7 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 
 	if(p) {
 		double span = 0.001 * snst->sample_rate;
-		int offset = is_toc ? p->toc : p->tic;
+		double offset = (is_toc ? p->toc : p->tic) - zero;
 
 		double a = offset - span * negative_span;
 		double b = offset + span * POSITIVE_SPAN;
@@ -301,7 +313,7 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 		// Detected pulse position: reference colour
 		double pulse = is_toc ? p->toc_pulse : p->tic_pulse;
 		if(pulse > 0 && span > 0) {
-			double x = (negative_span - pulse / span) * width / total_span;
+			double x = (negative_span - (pulse - zero) / span) * width / total_span;
 			if(th->id == RENDER_SCREEN) x = round(x);
 			cairo_move_to(c, x, 1);
 			cairo_line_to(c, x, height - 1);
@@ -309,7 +321,7 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 			cairo_set_line_width(c, 2 * th->line_scale);
 			cairo_stroke(c);
 
-			x = (negative_span - fall_offset / span) * width / total_span;
+			x = (negative_span - (fall_offset - zero) / span) * width / total_span;
 			if(th->id == RENDER_SCREEN) x = round(x);
 			cairo_move_to(c, x, 1);
 			cairo_line_to(c, x, height - 1);
@@ -319,8 +331,8 @@ static void render_beat(cairo_t *c, double width, double height, const struct sn
 
 		if(th->id == RENDER_SCREEN && o->show_amp_interval && pulse > 0 &&
 			pulse > fall_offset && span > 0 && p->period > 0) {
-			double x0 = (negative_span - pulse / span) * width / total_span;
-			double x1 = (negative_span - fall_offset / span) * width / total_span;
+			double x0 = (negative_span - (pulse - zero) / span) * width / total_span;
+			double x1 = (negative_span - (fall_offset - zero) / span) * width / total_span;
 			double y = height * .78;
 			double arrow = MIN(5, (x1 - x0) / 3);
 			double lift = pulse - fall_offset;
@@ -361,17 +373,18 @@ static void render_period(cairo_t *c, double width, double height, const struct 
 {
 	const struct processing_buffers *p = snst->rate_only ? NULL : snst->pb;
 	int old = snst->is_old;
-	double toc, a = 0, b = 0;
+	double tic = 0, toc, a = 0, b = 0;
 	int negative_span = o->negative_span > 0 ? o->negative_span : NEGATIVE_SPAN;
 
 	if(p) {
-		toc = p->tic < p->toc ? p->toc : p->toc + p->period;
-		a = ((double)p->tic + toc) / 2 - p->period / 2;
-		b = ((double)p->tic + toc) / 2 + p->period / 2;
+		tic = p->tic - beat_zero(p, 0);
+		toc = (p->tic < p->toc ? p->toc : p->toc + p->period) - beat_zero(p, 1);
+		a = (tic + toc) / 2 - p->period / 2;
+		b = (tic + toc) / 2 + p->period / 2;
 		double before = negative_span * .001 * snst->sample_rate;
 		double after = POSITIVE_SPAN * .001 * snst->sample_rate;
 
-		cairo_rectangle(c, (p->tic - a - before) * width / p->period, 0,
+		cairo_rectangle(c, (tic - a - before) * width / p->period, 0,
 			(before + after) * width / p->period, height);
 		render_set_rgb(c, th->tic, ALPHA_BAND); // tic window
 		cairo_fill(c);
@@ -385,7 +398,7 @@ static void render_period(cairo_t *c, double width, double height, const struct 
 	// Time axis in ms, 0 at the tic (same convention as the tic/toc panels)
 	double sr = snst->sample_rate > 0 ? snst->sample_rate : snst->nominal_sr;
 	double span_ms = p ? 1000. * p->period / sr : 1000. * 7200. / snst->guessed_bph;
-	double t_left = p ? 1000. * (a - p->tic) / sr : 0;
+	double t_left = p ? 1000. * (a - tic) / sr : 0;
 	draw_ms_axis(c, th, width, height, o->font, t_left, span_ms);
 
 	cairo_set_line_width(c, th->line_scale);

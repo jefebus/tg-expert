@@ -141,6 +141,9 @@ struct processing_buffers {
 	struct filter *hpf, *lpf;
 	double period, sigma, be, waveform_max, phase, tic_pulse, toc_pulse, amp;
 	double tic_fall_offset, toc_fall_offset;
+	/* The 0 ms of the graphs, in samples before tic and toc (beat_zero.c) */
+	double tic_zero, toc_zero;
+	int zero_set; // 0: not known, as in older files
 	double previous_period;
 	double candidate_period;
 	double cal_phase;

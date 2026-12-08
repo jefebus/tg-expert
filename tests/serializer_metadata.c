@@ -178,6 +178,9 @@ static void test_round_trip(void)
 	struct snapshot *s[2] = {make_snapshot(n1), make_snapshot(NULL)};
 	s[0]->pb->tic_fall_offset = 3;
 	s[0]->pb->toc_fall_offset = -2;
+	s[0]->pb->zero_set = 1;
+	s[0]->pb->tic_zero = 2.5;
+	s[0]->pb->toc_zero = -1.5;
 	s[0]->pb->smooth_count = 50;
 	s[0]->pb->smooth_waveform = calloc(50, sizeof(float));
 	CHECK(s[0]->pb->smooth_waveform);
@@ -190,6 +193,8 @@ static void test_round_trip(void)
 	CHECK(load(f, &l, 1) == 0);
 	CHECK(l.count == 2);
 	CHECK(l.s[0]->pb->tic_fall_offset == 3 && l.s[0]->pb->toc_fall_offset == -2);
+	CHECK(l.s[0]->pb->zero_set && l.s[0]->pb->tic_zero == 2.5 && l.s[0]->pb->toc_zero == -1.5);
+	CHECK(!l.s[1]->pb->zero_set);
 	CHECK(l.s[1]->pb->tic_fall_offset == 0 && l.s[1]->pb->toc_fall_offset == 0);
 	CHECK(l.s[0]->pb->smooth_count == 50 && l.s[0]->pb->smooth_waveform[7] == 0.75f);
 	CHECK(!l.s[1]->pb->smooth_waveform && !l.s[1]->pb->smooth_count);
@@ -207,6 +212,7 @@ static void test_round_trip(void)
 	/* clone keeps notes in its own memory, destroy frees them */
 	struct snapshot *c = snapshot_clone(s[0]);
 	CHECK(c->pb->tic_fall_offset == 3 && c->pb->toc_fall_offset == -2);
+	CHECK(c->pb->zero_set && c->pb->tic_zero == 2.5 && c->pb->toc_zero == -1.5);
 	CHECK(c->pb->smooth_waveform != s[0]->pb->smooth_waveform);
 	CHECK(c->pb->smooth_count == 50 && c->pb->smooth_waveform[7] == 0.75f);
 	s[0]->pb->smooth_waveform[7] = 0.5f;

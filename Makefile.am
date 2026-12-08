@@ -16,6 +16,7 @@ TG_HDRS = src/tg.h \
 	  src/core/audio_clock.h \
 	  src/core/audio_file.h \
 	  src/ui/audio_settings.h \
+	  src/core/beat_zero.h \
 	  src/core/computer.h \
 	  src/core/config_file.h \
 	  src/ui/render/correlations.h \
@@ -56,6 +57,7 @@ APP_SOURCES = src/core/algo.c \
 		   src/core/audio_clock.c \
 		   src/core/audio_file.c \
 		   src/ui/audio_settings.c \
+		   src/core/beat_zero.c \
 		   src/core/computer.c \
 		   src/core/config.c \
 		   src/ui/render/correlations.c \
@@ -134,6 +136,7 @@ tg_expert_cli_SOURCES = src/cli/cli.c \
 		       src/core/audio_input.c \
 		       src/core/audio_clock.c \
 		       src/core/audio_file.c \
+		       src/core/beat_zero.c \
 		       src/core/computer.c \
 		       src/core/config.c \
 		       src/core/serializer.c \
@@ -392,6 +395,7 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/audio_push \
 		  tests/audio_device \
 		  tests/measurement \
+		  tests/beat_zero \
 		  tests/config \
 		  tests/trend_delete \
 		  tests/ui_dialogs \
@@ -403,9 +407,10 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 
 # What most tests link: the real error() and the names of the positions
 TEST_COMMON = src/core/error.c src/core/watch_position.c
-# The input of the audio and its analysis, without a sound card
+# The input of the audio and its analysis, without a sound card (beat_zero.c: for computer.c)
 TEST_AUDIO = src/core/algo.c src/core/algorithm_settings.c src/core/audio.c \
-	     src/core/audio_analysis.c src/core/audio_input.c src/core/audio_clock.c
+	     src/core/audio_analysis.c src/core/audio_input.c src/core/audio_clock.c \
+	     src/core/beat_zero.c
 
 # Includes src/core/algorithm_settings.c and src/ui/algorithm_dialog.c, with
 # their own error(), request_algorithm_restart() and algorithm_dialog_state_changed()
@@ -459,6 +464,8 @@ tests_guided_SOURCES = tests/guided.c tests/stubs_output.c $(TEST_COMMON) \
 tests_audio_push_SOURCES = tests/audio_push.c $(TEST_COMMON) \
 		  src/core/algo.c src/core/algorithm_settings.c src/core/audio_analysis.c \
 		  src/core/audio_input.c src/core/audio_clock.c
+tests_beat_zero_SOURCES = tests/beat_zero.c src/core/beat_zero.c src/ui/render/render.c \
+		  src/ui/render/waveform_render.c
 tests_measurement_SOURCES = tests/measurement.c src/core/measurement.c src/core/watch_position.c
 # config.c needs the algorithm settings; the test defines error() and audio_file_is_open()
 tests_config_SOURCES = tests/config.c src/core/config.c src/core/algorithm_settings.c
@@ -512,6 +519,7 @@ TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/audio_push$(EXEEXT) \
 	   tests/audio_device$(EXEEXT) \
 	   tests/measurement$(EXEEXT) \
+	   tests/beat_zero$(EXEEXT) \
 	   tests/config$(EXEEXT) \
 	   tests/trend_delete$(EXEEXT)
 # Not "..._PROGRAMS": automake would take it for programs to install

@@ -91,6 +91,7 @@ void watch_apply(struct main_window *w, int bph, double la)
 
 	w->bph = bph;
 	w->la = la;
+	computer_clear_zero(w->computer); // even with the same bph and lift angle
 	refresh_results(w);
 	tg_queue_draw_tree(w->notebook);
 }

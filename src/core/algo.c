@@ -247,6 +247,8 @@ void setup_buffers(struct processing_buffers *b)
 	make_lp(b->lpf, algorithm_parameters[ALG_FILTER] / b->sample_rate);
 	b->events = tg_malloc(EVENTS_MAX * sizeof(uint64_t));
 	b->events_tictoc = tg_malloc(EVENTS_MAX * sizeof(unsigned char));
+	b->tic_zero = b->toc_zero = 0;
+	b->zero_set = 0;
 	b->ready = 0;
 	b->debug_size = b->sample_count;
 	b->debug = NULL;
@@ -347,6 +349,9 @@ struct processing_buffers *pb_clone(struct processing_buffers *p)
 	new->toc_pulse = p->toc_pulse;
 	new->tic_fall_offset = p->tic_fall_offset;
 	new->toc_fall_offset = p->toc_fall_offset;
+	new->tic_zero = p->tic_zero;
+	new->toc_zero = p->toc_zero;
+	new->zero_set = p->zero_set;
 	new->amp = p->amp;
 	new->tic = p->tic;
 	new->toc = p->toc;

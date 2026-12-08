@@ -635,6 +635,7 @@ static void session_clear(struct main_window *w)
 		snapshot_destroy(w->last_live);
 		w->last_live = NULL;
 	}
+	computer_clear_zero(w->computer);
 	trend_reset(w->active_panel->trend);
 	trend_start_settling(w->active_panel->trend, w->settling_seconds);
 	op_update_settling_status(w->active_panel);

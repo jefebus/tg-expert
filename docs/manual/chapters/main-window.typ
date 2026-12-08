@@ -168,6 +168,13 @@ measured:
 - the *green curve* is the smoothed waveform used to find both. Snapshots from
   older versions may not have it.
 
+Both scales start at 0 ms, the mean of the ends of the lift time detected so
+far. They stay still: if one analysis finds another end, only its line moves.
+The amplitude shown in AMP. comes from the distance between the two lines. The
+mean starts over with #ui[Clear], a new session, or another watch, input, beat
+rate or lift angle. It also does after about five seconds without a beat, or
+when the sound changes for about two seconds.
+
 The view expands to the left when needed to include the configured minimum
 amplitude. This changes only the display.
 
