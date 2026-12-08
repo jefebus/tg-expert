@@ -632,15 +632,20 @@ check-headers: $(DR_LIBS)
 # make cli-valgrind: tg-expert-cli under Valgrind on a corpus recording (needs
 # the corpus, which is not in the repository yet).
 VALGRIND = valgrind
+# Only the definite leaks are errors, so only those are shown
 VALGRINDFLAGS = -q --error-exitcode=99 --leak-check=full --errors-for-leak-kinds=definite \
-		--suppressions=$(srcdir)/.valgrind.supp
+		--show-leak-kinds=definite --suppressions=$(srcdir)/.valgrind.supp
+# GTK without OpenGL and Vulkan, whose drivers (Mesa) give thousands of reports, and
+# without the accessibility bus. GTK 4.16 and later read GDK_DISABLE, older ones GDK_DEBUG.
+VALGRIND_ENV = GSK_RENDERER=cairo GDK_DEBUG=gl-disable,vulkan-disable \
+	       GDK_DISABLE=gl,vulkan GTK_A11Y=none
 test-asan:
 	sh $(srcdir)/tools/sanitize.sh
 test-valgrind: test
 	@failed=""; \
 	for t in $(TEST_RUN); do \
 		echo "== valgrind $$t"; \
-		$(VALGRIND) $(VALGRINDFLAGS) ./$$t || failed="$$failed $$t"; \
+		env $(VALGRIND_ENV) $(VALGRIND) $(VALGRINDFLAGS) ./$$t || failed="$$failed $$t"; \
 	done; \
 	if test -n "$$failed"; then echo "FAILED:$$failed"; exit 1; fi; \
 	echo "All tests are clean under Valgrind"

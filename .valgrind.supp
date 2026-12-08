@@ -27,14 +27,40 @@
    ...
 }
 
-# The accessibility bridge that GTK loads when there is a session bus
-# (atk_bridge_adaptor_init): small blocks kept for the life of the process
+# The modules of GIO that gtk_init() looks for: kept for the life of the process
 {
-   atk-bridge-adaptor
+   gio-modules
    Memcheck:Leak
-   match-leak-kinds: definite,indirect,possible
+   match-leak-kinds: definite
+   fun:calloc
+   fun:g_malloc0
+   ...
+   fun:g_io_module_new
+   fun:g_io_modules_scan_all_in_directory_with_scope
+   ...
+}
+
+# GTK 4.14 (Ubuntu 24.04): gtk_widget_add_mnemonic_label() does not free the list
+# it gets from gtk_widget_list_mnemonic_labels(). Every label with a mnemonic
+# widget loses a few bytes; the program cannot free them.
+{
+   gtk4-mnemonic-labels
+   Memcheck:Leak
+   match-leak-kinds: definite
    fun:malloc
    fun:g_malloc
-   obj:*/libatk-bridge-2.0.so*
+   fun:g_list_prepend
+   fun:gtk_widget_list_mnemonic_labels
+   fun:gtk_widget_add_mnemonic_label
    ...
+}
+
+# librsvg, which GTK uses for the SVG icons, when it registers its types
+{
+   librsvg-cond
+   Memcheck:Cond
+   obj:*/librsvg-2.so*
+   obj:*/librsvg-2.so*
+   ...
+   fun:rsvg_handle_new
 }
