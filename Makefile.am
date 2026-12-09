@@ -457,7 +457,7 @@ tests_rate_only_SOURCES = tests/rate_only.c $(TEST_COMMON) $(TEST_AUDIO) \
 		  src/core/serializer.c src/core/trend.c
 tests_render_preview_SOURCES = tests/render_preview.c src/core/audio_clock.c \
 		  src/ui/render/correlations.c src/core/format.c src/ui/render/paperstrip_render.c \
-		  src/core/positional.c src/ui/render/render.c src/ui/render/report.c \
+		  src/core/positional.c src/core/compare.c src/ui/render/render.c src/ui/render/report.c \
 		  src/core/serializer.c src/core/session.c src/core/trend.c \
 		  src/ui/render/trend_render.c src/ui/render/waveform_render.c \
 		  src/core/watch_position.c
