@@ -40,6 +40,7 @@ void trend_free(struct trend *t)
 {
 	if(!t) return;
 	free(t->samples);
+	free(t->marks);
 	free(t);
 }
 
@@ -52,6 +53,8 @@ struct trend *trend_clone(const struct trend *t)
 	*c = *t;
 	c->samples = NULL;
 	c->capacity = 0;
+	c->marks = NULL;
+	c->mark_capacity = 0;
 	if(t->count) {
 		c->samples = malloc(t->count * sizeof(*c->samples));
 		if(!c->samples) {
@@ -60,6 +63,16 @@ struct trend *trend_clone(const struct trend *t)
 		}
 		memcpy(c->samples, t->samples, t->count * sizeof(*c->samples));
 		c->capacity = t->count;
+	}
+	if(t->mark_count) {
+		c->marks = malloc(t->mark_count * sizeof(*c->marks));
+		if(!c->marks) {
+			free(c->samples);
+			free(c);
+			return NULL;
+		}
+		memcpy(c->marks, t->marks, t->mark_count * sizeof(*c->marks));
+		c->mark_capacity = t->mark_count;
 	}
 	c->frozen = 1;
 	c->end_us = t->frozen ? t->end_us : audio_clock_us();
@@ -71,10 +84,14 @@ void trend_reset(struct trend *t)
 	if(!t) return;
 	struct trend_sample *samples = t->samples;
 	int capacity = t->capacity;
+	struct trend_mark *marks = t->marks;
+	int mark_capacity = t->mark_capacity;
 	gint64 settling_until_us = t->settling_until_us;
 	memset(t, 0, sizeof(*t));
-	t->samples = samples; // keep the buffer for the next recording
+	t->samples = samples; // keep the buffers for the next recording
 	t->capacity = capacity;
+	t->marks = marks;
+	t->mark_capacity = mark_capacity;
 	t->settling_until_us = settling_until_us;
 }
 
@@ -374,6 +391,14 @@ int trend_delete_range(struct trend *t, double t0, double t1)
 		t->samples[kept++] = x;
 	}
 	t->count = kept;
+	int marks = 0;
+	for(int i = 0; i < t->mark_count; i++) {
+		struct trend_mark m = t->marks[i];
+		if(m.t >= t0 && m.t <= t1) continue;
+		if(m.t > t1) m.t -= cut;
+		t->marks[marks++] = m;
+	}
+	t->mark_count = marks;
 	/* The recording is shorter: its start moves later, so a live Trend gives its next
 	 * readings right after the join, and a frozen one ends earlier */
 	t->start_us += (gint64)llround(cut * 1e6);
@@ -381,6 +406,113 @@ int trend_delete_range(struct trend *t, double t0, double t1)
 	if(kept < had) t->full = 0; // fewer than TREND_MAX_SAMPLES now: recording can go on
 	rebuild_stats(t);
 	return had - kept;
+}
+
+double trend_now_s(const struct trend *t)
+{
+	if(!t || !trend_started(t)) return 0;
+	if(t->frozen) return trend_elapsed(t);
+	double s = (audio_clock_us() - t->start_us) / 1e6;
+	return s > 0 ? s : 0;
+}
+
+/* The text cut to at most max bytes without splitting a character */
+static void copy_text(char *dst, const char *src, size_t max)
+{
+	size_t n = 0;
+	if(src) {
+		const char *end = src;
+		while(*end) {
+			const char *next = g_utf8_next_char(end);
+			if((size_t)(next - src) > max) break;
+			end = next;
+		}
+		n = end - src;
+		memcpy(dst, src, n);
+	}
+	dst[n] = 0;
+}
+
+int trend_add_mark(struct trend *t, double time_s, int kind, const char *text)
+{
+	if(!t || !isfinite(time_s) || time_s < 0 || kind < 0 || kind >= TREND_MARK_KINDS ||
+		(text && !g_utf8_validate(text, -1, NULL)) || t->mark_count >= TREND_MAX_MARKS)
+		return 1;
+	if(t->mark_count == t->mark_capacity) {
+		int capacity = t->mark_capacity ? 2 * t->mark_capacity : 16;
+		if(capacity > TREND_MAX_MARKS) capacity = TREND_MAX_MARKS;
+		struct trend_mark *marks = realloc(t->marks, capacity * sizeof(*marks));
+		if(!marks) return 1;
+		t->marks = marks;
+		t->mark_capacity = capacity;
+	}
+	// In order of time; marks at the same time keep the order they were given
+	int i = t->mark_count;
+	while(i > 0 && t->marks[i - 1].t > time_s) i--;
+	memmove(&t->marks[i + 1], &t->marks[i], (t->mark_count - i) * sizeof(*t->marks));
+	struct trend_mark *m = &t->marks[i];
+	m->t = time_s;
+	m->kind = kind;
+	copy_text(m->text, text, TREND_MARK_TEXT_MAX);
+	t->mark_count++;
+	return 0;
+}
+
+const char *trend_mark_kind_name(int kind)
+{
+	switch(kind) {
+	/* TRANSLATORS: kind of mark on the Trend: a note about any other event. Short */
+	case TREND_MARK_NOTE: return _("Note");
+	/* TRANSLATORS: kind of mark on the Trend: the rate or beat error adjusted
+	 * (regulator, stud). Short */
+	case TREND_MARK_ADJUST: return _("Adjustment");
+	/* TRANSLATORS: kind of mark on the Trend: the watch wound. Short */
+	case TREND_MARK_WIND: return _("Winding");
+	}
+	return "";
+}
+
+const char *trend_mark_label(const struct trend_mark *m)
+{
+	return m->text[0] ? m->text : trend_mark_kind_name(m->kind);
+}
+
+int trend_range_mark_count(const struct trend *t, double t0, double t1)
+{
+	if(!t || !isfinite(t0) || !isfinite(t1)) return 0;
+	if(t0 > t1) {
+		double swap = t0;
+		t0 = t1;
+		t1 = swap;
+	}
+	int n = 0;
+	for(int i = 0; i < t->mark_count; i++)
+		if(t->marks[i].t >= t0 && t->marks[i].t <= t1) n++;
+	return n;
+}
+
+const struct trend_mark *trend_last_mark(const struct trend *t)
+{
+	return t && t->mark_count ? &t->marks[t->mark_count - 1] : NULL;
+}
+
+void trend_stats_since(const struct trend *t, double from_s, struct trend_stats *rate,
+	struct trend_stats *amp, struct trend_stats *be)
+{
+	memset(rate, 0, sizeof(*rate));
+	memset(amp, 0, sizeof(*amp));
+	memset(be, 0, sizeof(*be));
+	if(!t) return;
+	// The readings are in order of time: from the end back to from_s
+	int i = t->count;
+	while(i > 0 && t->samples[i - 1].t >= from_s) i--;
+	for(; i < t->count; i++) {
+		const struct trend_sample *x = &t->samples[i];
+		if(x->settling) continue;
+		stats_add(rate, x->rate);
+		stats_add(be, x->be);
+		if(x->amp > 0) stats_add(amp, x->amp);
+	}
 }
 
 int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int count)

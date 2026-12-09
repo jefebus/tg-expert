@@ -111,6 +111,8 @@ struct main_window {
 	 * a tab; the current one is written as a run entry when the session is saved. */
 	GtkWidget *record_button;  // "Record" / "Pause"
 	GtkWidget *stop_button;	   // "Stop": ends the run
+	GtkWidget *mark_button;	   // "Mark": an event on the Trend (interface_marks.c)
+	int mark_kind;		   // the kind of mark chosen last, proposed next
 	GtkWidget *live_tab_label; // title of the real-time tab, shows the state
 	int recording;		   // a run is open, also while paused
 	int run_paused;		   // the open run is paused: its Trend gets no readings

@@ -42,6 +42,24 @@ struct trend_sample {
 	unsigned char settling;
 };
 
+/* Marks of events on the Trend, set by the user while recording: the watch
+ * adjusted (regulator, stud), wound, or anything else with a note. The
+ * changes of position are marked from the readings themselves. */
+enum trend_mark_kind {
+	TREND_MARK_NOTE,   // another event, described by its text
+	TREND_MARK_ADJUST, // the rate or beat error adjusted (regulator, stud)
+	TREND_MARK_WIND,   // the watch wound
+	TREND_MARK_KINDS
+};
+#define TREND_MARK_TEXT_MAX 63 // bytes of UTF-8
+#define TREND_MAX_MARKS 1000
+
+struct trend_mark {
+	float t;	// s since the start of the recording
+	int kind;	// enum trend_mark_kind
+	char text[TREND_MARK_TEXT_MAX + 1]; // optional, UTF-8
+};
+
 struct trend_stats {
 	int n;
 	double sum, sumsq, min, max;
@@ -72,6 +90,8 @@ struct trend {
 	struct trend_stats pos_rate[POS_COUNT], pos_amp[POS_COUNT], pos_be[POS_COUNT];
 	/* Tic and toc amplitudes per position (files of older versions have none) */
 	struct trend_stats pos_tic_amp[POS_COUNT], pos_toc_amp[POS_COUNT];
+	struct trend_mark *marks; // in order of time (files of older versions have none)
+	int mark_count, mark_capacity;
 };
 
 /**
@@ -154,8 +174,8 @@ int trend_rescale_lift_angle(struct trend *t, double la);
  * @return Number of readings in the range.
  */
 int trend_range_count(const struct trend *t, double t0, double t1);
-/* Cut the time range from t0 to t1 out of the Trend (TG-45), with its readings if it has
- * any (it may be a silence): the readings after it move back by its length, so the two
+/* Cut the time range from t0 to t1 out of the Trend (TG-45), with its readings and marks if
+ * it has any (it may be a silence): the readings after it move back by its length, so the two
  * parts meet without a gap, and the recording is that much shorter. The statistics are
  * computed again from the rest, with the same rules (settling and readings without
  * amplitude left out). A live trend goes on recording after the join. The range is kept
@@ -187,6 +207,60 @@ int trend_range_deletable(const struct trend *t, double t0, double t1);
  * @return Elapsed seconds, or zero without readings.
  */
 double trend_elapsed(const struct trend *t);
+/**
+ * @brief Get the time of now in a live Trend, as a mark would have it.
+ * @param t Trend to inspect.
+ * @return Seconds since the start, or zero before the first reading.
+ */
+double trend_now_s(const struct trend *t);
+/**
+ * @brief Add a mark of an event.
+ *
+ * The mark goes in order of time; its text is cut to TREND_MARK_TEXT_MAX bytes
+ * on a character boundary.
+ * @param t Trend to mark.
+ * @param time_s Seconds since the start of the recording, at least zero.
+ * @param kind One of enum trend_mark_kind.
+ * @param text Optional UTF-8 text, or NULL.
+ * @return Zero on success, nonzero for invalid input, too many marks or no memory.
+ */
+int trend_add_mark(struct trend *t, double time_s, int kind, const char *text);
+/**
+ * @brief Get the name of a kind of mark, translated.
+ * @param kind One of enum trend_mark_kind.
+ * @return Name such as "Winding", or "" for an unknown kind.
+ */
+const char *trend_mark_kind_name(int kind);
+/**
+ * @brief Get the label of a mark: its text, or the name of its kind without one.
+ * @param m Mark to describe.
+ * @return Borrowed label.
+ */
+const char *trend_mark_label(const struct trend_mark *m);
+/**
+ * @brief Count the marks in an inclusive time range.
+ * @param t Trend to inspect.
+ * @param t0 First endpoint in seconds since the start.
+ * @param t1 Second endpoint in seconds since the start.
+ * @return Number of marks in the range.
+ */
+int trend_range_mark_count(const struct trend *t, double t0, double t1);
+/**
+ * @brief Get the latest mark.
+ * @param t Trend to inspect.
+ * @return The last mark, or NULL without marks.
+ */
+const struct trend_mark *trend_last_mark(const struct trend *t);
+/**
+ * @brief Statistics of the settled readings from a time on.
+ * @param t Trend to inspect.
+ * @param from_s Seconds since the start; readings at or after it count.
+ * @param rate Receives the rate statistics.
+ * @param amp Receives the amplitude statistics (readings with an amplitude).
+ * @param be Receives the beat-error statistics.
+ */
+void trend_stats_since(const struct trend *t, double from_s, struct trend_stats *rate,
+	struct trend_stats *amp, struct trend_stats *be);
 /**
  * @brief Calculate the mean of a statistics accumulator.
  * @param s Statistics to inspect.

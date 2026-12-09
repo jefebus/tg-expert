@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 16:49+0100\n"
+"POT-Creation-Date: 2026-12-09 17:02+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -1310,6 +1310,23 @@ msgstr ""
 "\n"
 "Tastenkürzel: Strg+Leertaste"
 
+#. TRANSLATORS: button: add a mark of an event (adjustment, winding) to the Trend. Short
+msgid "Mark"
+msgstr "Markieren"
+
+msgid ""
+"Mark an event on the\n"
+"Trend: an adjustment,\n"
+"winding or a note.\n"
+"\n"
+"Shortcut: Ctrl+M"
+msgstr ""
+"Ein Ereignis im Verlauf\n"
+"markieren: eine Regulierung,\n"
+"das Aufziehen oder eine Notiz.\n"
+"\n"
+"Tastenkürzel: Strg+M"
+
 msgid ""
 "Listen to the live input through headphones. Speakers can feed back into the "
 "microphone."
@@ -1477,6 +1494,49 @@ msgstr "_Wiederherstellen"
 
 msgid "A measurement is being recorded"
 msgstr "Eine Messung wird aufgezeichnet"
+
+msgid "The mark was not added"
+msgstr "Die Marke wurde nicht hinzugefügt"
+
+msgid "A Trend has at most 1000 marks."
+msgstr "Ein Verlauf hat höchstens 1000 Marken."
+
+#. TRANSLATORS: title of the dialog that adds a mark of an event to the Trend
+msgid "Mark on the Trend"
+msgstr "Marke im Verlauf"
+
+#. TRANSLATORS: button of the dialog that adds a mark to the Trend
+msgid "Add _Mark"
+msgstr "Marke _hinzufügen"
+
+#. TRANSLATORS: the dialog that adds a mark to the Trend; the first %s is a time
+#. * since the start such as 1:05:30, the second the run ("Run 2")
+#, c-format
+msgid "At %s of %s."
+msgstr "Bei %s von %s."
+
+#. TRANSLATORS: kind of mark in the dialog that adds one: anything else
+msgid "_Note"
+msgstr "_Notiz"
+
+#. TRANSLATORS: kind of mark in the dialog that adds one
+msgid "_Adjustment (regulator, stud)"
+msgstr "_Regulierung (Rücker, Spiralklötzchen)"
+
+#. TRANSLATORS: kind of mark in the dialog that adds one
+msgid "_Winding"
+msgstr "Auf_ziehen"
+
+#. TRANSLATORS: placeholder of the optional text of a mark on the Trend
+msgid "Text (optional), as \"regulator +2\""
+msgstr "Text (optional), etwa „Rücker +2“"
+
+msgid ""
+"After an adjustment or winding the readings settle again, and the Trend page "
+"shows the averages since the last mark."
+msgstr ""
+"Nach einer Regulierung oder dem Aufziehen stabilisieren sich die Messwerte "
+"erneut, und die Verlaufsseite zeigt die Mittelwerte seit der letzten Marke."
 
 #. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
 #. * was corrected; the numbers are lift angles in degrees
@@ -2023,6 +2083,15 @@ msgstr ""
 "die Aufzeichnung wird um diese Zeit kürzer und die Statistik wird neu "
 "berechnet. Dies kann nicht rückgängig gemacht werden; die Sitzungsdatei wird "
 "erst beim Speichern geändert."
+
+#. TRANSLATORS: added to the question before deleting a range of the Trend
+msgid "The mark of an event in the range is deleted too."
+msgstr "Die Marke eines Ereignisses im Bereich wird ebenfalls gelöscht."
+
+#. TRANSLATORS: added to the question before deleting a range of the Trend; %d is 2 or more
+#, c-format
+msgid "The %d marks of events in the range are deleted too."
+msgstr "Die %d Marken von Ereignissen im Bereich werden ebenfalls gelöscht."
 
 #, c-format
 msgid "Settling: %d s remaining"
@@ -2719,6 +2788,11 @@ msgstr "Abtastrate (Hz)"
 msgid "Algorithm"
 msgstr "Algorithmus"
 
+#. TRANSLATORS: column of the exported data: the marks of events (winding,
+#. * adjustment, note) since the previous reading
+msgid "Marks"
+msgstr "Marken"
+
 msgid "Light (custom)"
 msgstr "Leicht (angepasst)"
 
@@ -2742,6 +2816,26 @@ msgstr "Gültig"
 #, c-format
 msgid "Created from recording: %s"
 msgstr "Erstellt aus der Audiodatei: %s"
+
+#. TRANSLATORS: kind of mark on the Trend: a note about any other event. Short
+msgid "Note"
+msgstr "Notiz"
+
+#. TRANSLATORS: kind of mark on the Trend: the rate or beat error adjusted
+#. * (regulator, stud). Short
+msgid "Adjustment"
+msgstr "Regulierung"
+
+#. TRANSLATORS: kind of mark on the Trend: the watch wound. Short
+msgid "Winding"
+msgstr "Aufziehen"
+
+#. TRANSLATORS: Trend page: the averages of the readings since the last mark of an
+#. * event. The first %s is the mark ("Winding", or the text given to it), the second
+#. * how long ago it was (0:12:30), then rate, amplitude and beat error. Keep the units
+#, c-format
+msgid "Since “%s”, %s: avg %s s/d, %s°, %s ms"
+msgstr "Seit „%s“, %s: Mittel %s s/d, %s°, %s ms"
 
 #. TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column
 msgid "time"

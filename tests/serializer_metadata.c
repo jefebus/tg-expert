@@ -660,8 +660,8 @@ static void test_csv(void)
 	t.nominal_sr = 48000;
 
 	/* Comma separator, decimal point; an amplitude of 0 is an empty field */
-	char *rows = g_strdup_printf("0.000,DU,1.500,250.400,0.250,%s,21600,52.000,-1.500,48000,%s\r\n"
-				     "2.000,,-2.250,,0.500,%s,21600,52.000,-1.500,48000,%s\r\n",
+	char *rows = g_strdup_printf("0.000,DU,1.500,250.400,0.250,%s,21600,52.000,-1.500,48000,%s,\r\n"
+				     "2.000,,-2.250,,0.500,%s,21600,52.000,-1.500,48000,%s,\r\n",
 		_("Settling"), _("Full"), _("Valid"), _("Full"));
 	check_csv(&t, ',', '.', rows);
 	g_free(rows);
@@ -669,11 +669,25 @@ static void test_csv(void)
 	/* Semicolon separator, decimal comma, light and custom algorithm */
 	t.is_light = 1;
 	t.algorithm_custom = 1;
-	rows = g_strdup_printf("0,000;DU;1,500;250,400;0,250;%s;21600;52,000;-1,500;48000;%s\r\n"
-			       "2,000;;-2,250;;0,500;%s;21600;52,000;-1,500;48000;%s\r\n",
+	rows = g_strdup_printf("0,000;DU;1,500;250,400;0,250;%s;21600;52,000;-1,500;48000;%s;\r\n"
+			       "2,000;;-2,250;;0,500;%s;21600;52,000;-1,500;48000;%s;\r\n",
 		_("Settling"), _("Light (custom)"), _("Valid"), _("Light (custom)"));
 	check_csv(&t, ';', ',', rows);
 	g_free(rows);
+
+	/* The marks go with the next reading, quoted, with their quotes doubled */
+	struct trend_mark marks[] = {{.t = 0, .kind = TREND_MARK_ADJUST},
+		{.t = 1, .kind = TREND_MARK_WIND}, {.t = 2, .kind = TREND_MARK_NOTE, .text = "say \"hi\""}};
+	t.marks = marks;
+	t.mark_count = 3;
+	rows = g_strdup_printf("0,000;DU;1,500;250,400;0,250;%s;21600;52,000;-1,500;48000;%s;\"%s\"\r\n"
+			       "2,000;;-2,250;;0,500;%s;21600;52,000;-1,500;48000;%s;\"%s; %s: say \"\"hi\"\"\"\r\n",
+		_("Settling"), _("Light (custom)"), _("Adjustment"), _("Valid"), _("Light (custom)"),
+		_("Winding"), _("Note"));
+	check_csv(&t, ';', ',', rows);
+	g_free(rows);
+	t.marks = NULL;
+	t.mark_count = 0;
 
 	/* Without readings only the heading is written */
 	struct trend empty = {0};

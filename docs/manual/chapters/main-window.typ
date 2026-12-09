@@ -30,6 +30,8 @@ From left to right:
 / Stop: ends the run, which goes to its own tab.
 / Take Snapshot: keeps the current measurement in a new tab, without stopping
   the recording. It is available only while recording.
+/ Mark: marks an event on the Trend of the run: an adjustment, winding or a note
+  (see @marks).
 / Current snapshot / Current run: the name of the snapshot or run in the
   selected tab, which you can edit, with a delete button.
 
@@ -61,7 +63,7 @@ From left to right:
   [Ctrl+N], [New session], [Ctrl+P], [Export report],
   [Ctrl+O], [Open session], [F1], [User manual],
   [Ctrl+S], [Save], [Ctrl+Q], [Quit],
-  [Ctrl+Shift+S], [Save as], [], [],
+  [Ctrl+Shift+S], [Save as], [Ctrl+M], [Mark an event],
 )
 
 A shortcut only works while its menu entry or button is available.

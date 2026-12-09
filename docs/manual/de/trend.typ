@@ -47,6 +47,7 @@ Der Countdown beginnt:
 - beim Programmstart;
 - mit jedem neuen Abschnitt und jeder neuen Sitzung;
 - wenn #ui[Aufzeichnen] einen pausierten Abschnitt fortsetzt;
+- wenn Sie eine Regulierung oder das Aufziehen markieren (siehe @marks);
 - beim Wechsel von einer Lage zu einer anderen oder zu #ui[(nicht gesetzt)].
 
 Er läuft auch ohne gutes Signal. #ui[Zurücksetzen] startet ihn nicht neu.
@@ -57,6 +58,34 @@ abdeckt.]
 Die Messwerte während des Countdowns bleiben erhalten, sind in den Diagrammen hinterlegt und in den
 exportierten Daten als #ui[Stabilisierung] markiert, gehen aber in keine Statistik und keinen Mittelwert
 ein. Nur die Spalte *aktuell* zeigt sie. Sie werden mit dem Abschnitt gespeichert.
+
+== Marken von Ereignissen <marks>
+
+Wenn Sie die Uhr regulieren, aufziehen oder sonst etwas tun, das die Messwerte ändert,
+markieren Sie es im Verlauf: Drücken Sie #ui[Markieren] in der oberen Leiste oder Strg+M,
+während ein Abschnitt aufgezeichnet wird oder pausiert ist. Wählen Sie, was es war:
+
+/ Regulierung (Rücker, Spiralklötzchen): Gang oder Abfallfehler wurden reguliert.
+/ Aufziehen: Die Uhr wurde aufgezogen.
+/ Notiz: alles andere, etwa das geöffnete Gehäuse oder ein anderes Mikrofon.
+
+Ein kurzer Text ist optional, etwa #ui[Rücker +2]. Die Marke wird gesetzt, wenn Sie die
+Schaltfläche drücken, nicht wenn Sie den Dialog schließen, und die gewählte Art wird beim
+nächsten Mal vorgeschlagen.
+
+- Die Diagramme zeigen jede Marke als gepunktete Linie mit ihrem Text, oder ohne Text mit
+  ihrer Art. Die Lagenkürzel ergeben sich aus den Messwerten selbst.
+- Unter der Statistik gibt eine Zeile die Mittelwerte von Gangabweichung, Amplitude und
+  Abfallfehler seit der letzten Marke an: die Wirkung der letzten Regulierung oder des
+  Aufziehens, ohne die Messwerte davor.
+- Nach einer Regulierung oder dem Aufziehen beginnt die Stabilisierungszeit erneut (siehe
+  @settling), damit die Messwerte einer gerade berührten Uhr wegbleiben.
+- Die Marken werden mit dem Abschnitt gespeichert, erscheinen im PDF-Bericht und in den
+  exportierten Daten und werden mit einem Zeitraum des Verlaufs gelöscht, der sie enthält.
+  Beginnt der Verlauf neu, verschwinden seine Marken mit ihm.
+
+#note[Markieren Sie die Regulierung gleich danach: Dann lassen sich die Mittelwerte seit der
+Marke direkt mit denen davor vergleichen.]
 
 == Statistik seit dem Start
 
@@ -207,7 +236,8 @@ drücken, endet die geführte Messung, und die gemessenen Lagen sind verloren.]
 
 Unten teilen sich drei Diagramme eine Zeitachse: Gangabweichung, Amplitude und Abfallfehler. Jedes zeigt
 eine gestrichelte Linie für seinen Mittelwert, wenn dieser im sichtbaren Bereich liegt. Eine senkrechte
-Linie mit dem Lagenkürzel (DU, DD, ...) markiert jeden Lagenwechsel. Die Bedienelemente unter der Seite
+Linie mit dem Lagenkürzel (DU, DD, ...) markiert jeden Lagenwechsel und eine gepunktete Linie jede
+Marke eines Ereignisses (siehe @marks). Die Bedienelemente unter der Seite
 legen fest:
 
 / Gangabweichung: den senkrechten Bereich des Gangabweichungs-Diagramms: #ui[Auto], ±10 s/d oder ±50 s/d.
@@ -232,6 +262,8 @@ aneinanderschließen und der Verlauf um diese Zeit kürzer wird. Die Statistik, 
 Lagenbewertung, die Korrelationen, die exportierten Daten und der PDF-Bericht werden aus den übrigen
 Messwerten neu berechnet, mit denselben Regeln (Messwerte in Stabilisierung und ohne Amplitude bleiben
 weiterhin weg). Die Ergebnistabelle ändert sich nicht. Im Echtzeit-Reiter geht die Aufzeichnung weiter.
+Die Marken von Ereignissen im Zeitraum werden ebenfalls gelöscht, und die Frage sagt es; die
+späteren rücken mit den Messwerten nach vorn.
 
 #note[Das lässt sich nicht rückgängig machen. Die Datei ändert sich erst, wenn Sie die Sitzung speichern.]
 
@@ -269,6 +301,8 @@ CSV-Datei zu speichern.
   #ui[Stabilisierung] markiert.
 - Zeiten ohne gutes Signal haben keine Zeilen.
 - Die Amplitude ist leer, wenn sie nicht verfügbar war.
+- Die letzte Spalte nennt die Marken von Ereignissen seit der vorigen Zeile, etwa
+  #ui[Regulierung: Rücker +2].
 
 Der Algorithmus wird als #ui[Leicht (angepasst)] oder #ui[Vollständig (angepasst)] gekennzeichnet, wenn ein
 in diesem Modus verwendeter Messparameter vom Standard abweicht. Kalibrierungsparameter zählen nicht, ebenso

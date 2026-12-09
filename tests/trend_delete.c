@@ -2,7 +2,8 @@
  * again; a silence (no readings); the first, the last and all the readings; the
  * statistics computed again; the readings after the cut moved back so that the two
  * parts meet; a live Trend that goes on recording after the join; the .tgj round trip
- * and the CSV export.
+ * and the CSV export. Also the marks of events: in order, moved and deleted with the
+ * cut, the statistics since the last one, and kept in the .tgj.
  *
  * Built like tests/serializer_metadata.c: it includes computer.c and is linked with
  * the rest of the analysis. */
@@ -271,6 +272,66 @@ static void test_csv(void)
 	trend_free(t);
 }
 
+/* Marks of events (winding, adjustment, notes) */
+static void test_marks(void)
+{
+	struct trend *t = make_trend();
+	CHECK(trend_add_mark(t, 50, TREND_MARK_WIND, NULL) == 0);
+	CHECK(trend_add_mark(t, 30, TREND_MARK_ADJUST, "regulator +2") == 0);
+	CHECK(trend_add_mark(t, 90, TREND_MARK_NOTE, "case opened") == 0);
+	// In order of time, whatever the order they were given
+	CHECK(t->mark_count == 3 && t->marks[0].t == 30 && t->marks[1].t == 50);
+	CHECK(trend_last_mark(t)->kind == TREND_MARK_NOTE);
+	CHECK(!strcmp(trend_mark_label(&t->marks[0]), "regulator +2"));
+	CHECK(!strcmp(trend_mark_label(&t->marks[1]), trend_mark_kind_name(TREND_MARK_WIND)));
+	CHECK(trend_range_mark_count(t, 100, 0) == 3 && trend_range_mark_count(t, 40, 60) == 1);
+	// What is refused
+	CHECK(trend_add_mark(t, -1, TREND_MARK_NOTE, NULL) != 0);
+	CHECK(trend_add_mark(t, NAN, TREND_MARK_NOTE, NULL) != 0);
+	CHECK(trend_add_mark(t, 1, TREND_MARK_KINDS, NULL) != 0);
+	CHECK(trend_add_mark(t, 1, TREND_MARK_NOTE, "\xff") != 0);
+	CHECK(t->mark_count == 3);
+	// A long text is cut without splitting a character (two bytes each)
+	char text[200] = "";
+	for(int i = 0; i < 50; i++)
+		strcat(text, "\xC3\xB1");
+	struct trend *u = trend_new();
+	CHECK(u && trend_add_mark(u, 0, TREND_MARK_NOTE, text) == 0);
+	CHECK(strlen(u->marks[0].text) == 62 && g_utf8_validate(u->marks[0].text, -1, NULL));
+	trend_free(u);
+
+	// Since the last mark: the settled readings from 90 s on, 5 s/d and 250 degrees
+	struct trend_stats rate, amp, be;
+	trend_stats_since(t, 90, &rate, &amp, &be);
+	CHECK(rate.n == 5 && amp.n == 5 && be.n == 5 && fabs(trend_stats_mean(&rate) - 5) < 1e-6);
+	trend_stats_since(t, 0, &rate, &amp, &be);
+	CHECK(rate.n == t->rate.n); // reading 0 is settling, as in the statistics
+
+	// A copy has its own marks
+	struct trend *c = trend_clone(t);
+	CHECK(c && c->mark_count == 3 && c->marks != t->marks && c->marks[2].t == 90);
+	trend_free(c);
+
+	// Kept in the .tgj
+	struct trend *back = round_trip(t);
+	CHECK(back->mark_count == 3);
+	for(int i = 0; i < 3; i++)
+		CHECK(back->marks[i].t == t->marks[i].t && back->marks[i].kind == t->marks[i].kind &&
+			!strcmp(back->marks[i].text, t->marks[i].text));
+	trend_free(back);
+
+	// The cut deletes the marks in it, and moves those after it back with the readings
+	CHECK(trend_delete_range(t, 20, 38) == 10);
+	CHECK(t->mark_count == 2 && t->marks[0].kind == TREND_MARK_WIND);
+	CHECK(find(t, 38) >= 0 && fabs(t->marks[0].t - 30) < 1e-3); // 50 - 20
+	CHECK(fabs(t->marks[1].t - 70) < 1e-3);
+
+	// Starting over forgets them
+	trend_reset(t);
+	CHECK(t->mark_count == 0 && !trend_last_mark(t));
+	trend_free(t);
+}
+
 int main(void)
 {
 	test_middle();
@@ -280,5 +341,6 @@ int main(void)
 	test_live();
 	test_file();
 	test_csv();
+	test_marks();
 	return 0;
 }

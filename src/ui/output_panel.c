@@ -1313,6 +1313,20 @@ static void handle_trend_delete(GtkButton *b, struct output_panel *op)
 					  "undone; the session file is not changed until it is "
 					  "saved."),
 		a, c);
+	// The marks of events in the range go with it
+	int marks = trend_range_mark_count(t, from, to);
+	if(marks) {
+		gchar *more = marks == 1 ?
+						/* TRANSLATORS: added to the question before deleting a range of the Trend */
+			g_strdup(_("The mark of an event in the range is deleted too."))
+					 :
+					 /* TRANSLATORS: added to the question before deleting a range of the Trend; %d is 2 or more */
+			g_strdup_printf(_("The %d marks of events in the range are deleted too."), marks);
+		gchar *both = g_strdup_printf("%s %s", detail, more);
+		g_free(detail);
+		g_free(more);
+		detail = both;
+	}
 	GtkWidget *d = gtk_message_dialog_new(tg_widget_window(op->panel),
 		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
 		GTK_BUTTONS_NONE, "%s", question);

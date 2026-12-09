@@ -262,6 +262,39 @@ static struct trend_tables trend_tables_layout(
 	return l;
 }
 
+/* The label of a mark as drawn: at most max characters, cut with an ellipsis */
+static void mark_label(char *s, size_t size, const struct trend_mark *m, int max)
+{
+	const char *label = trend_mark_label(m);
+	if(g_utf8_strlen(label, -1) <= max) {
+		snprintf(s, size, "%s", label);
+		return;
+	}
+	const char *end = g_utf8_offset_to_pointer(label, max - 1);
+	snprintf(s, size, "%.*s\xE2\x80\xA6", (int)(end - label), label);
+}
+
+/* The readings since the last mark: how long, and their averages */
+static void trend_draw_since_mark(cairo_t *c, const struct trend *t, double x, double y)
+{
+	const struct trend_mark *m = trend_last_mark(t);
+	struct trend_stats rate, amp, be;
+	trend_stats_since(t, m->t, &rate, &amp, &be);
+	char label[96], d[32], r[16], a[16], b[16], s[256];
+	mark_label(label, sizeof(label), m, 24);
+	double end = trend_elapsed(t);
+	format_duration(d, sizeof(d), end > m->t ? end - m->t : 0);
+	snprintf(r, sizeof(r), rate.n ? "%+.1f" : "\xE2\x80\x94", trend_stats_mean(&rate));
+	snprintf(a, sizeof(a), amp.n ? "%.0f" : "\xE2\x80\x94", trend_stats_mean(&amp));
+	snprintf(b, sizeof(b), be.n ? "%.2f" : "\xE2\x80\x94", trend_stats_mean(&be));
+	/* TRANSLATORS: Trend page: the averages of the readings since the last mark of an
+	 * event. The first %s is the mark ("Winding", or the text given to it), the second
+	 * how long ago it was (0:12:30), then rate, amplitude and beat error. Keep the units */
+	snprintf(s, sizeof(s), _("Since \xE2\x80\x9C%s\xE2\x80\x9D, %s: avg %s s/d, %s\xC2\xB0, %s ms"),
+		label, d, r, a, b);
+	trend_text(c, x, y, 0, s);
+}
+
 /* The table of positions, from y; returns where it ends */
 static double trend_draw_positions(cairo_t *c, const struct render_theme *th, const struct trend *t,
 	double font, const struct trend_tables *l, double y)
@@ -340,7 +373,8 @@ static double trend_tables_height(
 	const double line = l->line, top = font + 4;
 	// Column heads, rate, amplitude row(s), beat error, duration and coverage, settings
 	int amp_rows = t && (t->tic_amp.n || t->toc_amp.n) ? 3 : 1;
-	double stats = (3 + amp_rows + 0.85 + 1.2) * line;
+	// With marks, a line for the readings since the last one
+	double stats = (3 + amp_rows + 0.85 + (t && t->mark_count ? 0.85 : 0) + 1.2) * line;
 	int rows = trend_set_positions(t);
 	if(!rows) return top + stats + line * 1.2;
 	if(t->pos_rate[POS_NONE].n) rows++;
@@ -496,6 +530,10 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 			d, coverage);
 		trend_text(c, x0 + 4, y, 0, s);
 		y += line * 0.85;
+		if(t->mark_count) {
+			trend_draw_since_mark(c, t, x0 + 4, y);
+			y += line * 0.85;
+		}
 		/* TRANSLATORS: Trend page: the settings used for the readings. "cal" is the calibration value and stays as is */
 		snprintf(s, sizeof(s), _("%d bph, lift angle %.0f\xC2\xB0, cal %+.1f s/d"), t->bph,
 			t->la, t->cal / 10.0);
@@ -694,6 +732,24 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 			prev_pos = x->position;
 		}
 	}
+
+	/* Marks of events (adjustment, winding, notes): a dotted line through the three
+	 * graphs with their label, in two rows under the codes of the positions so that
+	 * close ones do not cover each other */
+	set_dotted(c, 1);
+	for(i = 0; i < t->mark_count; i++) {
+		const struct trend_mark *m = &t->marks[i];
+		if(m->t < t0 || m->t > t1) continue;
+		double px = round(gx + (m->t - t0) / (t1 - t0) * gw) + .5;
+		cairo_move_to(c, px, rate_top);
+		cairo_line_to(c, px, be_bottom);
+		render_set_rgb(c, th->text, 0.7);
+		cairo_stroke(c);
+		mark_label(s, sizeof(s), m, 16);
+		render_set_rgb(c, th->text, 0.9);
+		trend_text(c, px + 3, rate_top + font * (2.1 + (i % 2)), 0, s);
+	}
+	set_dotted(c, 0);
 done:
 	cairo_restore(c);
 }

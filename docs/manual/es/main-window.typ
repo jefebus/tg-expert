@@ -32,6 +32,8 @@ De izquierda a derecha:
 / Detener: termina el tramo, que pasa a su propia pestaña.
 / Capturar medición: conserva la medición actual en una pestaña nueva, sin detener la
   grabación. Solo está disponible mientras se graba.
+/ Marca: marca un suceso en la tendencia del tramo: un ajuste, dar cuerda o una nota
+  (consulte @marks).
 / Captura actual / Tramo actual: el nombre de la captura o del tramo de la pestaña
   seleccionada, que se puede editar, con un botón para eliminarlo.
 
@@ -65,7 +67,7 @@ De izquierda a derecha:
   [Ctrl+N], [Sesión nueva], [Ctrl+P], [Exportar informe],
   [Ctrl+O], [Abrir sesión], [F1], [Manual de usuario],
   [Ctrl+S], [Guardar], [Ctrl+Q], [Salir],
-  [Ctrl+Mayús+S], [Guardar como], [], [],
+  [Ctrl+Mayús+S], [Guardar como], [Ctrl+M], [Marcar un suceso],
 )
 
 Un atajo solo funciona mientras está disponible su entrada de menú o su botón.

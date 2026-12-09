@@ -30,6 +30,8 @@ Von links nach rechts:
 / Beenden: beendet den Abschnitt, der in einen eigenen Reiter kommt.
 / Messung festhalten: behält die aktuelle Messung in einem neuen Reiter, ohne die Aufzeichnung
   zu beenden. Nur während der Aufzeichnung verfügbar.
+/ Markieren: markiert ein Ereignis im Verlauf des Abschnitts: eine Regulierung, das Aufziehen
+  oder eine Notiz (siehe @marks).
 / Aktuelle Aufnahme / Aktueller Abschnitt: der Name der Aufnahme oder des Abschnitts im
   gewählten Reiter, den Sie bearbeiten können, mit einer Löschen-Schaltfläche.
 
@@ -62,7 +64,7 @@ Von links nach rechts:
   [Strg+N], [Neue Sitzung], [Strg+P], [Bericht exportieren],
   [Strg+O], [Sitzung öffnen], [F1], [Benutzerhandbuch],
   [Strg+S], [Speichern], [Strg+Q], [Beenden],
-  [Strg+Umschalt+S], [Speichern unter], [], [],
+  [Strg+Umschalt+S], [Speichern unter], [Strg+M], [Ereignis markieren],
 )
 
 Ein Kürzel wirkt nur, solange sein Menüeintrag oder seine Schaltfläche verfügbar ist.

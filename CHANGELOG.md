@@ -4,6 +4,13 @@
 
 ### Added
 
+- Marks of events on the Trend: Mark in the measurement bar, or Ctrl+M, marks
+  an adjustment (regulator, stud), winding or a note, with an optional text,
+  while a run is recorded or paused. The graphs show them as dotted lines, the
+  Trend page gives the averages since the last mark, and after an adjustment
+  or winding the readings settle again. They are saved in the session (older
+  versions ignore them), shown in the PDF report, exported in a new last column
+  of the data, and deleted with a range of the Trend that holds them.
 - The session is saved automatically every 2 minutes while it has unsaved
   changes, or records a run before it has a file, to a recovery file in the settings folder; its own file is not
   touched. If the program does not close normally (a crash, a power cut), the

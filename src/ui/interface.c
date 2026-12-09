@@ -678,6 +678,7 @@ static void update_sensitivity(struct main_window *w)
 	if(w->stop_button)
 		gtk_widget_set_sensitive(
 			w->stop_button, !calibration_locked && !guided && w->recording);
+	mark_update(w);
 	if(w->active_panel && w->active_panel->calibration_stop_button)
 		gtk_widget_set_sensitive(
 			w->active_panel->calibration_stop_button, calibration_allowed);
@@ -905,11 +906,13 @@ void controls_active(struct main_window *w, int active)
 		gtk_widget_show(w->snapshot_button);
 		if(w->record_button) gtk_widget_show(w->record_button);
 		if(w->stop_button) gtk_widget_show(w->stop_button);
+		if(w->mark_button) gtk_widget_show(w->mark_button);
 		gtk_widget_hide(w->snapshot_name);
 	} else {
 		gtk_widget_hide(w->snapshot_button);
 		if(w->record_button) gtk_widget_hide(w->record_button);
 		if(w->stop_button) gtk_widget_hide(w->stop_button);
+		if(w->mark_button) gtk_widget_hide(w->mark_button);
 		gtk_widget_show(w->snapshot_name);
 	}
 }
@@ -1173,6 +1176,8 @@ static void start_interface(GApplication *app, void *p)
 	// The program starts recording run 1
 	w->record_button = NULL;
 	w->stop_button = NULL;
+	w->mark_button = NULL;
+	w->mark_kind = TREND_MARK_ADJUST;
 	w->live_tab_label = NULL;
 	w->recording = 1;
 	w->run_paused = 0;

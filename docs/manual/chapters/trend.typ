@@ -51,6 +51,7 @@ The countdown starts:
 - when the program starts;
 - with each new run and each new session;
 - when #ui[Record] goes on with a paused run;
+- when you mark an adjustment or winding (see @marks);
 - when you change from one position to another, or to #ui[(not set)].
 
 It runs even without a good signal. #ui[Reset] does not restart it.
@@ -61,6 +62,35 @@ the countdown covers the movement.]
 The readings taken during the countdown are kept, shaded in the graphs and marked
 #ui[Settling] in the exported data, but no statistic or average includes them.
 Only the *now* column shows them. They are saved with the run.
+
+== Marks of events <marks>
+
+When you adjust the watch, wind it or do anything else that changes the
+readings, mark it on the Trend: press #ui[Mark] in the measurement bar, or
+Ctrl+M, while a run is recorded or paused. Choose what it was:
+
+/ Adjustment (regulator, stud): the rate or the beat error was adjusted.
+/ Winding: the watch was wound.
+/ Note: anything else, such as the case opened or a change of microphone.
+
+A short text is optional, as #ui[regulator +2]. The mark is placed when you
+press the button, not when you close the dialog, and the kind you chose is
+proposed next time.
+
+- The graphs show each mark as a dotted line with its text, or its kind
+  without one. The codes of the positions are marked from the readings
+  themselves.
+- Under the statistics, a line gives the averages of rate, amplitude and beat
+  error since the last mark: the effect of the last adjustment or winding,
+  without the readings before it.
+- After an adjustment or winding the settling time starts again (see
+  @settling), so that the readings of a watch just touched are left out.
+- The marks are saved with the run, appear in the PDF report and in the
+  exported data, and are deleted with a range of the Trend that holds them. If
+  the Trend starts over, its marks go with it.
+
+#note[Mark the adjustment right after you make it: the averages since the
+mark then compare directly with those before it.]
 
 == Statistics since the start
 
@@ -232,7 +262,8 @@ lost.]
 
 At the bottom, three graphs share a time axis: rate, amplitude and beat error.
 Each has a dashed line for its average when that average is within the visible
-range. A vertical line with the position code (DU, DD, ...) marks each change of position. The
+range. A vertical line with the position code (DU, DD, ...) marks each change of position,
+and a dotted line each mark of an event (see @marks). The
 controls below the page set:
 
 / Rate: the vertical range of the rate graph: #ui[Auto], ±10 s/d or
@@ -258,7 +289,9 @@ without a gap, and the Trend becomes that much shorter. The statistics, the stat
 evaluation, the correlations, the exported data and the PDF report are
 computed again from the remaining readings, with the same rules (settling
 readings and readings without amplitude are still left out). The results table
-does not change. On the real-time tab the recording goes on.
+does not change. On the real-time tab the recording goes on. The marks of events
+in the range are deleted too, and the question says so; those after it move back
+with the readings.
 
 #note[There is no undo. The file changes only when you save the session.]
 
@@ -301,6 +334,8 @@ selected tab as a CSV file.
   #ui[Valid] or #ui[Settling].
 - Periods without a good signal have no rows.
 - The amplitude is empty when it was not available.
+- The last column lists the marks of events since the previous row, as
+  #ui[Adjustment: regulator +2].
 
 The algorithm is marked #ui[Light (custom)] or #ui[Full (custom)] if any
 measurement parameter used in that mode differs from its default. Calibration

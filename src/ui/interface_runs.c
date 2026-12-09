@@ -467,6 +467,7 @@ void record_update(struct main_window *w)
 						"starts from zero."));
 	}
 	// A guided measurement can pause its run, but only its own Stop ends it
+	mark_update(w);
 	if(w->stop_button && w->record_button)
 		gtk_widget_set_sensitive(w->stop_button, w->recording &&
 				gtk_widget_get_sensitive(w->record_button) && !guided_window_active(w));

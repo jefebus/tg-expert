@@ -475,6 +475,24 @@ void record_update(struct main_window *w);
  * @param awake Nonzero to keep it awake.
  */
 void keep_awake(struct main_window *w, int awake);
+
+/* interface_marks.c */
+/**
+ * @brief Make the Mark button available while a run is open.
+ * @param w Main window.
+ */
+void mark_update(struct main_window *w);
+/**
+ * @brief Handle the Mark button: ask for a mark of an event on the Trend.
+ * @param b Activated button.
+ * @param w Main window.
+ */
+void handle_mark(GtkButton *b, struct main_window *w);
+/**
+ * @brief Handle the Ctrl+M shortcut, as the Mark button.
+ * @param w Main window.
+ */
+void mark_shortcut(struct main_window *w);
 /** @brief A change that the program makes, or puts back, after
  * run_confirm_trend_reset().
  * @param w Main window.

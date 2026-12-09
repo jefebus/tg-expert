@@ -50,6 +50,7 @@ La cuenta atrás empieza:
 - al iniciar el programa;
 - con cada tramo nuevo y cada sesión nueva;
 - cuando #ui[Grabar] sigue con un tramo en pausa;
+- al marcar un ajuste o dar cuerda (consulte @marks);
 - al cambiar de una posición a otra, o a #ui[(sin definir)].
 
 Avanza aunque no haya buena señal. #ui[Reiniciar] no la empieza de nuevo.
@@ -60,6 +61,33 @@ cuenta atrás abarque el movimiento.]
 Las lecturas tomadas durante la cuenta atrás se conservan, sombreadas en los gráficos y
 marcadas como #ui[Estabilización] en los datos exportados, pero no entran en ninguna
 estadística ni media. Solo las muestra la columna *actual*. Se guardan con el tramo.
+
+== Marcas de sucesos <marks>
+
+Cuando ajuste el reloj, le dé cuerda o haga cualquier otra cosa que cambie las
+lecturas, márquelo en la tendencia: pulse #ui[Marca] en la barra superior, o Ctrl+M,
+mientras se graba un tramo o está en pausa. Elija qué fue:
+
+/ Ajuste (raqueta, pitón): se ajustó la marcha o el error de batido.
+/ Dar cuerda: se dio cuerda al reloj.
+/ Nota: cualquier otra cosa, como abrir la caja o cambiar el micrófono.
+
+Un texto breve es opcional, como #ui[raqueta +2]. La marca se pone al pulsar el botón,
+no al cerrar el diálogo, y el tipo elegido se propone la vez siguiente.
+
+- Los gráficos muestran cada marca como una línea de puntos con su texto, o con su tipo
+  si no lo tiene. Los códigos de las posiciones salen de las propias lecturas.
+- Bajo las estadísticas, una línea da las medias de marcha, amplitud y error de batido
+  desde la última marca: el efecto del último ajuste o de la cuerda, sin las lecturas
+  anteriores.
+- Tras un ajuste o dar cuerda vuelve a empezar el tiempo de estabilización (consulte
+  @settling), para dejar fuera las lecturas de un reloj recién tocado.
+- Las marcas se guardan con el tramo, aparecen en el informe PDF y en los datos
+  exportados, y se eliminan con un intervalo de la tendencia que las contenga. Si la
+  tendencia vuelve a empezar, sus marcas desaparecen con ella.
+
+#note[Marque el ajuste justo después de hacerlo: así las medias desde la marca se
+comparan directamente con las de antes.]
 
 == Estadísticas desde el inicio
 
@@ -222,7 +250,8 @@ mide. Sí puede hacer capturas.
 En la parte inferior, tres gráficos comparten un eje de tiempo: marcha, amplitud y error
 de batido. Cada uno tiene una línea discontinua en su media cuando esta cae en el rango
 visible. Una línea vertical con el código de posición (DU, DD, ...) marca cada cambio de
-posición. Los controles bajo la página ajustan:
+posición, y una línea de puntos cada marca de suceso (consulte @marks). Los controles
+bajo la página ajustan:
 
 / Marcha: el rango vertical del gráfico de marcha: #ui[Auto], ±10 s/d o ±50 s/d.
 / B.E.: #ui[Todo] escala automáticamente el error de batido; elija < 1 ms o < 2 ms para
@@ -248,7 +277,8 @@ las estadísticas por posición, la evaluación por posiciones, las correlacione
 datos exportados y el informe PDF se calculan de nuevo con las lecturas restantes y las
 mismas reglas (las lecturas en estabilización y las que no tienen amplitud siguen
 excluidas). La tabla de resultados no cambia. En la pestaña de tiempo real, la grabación
-continúa.
+continúa. Las marcas de sucesos del intervalo también se eliminan, y la pregunta lo
+indica; las posteriores se adelantan con las lecturas.
 
 #note[No se puede deshacer. El archivo solo cambia al guardar la sesión.]
 
@@ -291,6 +321,8 @@ la pestaña seleccionada como archivo CSV.
   como #ui[Válido] o #ui[Estabilización].
 - Los períodos sin buena señal no tienen filas.
 - La amplitud queda vacía cuando no estaba disponible.
+- La última columna recoge las marcas de sucesos desde la fila anterior, como
+  #ui[Ajuste: raqueta +2].
 
 El algoritmo se indica como #ui[Ligero (personalizado)] o #ui[Completo (personalizado)]
 si algún parámetro de medición usado en ese modo difiere de su valor predeterminado. No

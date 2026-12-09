@@ -224,6 +224,7 @@ MENU_HANDLER(positional, positional_window_open(w))
 MENU_HANDLER(manual, handle_manual(NULL, w))
 MENU_HANDLER(about, handle_about(NULL, w))
 MENU_HANDLER(snapshot, snapshot_shortcut(w))
+MENU_HANDLER(mark, mark_shortcut(w))
 
 /* File > Open recent: the entry carries the path of its session */
 static void act_open_recent(GSimpleAction *a, GVariant *path, gpointer data)
@@ -433,6 +434,19 @@ void init_main_window(struct main_window *w)
 	tg_box_pack(GTK_BOX(hbox), w->snapshot_button, FALSE, FALSE, 0);
 	gtk_widget_set_sensitive(w->snapshot_button, FALSE);
 	g_signal_connect(w->snapshot_button, "clicked", G_CALLBACK(handle_snapshot), w);
+
+	// Mark an event on the Trend: an adjustment, winding or a note
+	w->mark_button = gtk_button_new();
+	/* TRANSLATORS: button: add a mark of an event (adjustment, winding) to the Trend. Short */
+	tg_button_set_icon_label(w->mark_button, "bookmark-new-symbolic", _("Mark"));
+	gtk_widget_set_tooltip_text(w->mark_button,
+		_("Mark an event on the\n"
+		  "Trend: an adjustment,\n"
+		  "winding or a note.\n"
+		  "\n"
+		  "Shortcut: Ctrl+M"));
+	tg_box_pack(GTK_BOX(hbox), w->mark_button, FALSE, FALSE, 0);
+	g_signal_connect(w->mark_button, "clicked", G_CALLBACK(handle_mark), w);
 
 	w->listen_button = gtk_toggle_button_new();
 	tg_button_set_icon_label(w->listen_button, "audio-headphones-symbolic", _("Listen LIVE"));
@@ -674,6 +688,9 @@ void init_main_window(struct main_window *w)
 	// Ctrl+Space takes a snapshot (no menu entry: the button is in the measurement bar)
 	menu_action(w, NULL, "snapshot", NULL, G_CALLBACK(act_snapshot));
 	menu_accel(w, "win.snapshot", "<Control>space");
+	// Ctrl+M marks an event on the Trend (the button is in the measurement bar)
+	menu_action(w, NULL, "mark", NULL, G_CALLBACK(act_mark));
+	menu_accel(w, "win.mark", "<Control>m");
 
 	// The menu bar along the top edge (F10 and Alt+letter open its menus);
 	// GTK 4: gtk_popover_menu_bar_new_from_model() with the same model

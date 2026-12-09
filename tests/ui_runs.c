@@ -158,6 +158,54 @@ static void test_pause(struct main_window *w)
 	ui_select_tab(w, 0);
 }
 
+/* ---- Marks of events ---- */
+
+/* In the dialog of a mark: Winding, with a text */
+static void fill_mark(GtkWidget *dialog, void *data)
+{
+	tg_toggle_set(ui_button(dialog, "_Winding"), TRUE);
+	gtk_editable_set_text(GTK_EDITABLE(ui_nth(dialog, GTK_TYPE_ENTRY, 0)), data);
+}
+
+static void test_marks(struct main_window *w)
+{
+	ui_signal(w);
+	ui_readings(w, 10, 1, 280);
+	CHECK(gtk_widget_get_sensitive(w->mark_button));
+	// The kind proposed first is an adjustment
+	ui_expect("Mark on the Trend", GTK_RESPONSE_ACCEPT);
+	ui_click(w->mark_button);
+	struct trend *t = w->active_panel->trend;
+	CHECK(t->mark_count == 1 && t->marks[0].kind == TREND_MARK_ADJUST && !t->marks[0].text[0]);
+	CHECK(session_is_modified(w));
+	ui_readings(w, 5, 3, 290);
+
+	// Ctrl+M too; also while paused, where the readings stop
+	ui_click(w->record_button);
+	ui_expect_do("Mark on the Trend", GTK_RESPONSE_ACCEPT, fill_mark, "full wind");
+	CHECK(press(w, GDK_KEY_m, GDK_CONTROL_MASK));
+	CHECK(t->mark_count == 2 && t->marks[1].kind == TREND_MARK_WIND);
+	CHECK(!strcmp(t->marks[1].text, "full wind") && t->marks[1].t >= t->marks[0].t);
+	CHECK(w->mark_kind == TREND_MARK_WIND); // proposed next time
+	ui_expect("Mark on the Trend", GTK_RESPONSE_CANCEL);
+	ui_click(w->mark_button);
+	CHECK(t->mark_count == 2);
+	ui_click(w->record_button);
+	ui_readings(w, 5, 3, 290);
+
+	// The averages since the last mark: the readings after it, at 3 s/d
+	struct trend_stats rate, amp, be;
+	trend_stats_since(t, trend_last_mark(t)->t, &rate, &amp, &be);
+	CHECK(rate.n > 0 && rate.n <= 5 && fabs(trend_stats_mean(&rate) - 3) < 0.5);
+
+	// They go with the run to its tab, and not while stopped
+	ui_click(w->stop_button);
+	CHECK(!gtk_widget_get_sensitive(w->mark_button));
+	struct output_panel *run = ui_select_tab(w, 1);
+	CHECK(run->trend->mark_count == 2 && run->trend->marks != t->marks);
+	ui_select_tab(w, 0);
+}
+
 /* ---- Deleting ---- */
 
 static void test_delete(struct main_window *w)
@@ -474,6 +522,7 @@ int main(void)
 	ui_init();
 	ui_run("runs and snapshots", test_runs);
 	ui_run("pause and stop", test_pause);
+	ui_run("marks of events", test_marks);
 	ui_run("deleting", test_delete);
 	ui_run("correcting the lift angle", test_lift_angle);
 	ui_run("saved watches", test_watches);

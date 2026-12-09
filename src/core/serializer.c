@@ -563,6 +563,45 @@ static int scan_project_metadata(FILE *f, struct project_metadata *m)
 	return !project_date_valid(m->last_service_date);
 }
 
+/* A mark of an event on the Trend: its time, kind and text */
+static int serialize_mark(FILE *f, const struct trend_mark *m)
+{
+	if(serialize_struct_begin(f)) return 1;
+	if(make_label(f, "t") || serialize_float(f, m->t)) return 1;
+	if(make_label(f, "kind") || serialize_int(f, m->kind)) return 1;
+	if(m->text[0] && (make_label(f, "text") || serialize_string(f, m->text))) return 1;
+	return serialize_struct_end(f);
+}
+
+/* Returns 1 on a format error. A mark that does not make sense (an unknown kind, from a
+ * newer version, is a note) is left with kind -1, for the caller to skip it. */
+static int scan_mark(FILE *f, struct trend_mark *m)
+{
+	char l[LABEL_SIZE + 1];
+	int n = 0, have_t = 0;
+	memset(m, 0, sizeof(*m));
+	if(0 != fscanf(f, " T;%n", &n) || !n) return 1;
+	for(;;) {
+		if(scan_label(f, l)) return 1;
+		if(!strcmp("__end__", l)) break;
+		if(!strcmp("t", l)) {
+			if(scan_float(f, &m->t)) return 1;
+			have_t = 1;
+		} else if(!strcmp("kind", l)) {
+			if(scan_int(f, &m->kind)) return 1;
+		} else if(!strcmp("text", l)) {
+			char *text = NULL;
+			if(scan_text(f, &text, TREND_MARK_TEXT_MAX)) return 1;
+			if(text) snprintf(m->text, sizeof(m->text), "%s", text);
+			free(text);
+		} else if(eat_object(f))
+			return 1;
+	}
+	if(m->kind < 0 || m->kind >= TREND_MARK_KINDS) m->kind = TREND_MARK_NOTE;
+	if(!have_t || !isfinite(m->t) || m->t < 0) m->kind = -1;
+	return 0;
+}
+
 /* Long-term trend: the settings, the elapsed time and one array per value.
  * The statistics are not stored, they are computed again on loading. */
 static int serialize_trend(FILE *f, const struct trend *s)
@@ -593,6 +632,9 @@ static int serialize_trend(FILE *f, const struct trend *s)
 	TREND_ARRAY("tic_amp", tic_amp, float);
 	TREND_ARRAY("toc_amp", toc_amp, float);
 #undef TREND_ARRAY
+	// Since 0.15.0, one entry per mark; older versions skip unknown labels
+	for(i = 0; i < s->mark_count; i++)
+		if(make_label(f, "mark") || serialize_mark(f, &s->marks[i])) return 1;
 	return serialize_struct_end(f);
 }
 
@@ -611,9 +653,19 @@ static int scan_trend(FILE *f, struct trend **trend)
 	uint64_t n_tic = 0, n_toc = 0;
 	double elapsed = 0;
 	int ok = 1;
+	struct trend_mark *marks = NULL;
+	int n_marks = 0;
 	for(;;) {
 		if(scan_label(f, l)) goto error;
 		if(!strcmp("__end__", l)) break;
+		if(!strcmp("mark", l)) {
+			struct trend_mark m;
+			if(scan_mark(f, &m)) goto error;
+			if(m.kind < 0 || n_marks >= TREND_MAX_MARKS) continue; // left out
+			if(!marks && !(marks = malloc(TREND_MAX_MARKS * sizeof(*marks)))) goto error;
+			marks[n_marks++] = m;
+			continue;
+		}
 #define TREND_SCAN(LABEL, ARRAY, COUNT, TYPE)                                                      \
 	if(!strcmp(LABEL, l)) {                                                                    \
 		if(ARRAY || scan_##TYPE##_array(f, &ARRAY, TREND_MAX_SAMPLES, &COUNT)) goto error; \
@@ -658,6 +710,11 @@ static int scan_trend(FILE *f, struct trend **trend)
 	if(ok && tic && toc && n_tic == n_t && n_toc == n_t &&
 		trend_set_tic_toc(t, tic, toc, (int)n_t))
 		debug("serializer: unusable tic/toc amplitudes, ignored\n");
+	// The marks are optional too, and one outside the recording is left out
+	for(int i = 0; ok && i < n_marks; i++)
+		if(marks[i].t > trend_elapsed(t) ||
+			trend_add_mark(t, marks[i].t, marks[i].kind, marks[i].text))
+			debug("serializer: unusable mark, ignored\n");
 	if(!ok) {
 		debug("serializer: unusable trend, ignored\n");
 		trend_free(t);
@@ -671,9 +728,11 @@ static int scan_trend(FILE *f, struct trend **trend)
 	free(settling);
 	free(tic);
 	free(toc);
+	free(marks);
 	*trend = t;
 	return 0;
 error:
+	free(marks);
 	free(tm);
 	free(rate);
 	free(amp);
@@ -1127,7 +1186,10 @@ int write_trend_csv(FILE *f, const struct trend *t, char separator, char decimal
 	const char *const headers[] = {_("Elapsed time (s)"), _("Position (code)"),
 		_("Rate (s/day)"), _("Amplitude (degrees)"), _("Beat error (ms)"), _("Validity"),
 		_("Beat rate (bph)"), _("Lift angle (degrees)"), _("Calibration (s/day)"),
-		_("Sample rate (Hz)"), _("Algorithm")};
+		_("Sample rate (Hz)"), _("Algorithm"),
+		/* TRANSLATORS: column of the exported data: the marks of events (winding,
+		 * adjustment, note) since the previous reading */
+		_("Marks")};
 	static const char *const position_codes[POS_COUNT] = {
 		"", "DU", "DD", "CU", "CD", "CL", "CR"};
 
@@ -1142,6 +1204,7 @@ int write_trend_csv(FILE *f, const struct trend *t, char separator, char decimal
 	}
 	if(fputs("\r\n", f) == EOF) return 1;
 
+	int mark = 0;
 	for(int i = 0; i < t->count; i++) {
 		const struct trend_sample *x = &t->samples[i];
 		if(x->position < POS_NONE || x->position >= POS_COUNT || !isfinite(x->t) ||
@@ -1164,8 +1227,29 @@ int write_trend_csv(FILE *f, const struct trend *t, char separator, char decimal
 			fputc(separator, f) == EOF || csv_write_number(f, t->la, decimal) ||
 			fputc(separator, f) == EOF || csv_write_number(f, t->cal / 10.0, decimal) ||
 			fputc(separator, f) == EOF || fprintf(f, "%d", t->nominal_sr) < 0 ||
-			fputc(separator, f) == EOF || fprintf(f, "%s\r\n", algorithm_name) < 0)
+			fputc(separator, f) == EOF || fputs(algorithm_name, f) == EOF ||
+			fputc(separator, f) == EOF)
 			return 1;
+		/* The marks since the previous reading (up to this one), in quotes with
+		 * any quote doubled, as "Winding; Adjustment: regulator +2" */
+		double from = i ? t->samples[i - 1].t : -1;
+		int quoted = 0;
+		for(; mark < t->mark_count && t->marks[mark].t <= x->t; mark++) {
+			const struct trend_mark *m = &t->marks[mark];
+			if(m->t <= from) continue;
+			if(fputs(quoted ? "; " : "\"", f) == EOF) return 1;
+			quoted = 1;
+			gchar *text = m->text[0]
+				? g_strdup_printf("%s: %s", trend_mark_kind_name(m->kind), m->text)
+				: g_strdup(trend_mark_kind_name(m->kind));
+			for(const char *p = text; *p; p++)
+				if((*p == '"' && fputc('"', f) == EOF) || fputc(*p, f) == EOF) {
+					g_free(text);
+					return 1;
+				}
+			g_free(text);
+		}
+		if((quoted && fputc('"', f) == EOF) || fputs("\r\n", f) == EOF) return 1;
 	}
 	return ferror(f) ? 1 : 0;
 }
