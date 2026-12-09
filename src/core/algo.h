@@ -213,6 +213,17 @@ void pb_destroy_clone(struct processing_buffers *p);
  */
 void process(struct processing_buffers *p, int bph, double la, int light);
 /**
+ * @brief Put back as not ready the buffers whose period disagrees with the
+ * reference (the beat rate of the cycles before), if another ready buffer
+ * agrees with it. A long window can lock on a harmonic (each beat taken as a
+ * period) while the shorter ones keep the beat rate: chosen as the longest,
+ * it would give events between the beats and swap tic and toc. When none
+ * agrees, the beat rate has changed and nothing is rejected.
+ * @param buffers Array of NSTEPS processing buffers, processed.
+ * @param reference_period Period of the cycles before, in samples; 0 if none.
+ */
+void reject_inconsistent_periods(struct processing_buffers *buffers, double reference_period);
+/**
  * @brief Select the longest ready analysis buffer with acceptable period variance.
  * @param buffers Array of NSTEPS processing buffers.
  * @return Selected index, or -1 if none qualifies.
