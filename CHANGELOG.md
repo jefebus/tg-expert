@@ -4,6 +4,12 @@
 
 ### Added
 
+- Tools > Compare runs… puts two runs side by side, before and after a service
+  or a regulation: by position, from the positional evaluation of each, and
+  over the whole run, with the mean of the positions and the largest difference
+  between them. Each value reads before → after (change), in green when it got
+  better and in red when it got worse. The run being recorded can be compared
+  too. The report can include the comparison on its first page.
 - Tools > Power reserve test… records the watch, fully wound, in one position
   until it stops, with the running time in large figures and, if the nominal
   reserve is given, about how much is left. The stop is confirmed after 5

@@ -184,6 +184,28 @@ Para que la evaluación sea útil, ponga la posición en la barra superior antes
 el reloj, use un tiempo de estabilización y mida cada posición durante varios minutos.
 #ui[Medición guiada…] lo hace paso a paso (consulte @guided).
 
+== Comparar dos tramos <compare>
+
+Para mostrar lo que cambió un servicio o una regulación, mida el reloj en un tramo
+antes y en otro después, y elija #ui[Herramientas] → #ui[Comparar tramos…]. Elija el
+tramo #ui[Antes] y el tramo #ui[Después]; se propone el tramo a la vista detrás del
+grabado antes que él. También se puede comparar el tramo que se está grabando, y la
+ventana sigue sus lecturas.
+
+- *Por posición*: para cada posición medida en alguno de los tramos, su tiempo,
+  marcha, amplitud y error de batido, de la evaluación por posiciones de cada tramo
+  (consulte @positional). Una posición medida en un solo tramo tiene un guion en el
+  otro.
+- *Tramo completo*: todas las lecturas estabilizadas de cada tramo, como las
+  estadísticas de la página Tendencia, y con dos posiciones o más, la media de las
+  posiciones y la mayor diferencia entre ellas.
+
+Cada valor se lee antes → después (cambio). Está en verde si mejoró y en rojo si
+empeoró: es mejor una marcha más cerca de 0, una amplitud mayor, un error de batido o
+una diferencia entre posiciones menores. Los cambios pequeños, dentro de lo que
+difieren dos mediciones del mismo reloj, no se colorean. El informe puede incluir la
+comparación en su primera página (consulte @report).
+
 == Medición guiada <guided>
 
 Elija #ui[Medición guiada…] en el menú #ui[Herramientas] para medir el reloj en una

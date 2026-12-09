@@ -192,6 +192,27 @@ For a useful evaluation, set the position in the measurement bar before turning 
 watch, use a settling time, and measure each position for several minutes.
 #ui[Guided measurement…] does this step by step (see @guided).
 
+== Comparing two runs <compare>
+
+To show what a service or a regulation changed, measure the watch in one run
+before and in another after, and choose #ui[Tools] → #ui[Compare runs…]. Choose
+the run #ui[Before] and the run #ui[After]; the run shown is proposed after the
+one recorded before it. The run being recorded can be compared too, and the
+window follows its readings.
+
+- *By position*: for each position measured in either run, its time, rate,
+  amplitude and beat error, from the positional evaluation of each run (see
+  @positional). A position measured in only one run has a dash in the other.
+- *Whole run*: all the settled readings of each run, as the statistics of the
+  Trend page, and with two positions or more, the mean of the positions and
+  the largest difference between them.
+
+Each value reads before → after (change). It is in green when it got better and
+in red when it got worse: a rate closer to 0, a higher amplitude, a smaller beat
+error or a smaller difference between positions is better. Small changes, within
+what two measurements of the same watch differ, are not coloured. The report can
+include the comparison on its first page (see @report).
+
 == Guided measurement <guided>
 
 Choose #ui[Guided measurement…] in the #ui[Tools] menu to measure the watch

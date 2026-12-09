@@ -175,6 +175,29 @@ Für eine aussagekräftige Bewertung wählen Sie die Lage in der oberen Leiste, 
 verwenden Sie eine Stabilisierungszeit und messen Sie jede Lage mehrere Minuten lang.
 #ui[Geführte Messung…] macht das Schritt für Schritt (siehe @guided).
 
+== Zwei Abschnitte vergleichen <compare>
+
+Um zu zeigen, was ein Service oder eine Regulierung geändert hat, messen Sie die Uhr in
+einem Abschnitt vorher und in einem anderen nachher, und wählen Sie #ui[Werkzeuge] →
+#ui[Abschnitte vergleichen…]. Wählen Sie den Abschnitt #ui[Vorher] und den Abschnitt
+#ui[Nachher]; vorgeschlagen wird der angezeigte Abschnitt nach dem vor ihm
+aufgezeichneten. Auch der laufende Abschnitt lässt sich vergleichen, und das Fenster
+folgt seinen Messwerten.
+
+- *Pro Lage*: für jede in einem der Abschnitte gemessene Lage Zeit, Gang, Amplitude
+  und Abfallfehler, aus der Lagenbewertung jedes Abschnitts (siehe @positional). Eine
+  nur in einem Abschnitt gemessene Lage hat im anderen einen Strich.
+- *Ganzer Abschnitt*: alle stabilisierten Messwerte jedes Abschnitts, wie die
+  Statistik der Verlaufsseite, und bei zwei oder mehr Lagen das Mittel der Lagen und
+  der größte Unterschied zwischen ihnen.
+
+Jeder Wert liest sich vorher → nachher (Änderung). Er ist grün, wenn er besser wurde,
+und rot, wenn er schlechter wurde: Besser ist ein Gang näher an 0, eine höhere
+Amplitude, ein kleinerer Abfallfehler oder Lagenunterschied. Kleine Änderungen,
+innerhalb dessen, worin sich zwei Messungen derselben Uhr unterscheiden, werden nicht
+gefärbt. Der Bericht kann den Vergleich auf seiner ersten Seite enthalten (siehe
+@report).
+
 == Geführte Messung <guided>
 
 Wählen Sie #ui[Geführte Messung…] im Menü #ui[Werkzeuge], um die Uhr in einer Folge von Lagen zu messen,

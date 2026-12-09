@@ -34,6 +34,7 @@ struct audio_settings;
 struct conf_data;
 struct guided_ui;
 struct reserve_ui;
+struct compare_ui;
 struct notes_panel;
 
 enum csv_format {
@@ -82,6 +83,7 @@ struct main_window {
 	int positional_count;
 	struct guided_ui *guided_ui; // Tools > Guided measurement, NULL when closed
 	struct reserve_ui *reserve_ui; // Tools > Power reserve test, NULL when closed
+	struct compare_ui *compare_ui; // Tools > Compare runs, NULL when closed
 	int reserve_position;	       // its last choices, for the next test
 	double reserve_nominal_h;
 	int guided_hold;	     // the run in progress is on hold: its Trend gets no readings

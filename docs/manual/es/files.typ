@@ -234,6 +234,8 @@ grabando. Al desmarcar un tramo se omite todo lo que contiene.
   [#ui[Estado actual]], [La pestaña de tiempo real en el momento de exportar. Desmarcado de forma predeterminada; no está disponible sin una medición válida ni durante la calibración.],
   [#ui[Otras capturas (archivos antiguos)]], [Las capturas de archivos guardados antes de que existieran los tramos, si las hay.],
   [#ui[Tabla de los tramos en la primera página]], [Un resumen de cada tramo y de sus capturas.],
+  [#ui[Comparación de dos tramos en la primera página]], [Los tramos #ui[Antes] y #ui[Después]
+    lado a lado (consulte @compare). Marcada si #ui[Comparar tramos] está abierta, con sus tramos.],
   [#ui[Monocromo]], [Gráficos en negro y gris, para imprimir.],
   [#ui[Incluir el propietario]], [El nombre del propietario, que de otro modo se omite.],
 )

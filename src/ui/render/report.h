@@ -54,6 +54,13 @@ struct report_run {
 	int snapshots_taken; // in the session, chosen or not (summary table)
 };
 
+/* Two runs side by side on the first page (compare.c), whether they are in the
+ * report or not */
+struct report_comparison {
+	char *before, *after;		    // their titles ("Run 1 name"), owned
+	struct trend *before_trend, *after_trend; // owned copies, NULL if none
+};
+
 struct report_data {
 	struct project_metadata project; // copy
 	int include_owner;		 // the owner is left out unless asked for
@@ -67,6 +74,7 @@ struct report_data {
 	struct report_measurement *others; // snapshots without a run (older files)
 	int other_count;
 	GdkPixbuf *logo; // the program icon for the page header (owned), or NULL
+	struct report_comparison *comparison; // owned, NULL = none
 };
 
 #define REPORT_ERROR_WRITE 1  // the file could not be written (the previous one is kept)

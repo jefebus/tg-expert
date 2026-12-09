@@ -56,8 +56,8 @@ De izquierda a derecha:
     #ui[Configuración del algoritmo…] (consulte @algorithm-configuration).],
   [Herramientas], [#ui[Iniciar calibración] o #ui[Detener calibración] (consulte
     @calibration), #ui[Medición guiada…] (consulte @guided), #ui[Prueba de reserva de
-    marcha…] (consulte @power-reserve) y #ui[Evaluación por posiciones…] (consulte
-    @positional).],
+    marcha…] (consulte @power-reserve), #ui[Evaluación por posiciones…] (consulte
+    @positional) y #ui[Comparar tramos…] (consulte @compare).],
   [Ayuda], [#ui[Manual de usuario] y #ui[Acerca de tg-expert], con la versión, la
     licencia y un enlace al código fuente.],
 ))

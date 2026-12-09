@@ -11,6 +11,7 @@ src/core/guided.c
 src/ui/guided_dialog.c
 src/core/reserve.c
 src/ui/reserve_dialog.c
+src/ui/compare_dialog.c
 src/ui/interface.c
 src/ui/interface_file_player.c
 src/ui/interface_menu.c

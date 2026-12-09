@@ -232,6 +232,8 @@ Unchecking a run leaves out everything under it.
   [#ui[Current state]], [The real-time tab at the moment of exporting. Unchecked by default; not available without a valid measurement or while calibrating.],
   [#ui[Other snapshots (older files)]], [Snapshots from files saved before runs existed, if there are any.],
   [#ui[Table of the runs on the first page]], [A summary of each run and its snapshots.],
+  [#ui[Comparison of two runs on the first page]], [The runs #ui[Before] and #ui[After]
+    side by side (see @compare). Checked when #ui[Compare runs] is open, with its runs.],
   [#ui[Monochrome]], [Graphs in black and gray, for printing.],
   [#ui[Include the owner]], [The owner's name, which is otherwise left out.],
 )

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 19:23+0100\n"
+"POT-Creation-Date: 2026-12-09 20:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1053,6 +1053,72 @@ msgid ""
 "recorded is kept in the run."
 msgstr ""
 
+#. TRANSLATORS: Compare runs: the run being recorded; %s is "Run 3"
+#. TRANSLATORS: the run being recorded, in the notes panel; %s is "Run 2"
+#, c-format
+msgid "%s (in progress)"
+msgstr ""
+
+msgid "Time"
+msgstr ""
+
+msgid "Ampl. (°)"
+msgstr ""
+
+msgid "B.E. (ms)"
+msgstr ""
+
+#. TRANSLATORS: Compare runs: heading of the table by position
+msgid "By position"
+msgstr ""
+
+#. TRANSLATORS: Compare runs: heading of the table of the whole runs
+msgid "Whole run"
+msgstr ""
+
+#. TRANSLATORS: Compare runs: all the settled readings of the run
+msgid "All the readings"
+msgstr ""
+
+#. TRANSLATORS: Compare runs: the average daily rate of the positions
+msgid "Mean of the positions"
+msgstr ""
+
+#. TRANSLATORS: Compare runs: the largest difference of rate between positions
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), "largest variation in rates"
+msgid "Largest difference between positions"
+msgstr ""
+
+msgid ""
+"Before → after (change). In green what got better: a rate closer to 0, a "
+"higher amplitude, a smaller beat error or difference between positions; in "
+"red what got worse. By position, the averages of the positional evaluation "
+"of each run; the whole run, all its settled readings."
+msgstr ""
+
+msgid "Two runs are needed: record or open a session with more than one."
+msgstr ""
+
+msgid "Choose two different runs."
+msgstr ""
+
+msgid "Neither run has readings to compare."
+msgstr ""
+
+#. TRANSLATORS: title of the window of Tools > Compare runs
+msgid "Compare runs"
+msgstr ""
+
+#. TRANSLATORS: Compare runs: the run measured first, as received
+#. TRANSLATORS: Export report dialog: the run measured first in the comparison
+msgid "Before"
+msgstr ""
+
+#. TRANSLATORS: Compare runs: the run measured later, after the service
+#. TRANSLATORS: Export report dialog: the run measured later in the comparison
+msgid "After"
+msgstr ""
+
 #. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
 #. * The program reads the entry back as a number and treats any non-numeric text as "auto".
 msgid "auto"
@@ -1427,6 +1493,9 @@ msgstr ""
 msgid "Positional evaluation…"
 msgstr ""
 
+msgid "Compare runs…"
+msgstr ""
+
 msgid "User manual"
 msgstr ""
 
@@ -1788,11 +1857,6 @@ msgid "Open session"
 msgstr ""
 
 msgid "Open"
-msgstr ""
-
-#. TRANSLATORS: the run being recorded, in the notes panel; %s is "Run 2"
-#, c-format
-msgid "%s (in progress)"
 msgstr ""
 
 msgid ""
@@ -2306,10 +2370,6 @@ msgstr ""
 msgid "Difference horizontal − vertical"
 msgstr ""
 
-#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), "largest variation in rates"
-msgid "Largest difference between positions"
-msgstr ""
-
 msgid "within"
 msgstr ""
 
@@ -2345,15 +2405,6 @@ msgid ""
 "here the rates are those of the timegrapher, and the mean and greatest "
 "variation of rates, the thermal variation and the rate resumption cannot be "
 "evaluated."
-msgstr ""
-
-msgid "Time"
-msgstr ""
-
-msgid "Ampl. (°)"
-msgstr ""
-
-msgid "B.E. (ms)"
 msgstr ""
 
 #. TRANSLATORS: positional evaluation: heading of the table of COSC criteria
@@ -2524,6 +2575,16 @@ msgstr ""
 msgid "The run being recorded when the report was exported."
 msgstr ""
 
+#. TRANSLATORS: PDF report: heading of the comparison of two runs; "Run 1 → Run 2"
+#, c-format
+msgid "Comparison: %s → %s"
+msgstr ""
+
+msgid ""
+"Before → after (change). ▲ better, ▼ worse: a rate closer to 0, a higher "
+"amplitude, a smaller beat error or difference between positions is better."
+msgstr ""
+
 #. TRANSLATORS: PDF report, under the heading of the final state of the run being recorded
 msgid "The real-time tab when the report was exported; the run goes on."
 msgstr ""
@@ -2617,6 +2678,13 @@ msgstr ""
 
 #. TRANSLATORS: Export report dialog: the table of the runs on the first page
 msgid "Table of the runs on the first page"
+msgstr ""
+
+#. TRANSLATORS: Export report dialog: two runs side by side on the first page
+msgid "Comparison of two runs on the first page"
+msgstr ""
+
+msgid "There are not two runs in the session."
 msgstr ""
 
 #. TRANSLATORS: Export report dialog: graphs in colour

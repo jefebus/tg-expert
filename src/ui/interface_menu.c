@@ -222,6 +222,7 @@ MENU_HANDLER(algorithm, algorithm_settings_open(w))
 MENU_HANDLER(calibration, handle_calibrate(NULL, w))
 MENU_HANDLER(guided, guided_window_open(w))
 MENU_HANDLER(reserve, reserve_window_open(w))
+MENU_HANDLER(compare, compare_window_open(w))
 MENU_HANDLER(positional, positional_window_open(w))
 MENU_HANDLER(manual, handle_manual(NULL, w))
 MENU_HANDLER(about, handle_about(NULL, w))
@@ -692,6 +693,8 @@ void init_main_window(struct main_window *w)
 		w, section, "reserve", _("Power reserve test…"), G_CALLBACK(act_reserve));
 	menu_action(w, section, "positional", _("Positional evaluation…"),
 		G_CALLBACK(act_positional));
+	// Two runs side by side, before and after
+	menu_action(w, section, "compare", _("Compare runs…"), G_CALLBACK(act_compare));
 
 	// Help: user manual and About
 	section = menu_section(help_menu);

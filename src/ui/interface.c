@@ -992,6 +992,7 @@ guint refresh(struct main_window *w)
 	guided_window_update(w);
 	reserve_window_update(w);
 	positional_window_update(w, 0);
+	compare_window_update(w);
 	if(w->recording && !w->run_paused) {
 		// Keep, every 2 s, the last live state with a waveform: the end of
 		// the run, if the signal is lost before Stop or Save
@@ -1110,6 +1111,7 @@ static void start_interface(GApplication *app, void *p)
 	w->guided_action = NULL;
 	w->reserve_action = NULL;
 	w->reserve_ui = NULL;
+	w->compare_ui = NULL;
 	w->reserve_position = POS_DU;
 	w->reserve_nominal_h = 0;
 	w->guided_ui = NULL;

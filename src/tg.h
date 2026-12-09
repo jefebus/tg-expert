@@ -55,6 +55,7 @@
 #include "positional.h"
 #include "guided.h"
 #include "reserve.h"
+#include "compare.h"
 #include "serializer.h"
 #include "session.h"
 
@@ -75,6 +76,7 @@
 #include "positional_dialog.h"
 #include "guided_dialog.h"
 #include "reserve_dialog.h"
+#include "compare_dialog.h"
 #include "report.h"
 #include "report_dialog.h"
 #include "ui_gtk.h"

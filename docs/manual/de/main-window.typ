@@ -53,7 +53,8 @@ Von links nach rechts:
     #ui[Algorithmuskonfiguration…] (siehe @algorithm-configuration).],
   [Werkzeuge], [#ui[Kalibrierung starten] oder #ui[Kalibrierung beenden] (siehe
     @calibration), #ui[Geführte Messung…] (siehe @guided), #ui[Gangreservetest…] (siehe
-    @power-reserve) und #ui[Lagenbewertung…] (siehe @positional).],
+    @power-reserve), #ui[Lagenbewertung…] (siehe @positional) und
+    #ui[Abschnitte vergleichen…] (siehe @compare).],
   [Hilfe], [#ui[Benutzerhandbuch] und #ui[Über tg-expert], mit der Version, der Lizenz und
     einem Link zum Quellcode.],
 ))

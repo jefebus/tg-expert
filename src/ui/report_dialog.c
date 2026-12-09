@@ -195,6 +195,9 @@ struct report_question {
 	int other_count;
 	GtkWidget *summary, *mono, *owner, *current;
 	int current_ok;
+	// Two runs side by side on the first page: indexes into runs, in the order recorded
+	GtkWidget *compare, *compare_before, *compare_after;
+	int *compare_runs, compare_count;
 };
 
 static void report_question_free(void *data)
@@ -205,6 +208,7 @@ static void report_question_free(void *data)
 		g_free(q->runs[k].snap_tabs);
 	}
 	g_free(q->runs);
+	g_free(q->compare_runs);
 	g_free(q->others);
 	g_free(q->other_tabs);
 	g_free(q);
@@ -311,6 +315,31 @@ static void report_copy_measurements(const struct report_question *q, struct rep
 	}
 }
 
+/* The Trend of a run of the dialog, as it is now */
+static const struct trend *dialog_run_trend(struct main_window *w, const struct dialog_run *r)
+{
+	if(r->in_progress) return w->active_panel->trend;
+	struct output_panel *op = g_object_get_data(G_OBJECT(r->tab), "op-pointer");
+	return op ? op->trend : NULL;
+}
+
+/* The two runs compared, copied, if asked for */
+static void report_copy_comparison(const struct report_question *q, struct report_data *d)
+{
+	if(!q->compare || !tg_toggle_get(q->compare)) return;
+	int a = gtk_combo_box_get_active(GTK_COMBO_BOX(q->compare_before));
+	int b = gtk_combo_box_get_active(GTK_COMBO_BOX(q->compare_after));
+	if(a < 0 || b < 0 || a == b || a >= q->compare_count || b >= q->compare_count) return;
+	const struct dialog_run *ra = &q->runs[q->compare_runs[a]], *rb = &q->runs[q->compare_runs[b]];
+	const struct trend *ta = dialog_run_trend(q->w, ra), *tb = dialog_run_trend(q->w, rb);
+	struct report_comparison *c = g_new0(struct report_comparison, 1);
+	c->before = dialog_run_name(ra);
+	c->after = dialog_run_name(rb);
+	c->before_trend = ta && ta->count ? trend_clone(ta) : NULL;
+	c->after_trend = tb && tb->count ? trend_clone(tb) : NULL;
+	d->comparison = c;
+}
+
 /* Export: the chosen parts copied at once (the report shows this moment),
  * then the file */
 static void report_answered(GtkWidget *dialog, int response, void *data)
@@ -321,6 +350,7 @@ static void report_answered(GtkWidget *dialog, int response, void *data)
 	struct report_data *d = g_new0(struct report_data, 1);
 	report_copy_settings(q, d);
 	report_copy_measurements(q, d);
+	report_copy_comparison(q, d);
 	report_write(q->w, d); // freed once written
 }
 
@@ -440,6 +470,48 @@ void report_dialog_open(struct main_window *w)
 	/* TRANSLATORS: Export report dialog: the table of the runs on the first page */
 	GtkWidget *summary = check(area, _("Table of the runs on the first page"), 1, run_count > 0,
 		_("There are no runs in the session."));
+	// Two runs side by side, before and after; checked when Compare runs is open
+	int *compare_runs = g_new0(int, run_count + 1);
+	for(int k = 0; k < run_count; k++)
+		compare_runs[k] = k;
+	for(int i = 1; i < run_count; i++) // in the order recorded
+		for(int k = i; k > 0 && runs[compare_runs[k - 1]].number > runs[compare_runs[k]].number; k--) {
+			int t = compare_runs[k];
+			compare_runs[k] = compare_runs[k - 1];
+			compare_runs[k - 1] = t;
+		}
+	/* TRANSLATORS: Export report dialog: two runs side by side on the first page */
+	GtkWidget *compare = check(area, _("Comparison of two runs on the first page"),
+		compare_window_choice(w, &(int){0}, &(int){0}), run_count >= 2, _("There are not two runs in the session."));
+	GtkWidget *compare_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
+	gtk_widget_set_margin_start(compare_box, 24);
+	GtkWidget *before = gtk_combo_box_text_new(), *after = gtk_combo_box_text_new();
+	for(int k = 0; k < run_count; k++) {
+		char *name = dialog_run_name(&runs[compare_runs[k]]);
+		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(before), name);
+		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(after), name);
+		g_free(name);
+	}
+	// Those of Compare runs, if it is open; otherwise the last two
+	int ia = run_count >= 2 ? run_count - 2 : -1, ib = run_count >= 2 ? run_count - 1 : -1;
+	int na, nb;
+	if(compare_window_choice(w, &na, &nb))
+		for(int k = 0; k < run_count; k++) {
+			if(runs[compare_runs[k]].number == na) ia = k;
+			if(runs[compare_runs[k]].number == nb) ib = k;
+		}
+	gtk_combo_box_set_active(GTK_COMBO_BOX(before), ia);
+	gtk_combo_box_set_active(GTK_COMBO_BOX(after), ib);
+	/* TRANSLATORS: Export report dialog: the run measured first in the comparison */
+	tg_box_pack(GTK_BOX(compare_box), gtk_label_new(_("Before")), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(compare_box), before, FALSE, FALSE, 0);
+	/* TRANSLATORS: Export report dialog: the run measured later in the comparison */
+	tg_box_pack(GTK_BOX(compare_box), gtk_label_new(_("After")), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(compare_box), after, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(area), compare_box, FALSE, FALSE, 0);
+	gtk_widget_set_sensitive(compare_box, tg_toggle_get(compare));
+	g_signal_connect(compare, "toggled", G_CALLBACK(toggle_sensitive), compare_box);
+
 	GtkWidget *colour_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
 	/* TRANSLATORS: Export report dialog: graphs in colour */
 	GtkWidget *colour = gtk_check_button_new_with_label(_("Colour"));
@@ -468,5 +540,10 @@ void report_dialog_open(struct main_window *w)
 	q->owner = owner;
 	q->current = current;
 	q->current_ok = current_ok;
+	q->compare = compare;
+	q->compare_before = before;
+	q->compare_after = after;
+	q->compare_runs = compare_runs;
+	q->compare_count = run_count;
 	tg_dialog_open(dialog, report_answered, q, report_question_free);
 }

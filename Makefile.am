@@ -26,6 +26,8 @@ TG_HDRS = src/tg.h \
 	  src/ui/guided_dialog.h \
 	  src/core/reserve.h \
 	  src/ui/reserve_dialog.h \
+	  src/core/compare.h \
+	  src/ui/compare_dialog.h \
 	  src/ui/interface.h \
 	  src/ui/interface_internal.h \
 	  src/core/measurement.h \
@@ -67,6 +69,8 @@ APP_SOURCES = src/core/algo.c \
 		   src/ui/guided_dialog.c \
 		   src/core/reserve.c \
 		   src/ui/reserve_dialog.c \
+		   src/core/compare.c \
+		   src/ui/compare_dialog.c \
 		   src/ui/interface.c \
 		   src/ui/interface_file_player.c \
 		   src/ui/interface_menu.c \
@@ -408,6 +412,7 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/positional \
 		  tests/guided \
 		  tests/reserve \
+		  tests/compare \
 		  tests/audio_push \
 		  tests/audio_device \
 		  tests/measurement \
@@ -479,6 +484,9 @@ tests_guided_SOURCES = tests/guided.c tests/stubs_output.c $(TEST_COMMON) \
 tests_reserve_SOURCES = tests/reserve.c tests/stubs_output.c $(TEST_COMMON) \
 		  src/core/algorithm_settings.c src/core/audio_clock.c src/core/format.c \
 		  src/core/reserve.c src/core/trend.c
+tests_compare_SOURCES = tests/compare.c tests/stubs_output.c $(TEST_COMMON) \
+		  src/core/algorithm_settings.c src/core/audio_clock.c src/core/format.c \
+		  src/core/compare.c src/core/positional.c src/core/trend.c
 # Includes src/core/audio.c (to reach its static functions), so it is not linked again
 tests_audio_push_SOURCES = tests/audio_push.c $(TEST_COMMON) \
 		  src/core/algo.c src/core/algorithm_settings.c src/core/audio_analysis.c \
@@ -536,6 +544,7 @@ TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/positional$(EXEEXT) \
 	   tests/guided$(EXEEXT) \
 	   tests/reserve$(EXEEXT) \
+	   tests/compare$(EXEEXT) \
 	   tests/audio_push$(EXEEXT) \
 	   tests/audio_device$(EXEEXT) \
 	   tests/measurement$(EXEEXT) \

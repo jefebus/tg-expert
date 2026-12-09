@@ -1273,6 +1273,86 @@ static void positional_summary(struct report *r)
 	if(any) muted(r, positional_disclaimer(), 1, 6);
 }
 
+/* First page: two runs side by side, before and after; a change that got better
+ * or worse is marked with an arrow (the report may be printed in grey) */
+static void comparison_cells(char **c, const char *label, const struct compare_row *row, int quantity_rate)
+{
+	char text[96];
+	c[0] = g_strdup(label);
+	char a[32] = "\xE2\x80\x94", b[32] = "\xE2\x80\x94";
+	if(row->before_s > 0) format_duration(a, sizeof(a), row->before_s);
+	if(row->after_s > 0) format_duration(b, sizeof(b), row->after_s);
+	c[1] = g_strdup_printf("%s \xE2\x86\x92 %s", a, b);
+	const struct compare_value *v[3] = {&row->rate, &row->amp, &row->be};
+	const int q[3] = {quantity_rate, COMPARE_AMP, COMPARE_BE};
+	for(int k = 0; k < 3; k++) {
+		compare_text(q[k], v[k], text, sizeof(text));
+		int d = compare_direction(q[k], v[k]);
+		c[2 + k] = g_strdup_printf("%s%s", text,
+			d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC" : "");
+	}
+}
+
+static void comparison_summary(struct report *r)
+{
+	const struct report_comparison *cmp = r->d->comparison;
+	struct run_comparison c;
+	if(!cmp || !compare_runs(cmp->before_trend, cmp->after_trend, &c)) return;
+	gchar *title = g_strdup_printf(
+		/* TRANSLATORS: PDF report: heading of the comparison of two runs; "Run 1 → Run 2" */
+		_("Comparison: %s \xE2\x86\x92 %s"), cmp->before, cmp->after);
+	heading(r, title, SIZE_H2, 10, 80);
+	g_free(title);
+	enum {
+		COLS = 5
+	};
+	static const double share[COLS] = {.19, .19, .23, .20, .19};
+	double w[COLS];
+	for(int i = 0; i < COLS; i++)
+		w[i] = share[i] * CONTENT_W;
+	const char *heads[COLS] = {_("Position"), _("Time"), _("Rate (s/d)"), _("Ampl. (\xC2\xB0)"),
+		_("B.E. (ms)")};
+	if(c.named_positions) {
+		char **cells = g_new0(char *, (size_t)POS_COUNT * COLS + 1);
+		for(int i = 0; i < c.position_count; i++)
+			comparison_cells(cells + (size_t)i * COLS,
+				positional_position_name(c.positions[i].position), &c.positions[i],
+				COMPARE_RATE);
+		table(r, COLS, w, heads, (const char *const *)cells, NULL, c.position_count);
+		g_strfreev(cells);
+	}
+	char **cells = g_new0(char *, 3 * COLS + 1);
+	int rows = 0;
+	comparison_cells(cells, _("All the readings"), &c.whole, COMPARE_RATE);
+	rows++;
+	const struct compare_value *extra[2] = {&c.mean_of_positions, &c.largest_difference};
+	const char *labels[2] = {_("Mean of the positions"), _("Largest difference between positions")};
+	const int q[2] = {COMPARE_RATE, COMPARE_SPREAD};
+	for(int k = 0; k < 2; k++) {
+		if(!extra[k]->before_ok && !extra[k]->after_ok) continue;
+		char **row = cells + (size_t)rows++ * COLS;
+		char text[96];
+		row[0] = g_strdup(labels[k]);
+		row[1] = g_strdup("");
+		compare_text(q[k], extra[k], text, sizeof(text));
+		int d = compare_direction(q[k], extra[k]);
+		row[2] = g_strdup_printf("%s%s", text,
+			d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC" : "");
+		row[3] = g_strdup("");
+		row[4] = g_strdup("");
+	}
+	/* TRANSLATORS: Compare runs: heading of the table of the whole runs */
+	const char *wheads[COLS] = {_("Whole run"), _("Time"), _("Rate (s/d)"), _("Ampl. (\xC2\xB0)"),
+		_("B.E. (ms)")};
+	table(r, COLS, w, wheads, (const char *const *)cells, NULL, rows);
+	g_strfreev(cells);
+	muted(r,
+		_("Before \xE2\x86\x92 after (change). \xE2\x96\xB2 better, \xE2\x96\xBC worse: a rate "
+		  "closer to 0, a higher amplitude, a smaller beat error or difference between "
+		  "positions is better."),
+		1, 6);
+}
+
 /* A run: from a new page, its heading, notes and Trends, then its final
  * state and its snapshots, each on its own page */
 static void report_run(struct report *r, const struct report_run *run)
@@ -1340,6 +1420,7 @@ int report_render(cairo_t *cr, const struct report_data *d, int total_pages)
 	report_header(&r);
 	if(d->summary && d->run_count) runs_summary(&r);
 	positional_summary(&r);
+	comparison_summary(&r);
 	for(int i = 0; i < d->run_count; i++)
 		report_run(&r, &d->runs[i]);
 	if(d->current.snapshot)
@@ -1394,6 +1475,13 @@ void report_data_free(struct report_data *d)
 		measurement_free(&d->others[i]);
 	g_free(d->others);
 	if(d->logo) g_object_unref(d->logo);
+	if(d->comparison) {
+		g_free(d->comparison->before);
+		g_free(d->comparison->after);
+		trend_free(d->comparison->before_trend);
+		trend_free(d->comparison->after_trend);
+		g_free(d->comparison);
+	}
 	memset(d, 0, sizeof(*d));
 }
 

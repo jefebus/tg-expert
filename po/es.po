@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 19:23+0100\n"
+"POT-Creation-Date: 2026-12-09 20:15+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -1241,6 +1241,77 @@ msgstr ""
 "La prueba ha terminado, porque terminó su tramo o su tendencia volvió a "
 "empezar. Lo grabado se conserva en el tramo."
 
+#. TRANSLATORS: Compare runs: the run being recorded; %s is "Run 3"
+#. TRANSLATORS: the run being recorded, in the notes panel; %s is "Run 2"
+#, c-format
+msgid "%s (in progress)"
+msgstr "%s (en curso)"
+
+msgid "Time"
+msgstr "Tiempo"
+
+msgid "Ampl. (°)"
+msgstr "Ampl. (°)"
+
+msgid "B.E. (ms)"
+msgstr "B.E. (ms)"
+
+#. TRANSLATORS: Compare runs: heading of the table by position
+msgid "By position"
+msgstr "Por posición"
+
+#. TRANSLATORS: Compare runs: heading of the table of the whole runs
+msgid "Whole run"
+msgstr "Tramo completo"
+
+#. TRANSLATORS: Compare runs: all the settled readings of the run
+msgid "All the readings"
+msgstr "Todas las lecturas"
+
+#. TRANSLATORS: Compare runs: the average daily rate of the positions
+msgid "Mean of the positions"
+msgstr "Media de las posiciones"
+
+#. TRANSLATORS: Compare runs: the largest difference of rate between positions
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), "largest variation in rates"
+msgid "Largest difference between positions"
+msgstr "Mayor diferencia entre posiciones"
+
+msgid ""
+"Before → after (change). In green what got better: a rate closer to 0, a "
+"higher amplitude, a smaller beat error or difference between positions; in "
+"red what got worse. By position, the averages of the positional evaluation "
+"of each run; the whole run, all its settled readings."
+msgstr ""
+"Antes → después (cambio). En verde lo que mejoró: una marcha más cerca de 0, "
+"una amplitud mayor, un error de batido o una diferencia entre posiciones "
+"menores; en rojo lo que empeoró. Por posición, las medias de la evaluación "
+"por posiciones de cada tramo; el tramo completo, todas sus lecturas "
+"estabilizadas."
+
+msgid "Two runs are needed: record or open a session with more than one."
+msgstr "Hacen falta dos tramos: grabe o abra una sesión con más de uno."
+
+msgid "Choose two different runs."
+msgstr "Elija dos tramos distintos."
+
+msgid "Neither run has readings to compare."
+msgstr "Ninguno de los tramos tiene lecturas que comparar."
+
+#. TRANSLATORS: title of the window of Tools > Compare runs
+msgid "Compare runs"
+msgstr "Comparar tramos"
+
+#. TRANSLATORS: Compare runs: the run measured first, as received
+#. TRANSLATORS: Export report dialog: the run measured first in the comparison
+msgid "Before"
+msgstr "Antes"
+
+#. TRANSLATORS: Compare runs: the run measured later, after the service
+#. TRANSLATORS: Export report dialog: the run measured later in the comparison
+msgid "After"
+msgstr "Después"
+
 #. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
 #. * The program reads the entry back as a number and treats any non-numeric text as "auto".
 msgid "auto"
@@ -1688,6 +1759,9 @@ msgstr "Prueba de reserva de marcha…"
 msgid "Positional evaluation…"
 msgstr "Evaluación por posiciones…"
 
+msgid "Compare runs…"
+msgstr "Comparar tramos…"
+
 msgid "User manual"
 msgstr "Manual de usuario"
 
@@ -2113,11 +2187,6 @@ msgstr "Abrir sesión"
 
 msgid "Open"
 msgstr "Abrir"
-
-#. TRANSLATORS: the run being recorded, in the notes panel; %s is "Run 2"
-#, c-format
-msgid "%s (in progress)"
-msgstr "%s (en curso)"
 
 msgid ""
 "Stopped: no run is being recorded. Select a run or snapshot tab to write its "
@@ -2709,10 +2778,6 @@ msgstr "Marcha diaria media"
 msgid "Difference horizontal − vertical"
 msgstr "Diferencia horizontal − vertical"
 
-#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), "largest variation in rates"
-msgid "Largest difference between positions"
-msgstr "Mayor diferencia entre posiciones"
-
 msgid "within"
 msgstr "dentro"
 
@@ -2755,15 +2820,6 @@ msgstr ""
 "cronocomparador, y no se pueden evaluar la variación media ni la mayor "
 "variación de las marchas, la variación térmica ni la recuperación de la "
 "marcha."
-
-msgid "Time"
-msgstr "Tiempo"
-
-msgid "Ampl. (°)"
-msgstr "Ampl. (°)"
-
-msgid "B.E. (ms)"
-msgstr "B.E. (ms)"
 
 #. TRANSLATORS: positional evaluation: heading of the table of COSC criteria
 msgid "COSC criteria (ISO 3159, movements over 20 mm)"
@@ -2951,6 +3007,19 @@ msgstr "Capturas"
 msgid "The run being recorded when the report was exported."
 msgstr "El tramo que se estaba grabando al exportar el informe."
 
+#. TRANSLATORS: PDF report: heading of the comparison of two runs; "Run 1 → Run 2"
+#, c-format
+msgid "Comparison: %s → %s"
+msgstr "Comparación: %s → %s"
+
+msgid ""
+"Before → after (change). ▲ better, ▼ worse: a rate closer to 0, a higher "
+"amplitude, a smaller beat error or difference between positions is better."
+msgstr ""
+"Antes → después (cambio). ▲ mejor, ▼ peor: es mejor una marcha más cerca de "
+"0, una amplitud mayor, un error de batido o una diferencia entre posiciones "
+"menores."
+
 #. TRANSLATORS: PDF report, under the heading of the final state of the run being recorded
 msgid "The real-time tab when the report was exported; the run goes on."
 msgstr "La pestaña de tiempo real al exportar el informe; el tramo continúa."
@@ -3055,6 +3124,13 @@ msgstr "Opciones"
 #. TRANSLATORS: Export report dialog: the table of the runs on the first page
 msgid "Table of the runs on the first page"
 msgstr "Tabla de los tramos en la primera página"
+
+#. TRANSLATORS: Export report dialog: two runs side by side on the first page
+msgid "Comparison of two runs on the first page"
+msgstr "Comparación de dos tramos en la primera página"
+
+msgid "There are not two runs in the session."
+msgstr "La sesión no tiene dos tramos."
 
 #. TRANSLATORS: Export report dialog: graphs in colour
 msgid "Colour"

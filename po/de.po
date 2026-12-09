@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 19:23+0100\n"
+"POT-Creation-Date: 2026-12-09 20:15+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -1246,6 +1246,78 @@ msgstr ""
 "Der Test ist beendet, weil sein Abschnitt endete oder sein Verlauf neu "
 "begann. Das Aufgezeichnete bleibt im Abschnitt."
 
+#. TRANSLATORS: Compare runs: the run being recorded; %s is "Run 3"
+#. TRANSLATORS: the run being recorded, in the notes panel; %s is "Run 2"
+#, c-format
+msgid "%s (in progress)"
+msgstr "%s (läuft)"
+
+msgid "Time"
+msgstr "Zeit"
+
+msgid "Ampl. (°)"
+msgstr "Ampl. (°)"
+
+msgid "B.E. (ms)"
+msgstr "B.E. (ms)"
+
+#. TRANSLATORS: Compare runs: heading of the table by position
+msgid "By position"
+msgstr "Pro Lage"
+
+#. TRANSLATORS: Compare runs: heading of the table of the whole runs
+msgid "Whole run"
+msgstr "Ganzer Abschnitt"
+
+#. TRANSLATORS: Compare runs: all the settled readings of the run
+msgid "All the readings"
+msgstr "Alle Messwerte"
+
+#. TRANSLATORS: Compare runs: the average daily rate of the positions
+msgid "Mean of the positions"
+msgstr "Mittel der Lagen"
+
+#. TRANSLATORS: Compare runs: the largest difference of rate between positions
+#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), "largest variation in rates"
+msgid "Largest difference between positions"
+msgstr "Größte Differenz zwischen den Lagen"
+
+msgid ""
+"Before → after (change). In green what got better: a rate closer to 0, a "
+"higher amplitude, a smaller beat error or difference between positions; in "
+"red what got worse. By position, the averages of the positional evaluation "
+"of each run; the whole run, all its settled readings."
+msgstr ""
+"Vorher → nachher (Änderung). Grün, was besser wurde: ein Gang näher an 0, "
+"eine höhere Amplitude, ein kleinerer Abfallfehler oder Lagenunterschied; "
+"rot, was schlechter wurde. Pro Lage die Mittelwerte der Lagenbewertung jedes "
+"Abschnitts; der ganze Abschnitt mit allen stabilisierten Messwerten."
+
+msgid "Two runs are needed: record or open a session with more than one."
+msgstr ""
+"Es werden zwei Abschnitte gebraucht: Zeichnen Sie eine Sitzung mit mehr als "
+"einem auf oder öffnen Sie eine."
+
+msgid "Choose two different runs."
+msgstr "Wählen Sie zwei verschiedene Abschnitte."
+
+msgid "Neither run has readings to compare."
+msgstr "Keiner der Abschnitte hat Messwerte zum Vergleichen."
+
+#. TRANSLATORS: title of the window of Tools > Compare runs
+msgid "Compare runs"
+msgstr "Abschnitte vergleichen"
+
+#. TRANSLATORS: Compare runs: the run measured first, as received
+#. TRANSLATORS: Export report dialog: the run measured first in the comparison
+msgid "Before"
+msgstr "Vorher"
+
+#. TRANSLATORS: Compare runs: the run measured later, after the service
+#. TRANSLATORS: Export report dialog: the run measured later in the comparison
+msgid "After"
+msgstr "Nachher"
+
 #. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
 #. * The program reads the entry back as a number and treats any non-numeric text as "auto".
 msgid "auto"
@@ -1697,6 +1769,9 @@ msgstr "Gangreservetest…"
 msgid "Positional evaluation…"
 msgstr "Lagenbewertung…"
 
+msgid "Compare runs…"
+msgstr "Abschnitte vergleichen…"
+
 msgid "User manual"
 msgstr "Benutzerhandbuch"
 
@@ -2125,11 +2200,6 @@ msgstr "Sitzung öffnen"
 
 msgid "Open"
 msgstr "Öffnen"
-
-#. TRANSLATORS: the run being recorded, in the notes panel; %s is "Run 2"
-#, c-format
-msgid "%s (in progress)"
-msgstr "%s (läuft)"
 
 msgid ""
 "Stopped: no run is being recorded. Select a run or snapshot tab to write its "
@@ -2730,10 +2800,6 @@ msgstr "Mittlerer täglicher Gang"
 msgid "Difference horizontal − vertical"
 msgstr "Differenz horizontal − vertikal"
 
-#. TRANSLATORS: positional evaluation: COSC criterion (ISO 3159), "largest variation in rates"
-msgid "Largest difference between positions"
-msgstr "Größte Differenz zwischen den Lagen"
-
 msgid "within"
 msgstr "innerhalb"
 
@@ -2775,15 +2841,6 @@ msgstr ""
 "Gangwerten; hier sind die Gangwerte die der Zeitwaage, und die mittlere und "
 "die größte Gangschwankung, die thermische Variation und die "
 "Gangwiederaufnahme können nicht bewertet werden."
-
-msgid "Time"
-msgstr "Zeit"
-
-msgid "Ampl. (°)"
-msgstr "Ampl. (°)"
-
-msgid "B.E. (ms)"
-msgstr "B.E. (ms)"
 
 #. TRANSLATORS: positional evaluation: heading of the table of COSC criteria
 msgid "COSC criteria (ISO 3159, movements over 20 mm)"
@@ -2971,6 +3028,19 @@ msgstr "Aufnahmen"
 msgid "The run being recorded when the report was exported."
 msgstr "Der Abschnitt, der beim Export des Berichts aufgezeichnet wurde."
 
+#. TRANSLATORS: PDF report: heading of the comparison of two runs; "Run 1 → Run 2"
+#, c-format
+msgid "Comparison: %s → %s"
+msgstr "Vergleich: %s → %s"
+
+msgid ""
+"Before → after (change). ▲ better, ▼ worse: a rate closer to 0, a higher "
+"amplitude, a smaller beat error or difference between positions is better."
+msgstr ""
+"Vorher → nachher (Änderung). ▲ besser, ▼ schlechter: Besser ist ein Gang "
+"näher an 0, eine höhere Amplitude, ein kleinerer Abfallfehler oder "
+"Lagenunterschied."
+
 #. TRANSLATORS: PDF report, under the heading of the final state of the run being recorded
 msgid "The real-time tab when the report was exported; the run goes on."
 msgstr ""
@@ -3076,6 +3146,13 @@ msgstr "Optionen"
 #. TRANSLATORS: Export report dialog: the table of the runs on the first page
 msgid "Table of the runs on the first page"
 msgstr "Tabelle der Abschnitte auf der ersten Seite"
+
+#. TRANSLATORS: Export report dialog: two runs side by side on the first page
+msgid "Comparison of two runs on the first page"
+msgstr "Vergleich zweier Abschnitte auf der ersten Seite"
+
+msgid "There are not two runs in the session."
+msgstr "Die Sitzung hat keine zwei Abschnitte."
 
 #. TRANSLATORS: Export report dialog: graphs in colour
 msgid "Colour"

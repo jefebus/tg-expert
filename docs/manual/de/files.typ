@@ -233,6 +233,8 @@ Abschnitt abgewählt, entfällt alles darunter.
   [#ui[Aktueller Stand]], [Der Echtzeit-Reiter im Moment des Exports. Standardmäßig nicht gewählt; ohne gültige Messung oder während der Kalibrierung nicht verfügbar.],
   [#ui[Weitere Aufnahmen (ältere Dateien)]], [Aufnahmen aus Dateien, die vor Einführung der Abschnitte gespeichert wurden, sofern vorhanden.],
   [#ui[Tabelle der Abschnitte auf der ersten Seite]], [Eine Übersicht über jeden Abschnitt und seine Aufnahmen.],
+  [#ui[Vergleich zweier Abschnitte auf der ersten Seite]], [Die Abschnitte #ui[Vorher] und #ui[Nachher]
+    nebeneinander (siehe @compare). Angekreuzt, wenn #ui[Abschnitte vergleichen] offen ist, mit dessen Abschnitten.],
   [#ui[Schwarzweiß]], [Diagramme in Schwarz und Grau, zum Drucken.],
   [#ui[Eigentümer aufnehmen]], [Der Name des Eigentümers, der sonst weggelassen wird.],
 )
