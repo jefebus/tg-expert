@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- While a run is recorded, the computer does not go to sleep (the display may
+  still turn off).
+- Before a change of setting, or Reset, would delete a Trend of 10 minutes or
+  more of the run being recorded, the program asks: close the run first (it is
+  kept in its tab), delete the Trend, or cancel.
+
 ### Changed
 
 - New pictures of the watch positions, which can be told apart at a glance: in

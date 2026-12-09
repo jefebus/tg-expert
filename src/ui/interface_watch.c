@@ -96,6 +96,34 @@ void watch_apply(struct main_window *w, int bph, double la)
 	tg_queue_draw_tree(w->notebook);
 }
 
+/* A watch picked in the selector, and its settings */
+struct watch_choice {
+	gchar *name;
+	int bph;
+	double la;
+};
+
+static void watch_choice_free(void *data)
+{
+	struct watch_choice *c = data;
+	g_free(c->name);
+	g_free(c);
+}
+
+static void watch_choice_apply(struct main_window *w, void *data)
+{
+	struct watch_choice *c = data;
+	watch_remember(w, c->name);
+	watch_apply(w, c->bph, c->la);
+}
+
+/* Cancelled: the watch that matches the settings in use, if any, is shown */
+static void watch_choice_restore(struct main_window *w, void *data)
+{
+	UNUSED(data);
+	watch_restore(w);
+}
+
 /* The watch picked in the selector, allowed for the session: its bph and
  * lift angle are applied */
 static void watch_change_allowed(struct main_window *w, int ok, void *data)
@@ -114,8 +142,16 @@ static void watch_change_allowed(struct main_window *w, int ok, void *data)
 		watch_populate(w, NULL);
 		return;
 	}
-	watch_remember(w, name);
-	watch_apply(w, bph, la);
+	// Another bph or lift angle starts a long Trend over: asked first
+	const struct trend *t = w->active_panel->trend;
+	struct watch_choice *c = g_new(struct watch_choice, 1);
+	*c = (struct watch_choice){g_strdup(name), bph, la};
+	if((bph && bph != t->bph) || la != t->la)
+		run_confirm_trend_reset(w, watch_choice_apply, watch_choice_restore, c, watch_choice_free);
+	else {
+		watch_choice_apply(w, c);
+		watch_choice_free(c);
+	}
 }
 
 void handle_watch_change(GtkComboBox *b, struct main_window *w)

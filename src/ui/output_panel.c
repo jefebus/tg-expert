@@ -1334,13 +1334,28 @@ static void handle_trend_delete(GtkButton *b, struct output_panel *op)
 	tg_dialog_open(d, range_deletion_answered, r, range_deletion_free);
 }
 
-static void handle_trend_reset(GtkButton *b, struct output_panel *op)
+void op_reset_trend(struct output_panel *op)
 {
-	UNUSED(b);
 	trend_reset(op->trend);
 	op_clear_trend_selection(op);
 	gtk_widget_queue_draw(op->trend_drawing_area);
 	correlations_queue_draw(op);
+}
+
+void op_set_trend_reset_callback(
+	struct output_panel *op, void (*request)(void *, struct output_panel *), void *data)
+{
+	op->trend_reset_request = request;
+	op->trend_reset_data = data;
+}
+
+static void handle_trend_reset(GtkButton *b, struct output_panel *op)
+{
+	UNUSED(b);
+	if(op->trend_reset_request)
+		op->trend_reset_request(op->trend_reset_data, op);
+	else
+		op_reset_trend(op);
 }
 
 static void handle_settling_setting(GtkSpinButton *spin, struct output_panel *op)
@@ -1728,6 +1743,8 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	op->trend_delete_button = NULL;
 	op->trend_changed = NULL;
 	op->trend_changed_data = NULL;
+	op->trend_reset_request = NULL;
+	op->trend_reset_data = NULL;
 
 	op->panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_MD);
 	tg_set_margin(op->panel, border);

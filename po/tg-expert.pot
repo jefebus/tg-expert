@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-08 00:06+0100\n"
+"POT-Creation-Date: 2026-12-09 16:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1166,6 +1166,9 @@ msgid ""
 "Selects the watch and applies its bph and lift angle to new measurements."
 msgstr ""
 
+msgid "A measurement is being recorded"
+msgstr ""
+
 #. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
 #. * was corrected; the numbers are lift angles in degrees
 #, c-format
@@ -1271,6 +1274,27 @@ msgstr ""
 msgid ""
 "The last run ended %s ago. The new run is a separate measurement: its Trend "
 "starts from zero."
+msgstr ""
+
+#, c-format
+msgid ""
+"This change starts the Trend of %1$s over: its %2$s of readings would be "
+"deleted."
+msgstr ""
+
+msgid ""
+"The guided measurement stops, and the positions measured so far are lost."
+msgstr ""
+
+msgid ""
+"Close the run first to keep it, with its Trend, in its own tab, as Pause "
+"does. The new readings go to a new run."
+msgstr ""
+
+msgid "_Delete the Trend"
+msgstr ""
+
+msgid "_Close the run first"
 msgstr ""
 
 msgid "Error opening file\n"
@@ -2250,6 +2274,25 @@ msgstr ""
 msgid "Created from recording: %s"
 msgstr ""
 
+#. TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column
+msgid "time"
+msgstr ""
+
+#. TRANSLATORS: Trend page column head: average rate in this position. Short, shown in a narrow column
+msgid "rate"
+msgstr ""
+
+#. TRANSLATORS: Trend page column head: average amplitude in this position. Short, shown in a narrow column
+msgid "ampl."
+msgstr ""
+
+#, c-format
+msgid "Positional error (largest difference in rate): %.1f s/d"
+msgstr ""
+
+msgid "Measure more positions to see the positional error."
+msgstr ""
+
 msgid "This snapshot was saved without them."
 msgstr ""
 
@@ -2320,25 +2363,6 @@ msgstr ""
 #. TRANSLATORS: Trend page: the settings used for the readings. "cal" is the calibration value and stays as is
 #, c-format
 msgid "%d bph, lift angle %.0f°, cal %+.1f s/d"
-msgstr ""
-
-#. TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column
-msgid "time"
-msgstr ""
-
-#. TRANSLATORS: Trend page column head: average rate in this position. Short, shown in a narrow column
-msgid "rate"
-msgstr ""
-
-#. TRANSLATORS: Trend page column head: average amplitude in this position. Short, shown in a narrow column
-msgid "ampl."
-msgstr ""
-
-#, c-format
-msgid "Positional error (largest difference in rate): %.1f s/d"
-msgstr ""
-
-msgid "Measure more positions to see the positional error."
 msgstr ""
 
 msgid "Set the watch position to also get statistics per position."

@@ -21,6 +21,16 @@ audio, la frecuencia de muestreo o cualquier ajuste del algoritmo, y cuando puls
 #ui[Reiniciar]. Para conservarla, pulse antes #ui[Pausar]: el tramo pasa a su propia
 pestaña con su tendencia. Después guarde la sesión.]
 
+Si la tendencia del tramo que se está grabando dura 10 minutos o más, el programa
+pregunta antes de un cambio así: #ui[Cerrar antes el tramo] conserva el tramo, con
+su tendencia, en su propia pestaña, y las lecturas nuevas van a un tramo nuevo;
+#ui[Eliminar la tendencia] la empieza de nuevo; #ui[Cancelar] deja el ajuste como
+estaba. Durante una medición guiada el tramo no se puede cerrar: eliminar la
+tendencia detiene la medición guiada.
+
+Mientras se graba un tramo, el ordenador no entra en suspensión, para que una
+medición de horas no se corte. La pantalla sí puede apagarse.
+
 La tendencia se detiene a las 100 horas. Durante la calibración no se registra nada.
 
 Con #ui[BEAT] en #ui[auto], el programa puede reconocer por un momento otra frecuencia

@@ -89,6 +89,8 @@ struct output_panel {
 	GtkWidget *trend_delete_button;
 	void (*trend_changed)(void *, struct output_panel *); // readings were deleted
 	void *trend_changed_data;
+	void (*trend_reset_request)(void *, struct output_panel *); // Reset was clicked
+	void *trend_reset_data;
 	float audio_meter_level;
 	gint64 audio_meter_time;
 	int audio_meter_active;
@@ -190,6 +192,19 @@ void op_set_algorithm_diagnostics(struct output_panel *op, int enabled);
  * @param callback Callback receiving data and the edited panel.
  * @param data User data passed to the callback.
  */
+/** @brief What the Reset button of the Trend does: @p request decides, and
+ * calls op_reset_trend() if the Trend starts over. Without one, it starts
+ * over at once.
+ * @param op Output panel.
+ * @param request Called when Reset is clicked.
+ * @param data Passed to @p request.
+ */
+void op_set_trend_reset_callback(
+	struct output_panel *op, void (*request)(void *, struct output_panel *), void *data);
+/** @brief Start the Trend of the panel over (its Reset button).
+ * @param op Output panel.
+ */
+void op_reset_trend(struct output_panel *op);
 void op_set_trend_changed_callback(
 	struct output_panel *op, void (*callback)(void *, struct output_panel *), void *data);
 /* Whether a range of the Trend can be deleted (not while calibrating or during a guided

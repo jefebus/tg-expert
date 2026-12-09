@@ -180,6 +180,9 @@ struct main_window {
 
 	guint kick_timeout;
 	guint save_timeout;
+	guint inhibit_cookie; // the desktop keeps the computer awake (interface_power.c)
+	int keeping_awake;
+	int settings_restoring; // a setting put back after a question: not a change
 };
 
 extern int preset_bph[];

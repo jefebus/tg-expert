@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-08 00:06+0100\n"
+"POT-Creation-Date: 2026-12-09 16:23+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -1394,6 +1394,9 @@ msgstr ""
 "Selecciona el reloj y aplica sus bph y su ángulo de alzamiento a las nuevas "
 "mediciones."
 
+msgid "A measurement is being recorded"
+msgstr "Se está grabando una medición"
+
 #. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
 #. * was corrected; the numbers are lift angles in degrees
 #, c-format
@@ -1515,6 +1518,27 @@ msgid ""
 msgstr ""
 "El último tramo terminó hace %s. El tramo nuevo es una medición aparte: su "
 "tendencia empieza desde cero."
+
+#, c-format
+msgid ""
+"This change starts the Trend of %1$s over: its %2$s of readings would be "
+"deleted."
+msgstr "Este cambio hace empezar de nuevo la tendencia del %1$s: se eliminarían sus %2$s de lecturas."
+
+msgid ""
+"The guided measurement stops, and the positions measured so far are lost."
+msgstr "La medición guiada se detiene y se pierden las posiciones medidas hasta ahora."
+
+msgid ""
+"Close the run first to keep it, with its Trend, in its own tab, as Pause "
+"does. The new readings go to a new run."
+msgstr "Cierre antes el tramo para conservarlo, con su tendencia, en su propia pestaña, como hace Pausar. Las lecturas nuevas van a un tramo nuevo."
+
+msgid "_Delete the Trend"
+msgstr "_Eliminar la tendencia"
+
+msgid "_Close the run first"
+msgstr "_Cerrar antes el tramo"
 
 msgid "Error opening file\n"
 msgstr "Error al abrir el archivo\n"
@@ -2613,6 +2637,25 @@ msgstr "Válido"
 msgid "Created from recording: %s"
 msgstr "Creado a partir del archivo de audio: %s"
 
+#. TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column
+msgid "time"
+msgstr "tiempo"
+
+#. TRANSLATORS: Trend page column head: average rate in this position. Short, shown in a narrow column
+msgid "rate"
+msgstr "marcha"
+
+#. TRANSLATORS: Trend page column head: average amplitude in this position. Short, shown in a narrow column
+msgid "ampl."
+msgstr "ampl."
+
+#, c-format
+msgid "Positional error (largest difference in rate): %.1f s/d"
+msgstr "Error posicional (mayor diferencia de marcha): %.1f s/d"
+
+msgid "Measure more positions to see the positional error."
+msgstr "Mida más posiciones para ver el error posicional."
+
 msgid "This snapshot was saved without them."
 msgstr "Esta captura se guardó sin ellas."
 
@@ -2684,25 +2727,6 @@ msgstr "%s desde el inicio, %.0f %% con señal"
 #, c-format
 msgid "%d bph, lift angle %.0f°, cal %+.1f s/d"
 msgstr "%d bph, ángulo de alzamiento %.0f°, cal %+.1f s/d"
-
-#. TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column
-msgid "time"
-msgstr "tiempo"
-
-#. TRANSLATORS: Trend page column head: average rate in this position. Short, shown in a narrow column
-msgid "rate"
-msgstr "marcha"
-
-#. TRANSLATORS: Trend page column head: average amplitude in this position. Short, shown in a narrow column
-msgid "ampl."
-msgstr "ampl."
-
-#, c-format
-msgid "Positional error (largest difference in rate): %.1f s/d"
-msgstr "Error posicional (mayor diferencia de marcha): %.1f s/d"
-
-msgid "Measure more positions to see the positional error."
-msgstr "Mida más posiciones para ver el error posicional."
 
 msgid "Set the watch position to also get statistics per position."
 msgstr ""

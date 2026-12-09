@@ -63,27 +63,74 @@ int bph_combo_value(GtkWidget *combo)
 	return bph;
 }
 
+/* The bph, lift angle and cal of the top bar. A change that starts a long
+ * Trend over is asked first (run_confirm_trend_reset); on Cancel the control
+ * shows the setting in use again. */
+
+static const struct trend *live_trend(struct main_window *w)
+{
+	return w->active_panel->trend;
+}
+
+static void apply_bph(struct main_window *w, void *bph)
+{
+	w->bph = GPOINTER_TO_INT(bph);
+	refresh_results(w);
+	tg_queue_draw_tree(w->notebook);
+	watch_sync_selection(w);
+}
+
+static void restore_bph(struct main_window *w, void *bph)
+{
+	UNUSED(bph);
+	w->settings_restoring++;
+	set_bph_combo(w, w->bph);
+	w->settings_restoring--;
+}
+
 void handle_bph_change(GtkComboBox *b, struct main_window *w)
 {
-	if(!w->controls_active) return;
+	// A saved watch sets its bph itself (watch_apply), once asked
+	if(!w->controls_active || w->settings_restoring || w->watch_updating) return;
 	int bph = bph_combo_value(GTK_WIDGET(b));
-	if(bph >= 0) {
-		w->bph = bph;
-		refresh_results(w);
-		tg_queue_draw_tree(w->notebook);
-		watch_sync_selection(w);
-	}
+	if(bph < 0 || bph == w->bph) return;
+	// "auto" keeps the Trend while it guesses the same rate
+	if(bph && bph != live_trend(w)->bph)
+		run_confirm_trend_reset(w, apply_bph, restore_bph, GINT_TO_POINTER(bph), NULL);
+	else
+		apply_bph(w, GINT_TO_POINTER(bph));
+}
+
+static void apply_la(struct main_window *w, void *la)
+{
+	w->la = *(double *)la;
+	refresh_results(w);
+	tg_queue_draw_tree(w->notebook);
+	watch_sync_selection(w);
+}
+
+static void restore_la(struct main_window *w, void *la)
+{
+	UNUSED(la);
+	w->settings_restoring++;
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->la_spin_button), w->la);
+	w->settings_restoring--;
 }
 
 void handle_la_change(GtkSpinButton *b, struct main_window *w)
 {
-	if(!w->controls_active) return;
+	if(!w->controls_active || w->settings_restoring || w->watch_updating) return;
 	double la = gtk_spin_button_get_value(b);
 	if(la < MIN_LA || la > MAX_LA) la = DEFAULT_LA;
-	w->la = la;
-	refresh_results(w);
-	tg_queue_draw_tree(w->notebook);
-	watch_sync_selection(w);
+	if(la == w->la) return;
+	double *value = g_new(double, 1);
+	*value = la;
+	if(la != live_trend(w)->la)
+		run_confirm_trend_reset(w, apply_la, restore_la, value, g_free);
+	else {
+		apply_la(w, value);
+		g_free(value);
+	}
 }
 
 /* An editable list of beat rates: "auto" (0) and the presets */
@@ -129,23 +176,50 @@ void set_bph_combo(struct main_window *w, int bph)
 
 /* The remembered watch and the matching of a watch are in config.c */
 
-void handle_cal_change(GtkSpinButton *b, struct main_window *w)
+static void apply_cal(struct main_window *w, void *cal)
 {
-	if(!w->controls_active) return;
-	int cal = gtk_spin_button_get_value(b);
-	w->cal = cal;
+	w->cal = GPOINTER_TO_INT(cal);
 	refresh_results(w);
 	tg_queue_draw_tree(w->notebook);
+}
+
+static void restore_cal(struct main_window *w, void *cal)
+{
+	UNUSED(cal);
+	w->settings_restoring++;
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->cal_spin_button), w->cal);
+	w->settings_restoring--;
+}
+
+void handle_cal_change(GtkSpinButton *b, struct main_window *w)
+{
+	if(!w->controls_active || w->settings_restoring) return;
+	int cal = gtk_spin_button_get_value(b);
+	if(cal == w->cal) return;
+	if(cal != live_trend(w)->cal)
+		run_confirm_trend_reset(w, apply_cal, restore_cal, GINT_TO_POINTER(cal), NULL);
+	else
+		apply_cal(w, GINT_TO_POINTER(cal));
 }
 
 /* Restart audio with another audio system, input device or sample rate.
  * The change is applied when the computation thread has stopped, in
  * computer_terminated(). Used by the audio settings dialog. */
-void request_audio_restart(struct main_window *w, int api, int device, int rate)
+static int audio_restart_possible(struct main_window *w)
 {
-	if(!w->controls_active || w->calibrate || w->calibration_stop_pending || w->restart_audio ||
-		w->restart_algorithm)
-		return;
+	return w->controls_active && !w->calibrate && !w->calibration_stop_pending &&
+		!w->restart_audio && !w->restart_algorithm;
+}
+
+struct audio_request {
+	int api, device, rate;
+};
+
+static void audio_restart_now(struct main_window *w, void *data)
+{
+	struct audio_request *r = data;
+	int api = r->api, device = r->device, rate = r->rate;
+	if(!audio_restart_possible(w)) return;
 	if(w->listen_active) {
 		stop_audio_monitor();
 		w->listen_active = 0;
@@ -161,6 +235,22 @@ void request_audio_restart(struct main_window *w, int api, int device, int rate)
 	lock_computer(w->computer);
 	if(w->computer->recompute >= 0) kill_computer(w);
 	unlock_computer(w->computer);
+}
+
+/* Cancelled: the audio settings show the input in use again */
+static void restore_audio(struct main_window *w, void *data)
+{
+	UNUSED(data);
+	audio_settings_update(w);
+}
+
+void request_audio_restart(struct main_window *w, int api, int device, int rate)
+{
+	if(!audio_restart_possible(w)) return;
+	struct audio_request *r = g_new(struct audio_request, 1);
+	*r = (struct audio_request){api, device, rate};
+	// Readings from another input are not comparable: the Trend starts over
+	run_confirm_trend_reset(w, audio_restart_now, restore_audio, r, g_free);
 }
 
 /* Use a recording (TG-07) as the audio input, through the same restart as
@@ -462,6 +552,7 @@ static void kill_computer(struct main_window *w)
 static gboolean quit(struct main_window *w)
 {
 	remove_runtime_timers(w);
+	keep_awake(w, 0);
 	w->zombie = 1;
 	if(w->computer) {
 		lock_computer(w->computer);
@@ -778,8 +869,18 @@ static void ask_provisional_calibration(struct main_window *w, const struct snap
 	tg_dialog_open(dialog, provisional_calibration_answered, q, g_free);
 }
 
+static void algorithm_restart_now(struct main_window *w, void *light);
+
 void request_algorithm_restart(struct main_window *w, int light)
 {
+	// The settings are saved already: the change cannot be cancelled
+	run_confirm_trend_reset(w, algorithm_restart_now, NULL, GINT_TO_POINTER(light), NULL);
+}
+
+static void algorithm_restart_now(struct main_window *w, void *data)
+{
+	int light = GPOINTER_TO_INT(data);
+	if(w->zombie) return;
 	w->is_light = light;
 	w->restart_algorithm = 1;
 	update_sensitivity(w);
@@ -939,6 +1040,25 @@ static void quit_after_message(GtkWidget *dialog, int response, void *app)
 }
 
 
+/* Reset on the Trend page of the real-time tab: asked first if the Trend is long */
+static void apply_trend_reset(struct main_window *w, void *data)
+{
+	UNUSED(data);
+	op_reset_trend(w->active_panel);
+}
+
+static void keep_trend(struct main_window *w, void *data)
+{
+	UNUSED(w);
+	UNUSED(data);
+}
+
+static void handle_trend_reset_request(void *w, struct output_panel *op)
+{
+	UNUSED(op);
+	run_confirm_trend_reset(w, apply_trend_reset, keep_trend, NULL, NULL);
+}
+
 static void start_interface(GApplication *app, void *p)
 {
 	UNUSED(p);
@@ -948,6 +1068,9 @@ static void start_interface(GApplication *app, void *p)
 
 	struct main_window *w = tg_malloc(sizeof(struct main_window));
 	w->app = GTK_APPLICATION(app);
+	w->inhibit_cookie = 0;
+	w->keeping_awake = 0;
+	w->settings_restoring = 0;
 
 	w->zombie = 0;
 	w->controls_active = 1;
@@ -1153,6 +1276,7 @@ static void start_interface(GApplication *app, void *p)
 	op_set_settling_setting(
 		w->active_panel, w->settling_seconds, handle_settling_setting_changed, w);
 	op_set_trend_changed_callback(w->active_panel, handle_trend_changed, w);
+	op_set_trend_reset_callback(w->active_panel, handle_trend_reset_request, w);
 	follow_trend_selection(w, w->active_panel);
 	trend_start_settling(w->active_panel->trend, w->settling_seconds);
 
