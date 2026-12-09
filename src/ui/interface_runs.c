@@ -438,6 +438,7 @@ static int64_t last_run_end(struct main_window *w)
 /* The Record / Pause button and the title of the real-time tab */
 void record_update(struct main_window *w)
 {
+	keep_awake(w, w->recording && !w->zombie);
 	if(w->record_button) {
 		tg_button_set_icon_label(w->record_button,
 			w->recording ? "media-playback-pause-symbolic" : "media-record-symbolic",
@@ -583,6 +584,97 @@ void handle_record(GtkButton *b, struct main_window *w)
 		gtk_widget_show(w->session_bar);
 		g_free(text);
 	}
+}
+
+/* ---- A change that starts the Trend of the run over ---- */
+
+/* From this length on, the Trend of the run in progress is not deleted
+ * without asking */
+#define LONG_TREND_S (10 * 60)
+
+struct trend_change {
+	struct main_window *w;
+	trend_change_fn apply, restore;
+	void *data;
+	GDestroyNotify free_data;
+};
+
+static void trend_change_free(void *data)
+{
+	struct trend_change *c = data;
+	if(c->free_data) c->free_data(c->data);
+	g_free(c);
+}
+
+/* How long the Trend of the run being recorded is, in seconds; 0 if none */
+static double recording_trend_seconds(struct main_window *w)
+{
+	const struct trend *t = w->active_panel ? w->active_panel->trend : NULL;
+	if(!w->recording || !t || t->count < 1) return 0;
+	return (double)(t->last_us - t->start_us) / G_USEC_PER_SEC;
+}
+
+static void trend_change_answered(GtkWidget *dialog, int response, void *data)
+{
+	UNUSED(dialog);
+	struct trend_change *c = data;
+	struct main_window *w = c->w;
+	if(w->zombie) return;
+	if(response == GTK_RESPONSE_REJECT) { // the Trend starts over, now
+		op_reset_trend(w->active_panel);
+		c->apply(w, c->data);
+		return;
+	}
+	if(response != GTK_RESPONSE_ACCEPT && c->restore) { // Cancel, or closed
+		c->restore(w, c->data);
+		return;
+	}
+	// Close the run first (also when closed and nothing can be put back):
+	// its Trend is kept in its tab, and a new run goes on
+	if(w->recording && !guided_window_active(w)) {
+		run_close(w);
+		run_start_new(w, next_run_number(w));
+	}
+	c->apply(w, c->data);
+}
+
+void run_confirm_trend_reset(struct main_window *w, trend_change_fn apply,
+	trend_change_fn restore, void *data, GDestroyNotify free_data)
+{
+	double seconds = recording_trend_seconds(w);
+	if(seconds < LONG_TREND_S) {
+		apply(w, data);
+		if(free_data) free_data(data);
+		return;
+	}
+	struct trend_change *c = g_new(struct trend_change, 1);
+	*c = (struct trend_change){w, apply, restore, data, free_data};
+	int guided = guided_window_active(w);
+	char d[32];
+	format_duration(d, sizeof(d), seconds);
+	gchar *run = measurement_run_title(w->run_number);
+	/* TRANSLATORS: question before a change of setting; %1$s is a run ("Run 3"), %2$s a duration such as 2:10:00 */
+	gchar *text = g_strdup_printf(
+		_("This change starts the Trend of %1$s over: its %2$s of readings would be deleted."),
+		run, d);
+	GtkWidget *q = gtk_message_dialog_new(GTK_WINDOW(w->window),
+		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
+		GTK_BUTTONS_NONE, "%s", text);
+	gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(q), "%s",
+		guided ? _("The guided measurement stops, and the positions measured so far are lost.")
+		       : _("Close the run first to keep it, with its Trend, in its own tab, as Pause does. The new readings go to a new run."));
+	if(restore) gtk_dialog_add_button(GTK_DIALOG(q), _("_Cancel"), GTK_RESPONSE_CANCEL);
+	gtk_dialog_add_button(GTK_DIALOG(q), _("_Delete the Trend"), GTK_RESPONSE_REJECT);
+	tg_mark_response(q, GTK_RESPONSE_REJECT, TG_CLASS_DESTRUCTIVE);
+	if(!guided) {
+		gtk_dialog_add_button(GTK_DIALOG(q), _("_Close the run first"), GTK_RESPONSE_ACCEPT);
+		tg_mark_response(q, GTK_RESPONSE_ACCEPT, TG_CLASS_SUGGESTED);
+	}
+	gtk_dialog_set_default_response(
+		GTK_DIALOG(q), guided ? (restore ? GTK_RESPONSE_CANCEL : GTK_RESPONSE_REJECT) : GTK_RESPONSE_ACCEPT);
+	tg_dialog_open(q, trend_change_answered, c, trend_change_free);
+	g_free(run);
+	g_free(text);
 }
 
 /* ---- What the guided measurement (TG-11, guided_dialog.c) asks ---- */

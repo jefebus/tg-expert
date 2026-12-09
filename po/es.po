@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 16:10+0100\n"
+"POT-Creation-Date: 2026-12-09 16:23+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -1423,6 +1423,8 @@ msgstr "_Eliminar"
 
 msgid "_Recover"
 msgstr "_Recuperar"
+msgid "A measurement is being recorded"
+msgstr "Se está grabando una medición"
 
 #. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
 #. * was corrected; the numbers are lift angles in degrees
@@ -1540,6 +1542,27 @@ msgid ""
 msgstr ""
 "El último tramo terminó hace %s. El tramo nuevo es una medición aparte: su "
 "tendencia empieza desde cero."
+
+#, c-format
+msgid ""
+"This change starts the Trend of %1$s over: its %2$s of readings would be "
+"deleted."
+msgstr "Este cambio hace empezar de nuevo la tendencia del %1$s: se eliminarían sus %2$s de lecturas."
+
+msgid ""
+"The guided measurement stops, and the positions measured so far are lost."
+msgstr "La medición guiada se detiene y se pierden las posiciones medidas hasta ahora."
+
+msgid ""
+"Close the run first to keep it, with its Trend, in its own tab, as Pause "
+"does. The new readings go to a new run."
+msgstr "Cierre antes el tramo para conservarlo, con su tendencia, en su propia pestaña, como hace Pausar. Las lecturas nuevas van a un tramo nuevo."
+
+msgid "_Delete the Trend"
+msgstr "_Eliminar la tendencia"
+
+msgid "_Close the run first"
+msgstr "_Cerrar antes el tramo"
 
 msgid "Error opening file\n"
 msgstr "Error al abrir el archivo\n"

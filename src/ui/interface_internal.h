@@ -469,6 +469,30 @@ void handle_delete(GtkWidget *widget, struct main_window *w);
  * @param w Main window.
  */
 void record_update(struct main_window *w);
+/** @brief Keep the computer from going to sleep, or let it again
+ * (interface_power.c). Done by record_update() while a run is recorded.
+ * @param w Main window.
+ * @param awake Nonzero to keep it awake.
+ */
+void keep_awake(struct main_window *w, int awake);
+/** @brief A change that the program makes, or puts back, after
+ * run_confirm_trend_reset().
+ * @param w Main window.
+ * @param data Data given with it.
+ */
+typedef void (*trend_change_fn)(struct main_window *w, void *data);
+/** @brief Make a change that starts the Trend of the run being recorded
+ * over. When that Trend is long (10 minutes or more), ask first: close the
+ * run in its tab before the change, delete the Trend, or cancel.
+ * @param w Main window.
+ * @param apply Makes the change; called at once when nothing is asked.
+ * @param restore Puts back what the control shows, on Cancel; NULL when
+ * the change cannot be cancelled (no Cancel button).
+ * @param data Passed to @p apply and @p restore.
+ * @param free_data Frees @p data at the end, or NULL.
+ */
+void run_confirm_trend_reset(struct main_window *w, trend_change_fn apply,
+	trend_change_fn restore, void *data, GDestroyNotify free_data);
 /** @brief Begin a new recording run.
  * @param w Main window.
  * @param number Run number.

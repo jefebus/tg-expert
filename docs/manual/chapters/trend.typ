@@ -21,6 +21,16 @@ sample rate or any algorithm setting, and when you press #ui[Reset]. To keep it,
 press #ui[Pause] first: the run goes to its own tab with its Trend. Then save the
 session.]
 
+When the Trend of the run being recorded is 10 minutes or longer, the program
+asks before such a change: #ui[Close the run first] keeps the run, with its
+Trend, in its own tab, and the new readings go to a new run; #ui[Delete the
+Trend] starts it over; #ui[Cancel] leaves the setting as it was. During a guided
+measurement the run cannot be closed: deleting the Trend stops the guided
+measurement.
+
+While a run is recorded, the computer does not go to sleep, so that a
+measurement of hours is not cut. The display may still turn off.
+
 The Trend stops after 100 hours. Nothing is recorded during calibration.
 
 With #ui[BEAT] set to #ui[auto], the program can briefly recognize another

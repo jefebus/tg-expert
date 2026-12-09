@@ -20,6 +20,15 @@ Algorithmuseinstellung ändern und wenn Sie #ui[Zurücksetzen] drücken. Um ihn 
 zuerst #ui[Pause]: Der Abschnitt kommt mit seinem Verlauf in einen eigenen Reiter. Speichern Sie dann die
 Sitzung.]
 
+Ist der Verlauf des laufenden Abschnitts 10 Minuten oder länger, fragt das Programm vor einer
+solchen Änderung: #ui[Abschnitt zuerst schließen] behält den Abschnitt mit seinem Verlauf in einem
+eigenen Reiter, und die neuen Messwerte kommen in einen neuen Abschnitt; #ui[Verlauf löschen] beginnt
+ihn neu; #ui[Abbrechen] lässt die Einstellung, wie sie war. Während einer geführten Messung kann der
+Abschnitt nicht geschlossen werden: Das Löschen des Verlaufs beendet die geführte Messung.
+
+Solange ein Abschnitt aufgezeichnet wird, geht der Computer nicht in den Ruhezustand, damit eine
+stundenlange Messung nicht abbricht. Der Bildschirm kann sich trotzdem ausschalten.
+
 Der Verlauf endet nach 100 Stunden. Während der Kalibrierung wird nichts aufgezeichnet.
 
 Steht #ui[BEAT] auf #ui[auto], kann das Programm kurzzeitig eine andere Schlagzahl erkennen,

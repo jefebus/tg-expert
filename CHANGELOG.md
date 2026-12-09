@@ -8,6 +8,11 @@
   changes, or records a run before it has a file, to a recovery file in the settings folder; its own file is not
   touched. If the program does not close normally (a crash, a power cut), the
   next start offers to recover it, with its file and its changes unsaved.
+- While a run is recorded, the computer does not go to sleep (the display may
+  still turn off).
+- Before a change of setting, or Reset, would delete a Trend of 10 minutes or
+  more of the run being recorded, the program asks: close the run first (it is
+  kept in its tab), delete the Trend, or cancel.
 
 ### Changed
 

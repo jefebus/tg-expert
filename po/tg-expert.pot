@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 16:10+0100\n"
+"POT-Creation-Date: 2026-12-09 16:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1194,6 +1194,7 @@ msgid "_Delete"
 msgstr ""
 
 msgid "_Recover"
+msgid "A measurement is being recorded"
 msgstr ""
 
 #. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
@@ -1296,6 +1297,27 @@ msgstr ""
 msgid ""
 "The last run ended %s ago. The new run is a separate measurement: its Trend "
 "starts from zero."
+msgstr ""
+
+#, c-format
+msgid ""
+"This change starts the Trend of %1$s over: its %2$s of readings would be "
+"deleted."
+msgstr ""
+
+msgid ""
+"The guided measurement stops, and the positions measured so far are lost."
+msgstr ""
+
+msgid ""
+"Close the run first to keep it, with its Trend, in its own tab, as Pause "
+"does. The new readings go to a new run."
+msgstr ""
+
+msgid "_Delete the Trend"
+msgstr ""
+
+msgid "_Close the run first"
 msgstr ""
 
 msgid "Error opening file\n"

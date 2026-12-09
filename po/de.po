@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 16:10+0100\n"
+"POT-Creation-Date: 2026-12-09 16:23+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -1430,6 +1430,8 @@ msgstr "_Löschen"
 
 msgid "_Recover"
 msgstr "_Wiederherstellen"
+msgid "A measurement is being recorded"
+msgstr "Eine Messung wird aufgezeichnet"
 
 #. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
 #. * was corrected; the numbers are lift angles in degrees
@@ -1547,6 +1549,27 @@ msgid ""
 msgstr ""
 "Der letzte Abschnitt endete vor %s. Der neue Abschnitt ist eine eigene "
 "Messung: Sein Verlauf beginnt bei null."
+
+#, c-format
+msgid ""
+"This change starts the Trend of %1$s over: its %2$s of readings would be "
+"deleted."
+msgstr "Diese Änderung beginnt den Verlauf von %1$s neu: Seine %2$s an Messwerten würden gelöscht."
+
+msgid ""
+"The guided measurement stops, and the positions measured so far are lost."
+msgstr "Die geführte Messung wird beendet, und die bisher gemessenen Lagen gehen verloren."
+
+msgid ""
+"Close the run first to keep it, with its Trend, in its own tab, as Pause "
+"does. The new readings go to a new run."
+msgstr "Schließen Sie den Abschnitt zuerst, um ihn mit seinem Verlauf in einem eigenen Reiter zu behalten, wie mit Pause. Die neuen Messwerte kommen in einen neuen Abschnitt."
+
+msgid "_Delete the Trend"
+msgstr "Verlauf _löschen"
+
+msgid "_Close the run first"
+msgstr "Abschnitt zuerst _schließen"
 
 msgid "Error opening file\n"
 msgstr "Fehler beim Öffnen der Datei\n"

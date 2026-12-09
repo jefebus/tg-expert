@@ -66,6 +66,7 @@ APP_SOURCES = src/core/algo.c \
 		   src/ui/interface.c \
 		   src/ui/interface_file_player.c \
 		   src/ui/interface_menu.c \
+		   src/ui/interface_power.c \
 		   src/ui/interface_runs.c \
 		   src/ui/interface_session.c \
 		   src/ui/interface_recovery.c \
