@@ -71,6 +71,8 @@ Echtzeit-Seite #ui[Verlauf], oder wählen Sie #ui[Ereignis markieren…] im Men�
 / Aufziehen: Die Uhr wurde aufgezogen.
 / Notiz: alles andere, etwa das geöffnete Gehäuse oder ein anderes Mikrofon.
 
+#shot("mark-dialog.png", [Der Dialog einer Marke: eine Notiz mit ihrem Text.], width: 55%)
+
 Ein kurzer Text ist optional, etwa #ui[Rücker +2]. Die Marke wird gesetzt, wenn Sie die
 Schaltfläche drücken, und der Abschnitt ist pausiert, solange der Dialog offen ist: Bis Sie ihn
 schließen, wird nichts aufgezeichnet, sodass Marke und folgende Messwerte aneinanderschließen. War

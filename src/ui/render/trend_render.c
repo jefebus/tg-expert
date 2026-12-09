@@ -746,8 +746,17 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 		render_set_rgb(c, th->text, 0.7);
 		cairo_stroke(c);
 		mark_label(s, sizeof(s), m, 16);
+		// On a patch of the background, so that the curves under it do not hide it
+		double ty = rate_top + font * (2.1 + (i % 2));
+		cairo_text_extents_t e;
+		cairo_text_extents(c, s, &e);
+		set_dotted(c, 0);
+		cairo_rectangle(c, px + 1, ty - font * 0.8, e.x_advance + 4, font);
+		render_set_rgb(c, th->background, 0.85);
+		cairo_fill(c);
+		set_dotted(c, 1);
 		render_set_rgb(c, th->text, 0.9);
-		trend_text(c, px + 3, rate_top + font * (2.1 + (i % 2)), 0, s);
+		trend_text(c, px + 3, ty, 0, s);
 	}
 	set_dotted(c, 0);
 done:

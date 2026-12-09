@@ -74,6 +74,8 @@ lecturas, márquelo en la tendencia mientras se graba un tramo o está en pausa.
 / Dar cuerda: se dio cuerda al reloj.
 / Nota: cualquier otra cosa, como abrir la caja o cambiar el micrófono.
 
+#shot("mark-dialog.png", [El diálogo de una marca: una nota con su texto.], width: 55%)
+
 Un texto breve es opcional, como #ui[raqueta +2]. La marca se pone al pulsar el botón,
 y el tramo queda en pausa mientras el diálogo está abierto: no se graba nada hasta
 cerrarlo, de modo que la marca y las lecturas siguientes se juntan. Si el tramo ya

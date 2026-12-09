@@ -30,6 +30,7 @@ static const struct texts {
 	const char *project, *owner, *notes;
 	const char *run_names[2];
 	const char *snapshot_notes;
+	const char *mark; // text of a mark of an event on the Trend
 } all_texts[] = {
 	{"en", "en_US.UTF-8", "USB Microphone", "Headphones", "Webcam", "Aurora 38, regulation", "A. Example",
 		"### Before and after regulating\n\n"
@@ -38,7 +39,8 @@ static const struct texts {
 		"- Run 2: after regulating the rate and the beat error.",
 		{"As received", "Regulated"},
 		"Regulated from +14 to +4 s/d. Good amplitude and low beat error.\n\n"
-		"Measure it again in 24 hours."},
+		"Measure it again in 24 hours.",
+		"microphone moved"},
 	{"es", "es_ES.UTF-8", "Micrófono USB", "Auriculares", "Cámara web", "Aurora 38, ajuste", "A. Ejemplo",
 		"### Antes y después del ajuste\n\n"
 		"Con toda la cuerda, y medido al cabo de una hora.\n\n"
@@ -46,7 +48,8 @@ static const struct texts {
 		"- Tramo 2: tras ajustar la marcha y el error de batido.",
 		{"Como llegó", "Ajustado"},
 		"Ajustado de +14 a +4 s/d. Buena amplitud y poco error de batido.\n\n"
-		"Volver a medirlo dentro de 24 horas."},
+		"Volver a medirlo dentro de 24 horas.",
+		"micrófono movido"},
 	{"de", "de_DE.UTF-8", "USB-Mikrofon", "Kopfhörer", "Webcam", "Aurora 38, Regulierung", "A. Beispiel",
 		"### Vor und nach der Regulierung\n\n"
 		"Voll aufgezogen und nach einer Stunde gemessen.\n\n"
@@ -54,7 +57,8 @@ static const struct texts {
 		"- Abschnitt 2: nach der Regulierung von Gang und Abfallfehler.",
 		{"Wie erhalten", "Reguliert"},
 		"Von +14 auf +4 s/d reguliert. Gute Amplitude und geringer Abfallfehler.\n\n"
-		"In 24 Stunden erneut messen."},
+		"In 24 Stunden erneut messen.",
+		"Mikrofon verschoben"},
 };
 static const struct texts *texts = all_texts;
 
@@ -446,7 +450,17 @@ static void measuring(struct main_window *w)
 	ui_settle();
 }
 
-/* The five positions of COSC, 5 minutes each after 30 s of settling */
+/* The dialog of a mark of an event: a note, with its text, saved before it is added */
+static void mark_dialog(GtkWidget *dialog, void *name)
+{
+	tg_toggle_set(ui_button(dialog, _("_Note")), TRUE);
+	gtk_editable_set_text(GTK_EDITABLE(ui_nth(dialog, GTK_TYPE_ENTRY, 0)), texts->mark);
+	ui_settle();
+	save(dialog, 0, name);
+}
+
+/* The five positions of COSC, 5 minutes each after 30 s of settling. In the fourth
+ * the microphone is moved, and marked on the Trend */
 static void guided(struct main_window *w)
 {
 	const int minutes = 5, settling = 30;
@@ -466,6 +480,11 @@ static void guided(struct main_window *w)
 		readings(w, m, 0, s);
 		if(step == 2)
 			save(window, 0, "guided");
+		if(step == 3) {
+			ui_expect_do(_("Mark on the Trend"), GTK_RESPONSE_ACCEPT, mark_dialog, "mark-dialog");
+			ui_menu(w, _("Mark an event…"));
+			CHECK(w->active_panel->trend->mark_count == 1 && !w->run_paused);
+		}
 		for(; s < 600 && !w->guided_hold; s += TREND_INTERVAL_S)
 			readings(w, m, s, TREND_INTERVAL_S);
 		CHECK(w->guided_hold); // the position is complete

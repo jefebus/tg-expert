@@ -75,6 +75,8 @@ real-time #ui[Trend] page, or choose #ui[Mark an event…] in the #ui[Edit] menu
 / Winding: the watch was wound.
 / Note: anything else, such as the case opened or a change of microphone.
 
+#shot("mark-dialog.png", [The dialog of a mark: a note with its text.], width: 55%)
+
 A short text is optional, as #ui[regulator +2]. The mark is placed when you
 press the button, and the run is paused while the dialog is open: nothing is
 recorded until you close it, so the mark and the readings after it meet. If the
