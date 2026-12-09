@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-08 00:06+0100\n"
+"POT-Creation-Date: 2026-12-09 16:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1166,6 +1166,36 @@ msgid ""
 "Selects the watch and applies its bph and lift angle to new measurements."
 msgstr ""
 
+#, c-format
+msgid ""
+"tg-expert did not close normally. The session had unsaved changes, saved "
+"automatically at %s."
+msgstr ""
+
+msgid ""
+"tg-expert did not close normally. The session had unsaved changes, saved "
+"automatically."
+msgstr ""
+
+#, c-format
+msgid ""
+"Recover it to go on from there: it keeps its file, %s, and its changes stay "
+"unsaved until you save them. Delete discards those changes."
+msgstr ""
+
+msgid ""
+"Recover it to go on from there: it had not been saved to a file yet, and its "
+"changes stay unsaved until you save them. Delete discards those changes."
+msgstr ""
+
+#. TRANSLATORS: button of the question before deleting a run or snapshot
+#. TRANSLATORS: button of the question before deleting readings of the Trend
+msgid "_Delete"
+msgstr ""
+
+msgid "_Recover"
+msgstr ""
+
 #. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
 #. * was corrected; the numbers are lift angles in degrees
 #, c-format
@@ -1238,11 +1268,6 @@ msgstr ""
 #. TRANSLATORS: before deleting a run; %d is the number of its snapshots, 2 or more
 #, c-format
 msgid "Its %d snapshots are deleted with it."
-msgstr ""
-
-#. TRANSLATORS: button of the question before deleting a run or snapshot
-#. TRANSLATORS: button of the question before deleting readings of the Trend
-msgid "_Delete"
 msgstr ""
 
 #. TRANSLATORS: button: start recording a new run. Short
@@ -2250,6 +2275,25 @@ msgstr ""
 msgid "Created from recording: %s"
 msgstr ""
 
+#. TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column
+msgid "time"
+msgstr ""
+
+#. TRANSLATORS: Trend page column head: average rate in this position. Short, shown in a narrow column
+msgid "rate"
+msgstr ""
+
+#. TRANSLATORS: Trend page column head: average amplitude in this position. Short, shown in a narrow column
+msgid "ampl."
+msgstr ""
+
+#, c-format
+msgid "Positional error (largest difference in rate): %.1f s/d"
+msgstr ""
+
+msgid "Measure more positions to see the positional error."
+msgstr ""
+
 msgid "This snapshot was saved without them."
 msgstr ""
 
@@ -2320,25 +2364,6 @@ msgstr ""
 #. TRANSLATORS: Trend page: the settings used for the readings. "cal" is the calibration value and stays as is
 #, c-format
 msgid "%d bph, lift angle %.0f°, cal %+.1f s/d"
-msgstr ""
-
-#. TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column
-msgid "time"
-msgstr ""
-
-#. TRANSLATORS: Trend page column head: average rate in this position. Short, shown in a narrow column
-msgid "rate"
-msgstr ""
-
-#. TRANSLATORS: Trend page column head: average amplitude in this position. Short, shown in a narrow column
-msgid "ampl."
-msgstr ""
-
-#, c-format
-msgid "Positional error (largest difference in rate): %.1f s/d"
-msgstr ""
-
-msgid "Measure more positions to see the positional error."
 msgstr ""
 
 msgid "Set the watch position to also get statistics per position."

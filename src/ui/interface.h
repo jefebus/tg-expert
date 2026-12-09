@@ -180,6 +180,8 @@ struct main_window {
 
 	guint kick_timeout;
 	guint save_timeout;
+	guint autosave_timeout;
+	int recovery_pending; // a session of a run that did not end normally waits for an answer
 };
 
 extern int preset_bph[];

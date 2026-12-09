@@ -95,6 +95,29 @@ der Uhr, wenn es keinen Projektnamen gibt. Zeichen, die in Dateinamen nicht erla
 Schlägt das Speichern fehl, bleibt die vorherige Datei, wie sie war, und die Sitzung behält ihre
 ungespeicherten Änderungen.
 
+== Automatisches Sichern <autosave>
+
+Solange die Sitzung ungespeicherte Änderungen hat, sichert das Programm sie alle
+2 Minuten in einer Wiederherstellungsdatei, `tg-expert-recovery.tgj`, im
+Einstellungsordner. Die eigene Datei der Sitzung bleibt unverändert, und die
+Änderungen bleiben ungespeichert.
+
+#ui[Speichern], #ui[Neue Sitzung], #ui[Sitzung öffnen…] und das Beenden des
+Programms löschen die Wiederherstellungsdatei. Ist sie beim nächsten Start noch
+da, wurde das Programm nicht normal beendet: Es ist abgestürzt, der Strom ist
+ausgefallen oder das System wurde heruntergefahren. Das Programm bietet dann die
+Sitzung an:
+
+/ Wiederherstellen: die Sitzung wie bei der letzten automatischen Sicherung, mit
+  ihrer Datei, falls sie eine hatte, und mit ungespeicherten Änderungen. Speichern
+  Sie sie, um sie zu behalten.
+/ Löschen: Die Wiederherstellungsdatei wird gelöscht, und diese Änderungen gehen
+  verloren.
+
+Wird die Frage ohne Antwort geschlossen, bleibt die Wiederherstellungsdatei
+erhalten, und die Frage kommt beim nächsten Start wieder. Es gehen höchstens die
+letzten 2 Minuten der Messung verloren.
+
 == Öffnen
 
 - #ui[Sitzung öffnen…] im Menü #ui[Datei].

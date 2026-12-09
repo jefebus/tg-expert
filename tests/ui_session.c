@@ -498,6 +498,116 @@ static void test_csv(struct main_window *w)
 	g_free(path);
 }
 
+/* ---- Saved automatically, recovered after an unexpected end ---- */
+
+static gchar *config_path(const char *name)
+{
+	return g_build_filename(g_get_user_config_dir(), name, NULL);
+}
+
+static int config_exists(const char *name)
+{
+	gchar *path = config_path(name);
+	int exists = g_file_test(path, G_FILE_TEST_IS_REGULAR);
+	g_free(path);
+	return exists;
+}
+
+#define RECOVERY "tg-expert-recovery.tgj"
+#define RECOVERY_INFO "tg-expert-recovery.ini"
+
+/* The recovery files of an unexpected end, kept aside by test_autosave() */
+static void copy_file(const char *from, const char *to)
+{
+	gchar *contents;
+	gsize length;
+	CHECK(g_file_get_contents(from, &contents, &length, NULL));
+	CHECK(g_file_set_contents(to, contents, length, NULL));
+	g_free(contents);
+}
+
+static void keep_recovery(int back)
+{
+	const char *names[] = {RECOVERY, RECOVERY_INFO};
+	for(int i = 0; i < 2; i++) {
+		gchar *in_config = config_path(names[i]);
+		gchar *kept = g_strconcat(ui_path("kept-"), names[i], NULL);
+		if(back)
+			copy_file(kept, in_config);
+		else
+			copy_file(in_config, kept);
+		g_free(in_config);
+		g_free(kept);
+	}
+}
+
+static void test_autosave(struct main_window *w)
+{
+	char *path = ui_path("autosaved.tgj");
+	ui_signal(w);
+	ui_readings(w, 2, 4, 280);
+	CHECK(!session_autosave(w) && !config_exists(RECOVERY)); // nothing to save
+	measure(w);
+	save_as(w, path);
+	CHECK(!session_autosave(w)); // saved
+	set_project_title(w, "Autosaved");
+	CHECK(session_autosave(w) && config_exists(RECOVERY) && config_exists(RECOVERY_INFO));
+	CHECK(modified(w)); // the session is not saved by it, nor its file written
+	struct contents c = read_session(path);
+	CHECK(!c.meta.title);
+	free_contents(&c);
+	keep_recovery(0); // as an unexpected end would leave them
+
+	/* Saved, there is nothing to recover */
+	ui_menu(w, "Save");
+	CHECK(!modified(w) && !config_exists(RECOVERY) && !config_exists(RECOVERY_INFO));
+	g_free(path);
+}
+
+static void test_recover(struct main_window *w)
+{
+	char *path = ui_path("autosaved.tgj");
+	CHECK(ui_tabs(w) == 1 && !modified(w));
+	keep_recovery(1);
+	w->recovery_pending = 1; // as found at the start
+
+	/* Closed without an answer: kept, and not overwritten meanwhile */
+	ui_expect("did not close normally", GTK_RESPONSE_DELETE_EVENT);
+	session_recovery_offer(w);
+	CHECK_DIALOGS_DONE();
+	CHECK(w->recovery_pending && config_exists(RECOVERY));
+	measure(w);
+	CHECK(!session_autosave(w));
+
+	/* Recovered: the session as it was, with its file and its changes unsaved */
+	ui_expect("did not close normally", GTK_RESPONSE_ACCEPT);
+	ui_expect(SAVE_CHANGES, GTK_RESPONSE_REJECT); // the measurement just made
+	session_recovery_offer(w);
+	CHECK_DIALOGS_DONE();
+	CHECK(!w->recovery_pending && ui_tabs(w) == 3);
+	CHECK_TEXT(w->project.title, "Autosaved");
+	CHECK(w->session_path && !strcmp(w->session_path, path) && modified(w));
+	CHECK(config_exists(RECOVERY)); // written again at once
+	gchar **recent = session_recent_read(w->config_file, RECENT_SESSIONS_MAX);
+	for(gchar **r = recent; *r; r++)
+		CHECK(!strstr(*r, RECOVERY)); // not a recent session
+	g_strfreev(recent);
+	ui_menu(w, "Save");
+	CHECK(!modified(w) && !config_exists(RECOVERY));
+	struct contents c = read_session(path);
+	CHECK_TEXT(c.meta.title, "Autosaved");
+	free_contents(&c);
+
+	/* Deleted: the session stays as it is */
+	keep_recovery(1);
+	w->recovery_pending = 1;
+	ui_expect("did not close normally", GTK_RESPONSE_REJECT);
+	session_recovery_offer(w);
+	CHECK(!w->recovery_pending && !config_exists(RECOVERY) && !config_exists(RECOVERY_INFO));
+	CHECK(ui_tabs(w) == 3 && !modified(w));
+	g_free(path);
+}
+
 int main(void)
 {
 	ui_init();
@@ -510,6 +620,8 @@ int main(void)
 	ui_run("files of older versions", test_older_files);
 	ui_run("the watch of an opened session", test_watch_of_session);
 	ui_run("CSV", test_csv);
+	ui_run("saved automatically", test_autosave);
+	ui_run_again("recovered after an unexpected end", test_recover);
 	ui_finish();
 	return 0;
 }

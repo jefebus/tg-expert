@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- The session is saved automatically every 2 minutes while it has unsaved
+  changes, to a recovery file in the settings folder; its own file is not
+  touched. If the program does not close normally (a crash, a power cut), the
+  next start offers to recover it, with its file and its changes unsaved.
+
 ### Changed
 
 - New pictures of the watch positions, which can be told apart at a glance: in
