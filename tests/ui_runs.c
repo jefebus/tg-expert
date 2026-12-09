@@ -160,6 +160,14 @@ static void test_pause(struct main_window *w)
 
 /* ---- Marks of events ---- */
 
+/* While the dialog of a mark is open the run is paused */
+static void check_paused(GtkWidget *dialog, void *data)
+{
+	UNUSED(dialog);
+	struct main_window *w = data;
+	CHECK(w->recording && w->run_paused);
+}
+
 /* In the dialog of a mark: Winding, with a text */
 static void fill_mark(GtkWidget *dialog, void *data)
 {
@@ -173,11 +181,15 @@ static void test_marks(struct main_window *w)
 	ui_readings(w, 10, 1, 280);
 	CHECK(gtk_widget_get_sensitive(w->mark_button) && ui_menu_enabled(w, "Mark an event…"));
 	CHECK(gtk_widget_get_sensitive(w->active_panel->trend_mark_button));
-	// The kind proposed first is an adjustment
-	ui_expect("Mark on the Trend", GTK_RESPONSE_ACCEPT);
+	/* The kind proposed first is an adjustment. The run is paused while the dialog is
+	 * open, and goes on settling when it closes, right after the mark */
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->active_panel->settling_spin), 20);
+	ui_expect_do("Mark on the Trend", GTK_RESPONSE_ACCEPT, check_paused, w);
 	ui_click(w->mark_button);
 	struct trend *t = w->active_panel->trend;
 	CHECK(t->mark_count == 1 && t->marks[0].kind == TREND_MARK_ADJUST && !t->marks[0].text[0]);
+	CHECK(w->recording && !w->run_paused && t->settling_until_us > 0);
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->active_panel->settling_spin), 0);
 	CHECK(session_is_modified(w));
 	ui_readings(w, 5, 3, 290);
 
@@ -186,6 +198,7 @@ static void test_marks(struct main_window *w)
 	ui_expect_do("Mark on the Trend", GTK_RESPONSE_ACCEPT, fill_mark, "full wind");
 	CHECK(press(w, GDK_KEY_m, GDK_CONTROL_MASK));
 	CHECK(t->mark_count == 2 && t->marks[1].kind == TREND_MARK_WIND);
+	CHECK(w->run_paused); // paused by the user: it stays so
 	CHECK(!strcmp(t->marks[1].text, "full wind") && t->marks[1].t >= t->marks[0].t);
 	CHECK(w->mark_kind == TREND_MARK_WIND); // proposed next time
 	// The button of the Trend page and the Edit menu ask the same

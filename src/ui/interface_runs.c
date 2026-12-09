@@ -574,7 +574,7 @@ void run_close(struct main_window *w)
 /* Pause: the run stays open, but its Trend gets no readings (and no
  * snapshot is taken) until Record, while the live display goes on. A guided
  * measurement pauses its position with it */
-static void run_pause(struct main_window *w)
+void run_pause(struct main_window *w)
 {
 	w->run_paused = 1;
 	record_update(w);
@@ -583,11 +583,12 @@ static void run_pause(struct main_window *w)
 }
 
 /* Record after Pause: the same run goes on, after a new settling time, as
- * the watch may have been moved or touched */
-static void run_resume(struct main_window *w)
+ * the watch may have been moved or touched (settle). A mark of an event that
+ * was not added, or a note, goes on without it. */
+void run_resume(struct main_window *w, int settle)
 {
 	w->run_paused = 0;
-	trend_start_settling(w->active_panel->trend, w->settling_seconds);
+	if(settle) trend_start_settling(w->active_panel->trend, w->settling_seconds);
 	op_update_settling_status(w->active_panel);
 	record_update(w);
 	guided_window_update(w);
@@ -613,7 +614,7 @@ void handle_record(GtkButton *b, struct main_window *w)
 	if(run_buttons_locked(w) && !guided_pause) return;
 	if(w->recording) {
 		if(w->run_paused)
-			run_resume(w);
+			run_resume(w, 1);
 		else
 			run_pause(w);
 		return;

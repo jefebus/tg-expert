@@ -72,8 +72,10 @@ Echtzeit-Seite #ui[Verlauf], oder wählen Sie #ui[Ereignis markieren…] im Men�
 / Notiz: alles andere, etwa das geöffnete Gehäuse oder ein anderes Mikrofon.
 
 Ein kurzer Text ist optional, etwa #ui[Rücker +2]. Die Marke wird gesetzt, wenn Sie die
-Schaltfläche drücken, nicht wenn Sie den Dialog schließen, und die gewählte Art wird beim
-nächsten Mal vorgeschlagen.
+Schaltfläche drücken, und der Abschnitt ist pausiert, solange der Dialog offen ist: Bis Sie ihn
+schließen, wird nichts aufgezeichnet, sodass Marke und folgende Messwerte aneinanderschließen. War
+der Abschnitt schon pausiert, bleibt er pausiert. Die gewählte Art wird beim nächsten Mal
+vorgeschlagen.
 
 - Die Diagramme zeigen jede Marke als gepunktete Linie mit ihrem Text, oder ohne Text mit
   ihrer Art. Die Lagenkürzel ergeben sich aus den Messwerten selbst.
@@ -81,7 +83,8 @@ nächsten Mal vorgeschlagen.
   Abfallfehler seit der letzten Marke an: die Wirkung der letzten Regulierung oder des
   Aufziehens, ohne die Messwerte davor.
 - Nach einer Regulierung oder dem Aufziehen beginnt die Stabilisierungszeit erneut (siehe
-  @settling), damit die Messwerte einer gerade berührten Uhr wegbleiben.
+  @settling), wenn der Dialog geschlossen wird, damit die Messwerte einer gerade berührten Uhr
+  wegbleiben. Eine Notiz oder #ui[Abbrechen] geht ohne sie weiter.
 - Die Marken werden mit dem Abschnitt gespeichert, erscheinen im PDF-Bericht und in den
   exportierten Daten und werden mit einem Zeitraum des Verlaufs gelöscht, der sie enthält.
   Beginnt der Verlauf neu, verschwinden seine Marken mit ihm.

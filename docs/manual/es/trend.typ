@@ -75,7 +75,9 @@ lecturas, márquelo en la tendencia mientras se graba un tramo o está en pausa.
 / Nota: cualquier otra cosa, como abrir la caja o cambiar el micrófono.
 
 Un texto breve es opcional, como #ui[raqueta +2]. La marca se pone al pulsar el botón,
-no al cerrar el diálogo, y el tipo elegido se propone la vez siguiente.
+y el tramo queda en pausa mientras el diálogo está abierto: no se graba nada hasta
+cerrarlo, de modo que la marca y las lecturas siguientes se juntan. Si el tramo ya
+estaba en pausa, sigue en pausa. El tipo elegido se propone la vez siguiente.
 
 - Los gráficos muestran cada marca como una línea de puntos con su texto, o con su tipo
   si no lo tiene. Los códigos de las posiciones salen de las propias lecturas.
@@ -83,7 +85,8 @@ no al cerrar el diálogo, y el tipo elegido se propone la vez siguiente.
   desde la última marca: el efecto del último ajuste o de la cuerda, sin las lecturas
   anteriores.
 - Tras un ajuste o dar cuerda vuelve a empezar el tiempo de estabilización (consulte
-  @settling), para dejar fuera las lecturas de un reloj recién tocado.
+  @settling) al cerrar el diálogo, para dejar fuera las lecturas de un reloj recién
+  tocado. Una nota, o #ui[Cancelar], sigue sin él.
 - Las marcas se guardan con el tramo, aparecen en el informe PDF y en los datos
   exportados, y se eliminan con un intervalo de la tendencia que las contenga. Si la
   tendencia vuelve a empezar, sus marcas desaparecen con ella.

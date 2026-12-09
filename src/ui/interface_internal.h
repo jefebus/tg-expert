@@ -515,6 +515,15 @@ void run_start_new(struct main_window *w, int number);
  * @param w Main window.
  */
 void run_close(struct main_window *w);
+/** @brief Pause the run being recorded: it stays open without readings.
+ * @param w Main window.
+ */
+void run_pause(struct main_window *w);
+/** @brief Go on with the paused run.
+ * @param w Main window.
+ * @param settle Nonzero to start the settling time again.
+ */
+void run_resume(struct main_window *w, int settle);
 /** @brief Handle the Record/Pause button: start a run, pause it or go on with it.
  * @param b Activated button.
  * @param w Main window.

@@ -7,7 +7,8 @@
 - Marks of events on the Trend: Mark in the measurement bar, Edit > Mark an
   event… (Ctrl+M) or the button under the graphs of the real-time Trend page marks
   an adjustment (regulator, stud), winding or a note, with an optional text,
-  while a run is recorded or paused. The graphs show them as dotted lines, the
+  while a run is recorded or paused; the run is paused while the dialog is open,
+  so the mark and what follows it meet. The graphs show them as dotted lines, the
   Trend page gives the averages since the last mark, and after an adjustment
   or winding the readings settle again. They are saved in the session (older
   versions ignore them), shown in the PDF report, exported in a new last column

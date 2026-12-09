@@ -76,8 +76,10 @@ real-time #ui[Trend] page, or choose #ui[Mark an event…] in the #ui[Edit] menu
 / Note: anything else, such as the case opened or a change of microphone.
 
 A short text is optional, as #ui[regulator +2]. The mark is placed when you
-press the button, not when you close the dialog, and the kind you chose is
-proposed next time.
+press the button, and the run is paused while the dialog is open: nothing is
+recorded until you close it, so the mark and the readings after it meet. If the
+run was already paused, it stays paused. The kind you chose is proposed next
+time.
 
 - The graphs show each mark as a dotted line with its text, or its kind
   without one. The codes of the positions are marked from the readings
@@ -86,7 +88,8 @@ proposed next time.
   error since the last mark: the effect of the last adjustment or winding,
   without the readings before it.
 - After an adjustment or winding the settling time starts again (see
-  @settling), so that the readings of a watch just touched are left out.
+  @settling) when the dialog closes, so that the readings of a watch just
+  touched are left out. A note, or #ui[Cancel], goes on without it.
 - The marks are saved with the run, appear in the PDF report and in the
   exported data, and are deleted with a range of the Trend that holds them. If
   the Trend starts over, its marks go with it.

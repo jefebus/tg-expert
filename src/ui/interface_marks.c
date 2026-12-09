@@ -21,8 +21,10 @@
  * button of the measurement bar, Edit > Mark an event… (Ctrl+M, from any tab)
  * and the button of the live Trend page ask for the kind and the text;
  * the mark is at the moment the button was pressed, also while the run is
- * paused (winding the watch during a pause is usual). After an adjustment or
- * winding the readings settle again, as after a change of position. */
+ * paused (winding the watch during a pause is usual). While the dialog is
+ * open the run is paused, so that the mark and what follows it meet: after an
+ * adjustment or winding the readings settle again from when the dialog closes,
+ * as after a change of position, and nothing is recorded in between. */
 
 #include "interface_internal.h"
 
@@ -32,6 +34,7 @@ struct mark_dialog {
 	double t;	       // when it was asked, s since the start of the Trend
 	gint64 trend_start_us; // of that Trend, to see if it started over meanwhile
 	int run;
+	int paused_here; // the dialog paused the run, and goes on with it when it closes
 };
 
 /* Marks can be set on the run being recorded, also paused, but not while calibrating */
@@ -52,32 +55,40 @@ void mark_update(struct main_window *w)
 		set_menu_item_enabled(w, w->mark_action, available);
 }
 
+/* The mark added (accepted), with its kind; 0 if none */
+static int add_mark(struct mark_dialog *md, int *kind)
+{
+	struct main_window *w = md->w;
+	*kind = TREND_MARK_NOTE;
+	for(int k = 0; k < TREND_MARK_KINDS; k++)
+		if(tg_toggle_get(md->kinds[k])) *kind = k;
+	w->mark_kind = *kind; // proposed next time
+	// The run may have ended meanwhile, or its Trend started over: then it is now
+	if(!marks_available(w) || w->run_number != md->run) return 0;
+	struct trend *t = w->active_panel->trend;
+	double at = md->trend_start_us && t->start_us != md->trend_start_us ? trend_now_s(t) : md->t;
+	if(trend_add_mark(t, at, *kind, gtk_editable_get_text(GTK_EDITABLE(md->entry)))) {
+		tg_message(GTK_WINDOW(w->window), GTK_MESSAGE_WARNING, _("The mark was not added"),
+			_("A Trend has at most 1000 marks."));
+		return 0;
+	}
+	session_mark_changed(w);
+	gtk_widget_queue_draw(w->active_panel->trend_drawing_area);
+	return 1;
+}
+
 static void mark_answered(GtkWidget *dialog, int response, void *data)
 {
 	UNUSED(dialog);
 	struct mark_dialog *md = data;
 	struct main_window *w = md->w;
-	if(response != GTK_RESPONSE_ACCEPT) return;
 	int kind = TREND_MARK_NOTE;
-	for(int k = 0; k < TREND_MARK_KINDS; k++)
-		if(tg_toggle_get(md->kinds[k])) kind = k;
-	w->mark_kind = kind; // proposed next time
-	// The run may have ended meanwhile, or its Trend started over: then it is now
-	if(!marks_available(w) || w->run_number != md->run) return;
-	struct trend *t = w->active_panel->trend;
-	double at = md->trend_start_us && t->start_us != md->trend_start_us ? trend_now_s(t) : md->t;
-	if(trend_add_mark(t, at, kind, gtk_editable_get_text(GTK_EDITABLE(md->entry)))) {
-		tg_message(GTK_WINDOW(w->window), GTK_MESSAGE_WARNING, _("The mark was not added"),
-			_("A Trend has at most 1000 marks."));
-		return;
-	}
-	// The watch was touched: its readings settle again, as after a change of position
-	if(kind != TREND_MARK_NOTE) {
-		trend_start_settling(t, w->settling_seconds);
-		op_update_settling_status(w->active_panel);
-	}
-	session_mark_changed(w);
-	gtk_widget_queue_draw(w->active_panel->trend_drawing_area);
+	int added = response == GTK_RESPONSE_ACCEPT && add_mark(md, &kind);
+	/* The run paused by the dialog goes on, if it is still the one paused. The watch
+	 * was touched after an adjustment or winding: the readings settle again from now,
+	 * right after the mark. A run paused by the user stays paused; Record settles. */
+	if(md->paused_here && w->recording && w->run_paused && w->run_number == md->run)
+		run_resume(w, added && kind != TREND_MARK_NOTE);
 }
 
 void handle_mark(GtkButton *b, struct main_window *w)
@@ -90,6 +101,11 @@ void handle_mark(GtkButton *b, struct main_window *w)
 	md->t = trend_now_s(t);
 	md->trend_start_us = t->count || t->emptied ? t->start_us : 0;
 	md->run = w->run_number;
+	// Nothing is recorded while the dialog is open (see above)
+	if(!w->run_paused) {
+		run_pause(w);
+		md->paused_here = 1;
+	}
 
 	/* TRANSLATORS: title of the dialog that adds a mark of an event to the Trend */
 	GtkWidget *dialog = gtk_dialog_new_with_buttons(_("Mark on the Trend"),
@@ -147,8 +163,9 @@ void handle_mark(GtkButton *b, struct main_window *w)
 	gtk_widget_set_margin_top(md->entry, TG_SPACE_SM);
 	tg_box_pack(GTK_BOX(content), md->entry, FALSE, FALSE, 0);
 	tg_box_pack(GTK_BOX(content),
-		tg_help_label_new(_("After an adjustment or winding the readings settle again, "
-				    "and the Trend page shows the averages since the last mark.")),
+		tg_help_label_new(_("The run is paused until this closes. After an adjustment or "
+				    "winding the readings settle again, and the Trend page shows "
+				    "the averages since the last mark.")),
 		FALSE, FALSE, 0);
 	gtk_widget_grab_focus(md->entry);
 	tg_dialog_open(dialog, mark_answered, md, g_free);
