@@ -265,6 +265,7 @@ static void remove_runtime_timers(struct main_window *w)
 		g_source_remove(w->save_timeout);
 		w->save_timeout = 0;
 	}
+	session_recovery_stop(w);
 }
 
 static void startup_audio_answered(GtkWidget *dialog, int response, void *w)
@@ -462,6 +463,8 @@ static void kill_computer(struct main_window *w)
 static gboolean quit(struct main_window *w)
 {
 	remove_runtime_timers(w);
+	// A normal end: the changes were saved or discarded on purpose
+	session_recovery_forget(w);
 	w->zombie = 1;
 	if(w->computer) {
 		lock_computer(w->computer);
@@ -948,6 +951,8 @@ static void start_interface(GApplication *app, void *p)
 
 	struct main_window *w = tg_malloc(sizeof(struct main_window));
 	w->app = GTK_APPLICATION(app);
+	w->autosave_timeout = 0;
+	session_recovery_init(w); // before anything marks the session saved
 
 	w->zombie = 0;
 	w->controls_active = 1;
@@ -1167,6 +1172,7 @@ static void start_interface(GApplication *app, void *p)
 		g_timeout_add_full(G_PRIORITY_LOW, 100, (GSourceFunc)kick_computer, w, NULL);
 	w->save_timeout = g_timeout_add_full(
 		G_PRIORITY_LOW, 10000, (GSourceFunc)save_on_change_timer, w, NULL);
+	session_recovery_start(w);
 #ifdef DEBUG
 	if(testing) g_timeout_add_full(G_PRIORITY_LOW, 3000, (GSourceFunc)quit, w, NULL);
 #endif

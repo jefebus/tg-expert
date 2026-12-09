@@ -99,6 +99,26 @@ admiten en los nombres de archivo se sustituyen por `_`.
 Si no se puede guardar, el archivo anterior queda como estaba y la sesión conserva sus
 cambios sin guardar.
 
+== Guardado automático <autosave>
+
+Mientras la sesión tiene cambios sin guardar, o graba un tramo y aún no tiene
+archivo, el programa la guarda cada 2 minutos en un archivo de recuperación, `tg-expert-recovery.tgj`, en la carpeta de
+configuración. El archivo de la sesión no se modifica y los cambios siguen sin
+guardar.
+
+#ui[Guardar], #ui[Sesión nueva], #ui[Abrir sesión…] y salir del programa eliminan el
+archivo de recuperación. Si sigue ahí al iniciar el programa, este no se cerró de
+forma normal: falló, se fue la luz o se apagó el sistema. El programa ofrece
+entonces la sesión:
+
+/ Recuperar: la sesión tal como estaba en el último guardado automático, con su
+  archivo, si lo tenía, y sus cambios sin guardar. Guárdela para conservarlos.
+/ Eliminar: se elimina el archivo de recuperación y esos cambios se pierden.
+
+Si cierra la pregunta sin responder, el archivo de recuperación se conserva y la
+pregunta vuelve al iniciar el programa. Como mucho se pierden los últimos 2
+minutos de medición.
+
 == Abrir
 
 - #ui[Abrir sesión…] en el menú #ui[Archivo].

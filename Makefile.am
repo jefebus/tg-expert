@@ -68,6 +68,7 @@ APP_SOURCES = src/core/algo.c \
 		   src/ui/interface_menu.c \
 		   src/ui/interface_runs.c \
 		   src/ui/interface_session.c \
+		   src/ui/interface_recovery.c \
 		   src/ui/interface_tabs.c \
 		   src/ui/interface_watch.c \
 		   src/ui/notes_panel.c \

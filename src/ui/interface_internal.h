@@ -328,6 +328,58 @@ typedef void (*session_done)(struct main_window *w, int ok, void *data);
  */
 void session_confirm_discard(
 	struct main_window *w, session_done done, void *data, GDestroyNotify free_data);
+/** @brief Write the whole session to a file, safely, without making it the
+ * session's file (the session stays as it is).
+ * @param w Main window.
+ * @param path File to write.
+ * @return 0 on success.
+ */
+int session_write(struct main_window *w, const char *path);
+/** @brief Replace the session with the one in a file, without asking about
+ * unsaved changes.
+ * @param w Main window.
+ * @param path File to read.
+ * @param session_file The session's file from now on: @p path, another file
+ * (a recovered session keeps the file it had), or NULL for none. Only when it
+ * is @p path does the file go to Open recent.
+ * @return 1 if opened.
+ */
+int session_load(struct main_window *w, const char *path, const char *session_file);
+
+/* Automatic saving and recovery (interface_recovery.c) */
+
+/** @brief At the start, before anything marks the session saved: notes
+ * whether a session of a run that did not end normally is waiting to be
+ * recovered, so that it is kept until the user answers.
+ * @param w Main window.
+ */
+void session_recovery_init(struct main_window *w);
+/** @brief Once the window is up: start saving automatically and offer the
+ * session waiting to be recovered, if any.
+ * @param w Main window.
+ */
+void session_recovery_start(struct main_window *w);
+/** @brief Save the session to the recovery file now, if it has unsaved
+ * changes, or records a run with readings and has no file yet, and no
+ * recovery is waiting for an answer.
+ * @param w Main window.
+ * @return 1 if written.
+ */
+int session_autosave(struct main_window *w);
+/** @brief Offer the session waiting to be recovered, if any.
+ * @param w Main window.
+ */
+void session_recovery_offer(struct main_window *w);
+/** @brief Nothing is left to recover (the session was saved, replaced or
+ * closed on purpose): the recovery file is deleted, unless one is waiting for
+ * an answer.
+ * @param w Main window.
+ */
+void session_recovery_forget(struct main_window *w);
+/** @brief Stop saving automatically (the program ends).
+ * @param w Main window.
+ */
+void session_recovery_stop(struct main_window *w);
 /** @brief Handle the session information bar's response.
  * @param bar Information bar.
  * @param response Response identifier.

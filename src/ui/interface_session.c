@@ -295,10 +295,11 @@ void session_mark_changed(struct main_window *w)
 	session_update_title(w);
 }
 
-/* The session now matches its file (or is new and empty) */
+/* The session now matches its file (or is new and empty): nothing to recover */
 void session_mark_saved(struct main_window *w)
 {
 	const struct trend *t = w->active_panel ? w->active_panel->trend : NULL;
+	session_recovery_forget(w);
 	w->session_dirty = 0;
 	w->saved_trend_count = t ? t->count : 0;
 	w->saved_trend_start_us = t ? t->start_us : 0;
@@ -370,8 +371,7 @@ static int session_writer(FILE *f, void *data)
 	return write_file(f, c->s, c->names, c->trends, c->count, c->meta);
 }
 
-/* Write the whole session to path, safely. 0 on success. */
-static int session_write(struct main_window *w, const char *path)
+int session_write(struct main_window *w, const char *path)
 {
 	int pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
 	struct snapshot **s = g_new0(struct snapshot *, pages + 1);
@@ -730,8 +730,7 @@ static void session_remember(struct main_window *w, const char *path)
 	recent_menu_update(w);
 }
 
-/* The session in the file, replacing the current one: 1 if opened */
-static int session_open_now(struct main_window *w, const char *path)
+int session_load(struct main_window *w, const char *path, const char *session_file)
 {
 	FILE *f = fopen_check((char *)path, "rb", w);
 	if(!f) return 0;
@@ -742,7 +741,7 @@ static int session_open_now(struct main_window *w, const char *path)
 	struct project_metadata meta;
 	int failed = read_file(f, &s, &names, &trends, &cnt, &meta);
 	fclose(f);
-	gchar *base = g_path_get_basename(path);
+	gchar *base = g_path_get_basename(session_file ? session_file : path);
 	if(failed) {
 		gchar *text = g_strdup_printf(_("Error reading file: %s"), base);
 		tg_message(GTK_WINDOW(w->window), GTK_MESSAGE_ERROR, text, NULL);
@@ -797,7 +796,7 @@ static int session_open_now(struct main_window *w, const char *path)
 	free(trends);
 	g_free(base);
 	tabs_reorder(w);
-	w->session_path = g_strdup(path);
+	w->session_path = g_strdup(session_file);
 	w->session_updating--;
 	// An opened session is paused: Record starts its next run
 	w->recording = 0;
@@ -806,8 +805,10 @@ static int session_open_now(struct main_window *w, const char *path)
 	w->run_number_used = w->run_number - 1;
 	record_update(w);
 	notes_refresh_snapshot(w);
-	add_recent_file(path);
-	session_remember(w, path);
+	if(session_file && !strcmp(session_file, path)) { // not a recovered session
+		add_recent_file(path);
+		session_remember(w, path);
+	}
 	update_export_item(w);
 	session_mark_saved(w);
 	session_show_watch_notice(w, have_ref, ref_bph, ref_la);
@@ -830,7 +831,7 @@ static void open_request_free(void *data)
 static void open_after_discard(struct main_window *w, int ok, void *data)
 {
 	struct open_request *r = data;
-	if(ok) ok = session_open_now(w, r->path);
+	if(ok) ok = session_load(w, r->path, r->path);
 	if(r->st) step_finish(r->st, ok);
 	r->st = NULL;
 }

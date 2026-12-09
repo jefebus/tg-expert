@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-08 00:06+0100\n"
+"POT-Creation-Date: 2026-12-09 16:10+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -1401,6 +1401,36 @@ msgstr ""
 "Wählt die Uhr und übernimmt ihre bph und ihren Hebungswinkel für neue "
 "Messungen."
 
+#, c-format
+msgid ""
+"tg-expert did not close normally. The session had unsaved changes, saved "
+"automatically at %s."
+msgstr "tg-expert wurde nicht normal beendet. Die Sitzung hatte ungespeicherte Änderungen, die um %s automatisch gesichert wurden."
+
+msgid ""
+"tg-expert did not close normally. The session had unsaved changes, saved "
+"automatically."
+msgstr "tg-expert wurde nicht normal beendet. Die Sitzung hatte ungespeicherte Änderungen, die automatisch gesichert wurden."
+
+#, c-format
+msgid ""
+"Recover it to go on from there: it keeps its file, %s, and its changes stay "
+"unsaved until you save them. Delete discards those changes."
+msgstr "Stellen Sie sie wieder her, um dort weiterzumachen: Sie behält ihre Datei, %s, und ihre Änderungen bleiben ungespeichert, bis Sie sie speichern. Löschen verwirft diese Änderungen."
+
+msgid ""
+"Recover it to go on from there: it had not been saved to a file yet, and its "
+"changes stay unsaved until you save them. Delete discards those changes."
+msgstr "Stellen Sie sie wieder her, um dort weiterzumachen: Sie war noch in keiner Datei gespeichert, und ihre Änderungen bleiben ungespeichert, bis Sie sie speichern. Löschen verwirft diese Änderungen."
+
+#. TRANSLATORS: button of the question before deleting a run or snapshot
+#. TRANSLATORS: button of the question before deleting readings of the Trend
+msgid "_Delete"
+msgstr "_Löschen"
+
+msgid "_Recover"
+msgstr "_Wiederherstellen"
+
 #. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
 #. * was corrected; the numbers are lift angles in degrees
 #, c-format
@@ -1481,11 +1511,6 @@ msgstr "Seine Aufnahme wird mit ihm gelöscht."
 #, c-format
 msgid "Its %d snapshots are deleted with it."
 msgstr "Seine %d Aufnahmen werden mit ihm gelöscht."
-
-#. TRANSLATORS: button of the question before deleting a run or snapshot
-#. TRANSLATORS: button of the question before deleting readings of the Trend
-msgid "_Delete"
-msgstr "_Löschen"
 
 #. TRANSLATORS: button: start recording a new run. Short
 msgid "Record"
@@ -2631,6 +2656,25 @@ msgstr "Gültig"
 msgid "Created from recording: %s"
 msgstr "Erstellt aus der Audiodatei: %s"
 
+#. TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column
+msgid "time"
+msgstr "Zeit"
+
+#. TRANSLATORS: Trend page column head: average rate in this position. Short, shown in a narrow column
+msgid "rate"
+msgstr "Gangabw."
+
+#. TRANSLATORS: Trend page column head: average amplitude in this position. Short, shown in a narrow column
+msgid "ampl."
+msgstr "Ampl."
+
+#, c-format
+msgid "Positional error (largest difference in rate): %.1f s/d"
+msgstr "Lagenfehler (größte Gangdifferenz): %.1f s/d"
+
+msgid "Measure more positions to see the positional error."
+msgstr "Messen Sie weitere Lagen, um den Lagenfehler zu sehen."
+
 msgid "This snapshot was saved without them."
 msgstr "Diese Aufnahme wurde ohne sie gespeichert."
 
@@ -2702,25 +2746,6 @@ msgstr "%s seit dem Start, %.0f %% mit Signal"
 #, c-format
 msgid "%d bph, lift angle %.0f°, cal %+.1f s/d"
 msgstr "%d bph, Hebungswinkel %.0f°, cal %+.1f s/d"
-
-#. TRANSLATORS: Trend page column head: time spent in this position (duration). Short, shown in a narrow column
-msgid "time"
-msgstr "Zeit"
-
-#. TRANSLATORS: Trend page column head: average rate in this position. Short, shown in a narrow column
-msgid "rate"
-msgstr "Gangabw."
-
-#. TRANSLATORS: Trend page column head: average amplitude in this position. Short, shown in a narrow column
-msgid "ampl."
-msgstr "Ampl."
-
-#, c-format
-msgid "Positional error (largest difference in rate): %.1f s/d"
-msgstr "Lagenfehler (größte Gangdifferenz): %.1f s/d"
-
-msgid "Measure more positions to see the positional error."
-msgstr "Messen Sie weitere Lagen, um den Lagenfehler zu sehen."
 
 msgid "Set the watch position to also get statistics per position."
 msgstr ""

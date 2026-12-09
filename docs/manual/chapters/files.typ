@@ -98,6 +98,24 @@ hold become `_`.
 If saving fails, the previous file stays as it was and the session keeps its
 unsaved changes.
 
+== Automatic saving <autosave>
+
+While the session has unsaved changes, or records a run before it has a file, the
+program saves it every 2 minutes to a recovery file, `tg-expert-recovery.tgj` in the settings folder. The session's own
+file is not touched, and the changes stay unsaved.
+
+#ui[Save], #ui[New session], #ui[Open session…] and quitting delete the recovery
+file. If it is still there at the next start, the program did not close normally:
+it crashed, the power went off or the system shut down. The program then offers
+the session:
+
+/ Recover: the session as it was at the last automatic save, with its own file,
+  if it had one, and its changes unsaved. Save it to keep them.
+/ Delete: the recovery file is deleted, and those changes are lost.
+
+Closing the question without an answer keeps the recovery file, and the question
+comes again at the next start. At most the last 2 minutes of measurement are lost.
+
 == Opening
 
 - #ui[Open session…] in the #ui[File] menu.
