@@ -120,6 +120,37 @@ static void test_tracking_uses_published_buffer(void)
 	assert(select_best_ready_buffer(buffers) == NSTEPS - 2);
 }
 
+/* geckota_jumping: the 8 s window took each beat for a period (a harmonic) while the shorter ones
+ * kept the beat rate. Chosen as the longest, it gave events between the beats and swapped tic
+ * and toc in the paperstrip. */
+static void test_harmonic_window_rejected(void)
+{
+	struct processing_buffers buffers[NSTEPS] = {0};
+	algorithm_parameters[ALG_PERIOD_SIGMA] = .001;
+	for(int i = 0; i < NSTEPS; i++) {
+		buffers[i].ready = 1;
+		buffers[i].period = 16000;
+		buffers[i].sigma = 1;
+	}
+	buffers[NSTEPS - 1].period = 8000;
+	reject_inconsistent_periods(buffers, 15998);
+	assert(!buffers[NSTEPS - 1].ready);
+	assert(buffers[NSTEPS - 1].detection_status == DETECTION_STATUS_UNSTABLE);
+	assert(select_best_ready_buffer(buffers) == NSTEPS - 2);
+
+	/* None agrees with the cycles before: a new beat rate, taken as always */
+	for(int i = 0; i < NSTEPS; i++) {
+		buffers[i].ready = 1;
+		buffers[i].period = 12000;
+	}
+	reject_inconsistent_periods(buffers, 16000);
+	assert(select_best_ready_buffer(buffers) == NSTEPS - 1);
+	/* Nor without cycles before */
+	buffers[NSTEPS - 1].period = 6000;
+	reject_inconsistent_periods(buffers, 0);
+	assert(buffers[NSTEPS - 1].ready);
+}
+
 /* Unlock, impulse and drop blocks as in patek324_DU_30min: the tic's impulse block is louder
  * than its drop block, and the toc's reference sits on the impulse block. Each drop block has a
  * double maximum, so its first maximum must be the endpoint. */
@@ -650,6 +681,7 @@ int main(void)
 	test_fall_interval();
 	test_tic_toc_tracking();
 	test_tracking_uses_published_buffer();
+	test_harmonic_window_rejected();
 	test_louder_middle_block();
 	test_noise_before_beat();
 	test_isolated_onset();

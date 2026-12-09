@@ -116,21 +116,25 @@ int analyze_pa_data(
 {
 	struct processing_buffers *p = pd->buffers;
 	fill_buffers(p, pd->is_light, end);
-	/* Which beat is the tic follows from the cycle before. The Trend readings
-	 * (with an end) keep their own, so that they do not depend on the cycles
-	 * shown in between, whose number depends on the pace of the analysis. */
+	/* Trend readings keep their own reference, independent of the live cadence.
+	 * Live cycles follow that reference once available: a transient harmonic in
+	 * between readings must not establish a competing tic/toc polarity. */
 	uint64_t *last_tic = end ? &pd->reading_last_tic : &pd->last_tic;
 	uint64_t *last_toc = end ? &pd->reading_last_toc : &pd->last_toc;
 	double *last_period = end ? &pd->reading_last_period : &pd->last_period;
+	int use_reading = !end && pd->reading_last_period > 0;
+	uint64_t reference_tic = use_reading ? pd->reading_last_tic : *last_tic;
+	uint64_t reference_toc = use_reading ? pd->reading_last_toc : *last_toc;
+	double reference_period = use_reading ? pd->reading_last_period : *last_period;
 
 	int i;
 	for(i = 0; i < NSTEPS; i++) {
 		p[i].candidate_period = 0;
 		p[i].ready = 0;
 		p[i].period_ready = 0;
-		p[i].last_tic = *last_tic;
-		p[i].last_toc = *last_toc;
-		p[i].previous_period = *last_period;
+		p[i].last_tic = reference_tic;
+		p[i].last_toc = reference_toc;
+		p[i].previous_period = reference_period;
 		p[i].events_from = events_from;
 	}
 	debug("\nSTART OF COMPUTATION CYCLE\n\n");
@@ -159,6 +163,7 @@ int analyze_pa_data(
 		p[j].ready = 0;
 		p[j].period_ready = 0;
 	}
+	reject_inconsistent_periods(p, reference_period);
 	int selected = select_best_ready_buffer(p);
 	if(selected >= 0) {
 		*last_tic = p[selected].last_tic;

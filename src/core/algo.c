@@ -1072,6 +1072,28 @@ static uint64_t event_timestamp(const struct processing_buffers *p, int position
 	return p->timestamp >= offset ? p->timestamp - offset : 0;
 }
 
+/* Two periods are the same beat rate, give or take what the tracking of tic and toc allows */
+static int same_period(double a, double b)
+{
+	return fabs(a - b) <= MAX(a, b) * .01;
+}
+
+void reject_inconsistent_periods(struct processing_buffers *buffers, double reference_period)
+{
+	if(!(reference_period > 0) || !isfinite(reference_period)) return;
+	int agree = 0;
+	for(int i = 0; i < NSTEPS; i++)
+		if(buffers[i].ready && same_period(buffers[i].period, reference_period)) agree = 1;
+	if(!agree) return; // a new beat rate, or none yet: the longest buffer, as always
+	for(int i = 0; i < NSTEPS; i++)
+		if(buffers[i].ready && !same_period(buffers[i].period, reference_period)) {
+			debug("step %d: period %f rejected, the others keep %f\n", i,
+				buffers[i].period, reference_period);
+			buffers[i].ready = 0;
+			buffers[i].detection_status = DETECTION_STATUS_UNSTABLE;
+		}
+}
+
 int select_best_ready_buffer(const struct processing_buffers *buffers)
 {
 	for(int i = NSTEPS - 1; i >= 0; i--)
