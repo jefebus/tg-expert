@@ -66,7 +66,7 @@ void notes_refresh_snapshot(struct main_window *w)
 			w->notes, &op->snst->notes, label ? gtk_label_get_text(label) : NULL, NULL);
 	} else if(w->recording) {
 		// The real-time tab: the notes of the run being recorded, which go
-		// with it to its tab on Pause and into the file on Save
+		// with it to its tab on Stop and into the file on Save
 		gchar *run = measurement_run_title(w->run_number);
 		/* TRANSLATORS: the run being recorded, in the notes panel; %s is "Run 2" */
 		gchar *title = g_strdup_printf(_("%s (in progress)"), run);
@@ -75,7 +75,7 @@ void notes_refresh_snapshot(struct main_window *w)
 		g_free(run);
 	} else
 		notes_panel_show_measurement(w->notes, NULL, NULL,
-			_("Paused: no run is being recorded. Select a run or snapshot tab to write its notes, or press Record."));
+			_("Stopped: no run is being recorded. Select a run or snapshot tab to write its notes, or press Record."));
 }
 
 void handle_tab_changed(GtkNotebook *nbk, GtkWidget *panel, guint x, struct main_window *w)

@@ -53,7 +53,7 @@ enum guided_cancel {
 	GUIDED_CANCEL_NONE,
 	GUIDED_CANCEL_USER,  // stopped by the user
 	GUIDED_CANCEL_RESET, // the Trend started over (a setting changed, Reset)
-	GUIDED_CANCEL_RUN    // the run ended (another session, Pause)
+	GUIDED_CANCEL_RUN    // the run ended (another session, Stop)
 };
 struct guided {
 	enum guided_state state;

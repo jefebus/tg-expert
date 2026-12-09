@@ -1,5 +1,5 @@
 /* Runs and snapshots in their tabs, and the saved watches, used as a person would (see
- * ui_harness.h): Record and Pause, names and positions, deleting (TG-35), correcting the watch
+ * ui_harness.h): Record, Pause and Stop, names and positions, deleting (TG-35), correcting the watch
  * or the lift angle, and saving, choosing and deleting a watch. */
 #include "ui_harness.h"
 
@@ -53,17 +53,18 @@ static gboolean press(struct main_window *w, guint key, guint modifiers)
 	return handled;
 }
 
-/* ---- Record, Pause and snapshots ---- */
+/* ---- Record, Pause, Stop and snapshots ---- */
 
 static void test_runs(struct main_window *w)
 {
 	/* Nothing measured: nothing to keep, and nothing to take a snapshot of */
 	CHECK(w->recording && w->run_number == 1);
 	CHECK(press(w, GDK_KEY_space, GDK_CONTROL_MASK));
-	ui_click(w->record_button);
+	ui_click(w->stop_button);
 	CHECK(!w->recording && ui_tabs(w) == 1);
 	CHECK(!strcmp(ui_button_text(w->record_button), "Record"));
-	CHECK_TEXT(gtk_label_get_text(GTK_LABEL(w->live_tab_label)), "paused");
+	CHECK_TEXT(gtk_label_get_text(GTK_LABEL(w->live_tab_label)), "stopped");
+	CHECK(!gtk_widget_get_sensitive(w->stop_button));
 	ui_menu(w, "New session");
 	CHECK(w->recording && w->run_number == 1);
 	ui_signal(w);
@@ -79,8 +80,8 @@ static void test_runs(struct main_window *w)
 	CHECK_TABS(w, "1.2 (CR)", "1.1 (DU)");
 	CHECK(w->recording && w->active_panel->trend->count == 5);
 
-	/* Pause closes it into its tab, and Record starts another from zero */
-	ui_click(w->record_button);
+	/* Stop closes it into its tab, and Record starts another from zero */
+	ui_click(w->stop_button);
 	CHECK_TABS(w, "Run 1", "1.2 (CR)", "1.1 (DU)");
 	CHECK(w->active_panel->trend->count == 0);
 	ui_readings(w, 3, 1, 280);
@@ -124,6 +125,39 @@ static void test_runs(struct main_window *w)
 	CHECK(gtk_combo_box_get_active(GTK_COMBO_BOX(w->snapshot_position_combo)) == POS_NONE);
 }
 
+/* Pause keeps the run open without readings; Record goes on with it after a
+ * new settling time, and only Stop closes it */
+static void test_pause(struct main_window *w)
+{
+	ui_signal(w);
+	ui_readings(w, 4, 1, 280);
+	CHECK(w->active_panel->trend->count == 4);
+	ui_click(w->record_button);
+	CHECK(w->recording && w->run_paused && ui_tabs(w) == 1);
+	CHECK(!strcmp(ui_button_text(w->record_button), "Record"));
+	CHECK(gtk_widget_get_sensitive(w->stop_button));
+	CHECK_TEXT(gtk_label_get_text(GTK_LABEL(w->live_tab_label)), "Run 1");
+	ui_readings(w, 3, 1, 280);
+	CHECK(w->active_panel->trend->count == 4);
+	CHECK(!gtk_widget_get_sensitive(w->snapshot_button));
+
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->active_panel->settling_spin), 20);
+	ui_click(w->record_button);
+	CHECK(w->recording && !w->run_paused && w->run_number == 1);
+	CHECK(!strcmp(ui_button_text(w->record_button), "Pause"));
+	CHECK(w->active_panel->trend->settling_until_us > 0);
+	ui_readings(w, 3, 1, 280);
+	CHECK(w->active_panel->trend->count == 7);
+
+	/* Stop also from a pause: one run, with all its readings */
+	ui_click(w->record_button);
+	ui_click(w->stop_button);
+	CHECK(!w->recording && !w->run_paused);
+	CHECK_TABS(w, "Run 1");
+	CHECK(ui_select_tab(w, 1)->trend->count == 7);
+	ui_select_tab(w, 0);
+}
+
 /* ---- Deleting ---- */
 
 static void test_delete(struct main_window *w)
@@ -134,7 +168,7 @@ static void test_delete(struct main_window *w)
 		ui_readings(w, 2, 1, 280);
 		for(int i = 0; i < 3 - run; i++) // run 1 has two snapshots, run 2 has one
 			ui_click(w->snapshot_button);
-		ui_click(w->record_button);
+		ui_click(w->stop_button);
 		if(run < 3) ui_click(w->record_button);
 	}
 	CHECK_TABS(w, "Run 3", "Run 2", "2.1", "Run 1", "1.2", "1.1");
@@ -248,11 +282,11 @@ static void test_lift_angle(struct main_window *w)
 	ui_signal(w);
 	ui_readings(w, 5, 3, 280);
 	ui_click(w->snapshot_button);
-	ui_click(w->record_button);
+	ui_click(w->stop_button);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->la_spin_button), 48);
 	ui_click(w->record_button);
 	ui_readings(w, 5, 3, 280);
-	ui_click(w->record_button);
+	ui_click(w->stop_button);
 	CHECK_TABS(w, "Run 2", "Run 1", "1.1");
 	CHECK(!g_action_get_enabled(G_ACTION(w->lift_angle_action))); // on the real-time tab
 	struct output_panel *run2 = ui_select_tab(w, 1), *snap = ui_select_tab(w, 3);
@@ -439,6 +473,7 @@ int main(void)
 {
 	ui_init();
 	ui_run("runs and snapshots", test_runs);
+	ui_run("pause and stop", test_pause);
 	ui_run("deleting", test_delete);
 	ui_run("correcting the lift angle", test_lift_angle);
 	ui_run("saved watches", test_watches);

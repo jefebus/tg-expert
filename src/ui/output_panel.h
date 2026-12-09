@@ -71,7 +71,7 @@ struct output_panel {
 	struct trend *trend;	      // owned; NULL for snapshots (only runs have one)
 	GtkWidget *trend_page;	      // the Trend and Correlations pages of right_stack,
 	GtkWidget *correlations_page; // hidden on tabs without a trend
-	int paused;		      // live panel: not recording (the Trend page says so)
+	int paused;		      // live panel: OP_PAUSED or OP_STOPPED (the Trend page says so)
 	int trend_rate_range;	      // s/d shown either side of 0, 0 = automatic
 	int trend_be_range;	      // maximum beat error in ms, 0 = automatic
 	int trend_span_s;	      // time shown, 0 = everything since the start

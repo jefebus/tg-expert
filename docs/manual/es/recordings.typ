@@ -55,7 +55,7 @@ o de coma flotante, y los FLAC pueden tener cualquier profundidad de bits.
   #ui[Tramo 3 take_01]. Sus notas empiezan con #ui[Creado a partir del archivo de audio:
   take_01.flac]. Puede cambiar ambas cosas.
 - Al final del archivo, la reproducción se detiene y el tramo pasa a su propia pestaña,
-  como con #ui[Pausar]. El archivo sigue abierto y se puede reproducir otra vez en un
+  como con #ui[Detener]. El archivo sigue abierto y se puede reproducir otra vez en un
   tramo nuevo.
 
 #note[El archivo de audio no se guarda en la sesión. El archivo `.tgj` solo conserva las

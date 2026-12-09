@@ -75,7 +75,7 @@ static void test_positional(struct main_window *w)
 	ui_select_tab(w, 1);
 	CHECK_SHOWN(window, "A snapshot has no Trend");
 	ui_select_tab(w, 0);
-	ui_click(w->record_button);
+	ui_click(w->stop_button);
 	ui_advance(w, 0);
 	CHECK_SHOWN(window, "No readings yet");
 	ui_select_tab(w, 1);
@@ -129,7 +129,7 @@ static void test_guided_complete(struct main_window *w)
 	CHECK(w->run_number == 1); // it was empty
 	CHECK_TEXT(w->run_notes, "Guided measurement: 2 positions, 2 min per position");
 	/* The measurement has the control */
-	CHECK(!gtk_widget_get_sensitive(w->record_button));
+	CHECK(!gtk_widget_get_sensitive(w->record_button) && !gtk_widget_get_sensitive(w->stop_button));
 	CHECK(!gtk_widget_get_sensitive(w->snapshot_position_combo));
 	CHECK(!g_action_get_enabled(G_ACTION(w->cal_action)));
 	CHECK(!g_action_get_enabled(G_ACTION(w->open_recording_action)));
@@ -213,7 +213,7 @@ static void test_guided_settling_and_stop(struct main_window *w)
 	CHECK(!strcmp(ui_tab_title(w, 1), "Run 2"));
 	CHECK(ui_select_tab(w, 1)->trend->rate.n == counted + 1);
 
-	/* Paused: it says that a new run starts */
+	/* Stopped: it says that a new run starts */
 	ui_select_tab(w, 0);
 	ui_menu(w, "Guided measurement…");
 	CHECK_SHOWN(ui_window(GUIDED), "A new run starts when the measurement starts.");
@@ -595,7 +595,7 @@ static void test_report(struct main_window *w)
 {
 	ui_expect_do("Export report", GTK_RESPONSE_CANCEL, inspect_empty_report, NULL);
 	ui_menu(w, "Export report…");
-	ui_click(w->record_button); // nothing to keep: no tab
+	ui_click(w->stop_button); // nothing to keep: no tab
 	CHECK(ui_tabs(w) == 1);
 	ui_expect_do("Export report", GTK_RESPONSE_CANCEL, inspect_no_runs, NULL);
 	ui_menu(w, "Export report…");
@@ -608,7 +608,7 @@ static void test_report(struct main_window *w)
 	ui_click(w->snapshot_button);
 	set_live_position(w, POS_NONE);
 	ui_click(w->snapshot_button);
-	ui_click(w->record_button);
+	ui_click(w->stop_button);
 	ui_select_tab(w, 1);
 	gtk_editable_set_text(GTK_EDITABLE(w->snapshot_name_entry), "First");
 	ui_select_tab(w, 0);

@@ -381,7 +381,7 @@ void init_main_window(struct main_window *w)
 	GtkWidget *outer = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 	tg_container_add(w->window, outer);
 
-	// Measurement bar, under the menu bar: recording (Record/Pause, Take
+	// Measurement bar, under the menu bar: recording (Record/Pause, Stop, Take
 	// Snapshot, Listen LIVE); watch, beat and lift angle; audio input and cal;
 	// position of the watch (or the name of the run or snapshot shown)
 	GtkWidget *top_strip =
@@ -403,10 +403,23 @@ void init_main_window(struct main_window *w)
 	// Recording group: the buttons used all the time
 	GtkWidget *hbox = make_bar(w);
 
-	// Record / Pause: the session is recorded in runs (no keyboard shortcut)
+	// Record / Pause and Stop: the session is recorded in runs (no keyboard
+	// shortcut). Pause keeps the run open, Stop ends it
+	GtkWidget *run_box = tg_add_class(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), TG_CLASS_LINKED);
+	tg_box_pack(GTK_BOX(hbox), run_box, FALSE, FALSE, 0);
 	w->record_button = gtk_button_new_with_label("");
-	tg_box_pack(GTK_BOX(hbox), w->record_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(run_box), w->record_button, FALSE, FALSE, 0);
 	g_signal_connect(w->record_button, "clicked", G_CALLBACK(handle_record), w);
+	w->stop_button = gtk_button_new();
+	/* TRANSLATORS: button: end the run being recorded. Short */
+	tg_button_set_icon_label(w->stop_button, "media-playback-stop-symbolic", _("Stop"));
+	gtk_widget_set_tooltip_text(w->stop_button,
+		_("End the run.\n"
+		  "It is kept in its own\n"
+		  "tab, and Record starts\n"
+		  "a new run."));
+	tg_box_pack(GTK_BOX(run_box), w->stop_button, FALSE, FALSE, 0);
+	g_signal_connect(w->stop_button, "clicked", G_CALLBACK(handle_stop), w);
 
 	// Snapshot button
 	w->snapshot_button = gtk_button_new();

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 16:23+0100\n"
+"POT-Creation-Date: 2026-12-09 16:39+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -974,11 +974,11 @@ msgstr ""
 "verloren. Der Abschnitt zeichnet weiter auf."
 
 msgid ""
-"The run ended, because it was paused or another session was started or "
+"The run ended, because it was stopped or another session was started or "
 "opened."
 msgstr ""
-"Der Abschnitt ist beendet, weil er pausiert oder eine andere Sitzung "
-"begonnen oder geöffnet wurde."
+"Der Abschnitt ist beendet, weil er beendet oder eine andere Sitzung begonnen "
+"oder geöffnet wurde."
 
 #. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
 #. * The program reads the entry back as a number and treats any non-numeric text as "auto".
@@ -1159,7 +1159,7 @@ msgid "All files"
 msgstr "Alle Dateien"
 
 #. TRANSLATORS: button of the recording player: stop playing the recording for now
-#. TRANSLATORS: button: stop recording the current run. Short
+#. TRANSLATORS: button: pause the run being recorded, without ending it. Short
 msgid "Pause"
 msgstr "Pause"
 
@@ -1259,6 +1259,21 @@ msgstr "Über tg-expert"
 
 msgid "Source code and releases on GitHub"
 msgstr "Quellcode und Versionen auf GitHub"
+
+#. TRANSLATORS: button: end the run being recorded. Short
+msgid "Stop"
+msgstr "Beenden"
+
+msgid ""
+"End the run.\n"
+"It is kept in its own\n"
+"tab, and Record starts\n"
+"a new run."
+msgstr ""
+"Beendet den Abschnitt.\n"
+"Er bleibt in seinem\n"
+"Reiter, und Aufzeichnen\n"
+"beginnt einen neuen."
 
 msgid "Take Snapshot"
 msgstr "Messung festhalten"
@@ -1405,23 +1420,33 @@ msgstr ""
 msgid ""
 "tg-expert did not close normally. The session had unsaved changes, saved "
 "automatically at %s."
-msgstr "tg-expert wurde nicht normal beendet. Die Sitzung hatte ungespeicherte Änderungen, die um %s automatisch gesichert wurden."
+msgstr ""
+"tg-expert wurde nicht normal beendet. Die Sitzung hatte ungespeicherte "
+"Änderungen, die um %s automatisch gesichert wurden."
 
 msgid ""
 "tg-expert did not close normally. The session had unsaved changes, saved "
 "automatically."
-msgstr "tg-expert wurde nicht normal beendet. Die Sitzung hatte ungespeicherte Änderungen, die automatisch gesichert wurden."
+msgstr ""
+"tg-expert wurde nicht normal beendet. Die Sitzung hatte ungespeicherte "
+"Änderungen, die automatisch gesichert wurden."
 
 #, c-format
 msgid ""
 "Recover it to go on from there: it keeps its file, %s, and its changes stay "
 "unsaved until you save them. Delete discards those changes."
-msgstr "Stellen Sie sie wieder her, um dort weiterzumachen: Sie behält ihre Datei, %s, und ihre Änderungen bleiben ungespeichert, bis Sie sie speichern. Löschen verwirft diese Änderungen."
+msgstr ""
+"Stellen Sie sie wieder her, um dort weiterzumachen: Sie behält ihre Datei, "
+"%s, und ihre Änderungen bleiben ungespeichert, bis Sie sie speichern. "
+"Löschen verwirft diese Änderungen."
 
 msgid ""
 "Recover it to go on from there: it had not been saved to a file yet, and its "
 "changes stay unsaved until you save them. Delete discards those changes."
-msgstr "Stellen Sie sie wieder her, um dort weiterzumachen: Sie war noch in keiner Datei gespeichert, und ihre Änderungen bleiben ungespeichert, bis Sie sie speichern. Löschen verwirft diese Änderungen."
+msgstr ""
+"Stellen Sie sie wieder her, um dort weiterzumachen: Sie war noch in keiner "
+"Datei gespeichert, und ihre Änderungen bleiben ungespeichert, bis Sie sie "
+"speichern. Löschen verwirft diese Änderungen."
 
 #. TRANSLATORS: button of the question before deleting a run or snapshot
 #. TRANSLATORS: button of the question before deleting readings of the Trend
@@ -1430,6 +1455,7 @@ msgstr "_Löschen"
 
 msgid "_Recover"
 msgstr "_Wiederherstellen"
+
 msgid "A measurement is being recorded"
 msgstr "Eine Messung wird aufgezeichnet"
 
@@ -1514,18 +1540,30 @@ msgstr "Seine Aufnahme wird mit ihm gelöscht."
 msgid "Its %d snapshots are deleted with it."
 msgstr "Seine %d Aufnahmen werden mit ihm gelöscht."
 
-#. TRANSLATORS: button: start recording a new run. Short
+#. TRANSLATORS: button: start recording a run, or go on with a paused one. Short
 msgid "Record"
 msgstr "Aufzeichnen"
 
 msgid ""
-"Stop recording.\n"
-"The run ends and is\n"
-"kept in its own tab."
+"Pause the run.\n"
+"No readings are recorded\n"
+"until Record. The run\n"
+"goes on, it does not end."
 msgstr ""
-"Beendet die Aufzeichnung.\n"
-"Der Abschnitt endet und\n"
-"bleibt in seinem Reiter."
+"Pausiert den Abschnitt.\n"
+"Bis Aufzeichnen werden\n"
+"keine Messwerte erfasst.\n"
+"Der Abschnitt endet nicht."
+
+msgid ""
+"Go on recording the\n"
+"paused run. Settling\n"
+"starts again."
+msgstr ""
+"Den pausierten Abschnitt\n"
+"weiter aufzeichnen. Die\n"
+"Stabilisierung beginnt\n"
+"von vorn."
 
 msgid ""
 "Start recording a\n"
@@ -1539,8 +1577,8 @@ msgstr ""
 msgid "Real time"
 msgstr "Echtzeit"
 
-msgid "paused"
-msgstr "pausiert"
+msgid "stopped"
+msgstr "beendet"
 
 #, c-format
 msgid ""
@@ -1554,16 +1592,23 @@ msgstr ""
 msgid ""
 "This change starts the Trend of %1$s over: its %2$s of readings would be "
 "deleted."
-msgstr "Diese Änderung beginnt den Verlauf von %1$s neu: Seine %2$s an Messwerten würden gelöscht."
+msgstr ""
+"Diese Änderung beginnt den Verlauf von %1$s neu: Seine %2$s an Messwerten "
+"würden gelöscht."
 
 msgid ""
 "The guided measurement stops, and the positions measured so far are lost."
-msgstr "Die geführte Messung wird beendet, und die bisher gemessenen Lagen gehen verloren."
+msgstr ""
+"Die geführte Messung wird beendet, und die bisher gemessenen Lagen gehen "
+"verloren."
 
 msgid ""
-"Close the run first to keep it, with its Trend, in its own tab, as Pause "
+"Close the run first to keep it, with its Trend, in its own tab, as Stop "
 "does. The new readings go to a new run."
-msgstr "Schließen Sie den Abschnitt zuerst, um ihn mit seinem Verlauf in einem eigenen Reiter zu behalten, wie mit Pause. Die neuen Messwerte kommen in einen neuen Abschnitt."
+msgstr ""
+"Schließen Sie den Abschnitt zuerst, um ihn mit seinem Verlauf in einem "
+"eigenen Reiter zu behalten, wie mit Beenden. Die neuen Messwerte kommen in "
+"einen neuen Abschnitt."
 
 msgid "_Delete the Trend"
 msgstr "Verlauf _löschen"
@@ -1691,10 +1736,10 @@ msgid "%s (in progress)"
 msgstr "%s (läuft)"
 
 msgid ""
-"Paused: no run is being recorded. Select a run or snapshot tab to write its "
+"Stopped: no run is being recorded. Select a run or snapshot tab to write its "
 "notes, or press Record."
 msgstr ""
-"Pausiert: Es wird kein Abschnitt aufgezeichnet. Wählen Sie einen Abschnitts- "
+"Beendet: Es wird kein Abschnitt aufgezeichnet. Wählen Sie einen Abschnitts- "
 "oder Aufnahme-Reiter, um seine Notizen zu schreiben, oder drücken Sie "
 "Aufzeichnen."
 
@@ -1739,7 +1784,7 @@ msgstr ""
 "Die aktuellen bph und der Hebungswinkel bleiben erhalten."
 
 #. TRANSLATORS: title of a run (a period of continuous recording, from
-#. * Record to Pause), with its number. Short (tab title)
+#. * Record to Stop), with its number. Short (tab title)
 #, c-format
 msgid "Run %d"
 msgstr "Abschnitt %d"
@@ -2517,10 +2562,10 @@ msgstr ""
 
 #. TRANSLATORS: PDF report, under the heading of the final state of a run
 msgid ""
-"End of the run: the real-time tab when it was paused, or when the session "
+"End of the run: the real-time tab when it was stopped, or when the session "
 "was saved."
 msgstr ""
-"Ende des Abschnitts: der Echtzeit-Reiter beim Pausieren oder beim Speichern "
+"Ende des Abschnitts: der Echtzeit-Reiter beim Beenden oder beim Speichern "
 "der Sitzung."
 
 msgid "The real-time tab, frozen when the report was exported."
@@ -2701,9 +2746,16 @@ msgstr "Messen Sie weitere Lagen, um den Lagenfehler zu sehen."
 msgid "This snapshot was saved without them."
 msgstr "Diese Aufnahme wurde ohne sie gespeichert."
 
-#. TRANSLATORS: Trend page of the real-time tab when not recording
+#. TRANSLATORS: Trend page of the real-time tab when the run is paused
 msgid "Paused"
 msgstr "Pausiert"
+
+msgid "Press Record to go on with the run."
+msgstr "Klicken Sie auf Aufzeichnen, um den Abschnitt fortzusetzen."
+
+#. TRANSLATORS: Trend page of the real-time tab when no run is open
+msgid "Stopped"
+msgstr "Beendet"
 
 msgid "Press Record to start a new run."
 msgstr "Klicken Sie auf Aufzeichnen, um einen neuen Abschnitt zu beginnen."

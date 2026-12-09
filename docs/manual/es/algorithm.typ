@@ -108,7 +108,7 @@ siguen en la barra superior, y la frecuencia de muestreo, en los ajustes de audi
   anterior.
 
 #note[Al aplicar cambios, el análisis se reinicia y se borra la tendencia del tramo
-actual. Para conservarla, pulse antes #ui[Pausar]: el tramo pasa a su propia pestaña. Si
+actual. Para conservarla, pulse antes #ui[Detener]: el tramo pasa a su propia pestaña. Si
 solo quiere comparar lecturas, haga una captura.]
 
 Si no se puede guardar la configuración, se muestra un error y los cambios no se aplican.

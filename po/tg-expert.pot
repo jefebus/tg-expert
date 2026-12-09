@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 16:23+0100\n"
+"POT-Creation-Date: 2026-12-09 16:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -811,7 +811,7 @@ msgid ""
 msgstr ""
 
 msgid ""
-"The run ended, because it was paused or another session was started or "
+"The run ended, because it was stopped or another session was started or "
 "opened."
 msgstr ""
 
@@ -962,7 +962,7 @@ msgid "All files"
 msgstr ""
 
 #. TRANSLATORS: button of the recording player: stop playing the recording for now
-#. TRANSLATORS: button: stop recording the current run. Short
+#. TRANSLATORS: button: pause the run being recorded, without ending it. Short
 msgid "Pause"
 msgstr ""
 
@@ -1044,6 +1044,17 @@ msgid "About tg-expert"
 msgstr ""
 
 msgid "Source code and releases on GitHub"
+msgstr ""
+
+#. TRANSLATORS: button: end the run being recorded. Short
+msgid "Stop"
+msgstr ""
+
+msgid ""
+"End the run.\n"
+"It is kept in its own\n"
+"tab, and Record starts\n"
+"a new run."
 msgstr ""
 
 msgid "Take Snapshot"
@@ -1194,6 +1205,8 @@ msgid "_Delete"
 msgstr ""
 
 msgid "_Recover"
+msgstr ""
+
 msgid "A measurement is being recorded"
 msgstr ""
 
@@ -1271,14 +1284,21 @@ msgstr ""
 msgid "Its %d snapshots are deleted with it."
 msgstr ""
 
-#. TRANSLATORS: button: start recording a new run. Short
+#. TRANSLATORS: button: start recording a run, or go on with a paused one. Short
 msgid "Record"
 msgstr ""
 
 msgid ""
-"Stop recording.\n"
-"The run ends and is\n"
-"kept in its own tab."
+"Pause the run.\n"
+"No readings are recorded\n"
+"until Record. The run\n"
+"goes on, it does not end."
+msgstr ""
+
+msgid ""
+"Go on recording the\n"
+"paused run. Settling\n"
+"starts again."
 msgstr ""
 
 msgid ""
@@ -1290,7 +1310,7 @@ msgstr ""
 msgid "Real time"
 msgstr ""
 
-msgid "paused"
+msgid "stopped"
 msgstr ""
 
 #, c-format
@@ -1310,7 +1330,7 @@ msgid ""
 msgstr ""
 
 msgid ""
-"Close the run first to keep it, with its Trend, in its own tab, as Pause "
+"Close the run first to keep it, with its Trend, in its own tab, as Stop "
 "does. The new readings go to a new run."
 msgstr ""
 
@@ -1427,7 +1447,7 @@ msgid "%s (in progress)"
 msgstr ""
 
 msgid ""
-"Paused: no run is being recorded. Select a run or snapshot tab to write its "
+"Stopped: no run is being recorded. Select a run or snapshot tab to write its "
 "notes, or press Record."
 msgstr ""
 
@@ -1467,7 +1487,7 @@ msgid ""
 msgstr ""
 
 #. TRANSLATORS: title of a run (a period of continuous recording, from
-#. * Record to Pause), with its number. Short (tab title)
+#. * Record to Stop), with its number. Short (tab title)
 #, c-format
 msgid "Run %d"
 msgstr ""
@@ -2145,7 +2165,7 @@ msgstr ""
 
 #. TRANSLATORS: PDF report, under the heading of the final state of a run
 msgid ""
-"End of the run: the real-time tab when it was paused, or when the session "
+"End of the run: the real-time tab when it was stopped, or when the session "
 "was saved."
 msgstr ""
 
@@ -2319,8 +2339,15 @@ msgstr ""
 msgid "This snapshot was saved without them."
 msgstr ""
 
-#. TRANSLATORS: Trend page of the real-time tab when not recording
+#. TRANSLATORS: Trend page of the real-time tab when the run is paused
 msgid "Paused"
+msgstr ""
+
+msgid "Press Record to go on with the run."
+msgstr ""
+
+#. TRANSLATORS: Trend page of the real-time tab when no run is open
+msgid "Stopped"
 msgstr ""
 
 msgid "Press Record to start a new run."

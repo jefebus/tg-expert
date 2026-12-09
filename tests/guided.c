@@ -168,7 +168,7 @@ int main(void)
 	}
 	assert(guided_update(&g, t, now, 1, 3) && g.cancel == GUIDED_CANCEL_RESET);
 
-	// The run ending (Pause, another session) stops it too
+	// The run ending (Stop, another session) stops it too
 	guided_init(&g, GUIDED_PRESET_5, 2, 0);
 	guided_begin(&g, 3, t);
 	assert(guided_update(&g, t, now, 0, 3) && g.cancel == GUIDED_CANCEL_RUN);

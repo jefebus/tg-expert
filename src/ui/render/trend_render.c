@@ -386,8 +386,11 @@ void render_trend(cairo_t *c, double width, double height, const struct trend *t
 		goto done;
 	}
 	if(!t->count) {
-		if(o->paused) /* TRANSLATORS: Trend page of the real-time tab when not recording */
+		if(o->paused == OP_PAUSED) /* TRANSLATORS: Trend page of the real-time tab when the run is paused */
 			trend_message(c, th, width, height, font, _("Paused"),
+				_("Press Record to go on with the run."));
+		else if(o->paused) /* TRANSLATORS: Trend page of the real-time tab when no run is open */
+			trend_message(c, th, width, height, font, _("Stopped"),
 				_("Press Record to start a new run."));
 		else if(o->calibrating)
 			trend_message(c, th, width, height, font,

@@ -28,7 +28,8 @@ De izquierda a derecha:
   puede escribir.
 / Posición: la posición del reloj: esfera arriba, esfera abajo, corona arriba, corona
   abajo, corona izquierda, corona derecha o sin definir.
-/ Grabar / Pausar: empieza y termina un tramo (consulte @runs).
+/ Grabar / Pausar: empieza un tramo, lo pausa y sigue con él (consulte @runs).
+/ Detener: termina el tramo, que pasa a su propia pestaña.
 / Capturar medición: conserva la medición actual en una pestaña nueva, sin detener la
   grabación. Solo está disponible mientras se graba.
 / Captura actual / Tramo actual: el nombre de la captura o del tramo de la pestaña
@@ -205,7 +206,7 @@ las pestañas; arrastre su borde izquierdo para cambiar el ancho.
   sesión, que se elige en la barra superior; y las #ui[Notas generales].
 / Medición: las notas del tramo o de la captura de la pestaña seleccionada. En la
   pestaña de tiempo real son las del tramo que se está grabando, y pasan con él a su
-  pestaña al pulsar #ui[Pausar]. En pausa no hay ningún tramo en el que escribir
+  pestaña al pulsar #ui[Detener]. Detenido no hay ningún tramo en el que escribir
   notas, y la página lo indica.
 
 #shot("notes_project.png", [La página Proyecto, con los datos de identificación y las

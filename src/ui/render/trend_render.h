@@ -30,6 +30,9 @@
 #define TREND_RENDER_STATS 1  // tables: since the start, per position
 #define TREND_RENDER_GRAPHS 2 // the three graphs on a shared time axis
 
+#define OP_PAUSED 1  // the live run is open, but gets no readings until Record
+#define OP_STOPPED 2 // no live run is open: Record starts a new one
+
 struct trend_render_options {
 	int compact;	    // tables with closer lines, side by side if they fit (the screen)
 	int sections;	    // TREND_RENDER_* flags
@@ -38,7 +41,7 @@ struct trend_render_options {
 	int be_range;	    // maximum beat error in ms, 0 = automatic
 	double font;	    // text size (on screen from the window width, at least 12)
 	int calibrating;    // for the message when there are no readings
-	int paused;	    // the live recording is paused (message when empty)
+	int paused;	    // live: OP_PAUSED or OP_STOPPED, 0 while recording (message when empty)
 	double now_tic_amp; // current tic amplitude in degrees, 0 = not available
 	double now_toc_amp; // current toc amplitude in degrees, 0 = not available
 	/* A range chosen on screen (TG-45), shaded over the three graphs: from

@@ -673,6 +673,9 @@ static void update_sensitivity(struct main_window *w)
 	file_player_update(w);
 	if(w->record_button)
 		gtk_widget_set_sensitive(w->record_button, !calibration_locked && !guided);
+	if(w->stop_button)
+		gtk_widget_set_sensitive(
+			w->stop_button, !calibration_locked && !guided && w->recording);
 	if(w->active_panel && w->active_panel->calibration_stop_button)
 		gtk_widget_set_sensitive(
 			w->active_panel->calibration_stop_button, calibration_allowed);
@@ -899,10 +902,12 @@ void controls_active(struct main_window *w, int active)
 	if(active) {
 		gtk_widget_show(w->snapshot_button);
 		if(w->record_button) gtk_widget_show(w->record_button);
+		if(w->stop_button) gtk_widget_show(w->stop_button);
 		gtk_widget_hide(w->snapshot_name);
 	} else {
 		gtk_widget_hide(w->snapshot_button);
 		if(w->record_button) gtk_widget_hide(w->record_button);
+		if(w->stop_button) gtk_widget_hide(w->stop_button);
 		gtk_widget_show(w->snapshot_name);
 	}
 }
@@ -957,12 +962,13 @@ guint refresh(struct main_window *w)
 	}
 	unlock_computer(w->computer);
 	refresh_results(w);
-	// Only a run in progress records; while paused the display still updates
+	// Only a run in progress records; paused or stopped the display still updates
 	readings = g_slist_reverse(readings);
 	for(GSList *l = readings; l; l = l->next) {
 		struct snapshot *r = l->data;
-		// On hold (guided measurement, between positions), the run gets no readings
-		if(w->recording && !w->guided_hold) {
+		// Paused, or on hold (guided measurement, between positions), the
+		// run gets no readings
+		if(w->recording && !w->run_paused && !w->guided_hold) {
 			r->bph = w->bph;
 			r->la = w->la;
 			r->cal = w->cal;
@@ -976,9 +982,9 @@ guint refresh(struct main_window *w)
 	g_slist_free(readings);
 	guided_window_update(w);
 	positional_window_update(w, 0);
-	if(w->recording) {
+	if(w->recording && !w->run_paused) {
 		// Keep, every 2 s, the last live state with a waveform: the end of
-		// the run, if the signal is lost before Pause or Save
+		// the run, if the signal is lost before Stop or Save
 		struct snapshot *a = w->active_snapshot;
 		gint64 now = audio_clock_us();
 		if(a->pb && !a->calibrate && !a->is_old &&
@@ -998,8 +1004,9 @@ guint refresh(struct main_window *w)
 		photogenic = !w->active_snapshot->calibrate && w->active_snapshot->pb;
 		tg_queue_draw_tree(w->notebook);
 	}
-	// A snapshot belongs to a run: none while paused
-	gtk_widget_set_sensitive(w->snapshot_button, photogenic && w->recording);
+	// A snapshot belongs to a run: none while paused or stopped
+	gtk_widget_set_sensitive(
+		w->snapshot_button, photogenic && w->recording && !w->run_paused);
 	// New live readings are changes of a session in use (shown with * in the title)
 	if(session_is_modified(w) != w->title_dirty_shown) session_update_title(w);
 
@@ -1163,8 +1170,10 @@ static void start_interface(GApplication *app, void *p)
 	w->notes = NULL;
 	// The program starts recording run 1
 	w->record_button = NULL;
+	w->stop_button = NULL;
 	w->live_tab_label = NULL;
 	w->recording = 1;
+	w->run_paused = 0;
 	w->run_number = 1;
 	w->run_start = g_get_real_time() / G_USEC_PER_SEC;
 	w->last_live = NULL;

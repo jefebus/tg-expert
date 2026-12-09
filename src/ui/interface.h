@@ -104,13 +104,16 @@ struct main_window {
 	int title_dirty_shown;	   // -1 = title not set yet
 	struct notes_panel *notes; // project and notes panel (TG-29), below the tabs
 
-	/* Runs (TG-34): the session is recorded in runs, from Record to Pause.
-	 * While paused the live display still analyses the audio, but nothing
-	 * is recorded and no snapshot can be taken. A closed run becomes a tab;
-	 * the current one is written as a run entry when the session is saved. */
+	/* Runs (TG-34): the session is recorded in runs, from Record to Stop.
+	 * Pause keeps the run open without readings, and Record goes on with it.
+	 * While paused or stopped the live display still analyses the audio, but
+	 * nothing is recorded and no snapshot can be taken. A stopped run becomes
+	 * a tab; the current one is written as a run entry when the session is saved. */
 	GtkWidget *record_button;  // "Record" / "Pause"
+	GtkWidget *stop_button;	   // "Stop": ends the run
 	GtkWidget *live_tab_label; // title of the real-time tab, shows the state
-	int recording;
+	int recording;		   // a run is open, also while paused
+	int run_paused;		   // the open run is paused: its Trend gets no readings
 	int run_number;			    // the current run, while recording
 	int64_t run_start;		    // when it started, seconds since 1970 UTC
 	struct snapshot *last_live;	    // last usable live state of the current run, or NULL

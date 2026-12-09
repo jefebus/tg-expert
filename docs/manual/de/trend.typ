@@ -17,7 +17,7 @@ Abfallfehler mit der gewählten Lage auf. Zeiten ohne gutes Signal werden ausgel
 #note(color: orange)[Der Verlauf des laufenden Abschnitts *wird gelöscht und beginnt von vorn*, wenn Sie
 die Schlagzahl, den Hebungswinkel, den Wert cal, den Audioeingang, die Abtastrate oder eine beliebige
 Algorithmuseinstellung ändern und wenn Sie #ui[Zurücksetzen] drücken. Um ihn zu behalten, drücken Sie
-zuerst #ui[Pause]: Der Abschnitt kommt mit seinem Verlauf in einen eigenen Reiter. Speichern Sie dann die
+zuerst #ui[Beenden]: Der Abschnitt kommt mit seinem Verlauf in einen eigenen Reiter. Speichern Sie dann die
 Sitzung.]
 
 Ist der Verlauf des laufenden Abschnitts 10 Minuten oder länger, fragt das Programm vor einer
@@ -26,7 +26,7 @@ eigenen Reiter, und die neuen Messwerte kommen in einen neuen Abschnitt; #ui[Ver
 ihn neu; #ui[Abbrechen] lässt die Einstellung, wie sie war. Während einer geführten Messung kann der
 Abschnitt nicht geschlossen werden: Das Löschen des Verlaufs beendet die geführte Messung.
 
-Solange ein Abschnitt aufgezeichnet wird, geht der Computer nicht in den Ruhezustand, damit eine
+Solange ein Abschnitt offen ist, auch in der Pause, geht der Computer nicht in den Ruhezustand, damit eine
 stundenlange Messung nicht abbricht. Der Bildschirm kann sich trotzdem ausschalten.
 
 Der Verlauf endet nach 100 Stunden. Während der Kalibrierung wird nichts aufgezeichnet.
@@ -46,6 +46,7 @@ Der Countdown beginnt:
 
 - beim Programmstart;
 - mit jedem neuen Abschnitt und jeder neuen Sitzung;
+- wenn #ui[Aufzeichnen] einen pausierten Abschnitt fortsetzt;
 - beim Wechsel von einer Lage zu einer anderen oder zu #ui[(nicht gesetzt)].
 
 Er läuft auch ohne gutes Signal. #ui[Zurücksetzen] startet ihn nicht neu.
@@ -142,7 +143,7 @@ verwenden Sie eine Stabilisierungszeit und messen Sie jede Lage mehrere Minuten 
 
 Wählen Sie #ui[Geführte Messung…] im Menü #ui[Werkzeuge], um die Uhr in einer Folge von Lagen zu messen,
 eine nach der anderen, in einem Abschnitt. Ein schwebendes Fenster führt Sie hindurch. Dasselbe geht von
-Hand mit #ui[Aufzeichnen]/#ui[Pause] und der Lagenauswahl; das Fenster macht es nur einfacher.
+Hand mit #ui[Aufzeichnen], #ui[Beenden] und der Lagenauswahl; das Fenster macht es nur einfacher.
 
 Wählen Sie zuerst:
 
@@ -186,7 +187,7 @@ Nach der letzten Lage zeigt das Fenster die Lagenbewertung des Abschnitts (siehe
 #ui[Schließen] schließt den Abschnitt in seinen Reiter; ein PDF-Bericht zeigt die Bewertung auf seiner
 ersten Seite.
 
-Während die Messung läuft, sind #ui[Aufzeichnen]/#ui[Pause], die Lagenauswahl des Echtzeit-Reiters, die
+Während die Messung läuft, sind #ui[Aufzeichnen]/#ui[Pause], #ui[Beenden], die Lagenauswahl des Echtzeit-Reiters, die
 Kalibrierung und #ui[Audiodatei importieren…] gesperrt. Aufnahmen können Sie weiterhin machen.
 
 - #ui[Beenden…] fragt zuerst, behält dann die bereits gemessenen Lagen und schließt den Abschnitt in seinen
@@ -282,11 +283,11 @@ Um zu sehen, wie sich Gangabweichung und Amplitude ändern, während sich die Zu
 + Stellen Sie Schlagzahl, Hebungswinkel und Lage ein. Ändern Sie weder diese noch andere Einstellungen, bis
   Sie fertig sind.
 + Ziehen Sie die Uhr voll auf und legen Sie sie hin.
-+ Drücken Sie #ui[Pause], falls ein Abschnitt läuft, und dann #ui[Aufzeichnen], um mit leerem Verlauf zu
++ Drücken Sie #ui[Beenden], falls ein Abschnitt läuft, und dann #ui[Aufzeichnen], um mit leerem Verlauf zu
   beginnen.
 + Lassen Sie die Uhr so lange wie nötig ungestört, bis zu 100 Stunden. Speichern Sie die Sitzung von Zeit zu
   Zeit (Strg+S); die Aufzeichnung geht weiter.
-+ Drücken Sie #ui[Pause], um den Abschnitt zu beenden, und speichern Sie die Sitzung erneut. Der Verlauf wird
++ Drücken Sie #ui[Beenden], um den Abschnitt zu beenden, und speichern Sie die Sitzung erneut. Der Verlauf wird
   mit dem Abschnitt gespeichert.
 
 Das Amplitudendiagramm zeigt, wie die Amplitude sinkt, während sich die Zugfeder entspannt, und das

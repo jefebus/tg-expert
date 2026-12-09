@@ -7,8 +7,8 @@
 
 Four words appear throughout this manual:
 
-/ Run: a period of continuous recording. It starts with #ui[Record] and ends
-  with #ui[Pause].
+/ Run: a period of recording. It starts with #ui[Record] and ends with
+  #ui[Stop]; #ui[Pause] interrupts it without ending it.
 / Trend: the history of the readings of a run: rate, amplitude and beat error
   over time. It belongs to the run.
 / Snapshot: one moment of a run: its results table, paperstrip and waveforms.

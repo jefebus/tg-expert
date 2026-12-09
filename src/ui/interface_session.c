@@ -239,10 +239,10 @@ void choose_path_for_save(struct main_window *w, const char *title, const char *
  *
  * One document: the project metadata (with the watch label), the runs and
  * the snapshots (TG-34). A run is a period of continuous recording, from
- * Record to Pause; Pause turns it into a tab, and Save writes the one in
+ * Record to Stop; Stop turns it into a tab, and Save writes the one in
  * progress as well (with the same number each time). Snapshots keep the
  * moment and do not stop the recording. The program and New session start
- * recording; an opened session is paused, and Record starts its next run:
+ * recording; an opened session is stopped, and Record starts its next run:
  * runs are never joined. Loaded measurements and closed runs (tab data
  * "from-file") are kept as they are. Nothing here changes the saved
  * watches, the calibration or any other setting of the configuration file. */
@@ -798,8 +798,9 @@ int session_load(struct main_window *w, const char *path, const char *session_fi
 	tabs_reorder(w);
 	w->session_path = g_strdup(session_file);
 	w->session_updating--;
-	// An opened session is paused: Record starts its next run
+	// An opened session is stopped: Record starts its next run
 	w->recording = 0;
+	w->run_paused = 0;
 	w->run_number = next_run_number(w);
 	// Its runs keep their numbers even if they are deleted before Record
 	w->run_number_used = w->run_number - 1;

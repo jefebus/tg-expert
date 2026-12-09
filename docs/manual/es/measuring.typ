@@ -7,8 +7,8 @@
 
 Cuatro palabras aparecen en todo el manual:
 
-/ Tramo: un período de grabación continua. Empieza con #ui[Grabar] y termina con
-  #ui[Pausar].
+/ Tramo: un período de grabación. Empieza con #ui[Grabar] y termina con
+  #ui[Detener]; #ui[Pausar] lo interrumpe sin terminarlo.
 / Tendencia: la evolución de las lecturas de un tramo: marcha, amplitud y error de
   batido a lo largo del tiempo. Pertenece al tramo.
 / Captura: un momento de un tramo: su tabla de resultados, su diagrama de marcha y sus

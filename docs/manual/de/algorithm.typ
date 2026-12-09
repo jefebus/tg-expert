@@ -99,7 +99,7 @@ Audioeinstellungen. #ui[Kalibrierung] hat einen eigenen Reiter, beschrieben in @
 - #ui[Abbrechen] verwirft nicht angewendete Änderungen, macht aber ein früheres #ui[Anwenden] nicht rückgängig.
 
 #note[Das Anwenden von Änderungen startet die Analyse neu und löscht den Verlauf des laufenden Abschnitts. Um ihn zu
-behalten, drücken Sie zuerst #ui[Pause]: Der Abschnitt kommt dann in einen eigenen Reiter. Um nur Messwerte zu
+behalten, drücken Sie zuerst #ui[Beenden]: Der Abschnitt kommt dann in einen eigenen Reiter. Um nur Messwerte zu
 vergleichen, machen Sie eine Aufnahme.]
 
 Lässt sich die Konfiguration nicht speichern, erscheint ein Fehler, und die Änderungen werden nicht angewendet.

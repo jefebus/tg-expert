@@ -17,7 +17,7 @@
     51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 
-/* Recording runs (Record and Pause), deleting runs and snapshots and correcting their lift angle.
+/* Recording runs (Record, Pause and Stop), deleting runs and snapshots and correcting their lift angle.
  * See interface_internal.h for what the files of the window share. */
 
 #include "interface_internal.h"
@@ -34,7 +34,7 @@ static GtkWidget *current_measurement_tab(struct main_window *w)
 }
 
 /* Delete is offered on run and snapshot tabs. The run being recorded is the
- * real-time tab: it cannot be deleted, it becomes a run tab on Pause. */
+ * real-time tab: it cannot be deleted, it becomes a run tab on Stop. */
 void delete_update(struct main_window *w)
 {
 	int enabled = current_measurement_tab(w) != NULL;
@@ -435,45 +435,54 @@ static int64_t last_run_end(struct main_window *w)
 	return end;
 }
 
-/* The Record / Pause button and the title of the real-time tab */
+/* The Record / Pause and Stop buttons and the title of the real-time tab */
 void record_update(struct main_window *w)
 {
 	keep_awake(w, w->recording && !w->zombie);
+	int live = w->recording && !w->run_paused; // readings go to the run
 	if(w->record_button) {
 		tg_button_set_icon_label(w->record_button,
-			w->recording ? "media-playback-pause-symbolic" : "media-record-symbolic",
-			w->recording ?
-				     /* TRANSLATORS: button: stop recording the current run. Short */
+			live ? "media-playback-pause-symbolic" : "media-record-symbolic",
+			live ?
+			     /* TRANSLATORS: button: pause the run being recorded, without ending it. Short */
 				_("Pause")
-				     :
-				     /* TRANSLATORS: button: start recording a new run. Short */
+			     :
+			     /* TRANSLATORS: button: start recording a run, or go on with a paused one. Short */
 				_("Record"));
-		// Red while a run is being recorded, the accent colour while paused
+		// Red while a run is being recorded, the accent colour otherwise
 		gtk_widget_remove_css_class(
-			w->record_button, w->recording ? TG_CLASS_SUGGESTED : TG_CLASS_DESTRUCTIVE);
+			w->record_button, live ? TG_CLASS_SUGGESTED : TG_CLASS_DESTRUCTIVE);
 		gtk_widget_add_css_class(
-			w->record_button, w->recording ? TG_CLASS_DESTRUCTIVE : TG_CLASS_SUGGESTED);
+			w->record_button, live ? TG_CLASS_DESTRUCTIVE : TG_CLASS_SUGGESTED);
 		gtk_widget_set_tooltip_text(w->record_button,
-			w->recording ? _("Stop recording.\n"
-					 "The run ends and is\n"
-					 "kept in its own tab.")
-				     : _("Start recording a\n"
-					 "new run. Its Trend\n"
-					 "starts from zero."));
+			live ? _("Pause the run.\n"
+				 "No readings are recorded\n"
+				 "until Record. The run\n"
+				 "goes on, it does not end.")
+			     : w->recording ? _("Go on recording the\n"
+						"paused run. Settling\n"
+						"starts again.")
+					    : _("Start recording a\n"
+						"new run. Its Trend\n"
+						"starts from zero."));
 	}
+	if(w->stop_button && w->record_button)
+		gtk_widget_set_sensitive(
+			w->stop_button, w->recording && gtk_widget_get_sensitive(w->record_button));
 	if(w->live_tab_label) {
 		/* TRANSLATORS: title of the real-time tab: "Real time ● Run 2" while
-		 * recording, "Real time ❚❚ paused" while not */
+		 * recording, "Real time ❚❚ Run 2" while paused, "Real time ■ stopped"
+		 * while no run is open */
 		gchar *run = measurement_run_title(w->run_number);
-		gchar *text = w->recording
-			? g_strdup_printf("%s \xE2\x97\x8F %s", _("Real time"), run)
-			: g_strdup_printf(
-				  "%s \xE2\x9D\x9A\xE2\x9D\x9A %s", _("Real time"), _("paused"));
+		gchar *text = live ? g_strdup_printf("%s \xE2\x97\x8F %s", _("Real time"), run)
+			: w->recording
+			? g_strdup_printf("%s \xE2\x9D\x9A\xE2\x9D\x9A %s", _("Real time"), run)
+			: g_strdup_printf("%s \xE2\x96\xA0 %s", _("Real time"), _("stopped"));
 		gtk_label_set_text(GTK_LABEL(w->live_tab_label), text);
 		g_free(text);
 		g_free(run);
 	}
-	w->active_panel->paused = !w->recording;
+	w->active_panel->paused = !w->recording ? OP_STOPPED : w->run_paused ? OP_PAUSED : 0;
 	gtk_widget_queue_draw(w->active_panel->trend_drawing_area);
 	correlations_queue_draw(w->active_panel);
 }
@@ -503,12 +512,13 @@ static void run_name_from_recording(struct main_window *w)
 void run_start_new(struct main_window *w, int number)
 {
 	w->recording = 1;
+	w->run_paused = 0;
 	w->guided_hold = 0;
 	w->run_number = number;
 	if(number > w->run_number_used) w->run_number_used = number;
 	w->run_start = g_get_real_time() / G_USEC_PER_SEC;
 	w->run_last_snap = 0;
-	// w->run_notes is kept: empty after a Pause that closed a run, or the
+	// w->run_notes is kept: empty after a Stop that closed a run, or the
 	// notes written in a run that had nothing to keep, which are not lost
 	run_name_from_recording(w);
 	if(w->last_live) {
@@ -524,7 +534,7 @@ void run_start_new(struct main_window *w, int number)
 	notes_refresh_snapshot(w);
 }
 
-/* Pause: the current run ends and goes to its own tab, kept as it is. A
+/* Stop: the current run ends and goes to its own tab, kept as it is. A
  * run without any waveform has nothing to keep and leaves no tab. */
 void run_close(struct main_window *w)
 {
@@ -545,6 +555,7 @@ void run_close(struct main_window *w)
 	free(w->run_name);
 	w->run_name = NULL;
 	w->recording = 0;
+	w->run_paused = 0;
 	w->guided_hold = 0;
 	if(w->last_live) {
 		snapshot_destroy(w->last_live);
@@ -558,12 +569,46 @@ void run_close(struct main_window *w)
 	notes_refresh_snapshot(w);
 }
 
+/* Pause: the run stays open, but its Trend gets no readings (and no
+ * snapshot is taken) until Record, while the live display goes on */
+static void run_pause(struct main_window *w)
+{
+	w->run_paused = 1;
+	record_update(w);
+	gtk_widget_set_sensitive(w->snapshot_button, FALSE);
+}
+
+/* Record after Pause: the same run goes on, after a new settling time, as
+ * the watch may have been moved or touched */
+static void run_resume(struct main_window *w)
+{
+	w->run_paused = 0;
+	trend_start_settling(w->active_panel->trend, w->settling_seconds);
+	op_update_settling_status(w->active_panel);
+	record_update(w);
+}
+
+static int run_buttons_locked(struct main_window *w)
+{
+	return w->calibrate || w->calibration_stop_pending || guided_window_active(w);
+}
+
+void handle_stop(GtkButton *b, struct main_window *w)
+{
+	UNUSED(b);
+	if(run_buttons_locked(w) || !w->recording) return;
+	run_close(w);
+}
+
 void handle_record(GtkButton *b, struct main_window *w)
 {
 	UNUSED(b);
-	if(w->calibrate || w->calibration_stop_pending || guided_window_active(w)) return;
+	if(run_buttons_locked(w)) return;
 	if(w->recording) {
-		run_close(w);
+		if(w->run_paused)
+			run_resume(w);
+		else
+			run_pause(w);
 		return;
 	}
 	// A new run; after a long break, say how long it was: the runs are
@@ -662,7 +707,7 @@ void run_confirm_trend_reset(struct main_window *w, trend_change_fn apply,
 		GTK_BUTTONS_NONE, "%s", text);
 	gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(q), "%s",
 		guided ? _("The guided measurement stops, and the positions measured so far are lost.")
-		       : _("Close the run first to keep it, with its Trend, in its own tab, as Pause does. The new readings go to a new run."));
+		       : _("Close the run first to keep it, with its Trend, in its own tab, as Stop does. The new readings go to a new run."));
 	if(restore) gtk_dialog_add_button(GTK_DIALOG(q), _("_Cancel"), GTK_RESPONSE_CANCEL);
 	gtk_dialog_add_button(GTK_DIALOG(q), _("_Delete the Trend"), GTK_RESPONSE_REJECT);
 	tg_mark_response(q, GTK_RESPONSE_REJECT, TG_CLASS_DESTRUCTIVE);
@@ -687,6 +732,7 @@ int interface_guided_prepare_run(struct main_window *w, const char *note)
 		if(w->recording) run_close(w);
 		run_start_new(w, next_run_number(w));
 	}
+	w->run_paused = 0; // an empty run that was paused records the measurement
 	if(note && *note) {
 		char *notes = session_note_prepend(note, w->run_notes);
 		free(w->run_notes);

@@ -18,7 +18,7 @@ señal se omiten.
 #note(color: orange)[La tendencia del tramo actual *se borra y empieza de nuevo* cuando
 cambia la frecuencia de batido, el ángulo de alzamiento, el valor cal, la entrada de
 audio, la frecuencia de muestreo o cualquier ajuste del algoritmo, y cuando pulsa
-#ui[Reiniciar]. Para conservarla, pulse antes #ui[Pausar]: el tramo pasa a su propia
+#ui[Reiniciar]. Para conservarla, pulse antes #ui[Detener]: el tramo pasa a su propia
 pestaña con su tendencia. Después guarde la sesión.]
 
 Si la tendencia del tramo que se está grabando dura 10 minutos o más, el programa
@@ -28,7 +28,7 @@ su tendencia, en su propia pestaña, y las lecturas nuevas van a un tramo nuevo;
 estaba. Durante una medición guiada el tramo no se puede cerrar: eliminar la
 tendencia detiene la medición guiada.
 
-Mientras se graba un tramo, el ordenador no entra en suspensión, para que una
+Mientras haya un tramo abierto, también en pausa, el ordenador no entra en suspensión, para que una
 medición de horas no se corte. La pantalla sí puede apagarse.
 
 La tendencia se detiene a las 100 horas. Durante la calibración no se registra nada.
@@ -49,6 +49,7 @@ La cuenta atrás empieza:
 
 - al iniciar el programa;
 - con cada tramo nuevo y cada sesión nueva;
+- cuando #ui[Grabar] sigue con un tramo en pausa;
 - al cambiar de una posición a otra, o a #ui[(sin definir)].
 
 Avanza aunque no haya buena señal. #ui[Reiniciar] no la empieza de nuevo.
@@ -152,7 +153,7 @@ el reloj, use un tiempo de estabilización y mida cada posición durante varios 
 
 Elija #ui[Medición guiada…] en el menú #ui[Herramientas] para medir el reloj en una
 secuencia de posiciones, una tras otra, en un solo tramo. Una ventana flotante le
-acompaña. Lo mismo se puede hacer a mano con #ui[Grabar]/#ui[Pausar] y el selector de
+acompaña. Lo mismo se puede hacer a mano con #ui[Grabar], #ui[Detener] y el selector de
 posición; la ventana solo lo hace más fácil.
 
 Elija primero:
@@ -199,7 +200,7 @@ Tras la última posición, la ventana muestra la evaluación por posiciones del 
 (consulte @positional). #ui[Cerrar] cierra el tramo en su pestaña; un informe PDF
 muestra la evaluación en su primera página.
 
-Durante la medición están bloqueados #ui[Grabar]/#ui[Pausar], el selector de posición de
+Durante la medición están bloqueados #ui[Grabar]/#ui[Pausar], #ui[Detener], el selector de posición de
 la pestaña de tiempo real, la calibración e #ui[Importar archivo de audio…]. Sí puede
 hacer capturas.
 
@@ -306,11 +307,11 @@ Para ver cómo cambian la marcha y la amplitud a medida que se descarga el muell
 + Ponga la frecuencia de batido, el ángulo de alzamiento y la posición. No los cambie,
   ni tampoco ningún otro ajuste, hasta que termine.
 + Dé toda la cuerda al reloj y colóquelo.
-+ Pulse #ui[Pausar] si hay un tramo en curso, y después #ui[Grabar], para empezar con la
++ Pulse #ui[Detener] si hay un tramo en curso, y después #ui[Grabar], para empezar con la
   tendencia vacía.
 + Deje el reloj sin tocarlo el tiempo que necesite, hasta 100 horas. Guarde la sesión de
   vez en cuando (Ctrl+S); la grabación continúa.
-+ Pulse #ui[Pausar] para terminar el tramo y guarde otra vez la sesión. La tendencia se
++ Pulse #ui[Detener] para terminar el tramo y guarde otra vez la sesión. La tendencia se
   guarda con el tramo.
 
 El gráfico de amplitud muestra cómo baja la amplitud al descargarse el muelle real, y el

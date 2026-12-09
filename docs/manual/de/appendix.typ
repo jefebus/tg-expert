@@ -19,7 +19,8 @@
 = Glossar
 
 / Abfallfehler: wie ungleich die Intervalle von Tick zu Tack und von Tack zu Tick sind, in ms. Er ist immer positiv.
-/ Abschnitt: eine Zeit ununterbrochener Aufzeichnung, von #ui[Aufzeichnen] bis #ui[Pause].
+/ Abschnitt: eine Zeit der Aufzeichnung, von #ui[Aufzeichnen] bis #ui[Beenden]. #ui[Pause]
+  unterbricht ihn, ohne ihn zu beenden.
 / Amplitude: der Ausschlag der Unruh aus ihrer Ruhelage, in Grad.
 / Audiodatei: eine WAV- oder FLAC-Datei mit dem Ton einer Uhr.
 / Aufnahme: ein Moment eines Abschnitts, in einem eigenen Reiter aufbewahrt.

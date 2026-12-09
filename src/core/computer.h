@@ -91,7 +91,7 @@ struct snapshot {
 	char *notes;
 
 	/** 1 for a run (tramo): a period of continuous recording, from Record to
-	 *  Pause, with its Trend and the real-time tab as it was at its end (or
+	 *  Stop, with its Trend and the real-time tab as it was at its end (or
 	 *  when the session was saved). 0 for snapshots taken by the user, which
 	 *  do not stop the recording. Stored as the optional "role" field ("run";
 	 *  files of 0.11.x before runs wrote "saved-state", read as a run). Older

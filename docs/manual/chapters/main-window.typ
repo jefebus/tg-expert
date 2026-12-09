@@ -26,7 +26,8 @@ From left to right:
   also type it.
 / Position: the position of the watch: dial up, dial down, crown up, crown
   down, crown left, crown right, or not set.
-/ Record / Pause: starts and ends a run (see @runs).
+/ Record / Pause: starts a run, pauses it and goes on with it (see @runs).
+/ Stop: ends the run, which goes to its own tab.
 / Take Snapshot: keeps the current measurement in a new tab, without stopping
   the recording. It is available only while recording.
 / Current snapshot / Current run: the name of the snapshot or run in the
@@ -201,7 +202,7 @@ right part of the tabs; drag its left edge to change its width.
   the session, which is chosen in the top bar; and the #ui[General notes].
 / Measurement: the notes of the run or snapshot in the selected tab. On the
   real-time tab they are the notes of the run being recorded, and they go with
-  it to its tab on #ui[Pause]. While paused there is no run to write notes for,
+  it to its tab on #ui[Stop]. While stopped there is no run to write notes for,
   and the page says so.
 
 #shot("notes_project.png", [The Project page, with identification details and

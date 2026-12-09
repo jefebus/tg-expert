@@ -18,27 +18,33 @@ proyecto y el archivo; `*` significa que hay cambios sin guardar.
 El programa pregunta por los cambios sin guardar antes de cerrar o sustituir una
 sesión. Cuenta cualquier cambio en los tramos, las capturas o los datos del proyecto.
 También cuentan las lecturas nuevas mientras se graba en una sesión que tiene tramos,
-capturas o archivo. Observar la pestaña de tiempo real en pausa no cuenta.
+capturas o archivo. Observar la pestaña de tiempo real en pausa o detenida no cuenta.
 
 == Tramos y capturas <runs>
 
 === Tramos
 
-Un tramo es un período de grabación continua. #ui[Grabar] lo empieza y #ui[Pausar] lo
-termina, ambos en el mismo botón. El título de la pestaña de tiempo real muestra el
-estado: #ui[Tiempo real ● Tramo 2] mientras se graba, #ui[Tiempo real ❚❚ en pausa]
-cuando no.
+Un tramo es un período de grabación. #ui[Grabar] lo empieza y #ui[Detener] lo termina.
+#ui[Pausar], en el mismo botón que #ui[Grabar], lo interrumpe sin terminarlo. El título
+de la pestaña de tiempo real muestra el estado: #ui[Tiempo real ● Tramo 2] mientras se
+graba, #ui[Tiempo real ❚❚ Tramo 2] en pausa, y #ui[Tiempo real ■ detenido] cuando no
+hay ningún tramo abierto.
 
 - *Inicio.* El programa y #ui[Sesión nueva] empiezan a grabar el tramo 1 por sí solos.
-  Al abrir una sesión, queda en pausa.
-- *#ui[Pausar]* termina el tramo y lo pasa a su propia pestaña, #ui[Tramo 1],
+  Al abrir una sesión, queda detenida.
+- *#ui[Pausar]* deja el tramo abierto, pero no registra lecturas: para atender una
+  llamada, abrir la caja o mover el soporte. Después, #ui[Grabar] sigue con el mismo
+  tramo y la misma tendencia, tras el tiempo de estabilización (consulte @settling),
+  porque el reloj puede haberse movido. La tendencia muestra la pausa como un hueco.
+- *#ui[Detener]* termina el tramo y lo pasa a su propia pestaña, #ui[Tramo 1],
   #ui[Tramo 2]…, con su tendencia, sus correlaciones y la pestaña de tiempo real tal
   como estaba al final.
-- *#ui[Grabar]* empieza un tramo nuevo, con la tendencia vacía. Los tramos son
-  mediciones separadas y nunca se unen. Tras una interrupción de más de 10 minutos, un
-  aviso indica cuánto duró.
-- *En pausa*, la pestaña de tiempo real sigue analizando el sonido, para que pueda
-  colocar el reloj y el micrófono, pero no se graba nada ni se pueden hacer capturas.
+- *#ui[Grabar]* tras #ui[Detener] empieza un tramo nuevo, con la tendencia vacía. Los
+  tramos son mediciones separadas y nunca se unen. Tras una interrupción de más de 10
+  minutos, un aviso indica cuánto duró.
+- *En pausa o detenido*, la pestaña de tiempo real sigue analizando el sonido, para
+  que pueda colocar el reloj y el micrófono, pero no se graba nada ni se pueden hacer
+  capturas.
 
 Un tramo terminado se puede eliminar, y se le puede dar un nombre en el campo
 #ui[Tramo actual], como en #ui[Tramo 2 tras el ajuste]. Su posición no se puede
@@ -63,7 +69,7 @@ tramo más reciente con sus capturas, luego el anterior, y así sucesivamente. L
 captura más reciente de cada tramo va primero. Las pestañas de las capturas muestran
 una cámara, y su descripción emergente nombra el tramo.
 
-#shot("tabs.png", [Una sesión en pausa con dos tramos. La pestaña seleccionada es la
+#shot("tabs.png", [Una sesión detenida con dos tramos. La pestaña seleccionada es la
 primera captura del tramo 2.], width: 100%)
 
 == Eliminar tramos y capturas <delete>
@@ -80,7 +86,7 @@ o su captura. El programa pregunta antes.]
 - Al eliminar una captura se mantienen su tramo y las demás capturas.
 - Al eliminar un tramo se eliminan también sus capturas. La pregunta indica cuántas
   hay.
-- El tramo que se está grabando no se puede eliminar. Pulse antes #ui[Pausar].
+- El tramo que se está grabando no se puede eliminar. Pulse antes #ui[Detener].
 - No se cambia la numeración, y el número de un tramo eliminado no se vuelve a usar en
   la sesión.
 - El archivo solo cambia con el siguiente #ui[Guardar]. Hasta entonces, al volver a
@@ -131,7 +137,7 @@ minutos de medición.
 - Indicar un archivo en la línea de comandos: `tg-expert archivo.tgj`. Si indica
   varios, solo se abre el primero.
 
-Cada tramo y cada captura se abren en su propia pestaña, y la sesión queda en pausa.
+Cada tramo y cada captura se abren en su propia pestaña, y la sesión queda detenida.
 Puede cambiarles el nombre y eliminarlos, pero no cambiar su posición.
 
 === Continuar una sesión

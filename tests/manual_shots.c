@@ -531,10 +531,10 @@ static void session(struct main_window *w)
 	ui_signal(w);
 	measure_position(w, received, POS_DU);
 	measure_position(w, received, POS_CD);
-	ui_click(w->record_button);
+	ui_click(w->stop_button);
 	ui_click(w->record_button);
 	measure_position(w, regulated, POS_DU);
-	ui_click(w->record_button);
+	ui_click(w->stop_button);
 
 	/* As if it had taken its time, until some minutes ago */
 	const gint64 now = g_get_real_time() / G_USEC_PER_SEC;

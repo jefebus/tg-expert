@@ -45,7 +45,7 @@ Audioeditor um. WAV-Dateien können Ganzzahl- oder Gleitkomma-PCM enthalten, FLA
 - Die Zeiten im Abschnitt, im Verlauf und im Gangdiagramm sind Zeiten der Audiodatei, keine Uhrzeiten.
 - Der Abschnitt wird nach der Datei benannt, ohne Endung und auf 40 Zeichen gekürzt: #ui[Abschnitt 3 take_01].
   Seine Notizen beginnen mit #ui[Erstellt aus der Audiodatei: take_01.flac]. Sie können beides ändern.
-- Am Ende der Audiodatei hält die Wiedergabe an, und der Abschnitt kommt wie mit #ui[Pause] in einen eigenen Reiter.
+- Am Ende der Audiodatei hält die Wiedergabe an, und der Abschnitt kommt wie mit #ui[Beenden] in einen eigenen Reiter.
   Die Datei bleibt geöffnet und kann in einem neuen Abschnitt erneut abgespielt werden.
 
 #note[Die Audiodatei wird nicht in der Sitzung gespeichert. Die `.tgj`-Datei enthält nur die Messungen, wie beim

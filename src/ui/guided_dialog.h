@@ -34,7 +34,7 @@ void guided_window_open(struct main_window *w);
  * @param w Main window owning the measurement.
  */
 void guided_window_update(struct main_window *w);
-/* The measurement controls the run: Record/Pause, the live position and
+/* The measurement controls the run: Record/Pause/Stop, the live position and
  * calibration are locked */
 /**
  * @brief Check whether guided measurement controls the run.

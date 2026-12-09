@@ -12,7 +12,7 @@
  * each position, waits for the user to start it, shows the settling and the
  * time left, puts the run on hold between positions (w->guided_hold: the
  * Trend gets no readings) and shows the positional evaluation at the end.
- * An advanced user can do the same by hand with Record/Pause and the
+ * An advanced user can do the same by hand with Record/Stop and the
  * position selector; the window keeps to the presets. */
 
 #include "tg.h"
@@ -486,7 +486,7 @@ static void build_cancelled(struct guided_ui *ui, GtkWidget *box)
 			  "recording."));
 	else
 		add_labelf(box, "%s",
-			_("The run ended, because it was paused or another session "
+			_("The run ended, because it was stopped or another session "
 			  "was started or opened."));
 	GtkWidget *buttons = button_row(box);
 	ui->action_button = add_button(buttons, _("_Close"), G_CALLBACK(handle_close), ui);

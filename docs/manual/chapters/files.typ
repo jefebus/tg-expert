@@ -17,27 +17,32 @@ name and the file; `*` means there are unsaved changes.
 The program asks about unsaved changes before it closes or replaces a session.
 Any change to the runs, the snapshots or the project details counts. New
 readings count too, while recording in a session that has runs, snapshots or a
-file. Watching the real-time tab while paused does not.
+file. Watching the real-time tab while paused or stopped does not.
 
 == Runs and snapshots <runs>
 
 === Runs
 
-A run is a period of continuous recording. #ui[Record] starts it and
-#ui[Pause] ends it, both on the same button. The title of the real-time tab
-shows the state: #ui[Real time ● Run 2] while recording, #ui[Real time ❚❚ paused]
-while not.
+A run is a period of recording. #ui[Record] starts it and #ui[Stop] ends it.
+#ui[Pause], on the same button as #ui[Record], interrupts it without ending it.
+The title of the real-time tab shows the state: #ui[Real time ● Run 2] while
+recording, #ui[Real time ❚❚ Run 2] while paused, and #ui[Real time ■ stopped]
+when no run is open.
 
 - *Start.* The program and #ui[New session] start recording run 1 by themselves.
-  Opening a session leaves it paused.
-- *#ui[Pause]* ends the run and moves it to its own tab, #ui[Run 1], #ui[Run 2]…,
+  Opening a session leaves it stopped.
+- *#ui[Pause]* keeps the run open, but records no readings: for a phone call, or
+  to open the case or move the stand. #ui[Record] then goes on with the same run
+  and the same Trend, after the settling time (see @settling), since the watch may
+  have been moved. The Trend shows the pause as a gap.
+- *#ui[Stop]* ends the run and moves it to its own tab, #ui[Run 1], #ui[Run 2]…,
   with its Trend, its correlations and the real-time tab as it was at the end.
-- *#ui[Record]* starts a new run, with an empty Trend. Runs are separate
-  measurements and are never joined. After a break of more than 10 minutes, a
-  notice says how long it was.
-- *While paused*, the real-time tab still analyzes the sound, so that you can
-  place the watch and the microphone, but nothing is recorded and you can't take
-  snapshots.
+- *#ui[Record]* after #ui[Stop] starts a new run, with an empty Trend. Runs are
+  separate measurements and are never joined. After a break of more than 10
+  minutes, a notice says how long it was.
+- *While paused or stopped*, the real-time tab still analyzes the sound, so that
+  you can place the watch and the microphone, but nothing is recorded and you
+  can't take snapshots.
 
 A finished run can be named in the #ui[Current run] field, as in
 #ui[Run 2 after adjustment], and deleted. Its position can't be changed, since a
@@ -62,7 +67,7 @@ newest run with its snapshots, then the run before it, and so on. The newest
 snapshot of each run comes first. Snapshot tabs show a camera, and their tooltip
 names the run.
 
-#shot("tabs.png", [A paused session with two runs. The selected tab is the
+#shot("tabs.png", [A stopped session with two runs. The selected tab is the
 first snapshot of run 2.], width: 100%)
 
 == Deleting runs and snapshots <delete>
@@ -79,7 +84,7 @@ session. The program asks first.]
 - Deleting a snapshot leaves its run and the other snapshots.
 - Deleting a run also deletes its snapshots. The question says how many there
   are.
-- The run being recorded can't be deleted. Press #ui[Pause] first.
+- The run being recorded can't be deleted. Press #ui[Stop] first.
 - Nothing is renumbered, and the number of a deleted run is not used again in the
   session.
 - The file changes only with the next #ui[Save]. Until then, opening the file
@@ -127,7 +132,7 @@ comes again at the next start. At most the last 2 minutes of measurement are los
 - Give a file on the command line: `tg-expert file.tgj`. If you give several,
   only the first one is opened.
 
-Each run and snapshot opens in its own tab, and the session is paused. You can
+Each run and snapshot opens in its own tab, and the session is stopped. You can
 rename and delete them, but not change their position.
 
 === Continuing a session

@@ -1315,7 +1315,7 @@ static void report_run(struct report *r, const struct report_run *run)
 				_("The real-time tab when the report was exported; the run goes on.")
 				:
 				/* TRANSLATORS: PDF report, under the heading of the final state of a run */
-				_("End of the run: the real-time tab when it was paused, or when the session was saved."),
+				_("End of the run: the real-time tab when it was stopped, or when the session was saved."),
 			NULL, 1);
 	for(int k = 0; k < run->snapshot_count; k++) {
 		const struct report_measurement *m = &run->snapshots[k];

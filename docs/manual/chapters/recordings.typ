@@ -54,7 +54,7 @@ floating point, and FLAC files can have any bit depth.
   characters: #ui[Run 3 take_01]. Its notes start with #ui[Created from recording:
   take_01.flac]. You can change both.
 - At the end of the recording, playback stops and the run goes to its own tab,
-  as with #ui[Pause]. The recording stays open, and can be played again in a new
+  as with #ui[Stop]. The recording stays open, and can be played again in a new
   run.
 
 #note[The recording is not saved in the session. The `.tgj` file keeps only the

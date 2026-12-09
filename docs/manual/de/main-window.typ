@@ -26,7 +26,8 @@ Von links nach rechts:
   auch eingeben.
 / Lage: die Lage der Uhr: Zifferblatt oben, Zifferblatt unten, Krone oben, Krone unten, Krone
   links, Krone rechts oder nicht gesetzt.
-/ Aufzeichnen / Pause: beginnt und beendet einen Abschnitt (siehe @runs).
+/ Aufzeichnen / Pause: beginnt einen Abschnitt, pausiert ihn und setzt ihn fort (siehe @runs).
+/ Beenden: beendet den Abschnitt, der in einen eigenen Reiter kommt.
 / Messung festhalten: behält die aktuelle Messung in einem neuen Reiter, ohne die Aufzeichnung
   zu beenden. Nur während der Aufzeichnung verfügbar.
 / Aktuelle Aufnahme / Aktueller Abschnitt: der Name der Aufnahme oder des Abschnitts im
@@ -199,8 +200,8 @@ Teil der Reiter; ziehen Sie seinen linken Rand, um die Breite zu ändern.
   in der einklappbaren Gruppe #ui[Angaben]; die Uhr der Sitzung, die in der oberen Leiste
   gewählt wird; und #ui[Allgemeine Notizen].
 / Messung: die Notizen des Abschnitts oder der Aufnahme im gewählten Reiter. Im Echtzeit-Reiter
-  sind es die Notizen des laufenden Abschnitts; sie gehen bei #ui[Pause] mit ihm in seinen
-  Reiter. In der Pause gibt es keinen Abschnitt für Notizen, und die Seite zeigt das an.
+  sind es die Notizen des laufenden Abschnitts; sie gehen bei #ui[Beenden] mit ihm in seinen
+  Reiter. Nach dem Beenden gibt es keinen Abschnitt für Notizen, und die Seite zeigt das an.
 
 #shot("notes_project.png", [Die Seite Projekt mit den Angaben zur Identifikation und den
 allgemeinen Notizen.], width: 50%)

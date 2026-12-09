@@ -26,7 +26,7 @@
 gchar *measurement_run_title(int run)
 {
 	/* TRANSLATORS: title of a run (a period of continuous recording, from
-	 * Record to Pause), with its number. Short (tab title) */
+	 * Record to Stop), with its number. Short (tab title) */
 	return run > 0 ? g_strdup_printf(_("Run %d"), run) : g_strdup(_("Run"));
 }
 

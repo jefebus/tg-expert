@@ -7,8 +7,8 @@
 
 Vier Wörter kommen im ganzen Handbuch vor:
 
-/ Abschnitt: eine Zeit ununterbrochener Aufzeichnung. Er beginnt mit #ui[Aufzeichnen] und endet
-  mit #ui[Pause].
+/ Abschnitt: eine Zeit der Aufzeichnung. Er beginnt mit #ui[Aufzeichnen] und endet mit
+  #ui[Beenden]; #ui[Pause] unterbricht ihn, ohne ihn zu beenden.
 / Verlauf: die Messwerte eines Abschnitts über die Zeit: Gangabweichung, Amplitude und
   Abfallfehler. Er gehört zum Abschnitt.
 / Aufnahme: ein Moment eines Abschnitts: seine Ergebnistabelle, sein Gangdiagramm und seine

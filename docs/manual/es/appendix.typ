@@ -54,7 +54,8 @@
   alzamiento. Con él se calcula la amplitud.
 / Tiempo de estabilización: los segundos que se excluyen de las estadísticas tras un
   inicio o un cambio de posición.
-/ Tramo: un período de grabación continua, de #ui[Grabar] a #ui[Pausar].
+/ Tramo: un período de grabación, de #ui[Grabar] a #ui[Detener]. #ui[Pausar] lo
+  interrumpe sin terminarlo.
 / Valor cal: el error del reloj de la tarjeta de sonido, en s/d, con el que se corrige
   la marcha.
 

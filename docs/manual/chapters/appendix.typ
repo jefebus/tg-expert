@@ -47,7 +47,8 @@
 / Rate: the gain or loss of the watch, in s/d.
 / Real-time tab: the first tab, with the live measurement.
 / Recording: a WAV or FLAC file with the sound of a watch.
-/ Run: a period of continuous recording, from #ui[Record] to #ui[Pause].
+/ Run: a period of recording, from #ui[Record] to #ui[Stop]. #ui[Pause]
+  interrupts it without ending it.
 / s/d: seconds per day, the unit of the rate.
 / Session: everything measured on a watch, saved as one `.tgj` file.
 / Settings file: `tg-expert.ini`, where the program keeps its settings.

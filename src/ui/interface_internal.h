@@ -502,11 +502,16 @@ void run_start_new(struct main_window *w, int number);
  * @param w Main window.
  */
 void run_close(struct main_window *w);
-/** @brief Handle the Record/Pause button.
+/** @brief Handle the Record/Pause button: start a run, pause it or go on with it.
  * @param b Activated button.
  * @param w Main window.
  */
 void handle_record(GtkButton *b, struct main_window *w);
+/** @brief Handle the Stop button: end the run.
+ * @param b Activated button.
+ * @param w Main window.
+ */
+void handle_stop(GtkButton *b, struct main_window *w);
 
 /* interface_file_player.c */
 /** @brief Request an analysis cycle for recording playback.

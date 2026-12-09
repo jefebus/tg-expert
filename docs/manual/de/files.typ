@@ -17,26 +17,33 @@ Datei; `*` bedeutet, dass es ungespeicherte Änderungen gibt.
 Das Programm fragt nach ungespeicherten Änderungen, bevor es eine Sitzung schließt oder ersetzt.
 Jede Änderung an den Abschnitten, den Aufnahmen oder den Projektangaben zählt. Auch neue Messwerte
 zählen, während in einer Sitzung mit Abschnitten, Aufnahmen oder Datei aufgezeichnet wird. Das
-Beobachten des pausierten Echtzeit-Reiters zählt nicht.
+Beobachten des pausierten oder beendeten Echtzeit-Reiters zählt nicht.
 
 == Abschnitte und Aufnahmen <runs>
 
 === Abschnitte
 
-Ein Abschnitt ist eine Zeit ununterbrochener Aufzeichnung. #ui[Aufzeichnen] beginnt ihn und
-#ui[Pause] beendet ihn, beides auf derselben Schaltfläche. Der Titel des Echtzeit-Reiters zeigt den
-Zustand: #ui[Echtzeit ● Abschnitt 2] während der Aufzeichnung, #ui[Echtzeit ❚❚ pausiert] sonst.
+Ein Abschnitt ist eine Zeit der Aufzeichnung. #ui[Aufzeichnen] beginnt ihn und #ui[Beenden] beendet
+ihn. #ui[Pause], auf derselben Schaltfläche wie #ui[Aufzeichnen], unterbricht ihn, ohne ihn zu
+beenden. Der Titel des Echtzeit-Reiters zeigt den Zustand: #ui[Echtzeit ● Abschnitt 2] während der
+Aufzeichnung, #ui[Echtzeit ❚❚ Abschnitt 2] in der Pause und #ui[Echtzeit ■ beendet], wenn kein
+Abschnitt offen ist.
 
 - *Beginn.* Das Programm und #ui[Neue Sitzung] beginnen von selbst mit der Aufzeichnung von
-  Abschnitt 1. Eine geöffnete Sitzung ist pausiert.
-- *#ui[Pause]* beendet den Abschnitt und legt ihn in einen eigenen Reiter, #ui[Abschnitt 1],
+  Abschnitt 1. Eine geöffnete Sitzung ist beendet.
+- *#ui[Pause]* lässt den Abschnitt offen, erfasst aber keine Messwerte: für einen Anruf, zum Öffnen
+  des Gehäuses oder zum Verschieben des Halters. #ui[Aufzeichnen] setzt danach denselben Abschnitt
+  mit demselben Verlauf fort, nach der Stabilisierungszeit (siehe @settling), da die Uhr bewegt
+  worden sein kann. Der Verlauf zeigt die Pause als Lücke.
+- *#ui[Beenden]* beendet den Abschnitt und legt ihn in einen eigenen Reiter, #ui[Abschnitt 1],
   #ui[Abschnitt 2]…, mit seinem Verlauf, seinen Korrelationen und dem Echtzeit-Reiter, wie er am
   Ende war.
-- *#ui[Aufzeichnen]* beginnt einen neuen Abschnitt mit leerem Verlauf. Abschnitte sind getrennte
-  Messungen und werden nie zusammengeführt. Nach einer Unterbrechung von mehr als 10 Minuten nennt
-  ein Hinweis ihre Dauer.
-- *In der Pause* analysiert der Echtzeit-Reiter weiter den Klang, damit Sie Uhr und Mikrofon
-  ausrichten können, aber es wird nichts aufgezeichnet, und Sie können keine Aufnahmen machen.
+- *#ui[Aufzeichnen]* nach #ui[Beenden] beginnt einen neuen Abschnitt mit leerem Verlauf. Abschnitte
+  sind getrennte Messungen und werden nie zusammengeführt. Nach einer Unterbrechung von mehr als 10
+  Minuten nennt ein Hinweis ihre Dauer.
+- *In der Pause und nach dem Beenden* analysiert der Echtzeit-Reiter weiter den Klang, damit Sie
+  Uhr und Mikrofon ausrichten können, aber es wird nichts aufgezeichnet, und Sie können keine
+  Aufnahmen machen.
 
 Ein beendeter Abschnitt lässt sich löschen und im Feld #ui[Aktueller Abschnitt] benennen, wie in
 #ui[Abschnitt 2 nach dem Regulieren]. Seine Lage lässt sich nicht ändern, da ein Abschnitt in
@@ -60,7 +67,7 @@ Nach #ui[Echtzeit] kommen die Aufnahmen des laufenden Abschnitts, dann der neues
 seinen Aufnahmen, dann der vorherige und so weiter. Die neueste Aufnahme jedes Abschnitts kommt
 zuerst. Aufnahme-Reiter zeigen eine Kamera, und ihr Tooltip nennt den Abschnitt.
 
-#shot("tabs.png", [Eine pausierte Sitzung mit zwei Abschnitten. Gewählt ist der Reiter der
+#shot("tabs.png", [Eine beendete Sitzung mit zwei Abschnitten. Gewählt ist der Reiter der
 ersten Aufnahme von Abschnitt 2.], width: 100%)
 
 == Abschnitte und Aufnahmen löschen <delete>
@@ -76,7 +83,7 @@ aus der Sitzung. Das Programm fragt vorher.]
 
 - Beim Löschen einer Aufnahme bleiben ihr Abschnitt und die anderen Aufnahmen erhalten.
 - Beim Löschen eines Abschnitts werden auch seine Aufnahmen gelöscht. Die Frage nennt ihre Anzahl.
-- Der laufende Abschnitt lässt sich nicht löschen. Drücken Sie zuerst #ui[Pause].
+- Der laufende Abschnitt lässt sich nicht löschen. Drücken Sie zuerst #ui[Beenden].
 - Nichts wird neu nummeriert, und die Nummer eines gelöschten Abschnitts wird in der Sitzung nicht
   erneut vergeben.
 - Die Datei ändert sich erst mit dem nächsten #ui[Speichern]. Bis dahin bringt erneutes Öffnen der
@@ -129,7 +136,7 @@ letzten 2 Minuten der Messung verloren.
 - Eine Datei auf der Kommandozeile angeben: `tg-expert datei.tgj`. Geben Sie mehrere an, wird nur die
   erste geöffnet.
 
-Jeder Abschnitt und jede Aufnahme öffnet sich in einem eigenen Reiter, und die Sitzung ist pausiert.
+Jeder Abschnitt und jede Aufnahme öffnet sich in einem eigenen Reiter, und die Sitzung ist beendet.
 Sie können sie umbenennen und löschen, aber ihre Lage nicht ändern.
 
 === Eine Sitzung fortsetzen

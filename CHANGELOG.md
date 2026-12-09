@@ -8,14 +8,20 @@
   changes, or records a run before it has a file, to a recovery file in the settings folder; its own file is not
   touched. If the program does not close normally (a crash, a power cut), the
   next start offers to recover it, with its file and its changes unsaved.
-- While a run is recorded, the computer does not go to sleep (the display may
-  still turn off).
+- While a run is open, also while paused, the computer does not go to sleep
+  (the display may still turn off).
 - Before a change of setting, or Reset, would delete a Trend of 10 minutes or
   more of the run being recorded, the program asks: close the run first (it is
   kept in its tab), delete the Trend, or cancel.
 
 ### Changed
 
+- Pause no longer ends the run. It keeps the run open without recording
+  readings, and Record goes on with the same run and Trend after the settling
+  time; the Trend shows the pause as a gap. The new Stop button, next to
+  Record/Pause, ends the run and moves it to its tab, as Pause did before. The
+  real-time tab shows "Real time ❚❚ Run 2" while paused and "Real time ■
+  stopped" when no run is open.
 - New pictures of the watch positions, which can be told apart at a glance: in
   DU and DD the watch lies on a table, in the others it is upright. They are in
   the manual, in the position selector and in Tools > Guided measurement….

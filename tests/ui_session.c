@@ -170,7 +170,7 @@ static void test_new_and_open(struct main_window *w)
 	measure(w);
 	set_project_title(w, "First");
 	w->run_notes = strdup("Notes of the run");
-	ui_click(w->record_button); // run 1 is closed, and run 2 is another measurement
+	ui_click(w->stop_button); // run 1 is closed, and run 2 is another measurement
 	ui_click(w->record_button);
 	ui_readings(w, 3, -2, 270);
 	CHECK(w->run_number == 2 && ui_tabs(w) == 3);
@@ -192,14 +192,14 @@ static void test_new_and_open(struct main_window *w)
 	CHECK(w->recording && w->run_number == 1 && w->active_panel->trend->count == 0);
 	CHECK(!modified(w));
 
-	/* Open: the session as it was, paused. Its measurements are kept as they are. */
+	/* Open: the session as it was, stopped. Its measurements are kept as they are. */
 	open_session(w, path);
 	CHECK(ui_tabs(w) == 4 && !w->recording && !modified(w));
 	CHECK(!strcmp(ui_tab_title(w, 1), "Run 2"));
 	CHECK(!strcmp(ui_tab_title(w, 2), "Run 1"));
 	CHECK(!strcmp(ui_tab_title(w, 3), "1.1 (DU)"));
 	CHECK_TEXT(w->project.title, "First");
-	CHECK_SHOWN(w->notebook, "paused");
+	CHECK_SHOWN(w->notebook, "stopped");
 	struct output_panel *run = ui_select_tab(w, 2);
 	CHECK(run->trend->count == 10 && run->trend->pos_rate[POS_DU].n == 10);
 	CHECK_TEXT(run->snst->notes, "Notes of the run");
@@ -209,7 +209,7 @@ static void test_new_and_open(struct main_window *w)
 	CHECK(gtk_combo_box_get_active(GTK_COMBO_BOX(w->snapshot_position_combo)) == POS_DU);
 	CHECK(!modified(w));
 
-	/* While paused the signal is shown but not recorded; Record starts the next run */
+	/* While stopped the signal is shown but not recorded; Record starts the next run */
 	ui_select_tab(w, 0);
 	ui_readings(w, 3, 0, 280);
 	CHECK(w->active_panel->trend->count == 0 && !modified(w));
@@ -234,7 +234,7 @@ static void test_new_and_open(struct main_window *w)
 	/* The numbers of the runs start again in each session */
 	ui_expect(SAVE_CHANGES, GTK_RESPONSE_REJECT);
 	ui_menu(w, "New session");
-	ui_click(w->record_button);
+	ui_click(w->stop_button);
 	ui_click(w->record_button);
 	CHECK(w->run_number == 2);
 	g_free(path);
@@ -475,7 +475,7 @@ static void test_csv(struct main_window *w)
 	CHECK(!g_action_get_enabled(G_ACTION(w->export_action)));
 	ui_select_tab(w, 0);
 	ui_readings(w, 2, 4, 280);
-	ui_click(w->record_button);
+	ui_click(w->stop_button);
 	CHECK(!g_action_get_enabled(G_ACTION(w->export_action)));
 	ui_select_tab(w, 1);
 	gtk_editable_set_text(GTK_EDITABLE(w->snapshot_name_entry), "before/after: 1.");

@@ -18,7 +18,7 @@ good signal are left out.
 #note(color: orange)[The Trend of the current run is *erased and starts over* when
 you change the beat rate, the lift angle, the cal value, the audio input, the
 sample rate or any algorithm setting, and when you press #ui[Reset]. To keep it,
-press #ui[Pause] first: the run goes to its own tab with its Trend. Then save the
+press #ui[Stop] first: the run goes to its own tab with its Trend. Then save the
 session.]
 
 When the Trend of the run being recorded is 10 minutes or longer, the program
@@ -28,7 +28,7 @@ Trend] starts it over; #ui[Cancel] leaves the setting as it was. During a guided
 measurement the run cannot be closed: deleting the Trend stops the guided
 measurement.
 
-While a run is recorded, the computer does not go to sleep, so that a
+While a run is open, also while paused, the computer does not go to sleep, so that a
 measurement of hours is not cut. The display may still turn off.
 
 The Trend stops after 100 hours. Nothing is recorded during calibration.
@@ -50,6 +50,7 @@ The countdown starts:
 
 - when the program starts;
 - with each new run and each new session;
+- when #ui[Record] goes on with a paused run;
 - when you change from one position to another, or to #ui[(not set)].
 
 It runs even without a good signal. #ui[Reset] does not restart it.
@@ -159,7 +160,7 @@ watch, use a settling time, and measure each position for several minutes.
 Choose #ui[Guided measurement…] in the #ui[Tools] menu to measure the watch
 in a sequence of positions, one after the other, in one run. A floating
 window leads you through it. The same can be done by hand with
-#ui[Record]/#ui[Pause] and the position selector; the window only makes it
+#ui[Record], #ui[Stop] and the position selector; the window only makes it
 easier.
 
 First choose:
@@ -208,7 +209,7 @@ After the last position, the window shows the positional evaluation of the
 run (see @positional). #ui[Close] closes the run into its tab; a PDF report
 shows the evaluation on its first page.
 
-While the measurement runs, #ui[Record]/#ui[Pause], the position selector of
+While the measurement runs, #ui[Record]/#ui[Pause], #ui[Stop], the position selector of
 the real-time tab, calibration and #ui[Import recording…] are locked.
 You can still take snapshots.
 
@@ -316,11 +317,11 @@ To see how the rate and the amplitude change as the mainspring unwinds:
 + Set the beat rate, the lift angle and the position. Don't change them, or any
   other setting, until you finish.
 + Wind the watch fully and place it.
-+ Press #ui[Pause] if a run is in progress, then #ui[Record], to start with an
++ Press #ui[Stop] if a run is in progress, then #ui[Record], to start with an
   empty Trend.
 + Leave the watch undisturbed for as long as you need, up to 100 hours. Save the
   session from time to time (Ctrl+S); the recording goes on.
-+ Press #ui[Pause] to end the run, and save the session again. The Trend is saved
++ Press #ui[Stop] to end the run, and save the session again. The Trend is saved
   with the run.
 
 The amplitude graph shows the amplitude falling as the mainspring unwinds, and the

@@ -95,7 +95,7 @@ static void test_trend_range_of_run(struct main_window *w)
 	ui_readings(w, 10, 2, 280);
 	ui_advance(w, 60); // a silence
 	ui_readings(w, 10, 2, 280);
-	ui_click(w->record_button);
+	ui_click(w->stop_button);
 	struct output_panel *run = ui_select_tab(w, 1);
 	show_page(run, "trend");
 	CHECK(run->trend->count == 20 && trend_elapsed(run->trend) > 90);
@@ -428,7 +428,7 @@ static void test_notes(struct main_window *w)
 	write_notes(w, MEASUREMENT, "Magnetised?");
 	ui_select_tab(w, 0);
 	check_notes(w, MEASUREMENT, "Full wind");
-	ui_click(w->record_button);
+	ui_click(w->stop_button);
 	check_notes(w, MEASUREMENT, "");
 	struct output_panel *run = ui_select_tab(w, 1);
 	CHECK(run->snst->saved_state);

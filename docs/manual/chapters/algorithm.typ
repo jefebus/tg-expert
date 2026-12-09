@@ -110,7 +110,7 @@ sample rate in the audio settings. #ui[Calibration] has its own tab, described i
 - #ui[Cancel] discards unapplied edits, but cannot undo an earlier #ui[Apply].
 
 #note[Applying changes restarts the analysis and clears the Trend of the current
-run. To keep that Trend, press #ui[Pause] first: the run then goes to its own
+run. To keep that Trend, press #ui[Stop] first: the run then goes to its own
 tab. To compare readings only, take a snapshot.]
 
 If the configuration cannot be saved, an error is shown and the changes are not
