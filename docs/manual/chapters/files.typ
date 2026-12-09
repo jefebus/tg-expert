@@ -100,8 +100,8 @@ unsaved changes.
 
 == Automatic saving <autosave>
 
-While the session has unsaved changes, the program saves it every 2 minutes to a
-recovery file, `tg-expert-recovery.tgj` in the settings folder. The session's own
+While the session has unsaved changes, or records a run before it has a file, the
+program saves it every 2 minutes to a recovery file, `tg-expert-recovery.tgj` in the settings folder. The session's own
 file is not touched, and the changes stay unsaved.
 
 #ui[Save], #ui[New session], #ui[Open session…] and quitting delete the recovery

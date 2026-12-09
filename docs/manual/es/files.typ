@@ -101,8 +101,8 @@ cambios sin guardar.
 
 == Guardado automático <autosave>
 
-Mientras la sesión tiene cambios sin guardar, el programa la guarda cada 2 minutos
-en un archivo de recuperación, `tg-expert-recovery.tgj`, en la carpeta de
+Mientras la sesión tiene cambios sin guardar, o graba un tramo y aún no tiene
+archivo, el programa la guarda cada 2 minutos en un archivo de recuperación, `tg-expert-recovery.tgj`, en la carpeta de
 configuración. El archivo de la sesión no se modifica y los cambios siguen sin
 guardar.
 

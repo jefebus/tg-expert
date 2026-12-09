@@ -17,7 +17,8 @@
 */
 
 /* Automatic saving of the session. Every few minutes, while the session
- * has unsaved changes, it is written to a recovery file in the configuration
+ * has unsaved changes or records a run without a file, it is written to a
+ * recovery file in the configuration
  * folder, beside tg-expert.ini; its own file is not touched. Saving, a new
  * session, opening one or quitting deletes the recovery file. If it is still
  * there at the next start, the program did not end normally (a crash, a power
@@ -99,9 +100,18 @@ static void recovery_info_read(gchar **session_file, gchar **when)
 	g_key_file_free(k);
 }
 
+/* Unsaved changes, or a run being recorded in a session that has no file
+ * yet: its Trend is not a change of the session (nothing asks to save it),
+ * but hours of it can be lost */
+static int worth_saving(struct main_window *w)
+{
+	const struct trend *t = w->active_panel ? w->active_panel->trend : NULL;
+	return session_is_modified(w) || (w->recording && !w->session_path && t && t->count > 0);
+}
+
 int session_autosave(struct main_window *w)
 {
-	if(w->zombie || w->recovery_pending || !session_is_modified(w)) return 0;
+	if(w->zombie || w->recovery_pending || !worth_saving(w)) return 0;
 	g_mkdir_with_parents(g_get_user_config_dir(), 0700);
 	gchar *file = recovery_path(RECOVERY_FILE);
 	int written = !session_write(w, file);

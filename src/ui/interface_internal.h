@@ -360,7 +360,8 @@ void session_recovery_init(struct main_window *w);
  */
 void session_recovery_start(struct main_window *w);
 /** @brief Save the session to the recovery file now, if it has unsaved
- * changes and no recovery is waiting for an answer.
+ * changes, or records a run with readings and has no file yet, and no
+ * recovery is waiting for an answer.
  * @param w Main window.
  * @return 1 if written.
  */

@@ -546,10 +546,11 @@ static void test_autosave(struct main_window *w)
 	char *path = ui_path("autosaved.tgj");
 	ui_signal(w);
 	ui_readings(w, 2, 4, 280);
-	CHECK(!session_autosave(w) && !config_exists(RECOVERY)); // nothing to save
+	// Nothing asks to save a run without a file, but its readings are kept
+	CHECK(!modified(w) && session_autosave(w) && config_exists(RECOVERY));
 	measure(w);
 	save_as(w, path);
-	CHECK(!session_autosave(w)); // saved
+	CHECK(!config_exists(RECOVERY) && !session_autosave(w)); // saved
 	set_project_title(w, "Autosaved");
 	CHECK(session_autosave(w) && config_exists(RECOVERY) && config_exists(RECOVERY_INFO));
 	CHECK(modified(w)); // the session is not saved by it, nor its file written

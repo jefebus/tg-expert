@@ -97,8 +97,8 @@ ungespeicherten Änderungen.
 
 == Automatisches Sichern <autosave>
 
-Solange die Sitzung ungespeicherte Änderungen hat, sichert das Programm sie alle
-2 Minuten in einer Wiederherstellungsdatei, `tg-expert-recovery.tgj`, im
+Solange die Sitzung ungespeicherte Änderungen hat oder einen Abschnitt aufzeichnet,
+bevor sie eine Datei hat, sichert das Programm sie alle 2 Minuten in einer Wiederherstellungsdatei, `tg-expert-recovery.tgj`, im
 Einstellungsordner. Die eigene Datei der Sitzung bleibt unverändert, und die
 Änderungen bleiben ungespeichert.
 
