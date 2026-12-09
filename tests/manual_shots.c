@@ -236,6 +236,23 @@ static void save_part(GtkWidget *widget, int margin, int part_width, int part_he
 	}
 	ui_width(widget);
 	int window_width = gtk_widget_get_width(window), window_height = gtk_widget_get_height(window);
+	/* A window just shown (after a file chooser, say) may draw nothing yet: wait until
+	 * it does, up to a few seconds */
+	for(int i = 0; i < 200; i++) {
+		GdkPaintable *probe = gtk_widget_paintable_new(window);
+		GtkSnapshot *s = gtk_snapshot_new();
+		gdk_paintable_snapshot(probe, s, window_width, window_height);
+		GskRenderNode *n = gtk_snapshot_free_to_node(s);
+		g_object_unref(probe);
+		if(n) {
+			gsk_render_node_unref(n);
+			break;
+		}
+		g_usleep(20000);
+		ui_settle();
+		window_width = gtk_widget_get_width(window);
+		window_height = gtk_widget_get_height(window);
+	}
 
 	graphene_rect_t r;
 	if(GTK_IS_WINDOW(widget)) {
