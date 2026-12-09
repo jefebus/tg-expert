@@ -4,6 +4,16 @@
 
 ### Added
 
+- Tools > Power reserve test… records the watch, fully wound, in one position
+  until it stops, with the running time in large figures and, if the nominal
+  reserve is given, about how much is left. The stop is confirmed after 5
+  minutes without beats, so a short loss of the signal does not end the test,
+  and the test goes on by itself if the beats come again. The results give the
+  running time against the nominal reserve; rate, amplitude and beat error at
+  the start, around 24 hours and at the end; the isochronism from 0 to 24 h;
+  the mean rate and the time gained or lost; the amplitude change per hour;
+  and when the amplitude fell below 200 and 180 degrees. Finish puts them in
+  the notes of the run and marks the stop on its Trend.
 - Edit > Combine runs… joins two closed runs: the readings of the second go
   right after those of the first, in a single run with its number and name, so
   that a position measured again in a run of its own completes the evaluation

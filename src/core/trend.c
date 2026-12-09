@@ -118,6 +118,11 @@ static void stats_add(struct trend_stats *s, double v)
 	s->n++;
 }
 
+void trend_stats_add(struct trend_stats *s, double v)
+{
+	stats_add(s, v);
+}
+
 double trend_stats_mean(const struct trend_stats *s)
 {
 	return s->n ? s->sum / s->n : 0;

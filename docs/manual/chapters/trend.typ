@@ -358,21 +358,55 @@ follow the interface language; position codes remain the standard codes.
 Both formats use UTF-8 with a byte order mark so Excel recognizes accented
 characters.
 
-== Following the watch as it runs down
+== Power reserve test <power-reserve>
 
-To see how the rate and the amplitude change as the mainspring unwinds:
+The power reserve test records the watch, fully wound, in one position until it
+stops, and measures how long it ran and how its rate and amplitude changed as
+the mainspring unwound. Choose #ui[Tools] → #ui[Power reserve test…]. It is not
+available with an imported recording, nor during a guided measurement.
 
-+ Set the beat rate, the lift angle and the position. Don't change them, or any
-  other setting, until you finish.
 + Wind the watch fully and place it.
-+ Press #ui[Stop] if a run is in progress, then #ui[Record], to start with an
-  empty Trend.
-+ Leave the watch undisturbed for as long as you need, up to 100 hours. Save the
-  session from time to time (Ctrl+S); the recording goes on.
-+ Press #ui[Stop] to end the run, and save the session again. The Trend is saved
-  with the run.
++ Choose the #ui[Position] for the whole test and, if you know it, the
+  #ui[Nominal reserve] given by the maker in hours (0 if unknown). Then press
+  #ui[Start].
++ Leave the watch and the microphone undisturbed. The test may take days: the
+  computer does not go to sleep, and the session is saved for recovery every
+  few minutes (see @autosave).
 
-The amplitude graph shows the amplitude falling as the mainspring unwinds, and the
-rate graph shows how the rate follows it.
+While it runs, the window shows the running time in large figures and, with a
+nominal reserve, about how long is left of it. Below it are the rate, amplitude
+and beat error of the last 5 minutes and those of the start. #ui[Record],
+#ui[Pause], #ui[Stop], the position and calibration are locked; a mark of an
+event (see @marks) does not pause the run during the test.
 
-#note[A snapshot does not keep the Trend. Save the session instead.]
+The watch has stopped when no beat has come for 5 minutes, and the stop is the
+last reading. A shorter loss of the signal, a noise or the microphone touched,
+does not end the test: the window says how long it has been without beats. If
+the beats come again after the stop was found, the test goes on by itself, and
+#ui[Keep Waiting] goes on by hand. #ui[End Test…] ends it before the watch
+stops, with the results of the readings so far. The Trend holds at most 100
+hours: a watch still running then ends the test with its results.
+
+The results are those of the isochronism tests of watchmakers, which compare
+the watch fully wound (0 h) with the watch 24 hours later:
+
+/ Running time: from the first reading to the stop, against the nominal reserve
+  if given.
+/ Start, After 24 h, End: rate, amplitude and beat error averaged over 10
+  minutes, at the start, around 24 hours (if it ran that long) and before it
+  stopped.
+/ Isochronism 0–24 h: how much the rate and the amplitude changed in the first
+  24 hours.
+/ Mean rate: over the whole test, with the time it gained or lost.
+/ Amplitude change: degrees per hour over the first 24 hours.
+/ Amplitude below 200° and 180°: when the amplitude, averaged over 10 minutes,
+  fell below them. Below about 180° the rate is no longer stable, and the end
+  of the reserve is near.
+
+#ui[Finish] puts the results in the notes of the run, so that they go in the
+report, marks the stop on the Trend and closes the run into its tab.
+
+#note[A loss of amplitude of up to about 40° in the first 24 hours is usual.
+The same test can be made by hand: #ui[Stop] a run in progress, #ui[Record],
+and leave the watch until it stops.]
+

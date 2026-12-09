@@ -344,21 +344,55 @@ reiniciar el programa. Los nombres de las columnas y los valores descriptivos si
 idioma de la interfaz; los códigos de posición son siempre los normalizados. Ambos
 formatos usan UTF-8 con marca de orden de bytes, para que Excel reconozca los acentos.
 
-== Seguir el reloj mientras se descarga
+== Prueba de reserva de marcha <power-reserve>
 
-Para ver cómo cambian la marcha y la amplitud a medida que se descarga el muelle real:
+La prueba de reserva de marcha graba el reloj, con la cuerda completa, en una posición
+hasta que se para, y mide cuánto tiempo funcionó y cómo cambiaron su marcha y su
+amplitud al descargarse el muelle real. Elija #ui[Herramientas] → #ui[Prueba de reserva
+de marcha…]. No está disponible con un archivo de audio importado ni durante una
+medición guiada.
 
-+ Ponga la frecuencia de batido, el ángulo de alzamiento y la posición. No los cambie,
-  ni tampoco ningún otro ajuste, hasta que termine.
-+ Dé toda la cuerda al reloj y colóquelo.
-+ Pulse #ui[Detener] si hay un tramo en curso, y después #ui[Grabar], para empezar con la
-  tendencia vacía.
-+ Deje el reloj sin tocarlo el tiempo que necesite, hasta 100 horas. Guarde la sesión de
-  vez en cuando (Ctrl+S); la grabación continúa.
-+ Pulse #ui[Detener] para terminar el tramo y guarde otra vez la sesión. La tendencia se
-  guarda con el tramo.
++ Dé cuerda completa al reloj y colóquelo.
++ Elija la #ui[Posición] para toda la prueba y, si la conoce, la #ui[Reserva nominal]
+  que da el fabricante en horas (0 si no se conoce). Después pulse #ui[Iniciar].
++ No toque el reloj ni el micrófono. La prueba puede llevar días: el ordenador no se
+  suspende, y la sesión se guarda para recuperarla cada pocos minutos (consulte
+  @autosave).
 
-El gráfico de amplitud muestra cómo baja la amplitud al descargarse el muelle real, y el
-de marcha, cómo la sigue la marcha.
+Mientras dura, la ventana muestra el tiempo de marcha en cifras grandes y, con una
+reserva nominal, cuánto queda aproximadamente. Debajo están la marcha, la amplitud y el
+error de batido de los últimos 5 minutos y los del inicio. #ui[Grabar], #ui[Pausar],
+#ui[Detener], la posición y la calibración quedan bloqueados; una marca de suceso
+(consulte @marks) no pone el tramo en pausa durante la prueba.
 
-#note[Una captura no conserva la tendencia. Guarde la sesión.]
+El reloj se ha parado cuando no llega ningún batido durante 5 minutos, y la parada es
+la última lectura. Una pérdida más corta de la señal, un ruido o un golpe al micrófono,
+no termina la prueba: la ventana indica cuánto tiempo lleva sin batidos. Si los
+batidos vuelven después de detectar la parada, la prueba sigue sola, y #ui[Seguir
+esperando] sigue a mano. #ui[Terminar prueba…] la termina antes de que el reloj se
+pare, con los resultados de las lecturas hasta ese momento. La tendencia admite como
+máximo 100 horas: un reloj que siga en marcha entonces termina la prueba con sus
+resultados.
+
+Los resultados son los de las pruebas de isocronismo de los relojeros, que comparan el
+reloj con la cuerda completa (0 h) con el reloj 24 horas después:
+
+/ Tiempo de marcha: desde la primera lectura hasta la parada, frente a la reserva
+  nominal si se indicó.
+/ Inicio, A las 24 h, Final: marcha, amplitud y error de batido promediados en 10
+  minutos, al inicio, hacia las 24 horas (si funcionó tanto) y antes de pararse.
+/ Isocronismo 0–24 h: cuánto cambiaron la marcha y la amplitud en las primeras 24
+  horas.
+/ Marcha media: de toda la prueba, con el tiempo que adelantó o atrasó.
+/ Cambio de amplitud: grados por hora en las primeras 24 horas.
+/ Amplitud por debajo de 200° y 180°: cuándo la amplitud, promediada en 10 minutos,
+  bajó de esos valores. Por debajo de unos 180° la marcha deja de ser estable, y el
+  final de la reserva está cerca.
+
+#ui[Finalizar] pone los resultados en las notas del tramo, para que vayan en el
+informe, marca la parada en la tendencia y cierra el tramo en su pestaña.
+
+#note[Es normal que la amplitud baje hasta unos 40° en las primeras 24 horas. La misma
+prueba se puede hacer a mano: #ui[Detener] el tramo en curso, #ui[Grabar] y dejar el
+reloj hasta que se pare.]
+

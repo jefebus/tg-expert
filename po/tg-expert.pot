@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 19:08+0100\n"
+"POT-Creation-Date: 2026-12-09 19:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -635,6 +635,7 @@ msgid ""
 "Shows whether beat error remains stable or changes at certain amplitudes."
 msgstr ""
 
+#. TRANSLATORS: power reserve test: the position of the watch for the whole test
 #. TRANSLATORS: Trend page column head over the list of watch positions. Short, shown in a narrow column
 msgid "Position"
 msgstr ""
@@ -735,6 +736,7 @@ msgid "_Cancel"
 msgstr ""
 
 #. TRANSLATORS: guided measurement: button that starts the sequence
+#. TRANSLATORS: power reserve test: button that starts it
 msgid "_Start"
 msgstr ""
 
@@ -747,6 +749,7 @@ msgid ""
 msgstr ""
 
 #. TRANSLATORS: guided measurement: go on measuring
+#. TRANSLATORS: power reserve test: go on until the watch stops
 msgid "_Continue"
 msgstr ""
 
@@ -828,6 +831,226 @@ msgstr ""
 msgid ""
 "The run ended, because it was stopped or another session was started or "
 "opened."
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test; %+.1f is a rate in s/d
+#, c-format
+msgid "%srate %+.1f s/d"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test; %.0f is an amplitude in degrees
+#, c-format
+msgid "%samplitude %.0f°"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test; %.2f is a beat error in ms
+#, c-format
+msgid "%sbeat error %.2f ms"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test: no readings in that stretch
+msgid "no readings"
+msgstr ""
+
+#. TRANSLATORS: first line of the results of the power reserve test; %s is the
+#. * position, "Dial up"
+#, c-format
+msgid "Power reserve test, %s."
+msgstr ""
+
+msgid "Power reserve test."
+msgstr ""
+
+msgid "The watch stopped."
+msgstr ""
+
+msgid "The Trend is full: the watch was still running."
+msgstr ""
+
+msgid "Ended before the watch stopped."
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test; %s is a time, 41:12:30
+#, c-format
+msgid "Running time: %s"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test: the running time against the
+#. * nominal reserve; %g is hours, then a signed time and a signed percentage
+#, c-format
+msgid " (nominal %g h: %s%s, %+.0f %%)"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test: the first readings
+msgid "Start"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test: around 24 hours
+msgid "After 24 h"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test: the last readings before it stopped
+msgid "End"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test: the change from the start to
+#. * 24 h, as the isochronism of chronometer tests
+#, c-format
+msgid "Isochronism 0–24 h: rate %+.1f s/d"
+msgstr ""
+
+#. TRANSLATORS: continues the isochronism line; %+.0f is degrees
+#, c-format
+msgid ", amplitude %+.0f°"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test: the mean rate, and what it
+#. * makes over the running time, in seconds
+#, c-format
+msgid "Mean rate %+.1f s/d: about %+.1f s over the test\n"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test; %.1f is degrees per hour
+#, c-format
+msgid "Amplitude change: %+.1f° per hour (first 24 h)\n"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test; %d is degrees, %s a time
+#, c-format
+msgid "Amplitude below %d° after %s\n"
+msgstr ""
+
+msgid ""
+"Not available with an imported recording: the test follows a real watch "
+"until it stops."
+msgstr ""
+
+msgid "Not available during a guided measurement."
+msgstr ""
+
+msgid "A new run starts when the test starts."
+msgstr ""
+
+msgid "The run in progress is empty: the test is recorded in it."
+msgstr ""
+
+msgid ""
+"The run in progress has readings, snapshots or notes: it is closed into its "
+"tab and the test is recorded in a new run."
+msgstr ""
+
+#. TRANSLATORS: title of the window of Tools > Power reserve test
+msgid "Power reserve test"
+msgstr ""
+
+msgid ""
+"Wind the watch fully, place it in the position chosen and start. The run "
+"records it until it stops, which may take days: the computer stays awake, "
+"and the session is saved for recovery every few minutes. Keep the watch and "
+"the microphone still."
+msgstr ""
+
+#. TRANSLATORS: power reserve test: the reserve given by the maker, in hours
+msgid "Nominal reserve (h)"
+msgstr ""
+
+msgid ""
+"Optional: the power reserve given by the maker, for an approximate count "
+"down and to compare the result. 0 if it is not known."
+msgstr ""
+
+#. TRANSLATORS: power reserve test; %d is a number of minutes
+#, c-format
+msgid ""
+"The watch has stopped when no beat has come for %d minutes: a short loss of "
+"the signal does not end the test. At most %d hours can be recorded."
+msgstr ""
+
+#. TRANSLATORS: power reserve test: rate, amplitude and beat error of a stretch
+#, c-format
+msgid "%+.1f s/d · %s · %.2f ms"
+msgstr ""
+
+#. TRANSLATORS: power reserve test: %s is a time, %g the nominal reserve in hours
+#, c-format
+msgid "About %s left of the nominal %g h"
+msgstr ""
+
+#. TRANSLATORS: power reserve test: %s is a time, %g the nominal reserve in hours
+#, c-format
+msgid "%s beyond the nominal %g h"
+msgstr ""
+
+#. TRANSLATORS: power reserve test: the readings of the last minutes
+msgid "Now"
+msgstr ""
+
+msgid "Waiting for the beats of the watch."
+msgstr ""
+
+#. TRANSLATORS: power reserve test: no reading for a while; the first %s is how
+#. * long, the second how long until the stop is confirmed (5:00)
+#, c-format
+msgid "No beat for %s. The watch has stopped if none comes for %s."
+msgstr ""
+
+msgid "The watch is running."
+msgstr ""
+
+msgid "End the power reserve test now?"
+msgstr ""
+
+msgid ""
+"The watch is still running. The results are those of the readings so far."
+msgstr ""
+
+#. TRANSLATORS: power reserve test: end it before the watch stops
+msgid "_End Test"
+msgstr ""
+
+msgid ""
+"Leave the watch undisturbed. The window can stay open in the background."
+msgstr ""
+
+#. TRANSLATORS: power reserve test: end it before the watch stops
+msgid "_End Test…"
+msgstr ""
+
+#. TRANSLATORS: mark on the Trend where the watch stopped in a power reserve test
+msgid "Watch stopped"
+msgstr ""
+
+msgid "The watch stopped"
+msgstr ""
+
+msgid "The Trend is full"
+msgstr ""
+
+#. TRANSLATORS: power reserve test ended by the user before the watch stopped
+msgid "Test ended"
+msgstr ""
+
+msgid ""
+"If the beats come again (the signal was lost, the watch had not stopped), "
+"the test goes on by itself. Finish puts the results in the notes of the run, "
+"marks the stop on its Trend and closes it into its tab."
+msgstr ""
+
+msgid ""
+"Finish puts the results in the notes of the run and closes it into its tab."
+msgstr ""
+
+#. TRANSLATORS: power reserve test: the stop found was not one
+msgid "_Keep Waiting"
+msgstr ""
+
+#. TRANSLATORS: power reserve test: put the results in the run and close it
+msgid "_Finish"
+msgstr ""
+
+msgid ""
+"The test ended, because its run ended or its Trend started over. What was "
+"recorded is kept in the run."
 msgstr ""
 
 #. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
@@ -1198,6 +1421,9 @@ msgstr ""
 msgid "Guided measurement…"
 msgstr ""
 
+msgid "Power reserve test…"
+msgstr ""
+
 msgid "Positional evaluation…"
 msgstr ""
 
@@ -1443,6 +1669,9 @@ msgstr ""
 msgid ""
 "This change starts the Trend of %1$s over: its %2$s of readings would be "
 "deleted."
+msgstr ""
+
+msgid "The power reserve test ends, and its readings so far are lost."
 msgstr ""
 
 msgid ""

@@ -52,8 +52,8 @@ Von links nach rechts:
   [Einstellungen], [#ui[Audioeinstellungen…] (siehe @audio-setup) und
     #ui[Algorithmuskonfiguration…] (siehe @algorithm-configuration).],
   [Werkzeuge], [#ui[Kalibrierung starten] oder #ui[Kalibrierung beenden] (siehe
-    @calibration), #ui[Geführte Messung…] (siehe @guided) und #ui[Lagenbewertung…]
-    (siehe @positional).],
+    @calibration), #ui[Geführte Messung…] (siehe @guided), #ui[Gangreservetest…] (siehe
+    @power-reserve) und #ui[Lagenbewertung…] (siehe @positional).],
   [Hilfe], [#ui[Benutzerhandbuch] und #ui[Über tg-expert], mit der Version, der Lizenz und
     einem Link zum Quellcode.],
 ))

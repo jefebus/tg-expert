@@ -49,8 +49,8 @@ From left to right:
   [Settings], [#ui[Audio settings…] (see @audio-setup) and
     #ui[Algorithm configuration…] (see @algorithm-configuration).],
   [Tools], [#ui[Start calibration] or #ui[Stop calibration] (see @calibration),
-    #ui[Guided measurement…] (see @guided) and #ui[Positional evaluation…]
-    (see @positional).],
+    #ui[Guided measurement…] (see @guided), #ui[Power reserve test…] (see
+    @power-reserve) and #ui[Positional evaluation…] (see @positional).],
   [Help], [#ui[User manual] and #ui[About tg-expert], with the version, the
     license and a link to the source code.],
 ))

@@ -636,7 +636,7 @@ void update_position_combo(struct main_window *w)
 	// A run may have several positions (its Trend has them): it has none to edit
 	int locked = op ? op->snst->saved_state ||
 			GPOINTER_TO_INT(g_object_get_data(G_OBJECT(panel), "from-file"))
-			: guided_window_active(w);
+			: test_window_active(w);
 	gtk_widget_set_sensitive(w->snapshot_position_combo, !locked);
 }
 
@@ -657,8 +657,9 @@ static void update_sensitivity(struct main_window *w)
 	audio_settings_update(w);
 
 	// Always allow stopping a running calibration, whichever tab is shown;
-	// a guided measurement controls the run, and calibration would stop it
-	int guided = guided_window_active(w);
+	// a guided measurement or a power reserve test controls the run, and
+	// calibration would stop it
+	int guided = test_window_active(w);
 	int calibration_allowed = (live || w->calibrate) && !w->restart_algorithm &&
 		!w->calibration_stop_pending && !w->algorithm_dialog && !guided;
 	action_set_enabled(w->cal_action, calibration_allowed);
@@ -682,9 +683,11 @@ static void update_sensitivity(struct main_window *w)
 	if(w->active_panel && w->active_panel->calibration_stop_button)
 		gtk_widget_set_sensitive(
 			w->active_panel->calibration_stop_button, calibration_allowed);
-	// Its positions are physical: not with a recording as the input
-	action_set_enabled(
-		w->guided_action, !calibration_locked && (guided || !audio_file_is_open()));
+	// Its positions are physical: not with a recording as the input; one test at a time
+	action_set_enabled(w->guided_action, !calibration_locked &&
+			(guided_window_active(w) || (!audio_file_is_open() && !reserve_window_active(w))));
+	action_set_enabled(w->reserve_action, !calibration_locked &&
+			(reserve_window_active(w) || (!audio_file_is_open() && !guided_window_active(w))));
 	update_position_combo(w);
 	/* Readings of the live Trend are not deleted while calibrating, nor during a
 	 * guided measurement, which counts them (TG-45) */
@@ -719,7 +722,7 @@ void interface_update_sensitivity(struct main_window *w)
 void handle_calibrate(GtkWidget *b, struct main_window *w)
 {
 	UNUSED(b);
-	if(guided_window_active(w)) return;
+	if(test_window_active(w)) return;
 	w->calibration_stop_pending = w->calibrate;
 	w->calibrate = !w->calibrate;
 	update_sensitivity(w);
@@ -981,11 +984,13 @@ guint refresh(struct main_window *w)
 			trend_update(w->active_panel->trend, r, w->live_position);
 			// The reading that completes a position puts the run on hold at once
 			guided_window_update(w);
+			reserve_window_update(w);
 		}
 		snapshot_destroy(r);
 	}
 	g_slist_free(readings);
 	guided_window_update(w);
+	reserve_window_update(w);
 	positional_window_update(w, 0);
 	if(w->recording && !w->run_paused) {
 		// Keep, every 2 s, the last live state with a waveform: the end of
@@ -1103,6 +1108,10 @@ static void start_interface(GApplication *app, void *p)
 	w->positional_trend = NULL;
 	w->positional_count = 0;
 	w->guided_action = NULL;
+	w->reserve_action = NULL;
+	w->reserve_ui = NULL;
+	w->reserve_position = POS_DU;
+	w->reserve_nominal_h = 0;
 	w->guided_ui = NULL;
 	w->guided_hold = 0;
 	w->guided_preset = GUIDED_PRESET_5;

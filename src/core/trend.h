@@ -284,6 +284,12 @@ const struct trend_mark *trend_last_mark(const struct trend *t);
 void trend_stats_since(const struct trend *t, double from_s, struct trend_stats *rate,
 	struct trend_stats *amp, struct trend_stats *be);
 /**
+ * @brief Add a value to a statistics accumulator.
+ * @param s Accumulator.
+ * @param v Value.
+ */
+void trend_stats_add(struct trend_stats *s, double v);
+/**
  * @brief Calculate the mean of a statistics accumulator.
  * @param s Statistics to inspect.
  * @return Mean, or zero without samples.

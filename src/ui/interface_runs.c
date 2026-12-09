@@ -471,7 +471,7 @@ void record_update(struct main_window *w)
 	mark_update(w);
 	if(w->stop_button && w->record_button)
 		gtk_widget_set_sensitive(w->stop_button, w->recording &&
-				gtk_widget_get_sensitive(w->record_button) && !guided_window_active(w));
+				gtk_widget_get_sensitive(w->record_button) && !test_window_active(w));
 	if(w->live_tab_label) {
 		/* TRANSLATORS: title of the real-time tab: "Real time ● Run 2" while
 		 * recording, "Real time ❚❚ Run 2" while paused, "Real time ■ stopped"
@@ -597,7 +597,7 @@ void run_resume(struct main_window *w, int settle)
 
 static int run_buttons_locked(struct main_window *w)
 {
-	return w->calibrate || w->calibration_stop_pending || guided_window_active(w);
+	return w->calibrate || w->calibration_stop_pending || test_window_active(w);
 }
 
 void handle_stop(GtkButton *b, struct main_window *w)
@@ -685,7 +685,7 @@ static void trend_change_answered(GtkWidget *dialog, int response, void *data)
 	}
 	// Close the run first (also when closed and nothing can be put back):
 	// its Trend is kept in its tab, and a new run goes on
-	if(w->recording && !guided_window_active(w)) {
+	if(w->recording && !test_window_active(w)) {
 		run_close(w);
 		run_start_new(w, next_run_number(w));
 	}
@@ -703,7 +703,7 @@ void run_confirm_trend_reset(struct main_window *w, trend_change_fn apply,
 	}
 	struct trend_change *c = g_new(struct trend_change, 1);
 	*c = (struct trend_change){w, apply, restore, data, free_data};
-	int guided = guided_window_active(w);
+	int guided = test_window_active(w);
 	char d[32];
 	format_duration(d, sizeof(d), seconds);
 	gchar *run = measurement_run_title(w->run_number);
@@ -715,7 +715,9 @@ void run_confirm_trend_reset(struct main_window *w, trend_change_fn apply,
 		GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, GTK_MESSAGE_QUESTION,
 		GTK_BUTTONS_NONE, "%s", text);
 	gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(q), "%s",
-		guided ? _("The guided measurement stops, and the positions measured so far are lost.")
+		reserve_window_active(w)
+			? _("The power reserve test ends, and its readings so far are lost.")
+		: guided ? _("The guided measurement stops, and the positions measured so far are lost.")
 		       : _("Close the run first to keep it, with its Trend, in its own tab, as Stop does. The new readings go to a new run."));
 	if(restore) gtk_dialog_add_button(GTK_DIALOG(q), _("_Cancel"), GTK_RESPONSE_CANCEL);
 	gtk_dialog_add_button(GTK_DIALOG(q), _("_Delete the Trend"), GTK_RESPONSE_REJECT);

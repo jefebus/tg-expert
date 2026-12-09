@@ -221,6 +221,7 @@ MENU_HANDLER(audio_settings, audio_settings_open(w))
 MENU_HANDLER(algorithm, algorithm_settings_open(w))
 MENU_HANDLER(calibration, handle_calibrate(NULL, w))
 MENU_HANDLER(guided, guided_window_open(w))
+MENU_HANDLER(reserve, reserve_window_open(w))
 MENU_HANDLER(positional, positional_window_open(w))
 MENU_HANDLER(manual, handle_manual(NULL, w))
 MENU_HANDLER(about, handle_about(NULL, w))
@@ -686,6 +687,9 @@ void init_main_window(struct main_window *w)
 	section = menu_section(tools_menu);
 	w->guided_action = menu_action(
 		w, section, "guided", _("Guided measurement…"), G_CALLBACK(act_guided));
+	// The watch recorded from fully wound until it stops
+	w->reserve_action = menu_action(
+		w, section, "reserve", _("Power reserve test…"), G_CALLBACK(act_reserve));
 	menu_action(w, section, "positional", _("Positional evaluation…"),
 		G_CALLBACK(act_positional));
 

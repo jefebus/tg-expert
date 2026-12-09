@@ -322,21 +322,55 @@ gespeichert und bei späteren Exporten wiederverwendet, auch nach einem Neustart
 und beschreibende Werte folgen der Sprache der Oberfläche; die Lagenkürzel bleiben gleich. Beide Formate
 verwenden UTF-8 mit Byte-Reihenfolge-Markierung, damit Excel Umlaute erkennt.
 
-== Die Uhr beim Ablaufen verfolgen
+== Gangreservetest <power-reserve>
 
-Um zu sehen, wie sich Gangabweichung und Amplitude ändern, während sich die Zugfeder entspannt:
+Der Gangreservetest zeichnet die voll aufgezogene Uhr in einer Lage auf, bis sie stehen
+bleibt, und misst, wie lange sie lief und wie sich Gang und Amplitude änderten, während
+sich die Zugfeder entspannte. Wählen Sie #ui[Werkzeuge] → #ui[Gangreservetest…]. Er ist
+mit einer importierten Audiodatei und während einer geführten Messung nicht verfügbar.
 
-+ Stellen Sie Schlagzahl, Hebungswinkel und Lage ein. Ändern Sie weder diese noch andere Einstellungen, bis
-  Sie fertig sind.
 + Ziehen Sie die Uhr voll auf und legen Sie sie hin.
-+ Drücken Sie #ui[Beenden], falls ein Abschnitt läuft, und dann #ui[Aufzeichnen], um mit leerem Verlauf zu
-  beginnen.
-+ Lassen Sie die Uhr so lange wie nötig ungestört, bis zu 100 Stunden. Speichern Sie die Sitzung von Zeit zu
-  Zeit (Strg+S); die Aufzeichnung geht weiter.
-+ Drücken Sie #ui[Beenden], um den Abschnitt zu beenden, und speichern Sie die Sitzung erneut. Der Verlauf wird
-  mit dem Abschnitt gespeichert.
++ Wählen Sie die #ui[Lage] für den ganzen Test und, falls bekannt, die
+  #ui[Nenngangreserve] des Herstellers in Stunden (0, wenn unbekannt). Drücken Sie dann
+  #ui[Starten].
++ Lassen Sie Uhr und Mikrofon in Ruhe. Der Test kann Tage dauern: Der Computer bleibt
+  wach, und die Sitzung wird alle paar Minuten zur Wiederherstellung gesichert (siehe
+  @autosave).
 
-Das Amplitudendiagramm zeigt, wie die Amplitude sinkt, während sich die Zugfeder entspannt, und das
-Gangabweichungs-Diagramm, wie die Gangabweichung ihr folgt.
+Während des Tests zeigt das Fenster die Laufzeit in großen Ziffern und, mit einer
+Nenngangreserve, wie viel davon ungefähr bleibt. Darunter stehen Gang, Amplitude und
+Abfallfehler der letzten 5 Minuten und die des Starts. #ui[Aufzeichnen], #ui[Pause],
+#ui[Beenden], die Lage und die Kalibrierung sind gesperrt; eine Marke eines Ereignisses
+(siehe @marks) pausiert den Abschnitt während des Tests nicht.
 
-#note[Eine Aufnahme behält den Verlauf nicht. Speichern Sie stattdessen die Sitzung.]
+Die Uhr ist stehen geblieben, wenn 5 Minuten lang kein Schlag kommt, und der Stillstand
+ist der letzte Messwert. Ein kürzerer Signalverlust, ein Geräusch oder ein Stoß ans
+Mikrofon, beendet den Test nicht: Das Fenster zeigt, wie lange schon kein Schlag kam.
+Kommen nach dem erkannten Stillstand wieder Schläge, geht der Test von selbst weiter, und
+#ui[Weiter warten] setzt ihn von Hand fort. #ui[Test beenden…] beendet ihn, bevor die
+Uhr stehen bleibt, mit den Ergebnissen der bisherigen Messwerte. Der Verlauf fasst
+höchstens 100 Stunden: Läuft die Uhr dann noch, endet der Test mit seinen Ergebnissen.
+
+Die Ergebnisse sind die der Isochronismusprüfungen der Uhrmacher, die die voll
+aufgezogene Uhr (0 h) mit der Uhr 24 Stunden später vergleichen:
+
+/ Laufzeit: vom ersten Messwert bis zum Stillstand, verglichen mit der Nenngangreserve,
+  wenn angegeben.
+/ Start, Nach 24 h, Ende: Gang, Amplitude und Abfallfehler über 10 Minuten gemittelt,
+  am Start, um 24 Stunden (wenn sie so lange lief) und vor dem Stillstand.
+/ Isochronismus 0–24 h: wie stark sich Gang und Amplitude in den ersten 24 Stunden
+  änderten.
+/ Mittlerer Gang: über den ganzen Test, mit der gewonnenen oder verlorenen Zeit.
+/ Änderung der Amplitude: Grad pro Stunde in den ersten 24 Stunden.
+/ Amplitude unter 200° und 180°: wann die über 10 Minuten gemittelte Amplitude darunter
+  fiel. Unter etwa 180° ist der Gang nicht mehr stabil, und das Ende der Gangreserve ist
+  nahe.
+
+#ui[Abschließen] schreibt die Ergebnisse in die Notizen des Abschnitts, damit sie in den
+Bericht kommen, markiert den Stillstand im Verlauf und schließt den Abschnitt in seinen
+Reiter.
+
+#note[Ein Amplitudenverlust von bis zu etwa 40° in den ersten 24 Stunden ist üblich.
+Derselbe Test geht auch von Hand: einen laufenden Abschnitt #ui[Beenden],
+#ui[Aufzeichnen] und die Uhr laufen lassen, bis sie stehen bleibt.]
+

@@ -54,6 +54,7 @@
 #include "measurement.h"
 #include "positional.h"
 #include "guided.h"
+#include "reserve.h"
 #include "serializer.h"
 #include "session.h"
 
@@ -73,6 +74,7 @@
 #include "notes_panel.h"
 #include "positional_dialog.h"
 #include "guided_dialog.h"
+#include "reserve_dialog.h"
 #include "report.h"
 #include "report_dialog.h"
 #include "ui_gtk.h"

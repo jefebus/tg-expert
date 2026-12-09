@@ -101,8 +101,9 @@ void handle_mark(GtkButton *b, struct main_window *w)
 	md->t = trend_now_s(t);
 	md->trend_start_us = t->count || t->emptied ? t->start_us : 0;
 	md->run = w->run_number;
-	// Nothing is recorded while the dialog is open (see above)
-	if(!w->run_paused) {
+	/* Nothing is recorded while the dialog is open (see above); but a power reserve
+	 * test follows the watch as it runs down, and is not paused */
+	if(!w->run_paused && !reserve_window_active(w)) {
 		run_pause(w);
 		md->paused_here = 1;
 	}

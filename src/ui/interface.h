@@ -33,6 +33,7 @@
 struct audio_settings;
 struct conf_data;
 struct guided_ui;
+struct reserve_ui;
 struct notes_panel;
 
 enum csv_format {
@@ -74,11 +75,15 @@ struct main_window {
 	GSimpleAction *algorithm_action;
 	GtkWidget *algorithm_dialog;
 	GSimpleAction *guided_action;	      // Tools > Guided measurement…
+	GSimpleAction *reserve_action;	      // Tools > Power reserve test…
 	GtkWidget *positional_window;	      // Tools > Positional evaluation, NULL when closed
 	GtkWidget *positional_box;	      // its contents, rebuilt when the Trend changes
 	const struct trend *positional_trend; // the Trend it shows, and its readings then
 	int positional_count;
 	struct guided_ui *guided_ui; // Tools > Guided measurement, NULL when closed
+	struct reserve_ui *reserve_ui; // Tools > Power reserve test, NULL when closed
+	int reserve_position;	       // its last choices, for the next test
+	double reserve_nominal_h;
 	int guided_hold;	     // the run in progress is on hold: its Trend gets no readings
 	int guided_preset;	     // the last choices of the guided measurement (ini)
 	int guided_minutes;
