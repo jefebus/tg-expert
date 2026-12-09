@@ -126,7 +126,8 @@ int main(void)
 	reserve_results(t, 3600, 0, &res);
 	assert(!res.has_day && res.below_amp_1_s < 0 && res.nominal_h == 0);
 	text = reserve_results_text(&res, RESERVE_ENDED, POS_NONE);
-	assert(strstr(text, "Ended before") && !strstr(text, "nominal") && !strstr(text, "24 h"));
+	assert(strstr(text, "Ended before") && !strstr(text, "nominal") && !strstr(text, "After 24 h"));
+	assert(!strstr(text, "Isochronism"));
 	g_free(text);
 
 	// Readings again: it had not stopped, the test goes on by itself
