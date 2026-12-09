@@ -16,7 +16,7 @@
     51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 
-/* Automatic saving of the session (R13). Every few minutes, while the session
+/* Automatic saving of the session. Every few minutes, while the session
  * has unsaved changes, it is written to a recovery file in the configuration
  * folder, beside tg-expert.ini; its own file is not touched. Saving, a new
  * session, opening one or quitting deletes the recovery file. If it is still
