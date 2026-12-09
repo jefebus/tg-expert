@@ -4,6 +4,13 @@
 
 ### Added
 
+- Edit > Combine runs… joins two closed runs: the readings of the second go
+  right after those of the first, in a single run with its number and name, so
+  that a position measured again in a run of its own completes the evaluation
+  by positions of the rest. A mark shows where the second starts; its notes,
+  marks and snapshots go with it, and its amplitudes are recalculated if it
+  was measured with another lift angle. Runs of different beat rates cannot be
+  combined.
 - Marks of events on the Trend: Mark in the measurement bar, Edit > Mark an
   event… (Ctrl+M) or the button under the graphs of the real-time Trend page marks
   an adjustment (regulator, stud), winding or a note, with an optional text,

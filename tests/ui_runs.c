@@ -224,6 +224,50 @@ static void test_marks(struct main_window *w)
 	ui_select_tab(w, 0);
 }
 
+/* ---- Combining runs ---- */
+
+/* Run 1 in DU and DD, a snapshot, then run 2 with CU measured again: combined, one
+ * run with the three positions, the snapshot of run 2 numbered after that of run 1 */
+static void test_combine(struct main_window *w)
+{
+	ui_signal(w);
+	CHECK(!ui_menu_enabled(w, "Combine runs…"));
+	set_position(w, POS_DU);
+	ui_readings(w, 5, 1, 280);
+	set_position(w, POS_DD);
+	ui_readings(w, 5, 2, 280);
+	ui_click(w->snapshot_button);
+	ui_click(w->stop_button);
+	CHECK(!ui_menu_enabled(w, "Combine runs…")); // one run only
+	ui_click(w->record_button);
+	set_position(w, POS_CU);
+	ui_readings(w, 5, 3, 270);
+	ui_click(w->snapshot_button);
+	ui_click(w->stop_button);
+	CHECK_TABS(w, "Run 2", "2.1 (CU)", "Run 1", "1.1 (DD)");
+	CHECK(ui_menu_enabled(w, "Combine runs…"));
+	int count1 = ui_select_tab(w, 3)->trend->count;
+	int count2 = ui_select_tab(w, 1)->trend->count;
+
+	// The dialog proposes run 2 after run 1; Cancel leaves them as they were
+	ui_expect("Combine runs", GTK_RESPONSE_CANCEL);
+	ui_menu(w, "Combine runs…");
+	CHECK(ui_tabs(w) == 5);
+	ui_expect("Combine runs", GTK_RESPONSE_ACCEPT);
+	ui_menu(w, "Combine runs…");
+	CHECK_TABS(w, "Run 1", "1.2 (CU)", "1.1 (DD)");
+	struct output_panel *run = ui_select_tab(w, 1);
+	const struct trend *t = run->trend;
+	CHECK(t->count == count1 + count2);
+	CHECK(t->pos_rate[POS_DU].n && t->pos_rate[POS_DD].n && t->pos_rate[POS_CU].n);
+	// Where run 2 starts, marked
+	CHECK(t->mark_count == 1 && !strcmp(t->marks[0].text, "Run 2"));
+	CHECK(t->samples[count1].t >= t->samples[count1 - 1].t + TREND_INTERVAL_S);
+	CHECK(run->snst->saved_state && run->snst->run == 1);
+	CHECK(!ui_menu_enabled(w, "Combine runs…") && session_is_modified(w));
+	ui_select_tab(w, 0);
+}
+
 /* ---- Deleting ---- */
 
 static void test_delete(struct main_window *w)
@@ -541,6 +585,7 @@ int main(void)
 	ui_run("runs and snapshots", test_runs);
 	ui_run("pause and stop", test_pause);
 	ui_run("marks of events", test_marks);
+	ui_run("combining runs", test_combine);
 	ui_run("deleting", test_delete);
 	ui_run("correcting the lift angle", test_lift_angle);
 	ui_run("saved watches", test_watches);

@@ -89,6 +89,32 @@ aus der Sitzung. Das Programm fragt vorher.]
 - Die Datei ändert sich erst mit dem nächsten #ui[Speichern]. Bis dahin bringt erneutes Öffnen der
   Datei zurück, was aus ihr gelöscht wurde.
 
+== Abschnitte zusammenführen <combine>
+
+Wenn eine Lage einer Messung missglückt ist, messen Sie nur diese Lage in einem eigenen
+Abschnitt neu und fügen ihn dem ersten hinzu, statt alle zu wiederholen. Wählen Sie
+#ui[Bearbeiten] → #ui[Abschnitte zusammenführen…], bei zwei oder mehr geschlossenen
+Abschnitten, und wählen Sie, welcher #ui[Zuerst] und welcher #ui[Danach] kommt. Der
+angezeigte Abschnitt wird nach dem vor ihm aufgezeichneten vorgeschlagen.
+
+- Die Messwerte des zweiten Abschnitts kommen mit ihren Lagen direkt nach denen des
+  ersten, in einen einzigen Abschnitt mit der Nummer und dem Namen des ersten. Die
+  Lagenbewertung (siehe @positional) hat dann die Lagen beider.
+- Eine Marke mit dem Titel des zweiten Abschnitts zeigt, wo er im Verlauf beginnt
+  (siehe @marks). Seine eigenen Marken gehen mit seinen Messwerten.
+- Der Echtzeit-Reiter des zusammengeführten Abschnitts ist der des zweiten, wo er
+  endete. Die Notizen beider bleiben erhalten, und die Aufnahmen des zweiten gehen an
+  den zusammengeführten Abschnitt, nach denen des ersten nummeriert.
+- Wurde der zweite mit einem anderen Hebungswinkel gemessen, werden seine Amplituden mit
+  dem des ersten neu berechnet. Abschnitte mit verschiedenen Schlagzahlen lassen sich
+  nicht zusammenführen.
+- Die beiden Abschnitte werden durch den zusammengeführten ersetzt. Die Sitzungsdatei
+  ändert sich erst beim Speichern.
+
+#note[Alle Messwerte einer Lage in beiden Abschnitten zählen für sie. Um die missglückte
+Lage wegzulassen, löschen Sie vor dem Zusammenführen ihren Zeitraum im Verlauf des ersten
+Abschnitts (siehe @delete-range).]
+
 == Speichern
 
 #ui[Speichern] schreibt die Abschnitte, die Aufnahmen und den laufenden Abschnitt mit seinem Verlauf

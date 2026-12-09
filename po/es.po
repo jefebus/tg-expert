@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 17:18+0100\n"
+"POT-Creation-Date: 2026-12-09 19:08+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -1419,6 +1419,9 @@ msgstr "Borrar intervalo seleccionado"
 msgid "Delete run or snapshot…"
 msgstr "Eliminar tramo o captura…"
 
+msgid "Combine runs…"
+msgstr "Combinar tramos…"
+
 msgid "Correct watch or lift angle…"
 msgstr "Corregir el reloj o el ángulo de alzamiento…"
 
@@ -1535,6 +1538,59 @@ msgstr ""
 "El tramo queda en pausa hasta que esto se cierre. Tras un ajuste o dar "
 "cuerda, las lecturas vuelven a estabilizarse, y la página Tendencia muestra "
 "las medias desde la última marca."
+
+#. TRANSLATORS: why two runs cannot be combined; the numbers are beat rates
+#, c-format
+msgid "They were measured at different beat rates, %d and %d bph."
+msgstr "Se midieron con frecuencias distintas, %d y %d bph."
+
+#. TRANSLATORS: why two runs cannot be combined
+msgid "Together they would have more readings or marks than a Trend can hold."
+msgstr ""
+"Juntos tendrían más lecturas o marcas de las que caben en una tendencia."
+
+msgid "There is not enough memory."
+msgstr "No hay memoria suficiente."
+
+msgid "The runs cannot be combined"
+msgstr "No se pueden combinar los tramos"
+
+#. TRANSLATORS: title of the dialog that joins two runs into one
+msgid "Combine runs"
+msgstr "Combinar tramos"
+
+#. TRANSLATORS: button of the dialog that joins two runs into one
+msgid "C_ombine"
+msgstr "C_ombinar"
+
+msgid ""
+"The readings of the second run go right after those of the first, in a "
+"single run with the number and name of the first. The evaluation by "
+"positions then has the positions of both: a position measured again in a run "
+"of its own completes the rest."
+msgstr ""
+"Las lecturas del segundo tramo van justo detrás de las del primero, en un "
+"único tramo con el número y el nombre del primero. La evaluación por "
+"posiciones tiene entonces las posiciones de ambos: una posición medida de "
+"nuevo en un tramo propio completa las demás."
+
+#. TRANSLATORS: dialog that joins two runs: the run that comes first
+msgid "First"
+msgstr "Primero"
+
+#. TRANSLATORS: dialog that joins two runs: the run added after the first
+msgid "Then"
+msgstr "Después"
+
+msgid ""
+"The two runs are replaced by the combined one, and the snapshots of the "
+"second go to it. To leave out a position that went wrong, delete its range "
+"of the Trend first. The session file is not changed until it is saved."
+msgstr ""
+"Los dos tramos se sustituyen por el combinado, y las capturas del segundo "
+"pasan a él. Para dejar fuera una posición que salió mal, borre antes su "
+"intervalo de la tendencia. El archivo de la sesión no cambia hasta que se "
+"guarde."
 
 #. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
 #. * was corrected; the numbers are lift angles in degrees

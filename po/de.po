@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 17:18+0100\n"
+"POT-Creation-Date: 2026-12-09 19:08+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -1426,6 +1426,9 @@ msgstr "Ausgewählten Zeitraum löschen"
 msgid "Delete run or snapshot…"
 msgstr "Abschnitt oder Aufnahme löschen…"
 
+msgid "Combine runs…"
+msgstr "Abschnitte zusammenführen…"
+
 msgid "Correct watch or lift angle…"
 msgstr "Uhr oder Hebungswinkel korrigieren…"
 
@@ -1543,6 +1546,60 @@ msgstr ""
 "Der Abschnitt ist pausiert, bis dies geschlossen wird. Nach einer "
 "Regulierung oder dem Aufziehen stabilisieren sich die Messwerte erneut, und "
 "die Verlaufsseite zeigt die Mittelwerte seit der letzten Marke."
+
+#. TRANSLATORS: why two runs cannot be combined; the numbers are beat rates
+#, c-format
+msgid "They were measured at different beat rates, %d and %d bph."
+msgstr "Sie wurden mit verschiedenen Schlagzahlen gemessen, %d und %d bph."
+
+#. TRANSLATORS: why two runs cannot be combined
+msgid "Together they would have more readings or marks than a Trend can hold."
+msgstr ""
+"Zusammen hätten sie mehr Messwerte oder Marken, als ein Verlauf aufnehmen "
+"kann."
+
+msgid "There is not enough memory."
+msgstr "Es ist nicht genug Speicher vorhanden."
+
+msgid "The runs cannot be combined"
+msgstr "Die Abschnitte können nicht zusammengeführt werden"
+
+#. TRANSLATORS: title of the dialog that joins two runs into one
+msgid "Combine runs"
+msgstr "Abschnitte zusammenführen"
+
+#. TRANSLATORS: button of the dialog that joins two runs into one
+msgid "C_ombine"
+msgstr "_Zusammenführen"
+
+msgid ""
+"The readings of the second run go right after those of the first, in a "
+"single run with the number and name of the first. The evaluation by "
+"positions then has the positions of both: a position measured again in a run "
+"of its own completes the rest."
+msgstr ""
+"Die Messwerte des zweiten Abschnitts kommen direkt nach denen des ersten, in "
+"einen einzigen Abschnitt mit der Nummer und dem Namen des ersten. Die "
+"Lagenbewertung hat dann die Lagen beider: Eine in einem eigenen Abschnitt "
+"neu gemessene Lage ergänzt die übrigen."
+
+#. TRANSLATORS: dialog that joins two runs: the run that comes first
+msgid "First"
+msgstr "Zuerst"
+
+#. TRANSLATORS: dialog that joins two runs: the run added after the first
+msgid "Then"
+msgstr "Danach"
+
+msgid ""
+"The two runs are replaced by the combined one, and the snapshots of the "
+"second go to it. To leave out a position that went wrong, delete its range "
+"of the Trend first. The session file is not changed until it is saved."
+msgstr ""
+"Die beiden Abschnitte werden durch den zusammengeführten ersetzt, und die "
+"Aufnahmen des zweiten gehen an ihn. Um eine missglückte Lage wegzulassen, "
+"löschen Sie zuerst ihren Zeitraum im Verlauf. Die Sitzungsdatei ändert sich "
+"erst beim Speichern."
 
 #. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle
 #. * was corrected; the numbers are lift angles in degrees

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 17:18+0100\n"
+"POT-Creation-Date: 2026-12-09 19:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1180,6 +1180,9 @@ msgstr ""
 msgid "Delete run or snapshot…"
 msgstr ""
 
+msgid "Combine runs…"
+msgstr ""
+
 msgid "Correct watch or lift angle…"
 msgstr ""
 
@@ -1281,6 +1284,50 @@ msgid ""
 "The run is paused until this closes. After an adjustment or winding the "
 "readings settle again, and the Trend page shows the averages since the last "
 "mark."
+msgstr ""
+
+#. TRANSLATORS: why two runs cannot be combined; the numbers are beat rates
+#, c-format
+msgid "They were measured at different beat rates, %d and %d bph."
+msgstr ""
+
+#. TRANSLATORS: why two runs cannot be combined
+msgid "Together they would have more readings or marks than a Trend can hold."
+msgstr ""
+
+msgid "There is not enough memory."
+msgstr ""
+
+msgid "The runs cannot be combined"
+msgstr ""
+
+#. TRANSLATORS: title of the dialog that joins two runs into one
+msgid "Combine runs"
+msgstr ""
+
+#. TRANSLATORS: button of the dialog that joins two runs into one
+msgid "C_ombine"
+msgstr ""
+
+msgid ""
+"The readings of the second run go right after those of the first, in a "
+"single run with the number and name of the first. The evaluation by "
+"positions then has the positions of both: a position measured again in a run "
+"of its own completes the rest."
+msgstr ""
+
+#. TRANSLATORS: dialog that joins two runs: the run that comes first
+msgid "First"
+msgstr ""
+
+#. TRANSLATORS: dialog that joins two runs: the run added after the first
+msgid "Then"
+msgstr ""
+
+msgid ""
+"The two runs are replaced by the combined one, and the snapshots of the "
+"second go to it. To leave out a position that went wrong, delete its range "
+"of the Trend first. The session file is not changed until it is saved."
 msgstr ""
 
 #. TRANSLATORS: line added to the notes of a run or snapshot whose lift angle

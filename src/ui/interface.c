@@ -1198,6 +1198,7 @@ static void start_interface(GApplication *app, void *p)
 	w->run_number_used = 0;
 	w->delete_range_action = NULL;
 	w->mark_action = NULL;
+	w->combine_action = NULL;
 	w->delete_action = NULL;
 	w->lift_angle_action = NULL;
 	w->delete_button = NULL;

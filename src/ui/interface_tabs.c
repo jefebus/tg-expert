@@ -376,6 +376,7 @@ void tabs_reorder(struct main_window *w)
 	for(int i = 0; i < n; i++)
 		gtk_notebook_reorder_child(GTK_NOTEBOOK(w->notebook), t[i].tab, i + 1);
 	g_free(t);
+	combine_update(w); // the runs there are may have changed
 }
 
 /* The number of the next snapshot of a run: one after the highest taken in

@@ -3,7 +3,8 @@
  * statistics computed again; the readings after the cut moved back so that the two
  * parts meet; a live Trend that goes on recording after the join; the .tgj round trip
  * and the CSV export. Also the marks of events: in order, moved and deleted with the
- * cut, the statistics since the last one, and kept in the .tgj.
+ * cut, the statistics since the last one, and kept in the .tgj. And two Trends joined,
+ * one after the other (combining two runs).
  *
  * Built like tests/serializer_metadata.c: it includes computer.c and is linked with
  * the rest of the analysis. */
@@ -332,6 +333,48 @@ static void test_marks(void)
 	trend_free(t);
 }
 
+/* Combining runs: the readings and marks of b right after a */
+static void test_append(void)
+{
+	struct trend *a = make_trend(), *b = make_trend();
+	b->la = 48; // measured with another lift angle: scaled to that of a
+	CHECK(trend_add_mark(b, 10, TREND_MARK_WIND, NULL) == 0);
+	double join = -1;
+	CHECK(trend_append(a, b, &join) == TREND_APPEND_OK);
+	// After the end of a (100 s), one interval after its last reading (98 s)
+	CHECK(join == 100);
+	CHECK(a->count == 2 * N && a->samples[N].t == 100 && a->samples[N - 1].t == 98);
+	CHECK(fabs(trend_elapsed(a) - 200) < 1e-6);
+	CHECK(a->samples[N].settling && a->samples[N].position == POS_DU);
+	CHECK(fabs(a->samples[N + 1].amp - 250 * 52.0 / 48) < 1e-3 && a->la == 52);
+	CHECK(b->la == 48 && b->samples[1].amp == 250); // b is not changed
+	CHECK(a->mark_count == 1 && a->marks[0].t == 110);
+	// The statistics of both: the positions add up
+	CHECK(a->rate.n == 2 * (N - 1) && a->pos_rate[POS_CD].n == 2 * b->pos_rate[POS_CD].n);
+	// Kept in the .tgj
+	struct trend *back = round_trip(a);
+	CHECK(back->count == 2 * N && back->mark_count == 1);
+	trend_free(back);
+
+	// Without a lift angle change, nor anything before
+	struct trend *e = trend_new();
+	CHECK(trend_append(e, b, &join) == TREND_APPEND_OK && join == 0);
+	CHECK(e->count == N && e->bph == 21600 && e->la == 48 && e->samples[1].amp == 250);
+	CHECK(fabs(trend_elapsed(e) - 100) < 1e-6);
+	trend_free(e);
+
+	// What cannot be joined: other beat rates, too many readings
+	b->bph = 28800;
+	int count = a->count;
+	CHECK(trend_append(a, b, NULL) == TREND_APPEND_BPH && a->count == count);
+	b->bph = 21600;
+	b->count = TREND_MAX_SAMPLES;
+	CHECK(trend_append(a, b, NULL) == TREND_APPEND_FULL && a->count == count);
+	b->count = N;
+	trend_free(a);
+	trend_free(b);
+}
+
 int main(void)
 {
 	test_middle();
@@ -342,5 +385,6 @@ int main(void)
 	test_file();
 	test_csv();
 	test_marks();
+	test_append();
 	return 0;
 }

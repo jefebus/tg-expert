@@ -165,6 +165,28 @@ int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int c
  * @return Zero on success, nonzero for invalid input.
  */
 int trend_rescale_lift_angle(struct trend *t, double la);
+
+/* Why two Trends cannot be joined (trend_append) */
+enum trend_append_error {
+	TREND_APPEND_OK,
+	TREND_APPEND_BPH,  // taken at different frequencies
+	TREND_APPEND_FULL, // too many readings or marks for one Trend
+	TREND_APPEND_MEMORY
+};
+/**
+ * @brief Put the readings and marks of another Trend right after those of a Trend.
+ *
+ * Both are kept Trends of closed runs. The readings of @p b go after the end of
+ * @p a, one reading interval after its last one at the soonest, with their
+ * positions and settling; its amplitudes are scaled to the lift angle of @p a
+ * if it differs (rates and beat errors do not depend on it). The settings of
+ * @p a are kept. The statistics are computed again.
+ * @param a Trend that grows; unchanged on failure.
+ * @param b Trend whose readings and marks are added; not changed.
+ * @param join_s Receives where the readings of @p b start in @p a (s), or NULL.
+ * @return TREND_APPEND_OK, or why they cannot be joined.
+ */
+int trend_append(struct trend *a, const struct trend *b, double *join_s);
 /* The readings from t0 to t1, both included (s since the start, in either order) */
 /**
  * @brief Count readings in an inclusive time range.

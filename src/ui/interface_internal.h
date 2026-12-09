@@ -476,6 +476,19 @@ void record_update(struct main_window *w);
  */
 void keep_awake(struct main_window *w, int awake);
 
+/* interface_combine.c */
+/**
+ * @brief Offer Edit > Combine runs… with two closed runs or more.
+ * @param w Main window.
+ */
+void combine_update(struct main_window *w);
+/**
+ * @brief Handle Edit > Combine runs…: ask which two runs, and join them.
+ * @param widget Activating widget, unused.
+ * @param w Main window.
+ */
+void handle_combine(GtkWidget *widget, struct main_window *w);
+
 /* interface_marks.c */
 /**
  * @brief Make the Mark button available while a run is open.

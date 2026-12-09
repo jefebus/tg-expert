@@ -43,6 +43,7 @@ void delete_update(struct main_window *w)
 	if(w->delete_button)
 		gtk_widget_set_sensitive(
 			w->delete_button, enabled && !w->calibrate && !w->calibration_stop_pending);
+	combine_update(w);
 }
 
 /* ---- Correcting the lift angle of a run or snapshot ---- */

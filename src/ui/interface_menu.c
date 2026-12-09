@@ -215,6 +215,7 @@ MENU_HANDLER(export_report, report_dialog_open(w))
 MENU_HANDLER(quit, handle_quit(NULL, w))
 MENU_HANDLER(delete_range, handle_delete_range(NULL, w))
 MENU_HANDLER(delete_tab, handle_delete(NULL, w))
+MENU_HANDLER(combine, handle_combine(NULL, w))
 MENU_HANDLER(lift_angle, handle_lift_angle(NULL, w))
 MENU_HANDLER(audio_settings, audio_settings_open(w))
 MENU_HANDLER(algorithm, algorithm_settings_open(w))
@@ -651,6 +652,10 @@ void init_main_window(struct main_window *w)
 	w->delete_action = menu_action(w, section, "delete", _("Delete run or snapshot…"),
 		G_CALLBACK(act_delete_tab));
 	set_menu_item_enabled(w, w->delete_action, FALSE);
+	// Two closed runs joined into one: a position measured again completes the rest
+	w->combine_action = menu_action(
+		w, section, "combine", _("Combine runs…"), G_CALLBACK(act_combine));
+	set_menu_item_enabled(w, w->combine_action, FALSE);
 	// A run or snapshot measured with the wrong watch: its watch and lift angle
 	// corrected, its amplitudes rescaled
 	section = menu_section(edit_menu);

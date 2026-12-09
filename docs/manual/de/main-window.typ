@@ -45,7 +45,8 @@ Von links nach rechts:
     #ui[Bericht exportieren…] (siehe @report) und #ui[Beenden].],
   [Bearbeiten], [#ui[Ereignis markieren…] (siehe @marks),
     #ui[Ausgewählten Zeitraum löschen] (siehe @delete-range),
-    #ui[Abschnitt oder Aufnahme löschen…] (siehe @delete) und
+    #ui[Abschnitt oder Aufnahme löschen…] (siehe @delete), #ui[Abschnitte zusammenführen…]
+    (siehe @combine) und
     #ui[Uhr oder Hebungswinkel korrigieren…] (siehe @lift-angle-correction).],
   [Ansicht], [#ui[Projekt- und Notizbereich] (siehe @notes-panel).],
   [Einstellungen], [#ui[Audioeinstellungen…] (siehe @audio-setup) und

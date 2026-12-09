@@ -92,6 +92,30 @@ o su captura. El programa pregunta antes.]
 - El archivo solo cambia con el siguiente #ui[Guardar]. Hasta entonces, al volver a
   abrirlo se recupera lo que contenía.
 
+== Combinar tramos <combine>
+
+Cuando una posición de una medición salió mal, mida de nuevo solo esa posición en un
+tramo propio y añádalo al primero, en lugar de repetirlas todas. Elija #ui[Editar] →
+#ui[Combinar tramos…], con dos tramos cerrados o más, y elija cuál va #ui[Primero] y
+cuál #ui[Después]. Se propone el tramo a la vista detrás del grabado antes que él.
+
+- Las lecturas del segundo tramo van justo detrás de las del primero, con sus
+  posiciones, en un único tramo con el número y el nombre del primero. La evaluación
+  por posiciones (consulte @positional) tiene entonces las posiciones de ambos.
+- Una marca con el título del segundo tramo indica dónde empieza en la tendencia
+  (consulte @marks). Sus propias marcas van con sus lecturas.
+- La pestaña de tiempo real del tramo combinado es la del segundo, donde terminó. Se
+  conservan las notas de ambos, y las capturas del segundo pasan al tramo combinado,
+  numeradas después de las del primero.
+- Si el segundo se midió con otro ángulo de alzamiento, sus amplitudes se recalculan
+  con el del primero. No se pueden combinar tramos medidos con frecuencias distintas.
+- Los dos tramos se sustituyen por el combinado. El archivo de la sesión no cambia
+  hasta que se guarde.
+
+#note[Todas las lecturas de una posición en ambos tramos cuentan para ella. Para dejar
+fuera la posición que salió mal, borre su intervalo de la tendencia del primer tramo
+antes de combinar (consulte @delete-range).]
+
 == Guardar
 
 #ui[Guardar] escribe los tramos, las capturas y el tramo que se está grabando, con su

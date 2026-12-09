@@ -90,6 +90,32 @@ session. The program asks first.]
 - The file changes only with the next #ui[Save]. Until then, opening the file
   again brings back what was deleted from it.
 
+== Combining runs <combine>
+
+When one position of a measurement went wrong, measure only that position again
+in a run of its own and add it to the first one, instead of repeating them all.
+Choose #ui[Edit] → #ui[Combine runs…], with two closed runs or more, and choose
+which comes #ui[First] and which #ui[Then]. The run shown is proposed after the
+one recorded before it.
+
+- The readings of the second run go right after those of the first, with their
+  positions, in a single run with the number and name of the first. The
+  evaluation by positions (see @positional) then has the positions of both.
+- A mark with the title of the second run shows where it starts on the Trend
+  (see @marks). Its own marks go with its readings.
+- The real-time tab of the combined run is that of the second, where it ended.
+  The notes of both are kept, and the snapshots of the second go to the combined
+  run, numbered after those of the first.
+- If the second was measured with another lift angle, its amplitudes are
+  recalculated with that of the first. Runs measured at different beat rates
+  cannot be combined.
+- The two runs are replaced by the combined one. The session file is not changed
+  until it is saved.
+
+#note[The readings of a position in both runs all count for it. To leave out the
+position that went wrong, delete its range of the Trend of the first run before
+combining (see @delete-range).]
+
 == Saving
 
 #ui[Save] writes the runs, the snapshots and the run being recorded, with its

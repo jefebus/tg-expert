@@ -47,7 +47,8 @@ De izquierda a derecha:
     #ui[Exportar informe…] (consulte @report) y #ui[Salir].],
   [Editar], [#ui[Marcar un suceso…] (consulte @marks),
     #ui[Borrar intervalo seleccionado] (consulte @delete-range),
-    #ui[Eliminar tramo o captura…] (consulte @delete) y
+    #ui[Eliminar tramo o captura…] (consulte @delete), #ui[Combinar tramos…]
+    (consulte @combine) y
     #ui[Corregir el reloj o el ángulo de alzamiento…] (consulte
     @lift-angle-correction).],
   [Ver], [#ui[Panel de proyecto y notas] (consulte @notes-panel).],

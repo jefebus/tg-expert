@@ -308,6 +308,74 @@ int trend_rescale_lift_angle(struct trend *t, double la)
 	return 0;
 }
 
+int trend_append(struct trend *a, const struct trend *b, double *join_s)
+{
+	if(a->count && b->count && a->bph != b->bph) return TREND_APPEND_BPH;
+	if(a->count + b->count > TREND_MAX_SAMPLES ||
+		a->mark_count + b->mark_count > TREND_MAX_MARKS)
+		return TREND_APPEND_FULL;
+	// b as it would be measured with the lift angle of a
+	struct trend *c = trend_clone(b);
+	if(!c) return TREND_APPEND_MEMORY;
+	if(a->count && c->count && c->la > 0 && c->la != a->la) trend_rescale_lift_angle(c, a->la);
+	int count = a->count + c->count;
+	if(count > a->capacity) {
+		struct trend_sample *samples = realloc(a->samples, count * sizeof(*samples));
+		if(!samples) {
+			trend_free(c);
+			return TREND_APPEND_MEMORY;
+		}
+		a->samples = samples;
+		a->capacity = count;
+	}
+	int marks = a->mark_count + c->mark_count;
+	if(marks > a->mark_capacity) {
+		struct trend_mark *m = realloc(a->marks, marks * sizeof(*m));
+		if(!m) {
+			trend_free(c);
+			return TREND_APPEND_MEMORY;
+		}
+		a->marks = m;
+		a->mark_capacity = marks;
+	}
+	/* Right after the end of a: one interval after its last reading at the soonest, so
+	 * that the two never share a time */
+	double join = trend_elapsed(a);
+	if(a->count && join < a->samples[a->count - 1].t + TREND_INTERVAL_S)
+		join = a->samples[a->count - 1].t + TREND_INTERVAL_S;
+	double end = join + trend_elapsed(c);
+	if(!a->count) {
+		// Nothing before: b as it is, from the start
+		a->bph = c->bph;
+		a->la = c->la;
+		a->cal = c->cal;
+		a->nominal_sr = c->nominal_sr;
+		a->is_light = c->is_light;
+		a->algorithm_custom = c->algorithm_custom;
+		join = 0;
+		end = trend_elapsed(c);
+	}
+	for(int i = 0; i < c->count; i++) {
+		struct trend_sample x = c->samples[i];
+		x.t += join;
+		a->samples[a->count++] = x;
+	}
+	for(int i = 0; i < c->mark_count; i++) {
+		struct trend_mark m = c->marks[i];
+		m.t += join;
+		a->marks[a->mark_count++] = m;
+	}
+	if(c->count) {
+		a->frozen = 1;
+		a->end_us = a->start_us + (gint64)(end * 1e6);
+	}
+	a->full = a->full || c->full || a->count >= TREND_MAX_SAMPLES;
+	trend_free(c);
+	rebuild_stats(a);
+	if(join_s) *join_s = join;
+	return TREND_APPEND_OK;
+}
+
 /* The range in order and kept within the recording: from its start to now (or to its
  * end, for a frozen copy) */
 static int clip_range(const struct trend *t, double *t0, double *t1)
