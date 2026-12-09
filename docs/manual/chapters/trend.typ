@@ -66,8 +66,10 @@ Only the *now* column shows them. They are saved with the run.
 == Marks of events <marks>
 
 When you adjust the watch, wind it or do anything else that changes the
-readings, mark it on the Trend: press #ui[Mark] in the measurement bar, or
-Ctrl+M, while a run is recorded or paused. Choose what it was:
+readings, mark it on the Trend while a run is recorded or paused. Press
+#ui[Mark] in the measurement bar or #ui[Mark an event…] under the graphs of the
+real-time #ui[Trend] page, or choose #ui[Mark an event…] in the #ui[Edit] menu
+(Ctrl+M), which also works with another tab shown. Choose what it was:
 
 / Adjustment (regulator, stud): the rate or the beat error was adjusted.
 / Winding: the watch was wound.

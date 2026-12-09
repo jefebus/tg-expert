@@ -42,7 +42,7 @@ From left to right:
   [File], [#ui[New session], #ui[Open session…], #ui[Open recent],
     #ui[Import recording…] (see @recordings), #ui[Save], #ui[Save as…],
     #ui[Export data…] (see @export), #ui[Export report…] (see @report) and #ui[Quit].],
-  [Edit], [#ui[Delete selected range] (see @delete-range),
+  [Edit], [#ui[Mark an event…] (see @marks), #ui[Delete selected range] (see @delete-range),
     #ui[Delete run or snapshot…] (see @delete) and
     #ui[Correct watch or lift angle…] (see @lift-angle-correction).],
   [View], [#ui[Project and notes panel] (see @notes-panel).],

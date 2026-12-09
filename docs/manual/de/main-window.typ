@@ -43,7 +43,8 @@ Von links nach rechts:
     #ui[Audiodatei importieren…] (siehe @recordings), #ui[Speichern],
     #ui[Speichern unter…], #ui[Daten exportieren…] (siehe @export),
     #ui[Bericht exportieren…] (siehe @report) und #ui[Beenden].],
-  [Bearbeiten], [#ui[Ausgewählten Zeitraum löschen] (siehe @delete-range),
+  [Bearbeiten], [#ui[Ereignis markieren…] (siehe @marks),
+    #ui[Ausgewählten Zeitraum löschen] (siehe @delete-range),
     #ui[Abschnitt oder Aufnahme löschen…] (siehe @delete) und
     #ui[Uhr oder Hebungswinkel korrigieren…] (siehe @lift-angle-correction).],
   [Ansicht], [#ui[Projekt- und Notizbereich] (siehe @notes-panel).],

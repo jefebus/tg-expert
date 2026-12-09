@@ -1363,6 +1363,19 @@ void op_set_trend_reset_callback(
 	op->trend_reset_data = data;
 }
 
+void op_set_trend_mark_callback(
+	struct output_panel *op, void (*request)(void *, struct output_panel *), void *data)
+{
+	op->trend_mark_request = request;
+	op->trend_mark_data = data;
+}
+
+static void handle_trend_mark(GtkButton *b, struct output_panel *op)
+{
+	UNUSED(b);
+	if(op->trend_mark_request) op->trend_mark_request(op->trend_mark_data, op);
+}
+
 static void handle_trend_reset(GtkButton *b, struct output_panel *op)
 {
 	UNUSED(b);
@@ -1755,6 +1768,8 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	op->trend_editing = 1;
 	op->trend_selection_label = NULL;
 	op->trend_delete_button = NULL;
+	op->trend_mark_button = NULL;
+	op->trend_mark_request = NULL;
 	op->trend_changed = NULL;
 	op->trend_changed_data = NULL;
 	op->trend_reset_request = NULL;
@@ -1931,6 +1946,20 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	tg_box_pack_end(GTK_BOX(select_box), op->trend_delete_button, FALSE, FALSE, 0);
 	g_signal_connect(
 		op->trend_delete_button, "clicked", G_CALLBACK(handle_trend_delete), op);
+	if(comp) {
+		// Marks of events go on the Trend being recorded, also from here
+		/* TRANSLATORS: Trend page button: add a mark of an event (adjustment, winding) */
+		op->trend_mark_button = gtk_button_new_with_label(_("Mark an event…"));
+		gtk_widget_set_tooltip_text(op->trend_mark_button,
+			_("Mark an adjustment, winding or a note\n"
+			  "on the Trend of the run being recorded.\n"
+			  "\n"
+			  "Shortcut: Ctrl+M"));
+		gtk_widget_set_sensitive(op->trend_mark_button, FALSE);
+		tg_box_pack_end(GTK_BOX(select_box), op->trend_mark_button, FALSE, FALSE, 0);
+		g_signal_connect(
+			op->trend_mark_button, "clicked", G_CALLBACK(handle_trend_mark), op);
+	}
 
 	GtkWidget *trend_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
 	tg_box_pack(GTK_BOX(trend_page), trend_box, FALSE, TRUE, 0);

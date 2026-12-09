@@ -224,7 +224,7 @@ MENU_HANDLER(positional, positional_window_open(w))
 MENU_HANDLER(manual, handle_manual(NULL, w))
 MENU_HANDLER(about, handle_about(NULL, w))
 MENU_HANDLER(snapshot, snapshot_shortcut(w))
-MENU_HANDLER(mark, mark_shortcut(w))
+MENU_HANDLER(mark, handle_mark(NULL, w))
 
 /* File > Open recent: the entry carries the path of its session */
 static void act_open_recent(GSimpleAction *a, GVariant *path, gpointer data)
@@ -445,6 +445,7 @@ void init_main_window(struct main_window *w)
 		  "winding or a note.\n"
 		  "\n"
 		  "Shortcut: Ctrl+M"));
+	gtk_widget_set_sensitive(w->mark_button, FALSE);
 	tg_box_pack(GTK_BOX(hbox), w->mark_button, FALSE, FALSE, 0);
 	g_signal_connect(w->mark_button, "clicked", G_CALLBACK(handle_mark), w);
 
@@ -639,6 +640,11 @@ void init_main_window(struct main_window *w)
 	// Edit: changes to the selected Trend or saved measurements. Delete run or
 	// snapshot has no shortcut: Delete keys belong to the text entries.
 	section = menu_section(edit_menu);
+	// A mark of an event on the Trend of the run being recorded, from any tab
+	w->mark_action =
+		menu_action(w, section, "mark", _("Mark an event…"), G_CALLBACK(act_mark));
+	menu_accel(w, "win.mark", "<Control>m");
+	set_menu_item_enabled(w, w->mark_action, FALSE);
 	w->delete_range_action = menu_action(w, section, "delete-range",
 		_("Delete selected range"), G_CALLBACK(act_delete_range));
 	set_menu_item_enabled(w, w->delete_range_action, FALSE);
@@ -688,9 +694,6 @@ void init_main_window(struct main_window *w)
 	// Ctrl+Space takes a snapshot (no menu entry: the button is in the measurement bar)
 	menu_action(w, NULL, "snapshot", NULL, G_CALLBACK(act_snapshot));
 	menu_accel(w, "win.snapshot", "<Control>space");
-	// Ctrl+M marks an event on the Trend (the button is in the measurement bar)
-	menu_action(w, NULL, "mark", NULL, G_CALLBACK(act_mark));
-	menu_accel(w, "win.mark", "<Control>m");
 
 	// The menu bar along the top edge (F10 and Alt+letter open its menus);
 	// GTK 4: gtk_popover_menu_bar_new_from_model() with the same model

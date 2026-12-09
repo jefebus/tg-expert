@@ -4,7 +4,8 @@
 
 ### Added
 
-- Marks of events on the Trend: Mark in the measurement bar, or Ctrl+M, marks
+- Marks of events on the Trend: Mark in the measurement bar, Edit > Mark an
+  event… (Ctrl+M) or the button under the graphs of the real-time Trend page marks
   an adjustment (regulator, stud), winding or a note, with an optional text,
   while a run is recorded or paused. The graphs show them as dotted lines, the
   Trend page gives the averages since the last mark, and after an adjustment

@@ -45,7 +45,8 @@ De izquierda a derecha:
     #ui[Importar archivo de audio…] (consulte @recordings), #ui[Guardar],
     #ui[Guardar como…], #ui[Exportar datos…] (consulte @export),
     #ui[Exportar informe…] (consulte @report) y #ui[Salir].],
-  [Editar], [#ui[Borrar intervalo seleccionado] (consulte @delete-range),
+  [Editar], [#ui[Marcar un suceso…] (consulte @marks),
+    #ui[Borrar intervalo seleccionado] (consulte @delete-range),
     #ui[Eliminar tramo o captura…] (consulte @delete) y
     #ui[Corregir el reloj o el ángulo de alzamiento…] (consulte
     @lift-angle-correction).],

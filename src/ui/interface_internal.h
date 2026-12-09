@@ -488,11 +488,6 @@ void mark_update(struct main_window *w);
  * @param w Main window.
  */
 void handle_mark(GtkButton *b, struct main_window *w);
-/**
- * @brief Handle the Ctrl+M shortcut, as the Mark button.
- * @param w Main window.
- */
-void mark_shortcut(struct main_window *w);
 /** @brief A change that the program makes, or puts back, after
  * run_confirm_trend_reset().
  * @param w Main window.

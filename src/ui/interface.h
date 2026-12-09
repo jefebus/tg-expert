@@ -125,6 +125,7 @@ struct main_window {
 	int run_last_snap;		    // the highest snapshot number given in the run being recorded
 	int run_number_used;		    // the highest run number given in the session, also of deleted runs
 	GSimpleAction *delete_range_action; // Edit > Delete selected range
+	GSimpleAction *mark_action;	    // Edit > Mark an event…
 	GSimpleAction *delete_action;	    // Edit > Delete run or snapshot… (TG-35)
 	GSimpleAction *lift_angle_action;   // Edit > Correct watch or lift angle…
 	GtkWidget *delete_button;	    // the same, next to the name field of a run or snapshot tab

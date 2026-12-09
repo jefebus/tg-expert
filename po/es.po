@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 17:02+0100\n"
+"POT-Creation-Date: 2026-12-09 17:16+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -1408,6 +1408,10 @@ msgstr "Exportar informe…"
 msgid "Quit"
 msgstr "Salir"
 
+#. TRANSLATORS: Trend page button: add a mark of an event (adjustment, winding)
+msgid "Mark an event…"
+msgstr "Marcar un suceso…"
+
 #. TRANSLATORS: Trend page button: delete the readings of the range chosen on the graphs
 msgid "Delete selected range"
 msgstr "Borrar intervalo seleccionado"
@@ -2242,6 +2246,17 @@ msgstr ""
 "lecturas,\n"
 "o un tiempo sin señal. Las lecturas posteriores se desplazan hacia atrás\n"
 "para que las dos partes se junten, y las estadísticas se calculan de nuevo."
+
+msgid ""
+"Mark an adjustment, winding or a note\n"
+"on the Trend of the run being recorded.\n"
+"\n"
+"Shortcut: Ctrl+M"
+msgstr ""
+"Marca un ajuste, dar cuerda o una nota\n"
+"en la tendencia del tramo que se graba.\n"
+"\n"
+"Atajo: Ctrl+M"
 
 #. TRANSLATORS: Trend page button: start the statistics over. Short, shown in a narrow button
 msgid "Reset"

@@ -1068,6 +1068,13 @@ static void keep_trend(struct main_window *w, void *data)
 	UNUSED(data);
 }
 
+/* "Mark an event…" on the Trend page: as the Mark button */
+static void handle_trend_mark_request(void *w, struct output_panel *op)
+{
+	UNUSED(op);
+	handle_mark(NULL, w);
+}
+
 static void handle_trend_reset_request(void *w, struct output_panel *op)
 {
 	UNUSED(op);
@@ -1190,6 +1197,7 @@ static void start_interface(GApplication *app, void *p)
 	w->run_last_snap = 0;
 	w->run_number_used = 0;
 	w->delete_range_action = NULL;
+	w->mark_action = NULL;
 	w->delete_action = NULL;
 	w->lift_angle_action = NULL;
 	w->delete_button = NULL;
@@ -1298,6 +1306,7 @@ static void start_interface(GApplication *app, void *p)
 		w->active_panel, w->settling_seconds, handle_settling_setting_changed, w);
 	op_set_trend_changed_callback(w->active_panel, handle_trend_changed, w);
 	op_set_trend_reset_callback(w->active_panel, handle_trend_reset_request, w);
+	op_set_trend_mark_callback(w->active_panel, handle_trend_mark_request, w);
 	follow_trend_selection(w, w->active_panel);
 	trend_start_settling(w->active_panel->trend, w->settling_seconds);
 

@@ -18,7 +18,8 @@
 
 /* Marks of events on the Trend of the run being recorded: the watch adjusted
  * (regulator, stud), wound, or anything else, with an optional text. The Mark
- * button of the measurement bar, or Ctrl+M, asks for the kind and the text;
+ * button of the measurement bar, Edit > Mark an event… (Ctrl+M, from any tab)
+ * and the button of the live Trend page ask for the kind and the text;
  * the mark is at the moment the button was pressed, also while the run is
  * paused (winding the watch during a pause is usual). After an adjustment or
  * winding the readings settle again, as after a change of position. */
@@ -40,9 +41,15 @@ static int marks_available(struct main_window *w)
 		w->active_panel && w->active_panel->trend;
 }
 
+/* The Mark button, Edit > Mark an event… and the button of the live Trend page */
 void mark_update(struct main_window *w)
 {
-	if(w->mark_button) gtk_widget_set_sensitive(w->mark_button, marks_available(w));
+	int available = marks_available(w);
+	if(w->mark_button) gtk_widget_set_sensitive(w->mark_button, available);
+	if(w->active_panel && w->active_panel->trend_mark_button)
+		gtk_widget_set_sensitive(w->active_panel->trend_mark_button, available);
+	if(w->mark_action && menu_item_wanted(w->mark_action) != available)
+		set_menu_item_enabled(w, w->mark_action, available);
 }
 
 static void mark_answered(GtkWidget *dialog, int response, void *data)
@@ -145,12 +152,4 @@ void handle_mark(GtkButton *b, struct main_window *w)
 		FALSE, FALSE, 0);
 	gtk_widget_grab_focus(md->entry);
 	tg_dialog_open(dialog, mark_answered, md, g_free);
-}
-
-/* Ctrl+M (the accelerator of win.mark): as the button, when it is available */
-void mark_shortcut(struct main_window *w)
-{
-	if(w->mark_button && gtk_widget_get_visible(w->mark_button) &&
-		gtk_widget_get_sensitive(w->mark_button))
-		tg_button_click(w->mark_button);
 }
