@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 16:39+0100\n"
+"POT-Creation-Date: 2026-12-09 16:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -791,6 +791,21 @@ msgid "No signal: the measurement waits for it."
 msgstr ""
 
 msgid "Leave the watch undisturbed."
+msgstr ""
+
+#. TRANSLATORS: guided measurement: pause the position, for a phone call or to touch the watch
+msgid "_Pause"
+msgstr ""
+
+#, c-format
+msgid ""
+"Paused: the time of this position does not advance. The %s already measured "
+"are kept."
+msgstr ""
+
+msgid ""
+"Continue when the watch is back in place: the position settles again, then "
+"its measurement goes on."
 msgstr ""
 
 msgid "All the positions are measured"

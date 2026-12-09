@@ -671,8 +671,10 @@ static void update_sensitivity(struct main_window *w)
 	action_set_enabled(w->open_recording_action,
 		!calibration_locked && !w->restart_audio && !w->restart_algorithm && !guided);
 	file_player_update(w);
+	// A guided measurement lets Pause, and Record after it, stop the time of a position
 	if(w->record_button)
-		gtk_widget_set_sensitive(w->record_button, !calibration_locked && !guided);
+		gtk_widget_set_sensitive(w->record_button,
+			!calibration_locked && (!guided || guided_window_can_pause(w)));
 	if(w->stop_button)
 		gtk_widget_set_sensitive(
 			w->stop_button, !calibration_locked && !guided && w->recording);

@@ -225,6 +225,56 @@ static void test_guided_settling_and_stop(struct main_window *w)
 	CHECK(!gtk_widget_get_sensitive(ui_button(ui_window(GUIDED), "_Start")));
 }
 
+/* Pause, in the window or in the measurement bar, stops the time of the position
+ * and keeps what was measured; going on settles it again */
+static void test_guided_pause(struct main_window *w)
+{
+	ui_signal(w);
+	GtkWidget *window = start_guided(w, 10);
+	CHECK(!gtk_widget_get_sensitive(w->record_button)); // on hold: nothing to pause
+	ui_click(ui_button(window, "Start _measuring now"));
+	CHECK(gtk_widget_get_sensitive(w->record_button) && !gtk_widget_get_sensitive(w->stop_button));
+	ui_readings(w, 20, 2, 280);
+	CHECK_SHOWN(window, "Measuring:");
+	int counted = w->active_panel->trend->pos_rate[POS_DU].n;
+	CHECK(counted > 0);
+
+	ui_click(ui_button(window, "_Pause"));
+	CHECK(w->recording && w->run_paused && guided_window_active(w));
+	CHECK_SHOWN(window, "Paused: the time of this position does not advance.");
+	CHECK(!strcmp(ui_button_text(w->record_button), "Record"));
+	int count = w->active_panel->trend->count;
+	ui_readings(w, 10, 2, 280);
+	CHECK(w->active_panel->trend->count == count);
+	CHECK(w->active_panel->trend->pos_rate[POS_DU].n == counted);
+
+	/* Record in the bar goes on, and Pause there pauses it again */
+	ui_click(w->record_button);
+	CHECK(!w->run_paused);
+	CHECK_SHOWN(window, "Settling: 0:10 left");
+	ui_click(w->record_button);
+	CHECK(w->run_paused);
+	CHECK_SHOWN(window, "Paused:");
+	ui_click(ui_button(window, "_Continue"));
+	CHECK(!w->run_paused);
+	CHECK_SHOWN(window, "Settling:");
+	ui_readings(w, 2, 2, 280);
+	CHECK(w->active_panel->trend->pos_rate[POS_DU].n == counted); // settling, not counted
+
+	/* The position ends with its full time */
+	ui_readings(w, 100, 2, 280);
+	CHECK_SHOWN(window, "Position 2 of 2");
+	CHECK(w->active_panel->trend->pos_rate[POS_DU].n == 60);
+	CHECK(w->run_number == 1 && ui_tabs(w) == 1);
+
+	/* Stop ends the measurement also while paused */
+	ui_click(ui_button(window, "Start _measuring now"));
+	ui_click(ui_button(window, "_Pause"));
+	ui_expect("The positions already measured are kept", GTK_RESPONSE_ACCEPT);
+	ui_click(ui_button(window, "_Stop…"));
+	CHECK(!w->guided_ui && !w->recording && !w->run_paused && ui_tabs(w) == 2);
+}
+
 static void test_guided_interrupted(struct main_window *w)
 {
 	ui_signal(w);
@@ -666,6 +716,7 @@ int main(void)
 	ui_run("positional evaluation", test_positional);
 	ui_run("guided measurement, complete", test_guided_complete);
 	ui_run("guided measurement, settling and stop", test_guided_settling_and_stop);
+	ui_run("guided measurement, paused", test_guided_pause);
 	ui_run("guided measurement, interrupted", test_guided_interrupted);
 	ui_run("audio input", test_audio_input);
 	ui_run("audio input that does not open", test_audio_input_fails);

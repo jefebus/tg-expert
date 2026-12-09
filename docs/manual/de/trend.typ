@@ -187,9 +187,14 @@ Nach der letzten Lage zeigt das Fenster die Lagenbewertung des Abschnitts (siehe
 #ui[Schließen] schließt den Abschnitt in seinen Reiter; ein PDF-Bericht zeigt die Bewertung auf seiner
 ersten Seite.
 
-Während die Messung läuft, sind #ui[Aufzeichnen]/#ui[Pause], #ui[Beenden], die Lagenauswahl des Echtzeit-Reiters, die
-Kalibrierung und #ui[Audiodatei importieren…] gesperrt. Aufnahmen können Sie weiterhin machen.
+Während die Messung läuft, sind #ui[Beenden], die Lagenauswahl des Echtzeit-Reiters, die Kalibrierung und
+#ui[Audiodatei importieren…] gesperrt. #ui[Aufzeichnen]/#ui[Pause] ist nur verfügbar, während sich eine Lage
+stabilisiert oder gemessen wird. Aufnahmen können Sie weiterhin machen.
 
+- #ui[Pause], im Fenster oder in der oberen Leiste, pausiert die Lage: für einen Anruf oder um die Uhr zu
+  berühren. Ihre Zeit läuft nicht weiter, und es wird nichts aufgezeichnet, aber das Gemessene bleibt
+  erhalten. #ui[Weiter] im Fenster oder #ui[Aufzeichnen] in der oberen Leiste setzt dieselbe Lage fort: Sie
+  stabilisiert sich erneut, dann geht ihre Messung weiter.
 - #ui[Beenden…] fragt zuerst, behält dann die bereits gemessenen Lagen und schließt den Abschnitt in seinen
   Reiter. Das Schließen des Fensters tut dasselbe.
 - Eine Lage lässt sich in derselben Messung nicht erneut messen: Beginnen Sie eine neue.

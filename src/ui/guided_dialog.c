@@ -319,6 +319,7 @@ static void handle_start_position(struct guided_ui *ui)
 	w->guided_hold = 0;
 	guided_start_position(&ui->g, t, audio_clock_us());
 	rebuild(ui);
+	interface_update_sensitivity(w); // Pause is available now
 }
 
 /* What the question about stopping needs once it is answered */
@@ -447,6 +448,12 @@ static void update_progress(struct guided_ui *ui)
 						   : "");
 }
 
+/* Pause and Continue: the same as Record/Pause in the main window */
+static void handle_pause(struct guided_ui *ui)
+{
+	interface_toggle_pause(ui->w);
+}
+
 static void build_measure(struct guided_ui *ui, GtkWidget *box)
 {
 	add_step_heading(ui, box);
@@ -458,7 +465,33 @@ static void build_measure(struct guided_ui *ui, GtkWidget *box)
 	add_sequence(ui, box);
 	GtkWidget *buttons = button_row(box);
 	add_button(buttons, _("_Stop…"), G_CALLBACK(handle_stop), ui);
+	/* TRANSLATORS: guided measurement: pause the position, for a phone call or to touch the watch */
+	add_button(buttons, _("_Pause"), G_CALLBACK(handle_pause), ui);
 	update_progress(ui);
+}
+
+/* The run paused during a position: what is measured is kept, and its time
+ * does not advance */
+static void build_paused(struct guided_ui *ui, GtkWidget *box)
+{
+	add_step_heading(ui, box);
+	char measured[32];
+	format_duration(measured, sizeof(measured), guided_measured_s(&ui->g, live_trend(ui->w)));
+	/* TRANSLATORS: guided measurement; %s is the time measured in the position, "1:20" */
+	gchar *text = g_strdup_printf(
+		_("Paused: the time of this position does not advance. The %s already measured are kept."),
+		measured);
+	add_labelf(box, "%s", text);
+	g_free(text);
+	add_labelf(box, "<small>%s</small>",
+		_("Continue when the watch is back in place: the position settles again, then "
+		  "its measurement goes on."));
+	add_sequence(ui, box);
+	GtkWidget *buttons = button_row(box);
+	add_button(buttons, _("_Stop…"), G_CALLBACK(handle_stop), ui);
+	GtkWidget *go_on = add_button(buttons, _("_Continue"), G_CALLBACK(handle_pause), ui);
+	gtk_window_set_default_widget(GTK_WINDOW(ui->window), go_on);
+	ui->action_button = go_on;
 }
 
 static void build_done(struct guided_ui *ui, GtkWidget *box)
@@ -506,6 +539,7 @@ static void rebuild(struct guided_ui *ui)
 	case GUIDED_PLACE: build_place(ui, ui->box); break;
 	case GUIDED_SETTLING:
 	case GUIDED_MEASURING: build_measure(ui, ui->box); break;
+	case GUIDED_PAUSED: build_paused(ui, ui->box); break;
 	case GUIDED_DONE: build_done(ui, ui->box); break;
 	case GUIDED_CANCELLED: build_cancelled(ui, ui->box); break;
 	}
@@ -519,6 +553,13 @@ int guided_window_active(const struct main_window *w)
 	return w->guided_ui && guided_active(&w->guided_ui->g);
 }
 
+int guided_window_can_pause(const struct main_window *w)
+{
+	if(!w->guided_ui) return 0;
+	enum guided_state s = w->guided_ui->g.state;
+	return s == GUIDED_SETTLING || s == GUIDED_MEASURING || s == GUIDED_PAUSED;
+}
+
 void guided_window_update(struct main_window *w)
 {
 	struct guided_ui *ui = w->guided_ui;
@@ -529,7 +570,11 @@ void guided_window_update(struct main_window *w)
 	}
 	if(!guided_active(&ui->g)) return;
 	enum guided_state before = ui->g.state;
-	if(!guided_update(&ui->g, live_trend(w), audio_clock_us(), w->recording, w->run_number)) {
+	// The run paused or going on (Record/Pause, here or in the main window)
+	int changed = w->run_paused ? guided_pause(&ui->g)
+				    : guided_resume(&ui->g, live_trend(w), audio_clock_us());
+	changed |= guided_update(&ui->g, live_trend(w), audio_clock_us(), w->recording, w->run_number);
+	if(!changed) {
 		if(ui->g.state == GUIDED_SETTLING || ui->g.state == GUIDED_MEASURING)
 			update_progress(ui);
 		return;

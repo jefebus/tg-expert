@@ -200,10 +200,15 @@ Tras la última posición, la ventana muestra la evaluación por posiciones del 
 (consulte @positional). #ui[Cerrar] cierra el tramo en su pestaña; un informe PDF
 muestra la evaluación en su primera página.
 
-Durante la medición están bloqueados #ui[Grabar]/#ui[Pausar], #ui[Detener], el selector de posición de
-la pestaña de tiempo real, la calibración e #ui[Importar archivo de audio…]. Sí puede
-hacer capturas.
+Durante la medición están bloqueados #ui[Detener], el selector de posición de la
+pestaña de tiempo real, la calibración e #ui[Importar archivo de audio…].
+#ui[Grabar]/#ui[Pausar] solo está disponible mientras una posición se estabiliza o se
+mide. Sí puede hacer capturas.
 
+- #ui[Pausar], en la ventana o en la barra superior, pausa la posición: para atender
+  una llamada o tocar el reloj. Su tiempo no avanza y no se graba nada, pero lo medido
+  se conserva. #ui[Continuar] en la ventana, o #ui[Grabar] en la barra superior, sigue con la
+  misma posición: se estabiliza de nuevo y después sigue su medición.
 - #ui[Detener…] pregunta antes, conserva las posiciones ya medidas y cierra el tramo en
   su pestaña. Cerrar la ventana hace lo mismo.
 - Una posición no se puede medir otra vez en la misma medición: empiece una nueva.

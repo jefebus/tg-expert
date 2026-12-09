@@ -15,8 +15,10 @@
  * user), then SETTLING (the Trend's settling time after the user starts it),
  * then MEASURING, until the Trend has the chosen time of settled readings in
  * that position, the same time the positional evaluation counts. Without a
- * signal there are no readings and the time does not advance. After the last
- * position the run stays on hold with the result (DONE). */
+ * signal there are no readings and the time does not advance. A pause of the
+ * run (PAUSED) stops it too, and keeps what was measured; going on starts the
+ * settling again, as the watch may have been touched. After the last position
+ * the run stays on hold with the result (DONE). */
 
 #include "tg.h"
 
@@ -93,12 +95,13 @@ int guided_position(const struct guided *g)
 int guided_active(const struct guided *g)
 {
 	return g->state == GUIDED_PLACE || g->state == GUIDED_SETTLING ||
-		g->state == GUIDED_MEASURING || g->state == GUIDED_DONE;
+		g->state == GUIDED_MEASURING || g->state == GUIDED_PAUSED ||
+		g->state == GUIDED_DONE;
 }
 
 int guided_hold(const struct guided *g)
 {
-	return g->state == GUIDED_PLACE || g->state == GUIDED_DONE;
+	return g->state == GUIDED_PLACE || g->state == GUIDED_PAUSED || g->state == GUIDED_DONE;
 }
 
 static void remember(struct guided *g, const struct trend *t)
@@ -122,6 +125,22 @@ void guided_start_position(struct guided *g, const struct trend *t, gint64 now_u
 	g->state = g->settling_s > 0 ? GUIDED_SETTLING : GUIDED_MEASURING;
 	g->last_reading_us = now_us;
 	remember(g, t);
+}
+
+int guided_pause(struct guided *g)
+{
+	if(g->state != GUIDED_SETTLING && g->state != GUIDED_MEASURING) return 0;
+	g->state = GUIDED_PAUSED;
+	return 1;
+}
+
+int guided_resume(struct guided *g, const struct trend *t, gint64 now_us)
+{
+	if(g->state != GUIDED_PAUSED) return 0;
+	g->state = g->settling_s > 0 ? GUIDED_SETTLING : GUIDED_MEASURING;
+	g->last_reading_us = now_us;
+	remember(g, t);
+	return 1;
 }
 
 double guided_measured_s(const struct guided *g, const struct trend *t)

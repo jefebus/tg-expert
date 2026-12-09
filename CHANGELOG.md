@@ -22,6 +22,11 @@
   Record/Pause, ends the run and moves it to its tab, as Pause did before. The
   real-time tab shows "Real time ❚❚ Run 2" while paused and "Real time ■
   stopped" when no run is open.
+- Tools > Guided measurement… can be paused while a position settles or is
+  measured, with Pause in its window or in the measurement bar: the time of the
+  position stops and what was measured is kept. Continue, or Record, goes on
+  with the same position after its settling time. Before, the countdown went on
+  with whatever readings came during an interruption.
 - New pictures of the watch positions, which can be told apart at a glance: in
   DU and DD the watch lies on a table, in the others it is upright. They are in
   the manual, in the position selector and in Tools > Guided measurement….

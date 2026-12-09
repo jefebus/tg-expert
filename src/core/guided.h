@@ -20,7 +20,8 @@
  * sequence of positions measured one after the other in one run: the user
  * places the watch and starts each position; its settling, then its time of
  * measurement follow; between positions the run is on hold (its Trend gets
- * no readings) until the user starts the next one. */
+ * no readings) until the user starts the next one. A pause of the run stops
+ * the time of the position, which settles again when the run goes on. */
 
 #ifndef TG_EXPERT_GUIDED_H_INCLUDED
 #define TG_EXPERT_GUIDED_H_INCLUDED
@@ -46,6 +47,7 @@ enum guided_state {
 	GUIDED_PLACE,	  // on hold: the user places the watch and starts the position
 	GUIDED_SETTLING,  // the position's settling time runs
 	GUIDED_MEASURING, // readings of the position are counted
+	GUIDED_PAUSED,	  // the run is paused: the time of the position does not advance
 	GUIDED_DONE,	  // all the positions measured, on hold
 	GUIDED_CANCELLED  // stopped: see guided.cancel
 };
@@ -133,6 +135,20 @@ void guided_begin(struct guided *g, int run_number, const struct trend *t);
  * @param now_us Current audio-clock time in microseconds.
  */
 void guided_start_position(struct guided *g, const struct trend *t, gint64 now_us);
+/**
+ * @brief Pause the current position while it settles or is measured.
+ * @param g Guided measurement.
+ * @return Nonzero if the state changed.
+ */
+int guided_pause(struct guided *g);
+/**
+ * @brief Go on with the paused position: it settles again, then is measured.
+ * @param g Guided measurement.
+ * @param t Trend associated with the run.
+ * @param now_us Current audio-clock time in microseconds.
+ * @return Nonzero if the state changed.
+ */
+int guided_resume(struct guided *g, const struct trend *t, gint64 now_us);
 /**
  * @brief Get the measured time for the current position.
  * @param g Guided measurement.

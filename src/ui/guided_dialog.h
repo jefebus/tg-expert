@@ -35,12 +35,19 @@ void guided_window_open(struct main_window *w);
  */
 void guided_window_update(struct main_window *w);
 /* The measurement controls the run: Record/Pause/Stop, the live position and
- * calibration are locked */
+ * calibration are locked. Only Pause, and Record after it, stay available
+ * while a position settles or is measured */
 /**
  * @brief Check whether guided measurement controls the run.
  * @param w Main window to inspect.
  * @return Nonzero while the measurement controls the run.
  */
 int guided_window_active(const struct main_window *w);
+/**
+ * @brief Check whether Record/Pause may pause the run or go on with it.
+ * @param w Main window to inspect.
+ * @return Nonzero while a position settles, is measured or is paused.
+ */
+int guided_window_can_pause(const struct main_window *w);
 
 #endif

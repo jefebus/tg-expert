@@ -168,6 +168,41 @@ int main(void)
 	}
 	assert(guided_update(&g, t, now, 1, 3) && g.cancel == GUIDED_CANCEL_RESET);
 
+	// A pause keeps what was measured and stops the time; going on settles again
+	trend_reset(t);
+	guided_init(&g, GUIDED_PRESET_2, 2, 30);
+	guided_begin(&g, 3, t);
+	assert(!guided_pause(&g)); // on hold there is nothing to pause
+	t->settling_until_us = now;
+	guided_start_position(&g, t, now);
+	assert(guided_update(&g, t, now, 1, 3) && g.state == GUIDED_MEASURING);
+	measure(&g, t, &now, 10, 3);
+	assert(guided_measured_s(&g, t) == 10 * TREND_INTERVAL_S);
+	assert(guided_pause(&g) && g.state == GUIDED_PAUSED);
+	assert(guided_active(&g) && guided_hold(&g) && !guided_pause(&g));
+	now += 300 * S;
+	assert(!guided_update(&g, t, now, 1, 3) && g.state == GUIDED_PAUSED);
+	assert(!guided_waiting_signal(&g, now));
+	assert(guided_measured_s(&g, t) == 10 * TREND_INTERVAL_S);
+	t->settling_until_us = now + 30 * S;
+	assert(guided_resume(&g, t, now) && g.state == GUIDED_SETTLING && !guided_resume(&g, t, now));
+	measure(&g, t, &now, 14, 3);
+	assert(g.state == GUIDED_SETTLING && guided_measured_s(&g, t) == 10 * TREND_INTERVAL_S);
+	measure(&g, t, &now, 1, 3);
+	assert(g.state == GUIDED_MEASURING);
+	measure(&g, t, &now, 1000, 3);
+	assert(g.state == GUIDED_PLACE && g.step == 1 && t->pos_rate[POS_DU].n == readings);
+	// Paused, the run ending still stops it
+	t->settling_until_us = now;
+	guided_start_position(&g, t, now);
+	guided_pause(&g);
+	assert(guided_update(&g, t, now, 0, 3) && g.cancel == GUIDED_CANCEL_RUN);
+	// Without settling, going on measures at once
+	guided_init(&g, GUIDED_PRESET_2, 2, 0);
+	guided_begin(&g, 3, t);
+	guided_start_position(&g, t, now);
+	assert(guided_pause(&g) && guided_resume(&g, t, now) && g.state == GUIDED_MEASURING);
+
 	// The run ending (Stop, another session) stops it too
 	guided_init(&g, GUIDED_PRESET_5, 2, 0);
 	guided_begin(&g, 3, t);

@@ -466,9 +466,10 @@ void record_update(struct main_window *w)
 						"new run. Its Trend\n"
 						"starts from zero."));
 	}
+	// A guided measurement can pause its run, but only its own Stop ends it
 	if(w->stop_button && w->record_button)
-		gtk_widget_set_sensitive(
-			w->stop_button, w->recording && gtk_widget_get_sensitive(w->record_button));
+		gtk_widget_set_sensitive(w->stop_button, w->recording &&
+				gtk_widget_get_sensitive(w->record_button) && !guided_window_active(w));
 	if(w->live_tab_label) {
 		/* TRANSLATORS: title of the real-time tab: "Real time ● Run 2" while
 		 * recording, "Real time ❚❚ Run 2" while paused, "Real time ■ stopped"
@@ -570,12 +571,14 @@ void run_close(struct main_window *w)
 }
 
 /* Pause: the run stays open, but its Trend gets no readings (and no
- * snapshot is taken) until Record, while the live display goes on */
+ * snapshot is taken) until Record, while the live display goes on. A guided
+ * measurement pauses its position with it */
 static void run_pause(struct main_window *w)
 {
 	w->run_paused = 1;
 	record_update(w);
 	gtk_widget_set_sensitive(w->snapshot_button, FALSE);
+	guided_window_update(w);
 }
 
 /* Record after Pause: the same run goes on, after a new settling time, as
@@ -586,6 +589,7 @@ static void run_resume(struct main_window *w)
 	trend_start_settling(w->active_panel->trend, w->settling_seconds);
 	op_update_settling_status(w->active_panel);
 	record_update(w);
+	guided_window_update(w);
 }
 
 static int run_buttons_locked(struct main_window *w)
@@ -603,7 +607,9 @@ void handle_stop(GtkButton *b, struct main_window *w)
 void handle_record(GtkButton *b, struct main_window *w)
 {
 	UNUSED(b);
-	if(run_buttons_locked(w)) return;
+	// During a guided measurement only its position can be paused and go on
+	int guided_pause = w->recording && guided_window_can_pause(w);
+	if(run_buttons_locked(w) && !guided_pause) return;
 	if(w->recording) {
 		if(w->run_paused)
 			run_resume(w);
@@ -765,6 +771,11 @@ void interface_select_live_tab(struct main_window *w)
 			return;
 		}
 	}
+}
+
+void interface_toggle_pause(struct main_window *w)
+{
+	handle_record(NULL, w);
 }
 
 void interface_close_run(struct main_window *w)

@@ -209,10 +209,16 @@ After the last position, the window shows the positional evaluation of the
 run (see @positional). #ui[Close] closes the run into its tab; a PDF report
 shows the evaluation on its first page.
 
-While the measurement runs, #ui[Record]/#ui[Pause], #ui[Stop], the position selector of
-the real-time tab, calibration and #ui[Import recording…] are locked.
-You can still take snapshots.
+While the measurement runs, #ui[Stop], the position selector of the real-time
+tab, calibration and #ui[Import recording…] are locked. #ui[Record]/#ui[Pause]
+is available only while a position settles or is measured. You can still take
+snapshots.
 
+- #ui[Pause], in the window or in the measurement bar, pauses the position: for
+  a phone call, or to touch the watch. Its time does not advance and nothing is
+  recorded, but what was measured is kept. #ui[Continue] in the window, or
+  #ui[Record] in the bar, goes on with the same position: it settles again, then
+  its measurement goes on.
 - #ui[Stop…] asks first, then keeps the positions already measured and closes the
   run into its tab. Closing the window does the same.
 - A position can't be measured again within the same measurement: start a new one.

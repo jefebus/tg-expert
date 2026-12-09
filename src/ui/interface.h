@@ -258,6 +258,11 @@ void interface_set_live_position(struct main_window *w, int position);
  */
 void interface_close_run(struct main_window *w);
 /**
+ * @brief Pause the run, or go on with it if paused, as Record/Pause does.
+ * @param w Main window.
+ */
+void interface_toggle_pause(struct main_window *w);
+/**
  * @brief Select the real-time tab.
  * @param w Main window.
  */
