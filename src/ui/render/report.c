@@ -112,6 +112,7 @@ struct report {
 	int page;  // 1, 2...
 	int pages; // from the first pass, 0 = not known yet
 	int blank; // nothing drawn on this page yet
+	int count_only; // the pages counted: the graphs, of a known size, are not drawn
 };
 
 static int text_set(const char *s)
@@ -730,7 +731,7 @@ static void report_trends(struct report *r, const struct trend *t)
 	ensure(r, h);
 	cairo_save(r->cr);
 	cairo_translate(r->cr, MARGIN_X, r->y);
-	render_trend(r->cr, CONTENT_W, h, t, &o, r->th);
+	if(!r->count_only) render_trend(r->cr, CONTENT_W, h, t, &o, r->th);
 	cairo_restore(r->cr);
 	r->y += h + 6;
 
@@ -738,7 +739,7 @@ static void report_trends(struct report *r, const struct trend *t)
 	ensure(r, TREND_GRAPHS_HEIGHT);
 	cairo_save(r->cr);
 	cairo_translate(r->cr, MARGIN_X, r->y);
-	render_trend(r->cr, CONTENT_W, TREND_GRAPHS_HEIGHT, t, &o, r->th);
+	if(!r->count_only) render_trend(r->cr, CONTENT_W, TREND_GRAPHS_HEIGHT, t, &o, r->th);
 	cairo_restore(r->cr);
 	r->y += TREND_GRAPHS_HEIGHT + 10;
 
@@ -763,7 +764,7 @@ static void report_trends(struct report *r, const struct trend *t)
 		correlation_time_range(t, 0, &co.t0, &co.t1);
 		cairo_save(r->cr);
 		cairo_translate(r->cr, x, r->y + 12);
-		render_correlation(r->cr, side, side, t, &co, r->th);
+		if(!r->count_only) render_correlation(r->cr, side, side, t, &co, r->th);
 		cairo_restore(r->cr);
 	}
 	r->y += side + 12 + 4;
@@ -913,7 +914,7 @@ static void report_measurement(struct report *r, const struct report_measurement
 		.legend = 1};
 	cairo_save(r->cr);
 	cairo_translate(r->cr, MARGIN_X, r->y);
-	render_paperstrip(r->cr, strip_w, block, s, &po, r->th);
+	if(!r->count_only) render_paperstrip(r->cr, strip_w, block, s, &po, r->th);
 	cairo_restore(r->cr);
 
 	for(int k = 0; k < 3; k++) {
@@ -924,7 +925,7 @@ static void report_measurement(struct report *r, const struct report_measurement
 			.font = SIZE_GRAPH};
 		cairo_save(r->cr);
 		cairo_translate(r->cr, wave_x, r->y + k * (wave_h + wave_gap));
-		render_waveform(r->cr, wave_w, wave_h, s, &wo, r->th);
+		if(!r->count_only) render_waveform(r->cr, wave_w, wave_h, s, &wo, r->th);
 		cairo_restore(r->cr);
 	}
 	render_waveform_legend(r->cr, r->th, wave_x, r->y + block - 4, wave_w, SIZE_GRAPH);
@@ -1405,9 +1406,10 @@ static void report_run(struct report *r, const struct report_run *run)
 	}
 }
 
-int report_render(cairo_t *cr, const struct report_data *d, int total_pages)
+static int render_report(cairo_t *cr, const struct report_data *d, int total_pages, int count_only)
 {
 	struct report r = {.cr = cr,
+		.count_only = count_only,
 		.d = d,
 		.th = render_theme_get(d->theme),
 		.st = d->theme == RENDER_DOC_MONO ? &style_mono : &style_colour,
@@ -1448,6 +1450,11 @@ int report_render(cairo_t *cr, const struct report_data *d, int total_pages)
 	footer(&r);
 	cairo_show_page(cr);
 	return r.page;
+}
+
+int report_render(cairo_t *cr, const struct report_data *d, int total_pages)
+{
+	return render_report(cr, d, total_pages, 0);
 }
 
 static void measurement_free(struct report_measurement *m)
@@ -1504,9 +1511,10 @@ static cairo_status_t discard(void *closure, const unsigned char *data, unsigned
 	return CAIRO_STATUS_SUCCESS;
 }
 
-/* One complete PDF to the stream; 0 if Cairo reports no error */
+/* One complete PDF to the stream; 0 if Cairo reports no error. Only counted:
+ * without the graphs, which do not change where the pages break. */
 static int render_pdf(cairo_write_func_t out, void *closure, const struct report_data *d,
-	int total_pages, int *pages)
+	int total_pages, int *pages, int count_only)
 {
 	cairo_surface_t *s = cairo_pdf_surface_create_for_stream(out, closure, PAGE_W, PAGE_H);
 	if(cairo_surface_status(s) != CAIRO_STATUS_SUCCESS) {
@@ -1519,7 +1527,7 @@ static int render_pdf(cairo_write_func_t out, void *closure, const struct report
 	cairo_pdf_surface_set_metadata(s, CAIRO_PDF_METADATA_CREATOR, PROGRAM_NAME " " VERSION);
 #endif
 	cairo_t *cr = cairo_create(s);
-	int n = report_render(cr, d, total_pages);
+	int n = render_report(cr, d, total_pages, count_only);
 	int failed = cairo_status(cr) != CAIRO_STATUS_SUCCESS;
 	cairo_destroy(cr);
 	cairo_surface_finish(s);
@@ -1534,16 +1542,21 @@ static int pdf_writer(FILE *f, void *data)
 {
 	const struct report_data *d = data;
 	int pages = 0;
-	if(render_pdf(discard, NULL, d, 0, &pages)) return 1;
-	return render_pdf(write_to_file, f, d, pages, NULL);
+	if(render_pdf(discard, NULL, d, 0, &pages, 1)) return 1;
+	return render_pdf(write_to_file, f, d, pages, NULL, 0);
 }
 #endif
 
 int report_count_pages(const struct report_data *d)
 {
+	int n = 0;
+#ifdef CAIRO_HAS_PDF_SURFACE
+	// As the first pass of the export, so that the text breaks the same way
+	if(!render_pdf(discard, NULL, d, 0, &n, 1)) return n;
+#endif
 	cairo_surface_t *s = cairo_recording_surface_create(CAIRO_CONTENT_COLOR_ALPHA, NULL);
 	cairo_t *cr = cairo_create(s);
-	int n = report_render(cr, d, 0);
+	n = render_report(cr, d, 0, 1);
 	cairo_destroy(cr);
 	cairo_surface_destroy(s);
 	return n;

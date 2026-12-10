@@ -805,6 +805,15 @@ static int report_preview(int argc, char **argv, struct trend *t, int variant)
 		preview_snapshot(POS_NONE, 0, 0, 0, 0), g_strdup("Omega 565"), NEGATIVE_SPAN};
 	const char *report_path = variant ? "report-no-logo-preview.pdf" : "report-preview.pdf";
 	CHECK(report_write_pdf(report_path, &d) == 0);
+	// Counted without the graphs: the same pages as drawn with them
+	{
+		cairo_surface_t *rec = cairo_recording_surface_create(CAIRO_CONTENT_COLOR_ALPHA, NULL);
+		cairo_t *rc = cairo_create(rec);
+		int drawn = report_render(rc, &d, 0);
+		cairo_destroy(rc);
+		cairo_surface_destroy(rec);
+		CHECK(report_count_pages(&d) == drawn);
+	}
 	printf("%s written\n", report_path);
 	if(variant) g_remove(report_path);
 	report_data_free(&d); // the copies: see snapshot_destroy() above
