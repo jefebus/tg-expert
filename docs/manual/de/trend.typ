@@ -200,8 +200,20 @@ ist 7 näher an 0. Die Farbe steht beim Gang auf #ui[Richtung 0], bei Amplitude 
 Abfallfehler auf der Änderung: grün, wenn es besser wurde, rot, wenn schlechter: Besser ist ein Gang näher an 0, eine höhere
 Amplitude, ein kleinerer Abfallfehler oder Lagenunterschied. Kleine Änderungen,
 innerhalb dessen, worin sich zwei Messungen derselben Uhr unterscheiden, werden nicht
-gefärbt. Der Bericht kann den Vergleich auf seiner ersten Seite enthalten (siehe
-@report).
+gefärbt:
+
+#table(columns: (40%, 34%, 26%),
+  table.header([Größe], [Besser, wenn], [Gefärbt ab]),
+  [Gangabweichung], [#ui[Richtung 0] positiv ist], [0,5 s/d],
+  [Amplitude], [die Änderung positiv ist], [5°],
+  [Abfallfehler], [die Änderung negativ ist], [0,05 ms],
+  [Größter Lagenunterschied], [#ui[Richtung 0] positiv ist], [0,5 s/d],
+)
+
+Von +3,0 auf +2,7 s/d oder von +2 auf −2 wird der Gang nicht gefärbt. Der Bericht kann
+den Vergleich auf seiner ersten Seite enthalten (siehe @report). Dort markiert ▲, was
+besser, und ▼, was schlechter wurde, mit denselben Grenzen, da der Bericht in Grau
+gedruckt werden kann; die Zeit lässt er weg, die seine Lagenbewertung schon angibt.
 
 == Geführte Messung <guided>
 

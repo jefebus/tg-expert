@@ -216,8 +216,20 @@ slower, and it is 7 closer to 0. The colour goes on #ui[Closer to 0] for the rat
 and on the change for the amplitude and the beat error: green when it got better,
 red when it got worse: a rate closer to 0, a higher amplitude, a smaller beat
 error or a smaller difference between positions is better. Small changes, within
-what two measurements of the same watch differ, are not coloured. The report can
-include the comparison on its first page (see @report).
+what two measurements of the same watch differ, are not coloured:
+
+#table(columns: (40%, 34%, 26%),
+  table.header([Quantity], [Better when], [Coloured from]),
+  [Rate], [#ui[Closer to 0] is positive], [0.5 s/d],
+  [Amplitude], [the change is positive], [5°],
+  [Beat error], [the change is negative], [0.05 ms],
+  [Largest difference between positions], [#ui[Closer to 0] is positive], [0.5 s/d],
+)
+
+From +3.0 to +2.7 s/d, or from +2 to −2, the rate is not coloured. The report can
+include the comparison on its first page (see @report). There ▲ marks what got
+better and ▼ what got worse, with the same limits, since the report may be printed
+in grey; it leaves out the time, which its positional evaluation already gives.
 
 == Guided measurement <guided>
 
