@@ -1,5 +1,5 @@
 // tg-expert user manual, English.
-// Build: typst compile --root . docs/manual/main.typ tg-expert-manual.pdf
+// Build: typst compile --root . --font-path docs/manual/fonts docs/manual/main.typ tg-expert-manual.pdf
 // Other languages: main-es.typ (chapters in es/), main-de.typ (chapters in de/).
 //
 // Copyright (C) 2026 jefebus

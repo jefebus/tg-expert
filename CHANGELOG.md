@@ -21,6 +21,10 @@
 
 ### Changed
 
+- The user manual has a new look, matching the web pages: a cover with the
+  trace on timegrapher paper, numbered chapters in the accent colours and the
+  Inter font, included with the sources.
+
 - Compare runs presents Before, After and Change in aligned columns, with a
   “Closer to 0” value for rate. The same comparison is available in the PDF
   report.

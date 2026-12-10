@@ -295,7 +295,7 @@ MANUAL_DE = $(srcdir)/version $(MANUAL_DIR)/main-de.typ $(MANUAL_DIR)/lib.typ \
 	    $(MANUAL_DIR)/de/files.typ $(MANUAL_DIR)/de/recordings.typ $(MANUAL_DIR)/de/swiss_lever.typ \
 	    $(MANUAL_DIR)/de/troubleshooting.typ \
 	    $(MANUAL_DIR)/de/appendix.typ
-TYPST_FLAGS = --root "$(srcdir)"
+TYPST_FLAGS = --root "$(srcdir)" --font-path "$(MANUAL_DIR)/fonts"
 # The drawings of the manual are the same in every language
 $(MANUALS) $(MANUAL_HTML): $(MANUAL_DIR)/diagrams.typ $(addprefix $(srcdir)/,$(POSITIONS))
 tg-expert-manual.pdf: $(MANUAL_EN)

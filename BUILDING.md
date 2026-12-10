@@ -191,9 +191,9 @@ after installing Typst.
 To build the PDFs by hand, for example as release assets:
 
 ```sh
-typst compile --root . docs/manual/main.typ    tg-expert-manual.pdf
-typst compile --root . docs/manual/main-es.typ tg-expert-manual-es.pdf
-typst compile --root . docs/manual/main-de.typ tg-expert-manual-de.pdf
+typst compile --root . --font-path docs/manual/fonts docs/manual/main.typ    tg-expert-manual.pdf
+typst compile --root . --font-path docs/manual/fonts docs/manual/main-es.typ tg-expert-manual-es.pdf
+typst compile --root . --font-path docs/manual/fonts docs/manual/main-de.typ tg-expert-manual-de.pdf
 ```
 
 When a chapter changes in English, update the same file in `es/` and `de/`.

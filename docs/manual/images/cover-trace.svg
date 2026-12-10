@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" preserveAspectRatio="none">
+<!-- The trace of pages/index.html, in the colours of the printed manual. -->
+<path d="M0 160H600" fill="none" stroke="#9aa9b8" stroke-width="1" opacity=".65"/>
+<path d="M0 160H55l8-2 5 4 5-7 5 9 5-28 5 68 5-142 5 216 5-168 5 77 5-45 5 29 5-18 5 9 5-5 5 3 8-2h49l5-3 5 5 5-10 5 15 5-42 5 91 5-170 5 231 5-177 5 86 5-49 5 31 5-19 5 10 5-5 5 3 8-2h50l5-2 5 4 5-7 5 9 5-28 5 68 5-142 5 216 5-168 5 77 5-45 5 29 5-18 5 9 5-5 5 3 8-2h49l5-3 5 5 5-10 5 15 5-42 5 91 5-170 5 231 5-177 5 86 5-49 5 31 5-19 5 10 5-5 5 3 8-2H600" fill="none" stroke="#1f78d6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 162H64l8-2 6 3 5-5 5 10 5-22 5 43 5-67 5 84 5-55 5 26 5-14 5 6 8-5h89l5-3 5 5 5-8 5 15 5-31 5 50 5-75 5 96 5-61 5 31 5-17 5 8 8-5h87l5-3 5 5 5-8 5 15 5-31 5 50 5-75 5 96 5-61 5 31 5-17 5 8 8-5h87l5-3 5 5 5-8 5 15 5-31 5 50 5-75 5 96 5-61 5 31 5-17 5 8 8-5H600" fill="none" stroke="#d4359f" stroke-width="1.2000000000000002" opacity=".72"/>
+</svg>
