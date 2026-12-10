@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 06:05+0100\n"
+"POT-Creation-Date: 2026-12-10 06:29+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -3090,6 +3090,14 @@ msgstr "Endstand"
 msgid "There is no measurement with a waveform in this run."
 msgstr "Dieser Abschnitt enthält keine Messung mit Wellenform."
 
+#. TRANSLATORS: Export report dialog: choose all the snapshots of a run
+msgid "Check all"
+msgstr "Alle wählen"
+
+#. TRANSLATORS: Export report dialog: choose none of the snapshots of a run
+msgid "Uncheck all"
+msgstr "Alle abwählen"
+
 #. TRANSLATORS: Export report dialog: a run without snapshots
 msgid "No snapshots"
 msgstr "Keine Aufnahmen"
@@ -3131,17 +3139,24 @@ msgstr[1] "%d Seiten"
 msgid ""
 "The first page alone: the project, the notes, the runs, the positional "
 "evaluation and the comparison."
-msgstr "Nur die erste Seite: das Projekt, die Notizen, die Abschnitte, die Lagenbewertung und der Vergleich."
+msgstr ""
+"Nur die erste Seite: das Projekt, die Notizen, die Abschnitte, die "
+"Lagenbewertung und der Vergleich."
 
 #. TRANSLATORS: Export report dialog: what the Complete report has
 msgid ""
 "The first page, then each run with its Trends, its final state and its "
 "snapshots."
-msgstr "Die erste Seite, dann jeder Abschnitt mit seinem Verlauf, seinem Endstand und seinen Aufnahmen."
+msgstr ""
+"Die erste Seite, dann jeder Abschnitt mit seinem Verlauf, seinem Endstand "
+"und seinen Aufnahmen."
 
 #. TRANSLATORS: Export report dialog: what the Custom report has
 msgid "The parts chosen below."
 msgstr "Die unten gewählten Teile."
+
+msgid "Check two runs to compare them."
+msgstr "Wählen Sie zwei Abschnitte, um sie zu vergleichen."
 
 #. TRANSLATORS: button of the Export report dialog
 msgid "_Export"

@@ -239,7 +239,7 @@ La sección #ui[Primera página] elige lo que muestra la primera página:
   [#ui[Notas del proyecto]], [Las notas generales del proyecto.],
   [#ui[Tabla de los tramos]], [Un resumen de cada tramo y de sus capturas.],
   [#ui[Evaluación por posiciones]], [Para cada tramo medido el tiempo suficiente en dos o más posiciones (consulte @positional).],
-  [#ui[Comparación de dos tramos]], [Los tramos #ui[Antes] y #ui[Después] lado a lado (consulte @compare). Si #ui[Comparar tramos] está abierta, se eligen sus tramos; si no, los dos últimos. La comparación no se parte: si no cabe en la primera página, empieza en la siguiente.],
+  [#ui[Comparación de dos tramos]], [Los tramos #ui[Antes] y #ui[Después] lado a lado (consulte @compare). Se eligen entre los tramos marcados en #ui[Tramos], y el mismo tramo no puede estar en los dos lados. Si #ui[Comparar tramos] está abierta, se eligen sus tramos; si no, los dos últimos. La comparación no se parte: si no cabe en la primera página, empieza en la siguiente.],
 )
 
 La sección #ui[Tramos] muestra los tramos en el orden en que se grabaron, con su
@@ -251,7 +251,7 @@ páginas propias:
   table.header([Opción], [Qué incluye]),
   [#ui[Tendencias]], [Las estadísticas, los gráficos de marcha, amplitud y error de batido, y las correlaciones, de todo el tramo.],
   [#ui[Estado final]], [La pestaña de tiempo real tal como estaba al terminar el tramo o al guardar la sesión. En el tramo que se está grabando es #ui[Estado al exportar].],
-  [#ui[Capturas]], [Un menú con una casilla para cada captura del tramo; el botón indica cuántas están elegidas.],
+  [#ui[Capturas]], [Un menú con #ui[Marcar todas], #ui[Desmarcar todas] y una casilla para cada captura del tramo, que se desplaza si hay muchas; el botón indica cuántas están elegidas.],
   [#ui[Estado actual]], [La pestaña de tiempo real en el momento de exportar. Desmarcado de forma predeterminada; no está disponible sin una medición válida ni durante la calibración.],
   [#ui[Otras capturas (archivos antiguos)]], [Las capturas de archivos guardados antes de que existieran los tramos, si las hay.],
 )

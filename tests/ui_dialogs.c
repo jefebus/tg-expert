@@ -614,6 +614,14 @@ static void fill_whole_report(GtkWidget *dialog, void *data)
 	CHECK(checked(dialog, "Positional evaluation"));
 	CHECK(checked(dialog, "Comparison of two runs"));
 	CHECK_SHOWN(dialog, "Snapshots 2/2");
+	/* Before and After are never the same run: the other side takes the run this one had */
+	GtkComboBox *before = GTK_COMBO_BOX(ui_nth(dialog, GTK_TYPE_COMBO_BOX, 0));
+	GtkComboBox *after = GTK_COMBO_BOX(ui_nth(dialog, GTK_TYPE_COMBO_BOX, 1));
+	CHECK(gtk_combo_box_get_active(before) == 0 && gtk_combo_box_get_active(after) == 1);
+	gtk_combo_box_set_active(before, 1);
+	CHECK(gtk_combo_box_get_active(after) == 0);
+	gtk_combo_box_set_active(after, 1);
+	CHECK(gtk_combo_box_get_active(before) == 0);
 	/* A box changed by hand: Custom */
 	toggle(dialog, "Current state: the real-time tab, frozen when exporting", 1);
 	CHECK(tg_toggle_get(ui_button(dialog, "Custom")));
@@ -632,7 +640,10 @@ static void fill_compact_report(GtkWidget *dialog, void *data)
 	toggle(dialog, "1.2", 1); // one snapshot after all
 	CHECK(tg_toggle_get(ui_button(dialog, "Custom")) && checked(dialog, "1.2"));
 	CHECK_SHOWN(dialog, "Snapshots 1/2");
-	toggle(dialog, "1.2", 0);
+	ui_click(ui_button(dialog, "Check all"));
+	CHECK_SHOWN(dialog, "Snapshots 2/2");
+	ui_click(ui_button(dialog, "Uncheck all"));
+	CHECK_SHOWN(dialog, "Snapshots 0/2");
 }
 
 static void fill_short_report(GtkWidget *dialog, void *data)
@@ -640,6 +651,7 @@ static void fill_short_report(GtkWidget *dialog, void *data)
 	UNUSED(data);
 	toggle(dialog, "Run 1 First", 0);
 	CHECK(!gtk_widget_is_sensitive(ui_button(dialog, "1.2"))); // its parts go with it
+	CHECK(!checked(dialog, "Comparison of two runs"));	   // and the comparison: one run left
 	toggle(dialog, "Table of the runs", 0);
 	toggle(dialog, "Monochrome", 1);
 }

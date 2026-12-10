@@ -238,7 +238,7 @@ Der Bereich #ui[Erste Seite] wählt, was die erste Seite zeigt:
   [#ui[Notizen des Projekts]], [Die allgemeinen Notizen des Projekts.],
   [#ui[Tabelle der Abschnitte]], [Eine Übersicht über jeden Abschnitt und seine Aufnahmen.],
   [#ui[Lagenbewertung]], [Für jeden Abschnitt, der lange genug in zwei oder mehr Lagen gemessen wurde (siehe @positional).],
-  [#ui[Vergleich zweier Abschnitte]], [Die Abschnitte #ui[Vorher] und #ui[Nachher] nebeneinander (siehe @compare). Ist #ui[Abschnitte vergleichen] offen, werden dessen Abschnitte gewählt, sonst die letzten zwei. Der Vergleich wird nicht geteilt: passt er nicht auf die erste Seite, beginnt er auf der nächsten.],
+  [#ui[Vergleich zweier Abschnitte]], [Die Abschnitte #ui[Vorher] und #ui[Nachher] nebeneinander (siehe @compare). Sie werden unter den unter #ui[Abschnitte] gewählten Abschnitten gewählt, und derselbe Abschnitt kann nicht auf beiden Seiten stehen. Ist #ui[Abschnitte vergleichen] offen, werden dessen Abschnitte gewählt, sonst die letzten zwei. Der Vergleich wird nicht geteilt: passt er nicht auf die erste Seite, beginnt er auf der nächsten.],
 )
 
 Der Bereich #ui[Abschnitte] listet die Abschnitte in der Reihenfolge der Aufzeichnung
@@ -250,7 +250,7 @@ eigenen Seiten:
   table.header([Option], [Was sie enthält]),
   [#ui[Verlauf]], [Die Statistik, die Diagramme von Gangabweichung, Amplitude und Abfallfehler und die Korrelationen, über den ganzen Abschnitt.],
   [#ui[Endstand]], [Der Echtzeit-Reiter, wie er am Ende des Abschnitts oder beim Speichern der Sitzung war. Für den laufenden Abschnitt heißt er #ui[Stand beim Export].],
-  [#ui[Aufnahmen]], [Ein Menü mit einem Kästchen für jede Aufnahme des Abschnitts; die Schaltfläche zeigt, wie viele gewählt sind.],
+  [#ui[Aufnahmen]], [Ein Menü mit #ui[Alle wählen], #ui[Alle abwählen] und einem Kästchen für jede Aufnahme des Abschnitts, das bei vielen Aufnahmen rollt; die Schaltfläche zeigt, wie viele gewählt sind.],
   [#ui[Aktueller Stand]], [Der Echtzeit-Reiter im Moment des Exports. Standardmäßig nicht gewählt; ohne gültige Messung oder während der Kalibrierung nicht verfügbar.],
   [#ui[Weitere Aufnahmen (ältere Dateien)]], [Aufnahmen aus Dateien, die vor Einführung der Abschnitte gespeichert wurden, sofern vorhanden.],
 )

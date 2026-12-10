@@ -124,6 +124,14 @@ static void snaps_label(struct dialog_run *r)
 	g_free(label);
 }
 
+/* All the snapshots of the run, or none */
+static void snaps_all(GtkWidget *button, void *all)
+{
+	struct dialog_run *r = g_object_get_data(G_OBJECT(button), "run");
+	for(int k = 0; k < r->snap_count; k++)
+		tg_toggle_set(r->snaps[k], GPOINTER_TO_INT(all));
+}
+
 /* A row for the run: its check box with its length, and under it the Trends, the
  * final state and a menu with its snapshots */
 static void add_run(GtkWidget *list, struct dialog_run *r, const char *length)
@@ -148,13 +156,35 @@ static void add_run(GtkWidget *list, struct dialog_run *r, const char *length)
 		r->have_state, _("There is no measurement with a waveform in this run."));
 	r->snaps_button = gtk_menu_button_new();
 	if(r->snap_count) {
-		GtkWidget *menu = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+		GtkWidget *menu = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
 		tg_set_margin(menu, TG_SPACE_SM);
+		GtkWidget *all_none = tg_add_class(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), TG_CLASS_LINKED);
+		/* TRANSLATORS: Export report dialog: choose all the snapshots of a run */
+		GtkWidget *all = gtk_button_new_with_label(_("Check all"));
+		/* TRANSLATORS: Export report dialog: choose none of the snapshots of a run */
+		GtkWidget *none = gtk_button_new_with_label(_("Uncheck all"));
+		g_object_set_data(G_OBJECT(all), "run", r);
+		g_object_set_data(G_OBJECT(none), "run", r);
+		g_signal_connect(all, "clicked", G_CALLBACK(snaps_all), GINT_TO_POINTER(1));
+		g_signal_connect(none, "clicked", G_CALLBACK(snaps_all), GINT_TO_POINTER(0));
+		tg_box_pack(GTK_BOX(all_none), all, TRUE, TRUE, 0);
+		tg_box_pack(GTK_BOX(all_none), none, TRUE, TRUE, 0);
+		tg_box_pack(GTK_BOX(menu), all_none, FALSE, FALSE, 0);
+		GtkWidget *items = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
 		for(int k = 0; k < r->snap_count; k++) {
 			r->snaps[k] = gtk_check_button_new_with_label(tab_title(r->snap_tabs[k]));
-			tg_box_pack(GTK_BOX(menu), r->snaps[k], FALSE, FALSE, 0);
+			tg_box_pack(GTK_BOX(items), r->snaps[k], FALSE, FALSE, 0);
 			g_signal_connect_swapped(r->snaps[k], "toggled", G_CALLBACK(snaps_label), r);
 		}
+		// Many snapshots scroll, instead of going off the screen
+		GtkWidget *scroll = gtk_scrolled_window_new();
+		gtk_scrolled_window_set_policy(
+			GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+		gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(scroll), 320);
+		gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(scroll), TRUE);
+		gtk_scrolled_window_set_propagate_natural_width(GTK_SCROLLED_WINDOW(scroll), TRUE);
+		tg_container_add(scroll, items);
+		tg_box_pack(GTK_BOX(menu), scroll, TRUE, TRUE, 0);
 		GtkWidget *popover = gtk_popover_new();
 		gtk_popover_set_child(GTK_POPOVER(popover), menu);
 		gtk_menu_button_set_popover(GTK_MENU_BUTTON(r->snaps_button), popover);
@@ -258,8 +288,10 @@ struct report_question {
 	GtkWidget *kind_text, *pages;	// what the kind gives; the pages of the report
 	guint count_source;		// the pages counted again after a change
 	// Two runs side by side on the first page: indexes into runs, in the order recorded
-	GtkWidget *compare, *compare_before, *compare_after;
-	int *compare_runs, compare_count;
+	GtkWidget *compare, *compare_before, *compare_after, *compare_box;
+	int *compare_runs, compare_count; // the runs checked, in the order recorded
+	int before_number, after_number;  // the runs chosen, -1 = none
+	int filling;			  // the lists are being filled: not a choice
 };
 
 static void report_question_free(void *data)
@@ -391,7 +423,7 @@ static const struct trend *dialog_run_trend(struct main_window *w, const struct 
 /* The two runs compared, copied, if asked for */
 static void report_copy_comparison(const struct report_question *q, struct report_data *d)
 {
-	if(!q->compare || !tg_toggle_get(q->compare)) return;
+	if(!chosen(q->compare)) return;
 	int a = gtk_combo_box_get_active(GTK_COMBO_BOX(q->compare_before));
 	int b = gtk_combo_box_get_active(GTK_COMBO_BOX(q->compare_after));
 	if(a < 0 || b < 0 || a == b || a >= q->compare_count || b >= q->compare_count) return;
@@ -550,6 +582,79 @@ static char *run_length(struct main_window *w, const struct dialog_run *r)
 	return g_strdup(text);
 }
 
+/* The entry of a run in the lists of the comparison, or -1 */
+static int compare_index(const struct report_question *q, int number)
+{
+	for(int i = 0; i < q->compare_count; i++)
+		if(q->runs[q->compare_runs[i]].number == number) return i;
+	return -1;
+}
+
+static int compare_number(const struct report_question *q, GtkWidget *combo)
+{
+	int i = gtk_combo_box_get_active(GTK_COMBO_BOX(combo));
+	return i >= 0 && i < q->compare_count ? q->runs[q->compare_runs[i]].number : -1;
+}
+
+/* Before and After offer the runs checked; the choice is kept while its runs
+ * are there, otherwise the last two */
+static void fill_compare(struct report_question *q)
+{
+	q->filling = 1;
+	gtk_combo_box_text_remove_all(GTK_COMBO_BOX_TEXT(q->compare_before));
+	gtk_combo_box_text_remove_all(GTK_COMBO_BOX_TEXT(q->compare_after));
+	q->compare_count = 0;
+	for(int k = 0; k < q->run_count; k++) {
+		if(!tg_toggle_get(q->runs[k].check)) continue;
+		q->compare_runs[q->compare_count++] = k;
+		char *name = dialog_run_name(&q->runs[k]);
+		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(q->compare_before), name);
+		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(q->compare_after), name);
+		g_free(name);
+	}
+	int n = q->compare_count, ia = -1, ib = -1;
+	if(n >= 2) {
+		ia = compare_index(q, q->before_number);
+		ib = compare_index(q, q->after_number);
+		if(ia == ib) ia = ib = -1;
+		if(ib < 0) ib = ia != n - 1 ? n - 1 : n - 2;
+		if(ia < 0) ia = ib != n - 2 ? n - 2 : n - 1;
+		q->before_number = q->runs[q->compare_runs[ia]].number;
+		q->after_number = q->runs[q->compare_runs[ib]].number;
+	}
+	gtk_combo_box_set_active(GTK_COMBO_BOX(q->compare_before), ia);
+	gtk_combo_box_set_active(GTK_COMBO_BOX(q->compare_after), ib);
+	gtk_widget_set_sensitive(q->compare, n >= 2);
+	gtk_widget_set_tooltip_text(q->compare, n >= 2 ? NULL : _("Check two runs to compare them."));
+	gtk_widget_set_sensitive(q->compare_box, n >= 2 && tg_toggle_get(q->compare));
+	q->filling = 0;
+}
+
+static void compare_runs_changed(GtkWidget *check, struct report_question *q)
+{
+	UNUSED(check);
+	fill_compare(q);
+}
+
+/* The same run on both sides: the other side takes the run this one had */
+static void compare_changed(GtkWidget *combo, struct report_question *q)
+{
+	if(q->filling) return;
+	int before = compare_number(q, q->compare_before), after = compare_number(q, q->compare_after);
+	if(before == after && before >= 0) {
+		int to = combo == q->compare_before ? q->before_number : q->after_number;
+		GtkWidget *other = combo == q->compare_before ? q->compare_after : q->compare_before;
+		q->filling = 1;
+		gtk_combo_box_set_active(GTK_COMBO_BOX(other), compare_index(q, to));
+		q->filling = 0;
+		before = compare_number(q, q->compare_before);
+		after = compare_number(q, q->compare_after);
+	}
+	q->before_number = before;
+	q->after_number = after;
+	count_later(q);
+}
+
 static int run_number_order(const void *a, const void *b)
 {
 	const struct dialog_run *x = a, *y = b;
@@ -648,28 +753,14 @@ void report_dialog_open(struct main_window *w)
 	/* TRANSLATORS: Export report dialog: two runs side by side on the first page */
 	q->compare = check(area, _("Comparison of two runs"), 1, run_count >= 2,
 		_("There are not two runs in the session."));
-	GtkWidget *compare_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
+	GtkWidget *compare_box = q->compare_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
 	gtk_widget_set_margin_start(compare_box, 28);
 	q->compare_before = gtk_combo_box_text_new();
 	q->compare_after = gtk_combo_box_text_new();
 	q->compare_runs = g_new0(int, run_count + 1);
-	for(int k = 0; k < run_count; k++) {
-		q->compare_runs[k] = k; // already in the order recorded
-		char *name = dialog_run_name(&runs[k]);
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(q->compare_before), name);
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(q->compare_after), name);
-		g_free(name);
-	}
 	// Those of Compare runs, if it is open; otherwise the last two
-	int ia = run_count >= 2 ? run_count - 2 : -1, ib = run_count >= 2 ? run_count - 1 : -1;
-	int na, nb;
-	if(compare_window_choice(w, &na, &nb))
-		for(int k = 0; k < run_count; k++) {
-			if(runs[k].number == na) ia = k;
-			if(runs[k].number == nb) ib = k;
-		}
-	gtk_combo_box_set_active(GTK_COMBO_BOX(q->compare_before), ia);
-	gtk_combo_box_set_active(GTK_COMBO_BOX(q->compare_after), ib);
+	q->before_number = q->after_number = -1;
+	compare_window_choice(w, &q->before_number, &q->after_number);
 	/* TRANSLATORS: Export report dialog: the run measured first in the comparison */
 	tg_box_pack(GTK_BOX(compare_box), gtk_label_new(_("Before")), FALSE, FALSE, 0);
 	tg_box_pack(GTK_BOX(compare_box), q->compare_before, FALSE, FALSE, 0);
@@ -679,8 +770,8 @@ void report_dialog_open(struct main_window *w)
 	tg_box_pack(GTK_BOX(area), compare_box, FALSE, FALSE, 0);
 	gtk_widget_set_sensitive(compare_box, tg_toggle_get(q->compare));
 	g_signal_connect(q->compare, "toggled", G_CALLBACK(toggle_sensitive), compare_box);
-	g_signal_connect_swapped(q->compare_before, "changed", G_CALLBACK(count_later), q);
-	g_signal_connect_swapped(q->compare_after, "changed", G_CALLBACK(count_later), q);
+	g_signal_connect(q->compare_before, "changed", G_CALLBACK(compare_changed), q);
+	g_signal_connect(q->compare_after, "changed", G_CALLBACK(compare_changed), q);
 
 	// The runs, each with the parts that have pages of their own
 	/* TRANSLATORS: Export report dialog: the runs, with their pages */
@@ -764,7 +855,9 @@ void report_dialog_open(struct main_window *w)
 	q->others = others;
 	q->other_tabs = other_tabs;
 	q->other_count = other_count;
-	q->compare_count = run_count;
+	fill_compare(q);
+	for(int k = 0; k < run_count; k++)
+		g_signal_connect(runs[k].check, "toggled", G_CALLBACK(compare_runs_changed), q);
 
 	// Complete to begin with; any box changed after that makes it Custom
 	tg_toggle_set(q->kinds[REPORT_COMPLETE], TRUE);

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 06:05+0100\n"
+"POT-Creation-Date: 2026-12-10 06:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2630,6 +2630,14 @@ msgstr ""
 msgid "There is no measurement with a waveform in this run."
 msgstr ""
 
+#. TRANSLATORS: Export report dialog: choose all the snapshots of a run
+msgid "Check all"
+msgstr ""
+
+#. TRANSLATORS: Export report dialog: choose none of the snapshots of a run
+msgid "Uncheck all"
+msgstr ""
+
 #. TRANSLATORS: Export report dialog: a run without snapshots
 msgid "No snapshots"
 msgstr ""
@@ -2677,6 +2685,9 @@ msgstr ""
 
 #. TRANSLATORS: Export report dialog: what the Custom report has
 msgid "The parts chosen below."
+msgstr ""
+
+msgid "Check two runs to compare them."
 msgstr ""
 
 #. TRANSLATORS: button of the Export report dialog

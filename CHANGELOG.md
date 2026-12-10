@@ -55,8 +55,10 @@
   runs in the order recorded, with their length, each with Trends, Final state
   and a menu of its snapshots. At the bottom, colour or monochrome and the
   number of pages of the report. A run with none of its parts chosen still
-  counts on the first page. The comparison of two runs is no longer split
-  between two pages.
+  counts on the first page. The menu of the snapshots has Check all and Uncheck all and
+  scrolls when there are many. Before and After offer only the runs checked,
+  and never the same run on both sides. The comparison of two runs is no
+  longer split between two pages.
 
 - Pause no longer ends the run. It keeps the run open without recording
   readings, and Record goes on with the same run and Trend after the settling
