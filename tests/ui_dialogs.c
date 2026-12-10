@@ -213,7 +213,9 @@ static void test_guided_settling_and_stop(struct main_window *w)
 	ui_expect("The positions already measured are kept", GTK_RESPONSE_ACCEPT);
 	ui_close_window(window);
 	CHECK(!w->guided_ui && !w->recording && ui_tabs(w) == 3);
-	CHECK(!strcmp(ui_tab_title(w, 1), "Run 2"));
+	// Named after the guided measurement: "Run 2 Measurement 5 pos"
+	CHECK(g_str_has_prefix(ui_tab_title(w, 1), "Run 2 Measurement "));
+	CHECK(g_str_has_suffix(ui_tab_title(w, 1), " pos"));
 	CHECK(ui_select_tab(w, 1)->trend->rate.n == counted + 1);
 
 	/* Stopped: it says that a new run starts */

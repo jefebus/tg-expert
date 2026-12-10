@@ -91,6 +91,7 @@ static void test_reserve_stop(struct main_window *w)
 	CHECK(g_str_has_prefix(run->snst->notes, "Power reserve test, Dial down (DD). The watch stopped."));
 	CHECK(strstr(run->snst->notes, "(nominal 1 h: +"));
 	CHECK(t->mark_count == 1 && !strcmp(t->marks[0].text, "Watch stopped"));
+	CHECK(g_str_has_suffix(ui_tab_title(w, 1), " Reserve")); // named after the test
 	ui_select_tab(w, 0);
 }
 
