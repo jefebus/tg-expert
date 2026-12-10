@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 16:04+0100\n"
+"POT-Creation-Date: 2026-12-10 16:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1488,18 +1488,6 @@ msgid ""
 "Shortcut: Ctrl+Space"
 msgstr ""
 
-#. TRANSLATORS: button: add a mark of an event (adjustment, winding) to the Trend. Short
-msgid "Mark"
-msgstr ""
-
-msgid ""
-"Mark an event on the\n"
-"Trend: an adjustment,\n"
-"winding or a note.\n"
-"\n"
-"Shortcut: Ctrl+M"
-msgstr ""
-
 msgid ""
 "Listen to the live input through headphones. Speakers can feed back into the "
 "microphone."
@@ -1522,6 +1510,18 @@ msgid ""
 "Shown in the tab title\n"
 "and saved with the\n"
 "snapshot."
+msgstr ""
+
+#. TRANSLATORS: button: add a mark of an event (adjustment, winding) to the Trend. Short
+msgid "Mark"
+msgstr ""
+
+msgid ""
+"Mark an event on the\n"
+"Trend: an adjustment,\n"
+"winding or a note.\n"
+"\n"
+"Shortcut: Ctrl+M"
 msgstr ""
 
 msgid "Current snapshot:"
@@ -1574,7 +1574,6 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
-#. TRANSLATORS: Trend page button: add a mark of an event (adjustment, winding)
 msgid "Mark an event…"
 msgstr ""
 
@@ -2354,13 +2353,6 @@ msgid ""
 "Cut the selected range out of the session, after asking: its readings,\n"
 "or a time without signal. The readings after it move back so that\n"
 "the two parts meet, and the statistics are computed again."
-msgstr ""
-
-msgid ""
-"Mark an adjustment, winding or a note\n"
-"on the Trend of the run being recorded.\n"
-"\n"
-"Shortcut: Ctrl+M"
 msgstr ""
 
 #. TRANSLATORS: Trend page button: start the statistics over. Short, shown in a narrow button

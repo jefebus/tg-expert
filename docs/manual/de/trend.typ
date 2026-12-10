@@ -63,9 +63,8 @@ ein. Nur die Spalte *aktuell* zeigt sie. Sie werden mit dem Abschnitt gespeicher
 
 Wenn Sie die Uhr regulieren, aufziehen oder sonst etwas tun, das die Messwerte ändert,
 markieren Sie es im Verlauf, während ein Abschnitt aufgezeichnet wird oder pausiert ist. Drücken
-Sie #ui[Markieren] in der oberen Leiste oder #ui[Ereignis markieren…] unter den Diagrammen der
-Echtzeit-Seite #ui[Verlauf], oder wählen Sie #ui[Ereignis markieren…] im Menü #ui[Bearbeiten]
-(Strg+M), das auch mit einem anderen Reiter funktioniert. Wählen Sie, was es war:
+Sie #ui[Markieren] neben der Lage in der oberen Leiste, oder wählen Sie #ui[Ereignis
+markieren…] im Menü #ui[Bearbeiten] (Strg+M), das auch mit einem anderen Reiter funktioniert. Wählen Sie, was es war:
 
 / Regulierung (Rücker, Spiralklötzchen): Gang oder Abfallfehler wurden reguliert.
 / Aufziehen: Die Uhr wurde aufgezogen.

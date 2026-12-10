@@ -91,9 +91,6 @@ struct output_panel {
 	void *trend_changed_data;
 	void (*trend_reset_request)(void *, struct output_panel *); // Reset was clicked
 	void *trend_reset_data;
-	GtkWidget *trend_mark_button;				   // "Mark an event…", on the live Trend page only
-	void (*trend_mark_request)(void *, struct output_panel *); // it was clicked
-	void *trend_mark_data;
 	float audio_meter_level;
 	gint64 audio_meter_time;
 	int audio_meter_active;
@@ -203,13 +200,6 @@ void op_set_algorithm_diagnostics(struct output_panel *op, int enabled);
  * @param data Passed to @p request.
  */
 void op_set_trend_reset_callback(
-	struct output_panel *op, void (*request)(void *, struct output_panel *), void *data);
-/** @brief What the "Mark an event…" button of the live Trend page does.
- * @param op Output panel.
- * @param request Called when the button is clicked.
- * @param data Passed to @p request.
- */
-void op_set_trend_mark_callback(
 	struct output_panel *op, void (*request)(void *, struct output_panel *), void *data);
 /** @brief Start the Trend of the panel over (its Reset button).
  * @param op Output panel.

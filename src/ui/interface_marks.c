@@ -44,13 +44,11 @@ static int marks_available(struct main_window *w)
 		w->active_panel && w->active_panel->trend;
 }
 
-/* The Mark button, Edit > Mark an event… and the button of the live Trend page */
+/* The Mark button, beside the position, and Edit > Mark an event… */
 void mark_update(struct main_window *w)
 {
 	int available = marks_available(w);
 	if(w->mark_button) gtk_widget_set_sensitive(w->mark_button, available);
-	if(w->active_panel && w->active_panel->trend_mark_button)
-		gtk_widget_set_sensitive(w->active_panel->trend_mark_button, available);
 	if(w->mark_action && menu_item_wanted(w->mark_action) != available)
 		set_menu_item_enabled(w, w->mark_action, available);
 }

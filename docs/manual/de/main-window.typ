@@ -26,12 +26,12 @@ Von links nach rechts:
   auch eingeben.
 / Lage: die Lage der Uhr: Zifferblatt oben, Zifferblatt unten, Krone oben, Krone unten, Krone
   links, Krone rechts oder nicht gesetzt.
+/ Markieren: markiert ein Ereignis im Verlauf des Abschnitts: eine Regulierung, das Aufziehen
+  oder eine Notiz (siehe @marks).
 / Aufzeichnen / Pause: beginnt einen Abschnitt, pausiert ihn und setzt ihn fort (siehe @runs).
 / Beenden: beendet den Abschnitt, der in einen eigenen Reiter kommt.
 / Messung festhalten: behält die aktuelle Messung in einem neuen Reiter, ohne die Aufzeichnung
   zu beenden. Nur während der Aufzeichnung verfügbar.
-/ Markieren: markiert ein Ereignis im Verlauf des Abschnitts: eine Regulierung, das Aufziehen
-  oder eine Notiz (siehe @marks).
 / Aktuelle Aufnahme / Aktueller Abschnitt: der Name der Aufnahme oder des Abschnitts im
   gewählten Reiter, den Sie bearbeiten können, mit einer Löschen-Schaltfläche.
 
