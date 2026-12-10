@@ -71,3 +71,13 @@ Se entrega sin ninguna garantía. La licencia completa está en el archivo `LICE
 se distribuye con el programa.
 
 Este manual se distribuye con la misma licencia.
+
+tg-expert utiliza bibliotecas y componentes de terceros, como GTK, GLib, Cairo,
+FFTW, PortAudio y GStreamer, que pertenecen a sus respectivos autores y se
+distribuyen con sus propias licencias. Esas licencias se respetan y no cambian la
+licencia de tg-expert. En las ediciones para Windows y macOS, los textos de las
+licencias y los avisos están en la carpeta `third-party` de la instalación
+(`share\doc\tg-expert\third-party` en Windows, `Resources/third-party` dentro de la
+aplicación en macOS), con la lista en `THIRD-PARTY-NOTICES.txt`. En Linux, las
+bibliotecas vienen de los paquetes de su distribución, con sus licencias en
+`/usr/share/doc`.

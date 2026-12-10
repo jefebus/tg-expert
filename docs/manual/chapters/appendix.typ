@@ -71,3 +71,13 @@ License, version 2. It comes with no warranty. The full license is in the
 `LICENSE` file distributed with the program.
 
 This manual is distributed under the same license.
+
+tg-expert uses third-party libraries and components, such as GTK, GLib, Cairo,
+FFTW, PortAudio and GStreamer, which belong to their respective authors and are
+distributed under their own licenses. Those licenses are respected, and they do
+not change the license of tg-expert. In the Windows and macOS editions, the
+license texts and notices are in the `third-party` folder of the installation
+(`share\doc\tg-expert\third-party` on Windows, `Resources/third-party` inside the
+application on macOS), with the list in `THIRD-PARTY-NOTICES.txt`. On Linux, the
+libraries come from the packages of your distribution, with their licenses in
+`/usr/share/doc`.

@@ -61,3 +61,13 @@ tg-expert ist freie Software und wird unter der GNU General Public License, Vers
 Gewährleistung geliefert. Die vollständige Lizenz steht in der Datei `LICENSE`, die mit dem Programm ausgeliefert wird.
 
 Dieses Handbuch wird unter derselben Lizenz verbreitet.
+
+tg-expert verwendet Bibliotheken und Komponenten von Drittanbietern, etwa GTK,
+GLib, Cairo, FFTW, PortAudio und GStreamer, die ihren jeweiligen Autoren gehören
+und unter ihren eigenen Lizenzen verbreitet werden. Diese Lizenzen werden
+beachtet und ändern die Lizenz von tg-expert nicht. In den Ausgaben für Windows
+und macOS liegen die Lizenztexte und Hinweise im Ordner `third-party` der
+Installation (`share\doc\tg-expert\third-party` unter Windows,
+`Resources/third-party` innerhalb der Anwendung unter macOS), die Liste steht in
+`THIRD-PARTY-NOTICES.txt`. Unter Linux stammen die Bibliotheken aus den Paketen
+Ihrer Distribution, deren Lizenzen in `/usr/share/doc` liegen.
