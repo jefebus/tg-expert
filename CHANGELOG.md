@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Windows: Help > Manual (F1) opened the browser at "c/Program%20Files/…"
+  instead of the manual when Edge was the viewer of PDF files. The manual is
+  now opened by the shell, as a double click in Explorer does.
+
 ## 0.15.0
 
 ### Added

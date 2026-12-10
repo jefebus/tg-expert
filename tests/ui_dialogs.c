@@ -644,7 +644,8 @@ static void test_listening(struct main_window *w)
 	GtkWidget *dialog = ui_window(AUDIO);
 	CHECK_SHOWN(dialog, "Live listening is active.");
 	CHECK(entries(OUTPUT) == 2);
-	gtk_range_set_value(GTK_RANGE(ui_nth(dialog, GTK_TYPE_SCALE, 0)), 40);
+	// The second scale: the first is the input level of the system
+	gtk_range_set_value(GTK_RANGE(ui_nth(dialog, GTK_TYPE_SCALE, 1)), 40);
 	CHECK(fabs(w->listen_volume - 0.4) < 1e-9);
 
 	/* Another output, while listening: it goes on there, and is remembered */

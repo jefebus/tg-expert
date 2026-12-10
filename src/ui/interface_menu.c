@@ -22,6 +22,11 @@
 
 #include "interface_internal.h"
 
+#ifdef G_OS_WIN32
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
 /* The menus are a GMenu model whose entries activate actions of the window
  * ("win.save"...): an action disabled greys its entry and its shortcut out.
  * GTK 4 builds its menus the same way. */
@@ -113,13 +118,35 @@ static gchar *find_manual(void)
 	return find_doc_file(MANUAL_FILE_NAME);
 }
 
+#ifdef G_OS_WIN32
+/* The file in the program that opens it, as a double click in Explorer does.
+ * GLib would give the viewer a file:// URI, quoted, on its command line, and
+ * Edge, often the viewer of PDF files, takes the quotes as part of it and goes
+ * to the web for "c/Program%20Files/...". */
+static int open_file_windows(const char *path)
+{
+	wchar_t *wide = (wchar_t *)g_utf8_to_utf16(path, -1, NULL, NULL, NULL);
+	if(!wide) return 0;
+	HINSTANCE r = ShellExecuteW(NULL, L"open", wide, NULL, NULL, SW_SHOWNORMAL);
+	g_free(wide);
+	return (INT_PTR)r > 32; // ShellExecute: above 32 is success
+}
+#endif
+
 /* Open the manual in the PDF viewer, or the releases page if it is not installed.
- * On Windows, GLib starts the viewer through gspawn-win64-helper.exe, which
- * the installer ships next to the executable (packaging/tg-expert_resources). */
+ * On Windows, the file is opened by the shell (open_file_windows); GLib starts a
+ * browser for the releases page through gspawn-win64-helper.exe, which the
+ * installer ships next to the executable (packaging/tg-expert_resources). */
 static void handle_manual(GtkWidget *m, struct main_window *w)
 {
 	UNUSED(m);
 	gchar *path = find_manual();
+#ifdef G_OS_WIN32
+	if(path && open_file_windows(path)) {
+		g_free(path);
+		return;
+	}
+#endif
 	gchar *uri = path ? g_filename_to_uri(path, NULL, NULL) : NULL;
 	if(!uri) uri = g_strdup(MANUAL_URL);
 	UNUSED(w);
