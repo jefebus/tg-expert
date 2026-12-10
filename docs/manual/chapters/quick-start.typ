@@ -15,6 +15,13 @@ waveforms and clean lines on the paperstrip.], width: 65%)
 + *Choose the microphone.* Click the audio button in the top bar and select
   your #ui[Input device]. Tap the microphone: the #ui[Input level] meter must
   jump.
++ *Set the level.* With the watch ticking on the microphone, in silence, press
+  #ui[Adjust] in the same dialog and wait about fifteen seconds. It sets the
+  #ui[System input level] so that the peaks of the ticks reach −12 dBFS, which
+  leaves room for louder positions; do it in the position where the ticks sound
+  loudest. If it cannot change the level of your input, it says so: then set the
+  input volume in the system's sound settings until the peaks stay between −18
+  and −12 dBFS and #ui[CLIP] never lights (see @audio-setup).
 + *Enter the watch data.* Set #ui[BEAT] to the beat rate of the movement, or
   leave it on #ui[auto]. Set #ui[L.A.] to its lift angle, or leave 52° if you
   don't know it.

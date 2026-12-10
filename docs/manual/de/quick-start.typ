@@ -15,6 +15,13 @@ saubere Linien im Gangdiagramm.], width: 65%)
 + *Wählen Sie das Mikrofon.* Klicken Sie auf die Audio-Schaltfläche in der oberen Leiste
   und wählen Sie Ihr #ui[Eingabegerät]. Klopfen Sie auf das Mikrofon: Die Anzeige
   #ui[Eingangspegel] muss ausschlagen.
++ *Stellen Sie den Pegel ein.* Drücken Sie mit der Uhr in Ruhe auf dem Mikrofon
+  #ui[Einstellen] im selben Dialog und warten Sie etwa fünfzehn Sekunden. Es setzt den
+  #ui[Eingangspegel des Systems] so, dass die Spitzen der Ticks −12 dBFS erreichen, was
+  Spielraum für lautere Lagen lässt; tun Sie es in der Lage, in der die Ticks am lautesten
+  klingen. Kann es den Pegel Ihres Eingangs nicht ändern, sagt es das: Stellen Sie dann die
+  Eingangslautstärke in den Soundeinstellungen des Systems ein, bis die Spitzen zwischen
+  −18 und −12 dBFS bleiben und #ui[CLIP] nie aufleuchtet (siehe @audio-setup).
 + *Geben Sie die Daten der Uhr ein.* Stellen Sie #ui[BEAT] auf die Schlagzahl des Werks
   oder lassen Sie #ui[auto] gewählt. Stellen Sie #ui[L.A.] auf den Hebungswinkel oder
   lassen Sie 52° stehen, wenn Sie ihn nicht kennen.

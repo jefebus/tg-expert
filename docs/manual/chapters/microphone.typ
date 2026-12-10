@@ -38,8 +38,10 @@ watch measurement with USB interface.], width: 60%, shared: true)
 == Gain
 
 Raise the gain until the beats are clearly visible in the waveform panels
-and the input level meter moves well above the noise, without reaching
-0 dBFS. Too much gain amplifies room noise and can clip the beats.
+and the peaks of the ticks are between −18 and −12 dBFS on the input level
+meter, well above the noise. Too much gain amplifies room noise and can clip
+the beats. #ui[Adjust] in the audio settings sets the level of the system for
+you (see @audio-setup); the gain of a preamplifier is still yours to set.
 
 Turn off audio "enhancements" in the operating system: noise suppression,
 automatic gain control and echo cancellation change the signal and disturb
