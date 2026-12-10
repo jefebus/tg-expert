@@ -1673,8 +1673,8 @@ void op_set_snapshot(struct output_panel *op, struct snapshot *snst)
 		char *text = g_strdup_printf(_("Provisional estimate: %s s/d"), value);
 		// The sign is that of the sound card: the ticks lean the other way
 		const char *sign = e < 0 ? _("The sound card runs slow: on the paperstrip the reference ticks lean as a watch that gains.")
-			: e > 0 ? _("The sound card runs fast: on the paperstrip the reference ticks lean as a watch that loses.")
-				: NULL;
+			: e > 0		 ? _("The sound card runs fast: on the paperstrip the reference ticks lean as a watch that loses.")
+					 : NULL;
 		char *all = sign ? g_strdup_printf("%s\n%s", text, sign) : g_strdup(text);
 		gtk_label_set_text(GTK_LABEL(op->calibration_estimate_label), all);
 		g_free(all);

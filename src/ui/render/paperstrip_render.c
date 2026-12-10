@@ -120,9 +120,9 @@ double render_paperstrip_legend(cairo_t *c, const struct render_theme *th, doubl
 		/* TRANSLATORS: legend of the paperstrip, short, shown in a narrow row. "cal" is the calibration value and stays as is */
 		x = legend_item(c, th, k, x, y, LEGEND_DASH, th->rate,
 			calibrate > 1 ?
-				/* TRANSLATORS: legend of the paperstrip in calibration: lines with the slope of the provisional estimate. Short, shown in a narrow row */
+				      /* TRANSLATORS: legend of the paperstrip in calibration: lines with the slope of the provisional estimate. Short, shown in a narrow row */
 				_("estimate")
-				: _("current cal"));
+				      : _("current cal"));
 	} else {
 		/* TRANSLATORS: legend of the paperstrip: the first sound of a watch beat (tic-toc). Short, shown in a narrow row */
 		x = legend_item(c, th, k, x, y, LEGEND_DOT, th->tic, _("tic"));

@@ -339,7 +339,8 @@ static void check_question(GtkWidget *dialog, void *data)
 {
 	char *text;
 	g_object_get(dialog, "text", &text, NULL);
-	CHECK_TEXT(text, "Provisional estimate: \xE2\x89\x88 \xE2\x88\x92" "3.9 s/d");
+	CHECK_TEXT(text, "Provisional estimate: \xE2\x89\x88 \xE2\x88\x92"
+			 "3.9 s/d");
 	CHECK_TEXT(text, data);
 	g_free(text);
 }
