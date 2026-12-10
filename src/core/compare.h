@@ -85,4 +85,13 @@ int compare_direction(int quantity, const struct compare_value *v);
 void compare_cells(int quantity, const struct compare_value *v, char *before, char *after,
 	char *change, size_t n);
 
+/**
+ * @brief How much closer to 0 a rate came: |before| − |after|, from +10 to −3 s/d
+ *        "+7.0". Positive when it came closer, negative when it went away.
+ * @param v The value, in s/d (a rate or a difference between positions).
+ * @param s Receives the text, or a dash if a side is missing.
+ * @param n The size of s.
+ */
+void compare_toward_zero(const struct compare_value *v, char *s, size_t n);
+
 #endif

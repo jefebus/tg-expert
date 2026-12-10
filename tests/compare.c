@@ -100,6 +100,28 @@ int main(void)
 	compare_cells(COMPARE_RATE, &cd->rate, a, b, d, sizeof(a));
 	assert(!strcmp(a, "\xE2\x80\x94") && !strcmp(b, "+2.0") && !strcmp(d, "\xE2\x80\x94"));
 
+	// How much closer to 0: from +10 to -3 s/d the change is -13, but 7 closer
+	char t[24];
+	v = (struct compare_value){1, 1, 10, -3};
+	compare_cells(COMPARE_RATE, &v, a, b, d, sizeof(a));
+	compare_toward_zero(&v, t, sizeof(t));
+	assert(!strcmp(d, "\xE2\x88\x92"
+			  "13.0") &&
+		!strcmp(t, "+7.0"));
+	assert(compare_direction(COMPARE_RATE, &v) == 1);
+	v = (struct compare_value){1, 1, -2, 5}; // away from 0
+	compare_toward_zero(&v, t, sizeof(t));
+	assert(!strcmp(t, "\xE2\x88\x92"
+			  "3.0") &&
+		compare_direction(COMPARE_RATE, &v) == -1);
+	v = (struct compare_value){1, 1, 2, -2}; // as far on the other side
+	compare_toward_zero(&v, t, sizeof(t));
+	assert(!strcmp(t, "\xC2\xB1"
+			  "0.0") &&
+		compare_direction(COMPARE_RATE, &v) == 0);
+	compare_toward_zero(&cd->rate, t, sizeof(t));
+	assert(!strcmp(t, "\xE2\x80\x94"));
+
 	// Without positions: no table by position, only the whole run
 	const struct part plain[] = {{POS_NONE, 5, 280, 0.4f}};
 	struct trend *p = make(plain, 1);

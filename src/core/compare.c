@@ -130,6 +130,24 @@ static void value_text(int quantity, int ok, double x, char *s, size_t n)
 		snprintf(s, n, "%.1f", x);
 }
 
+/* A signed number with a true minus sign, and ± when it rounds to nothing */
+static void signed_text(double x, const char *format, char *s, size_t n)
+{
+	char mag[24];
+	snprintf(mag, sizeof(mag), format, fabs(x));
+	const char *sign = x < 0 ? "\xE2\x88\x92" : "+";
+	if(strspn(mag, "0.,") == strlen(mag)) sign = "\xC2\xB1";
+	snprintf(s, n, "%s%s", sign, mag);
+}
+
+void compare_toward_zero(const struct compare_value *v, char *s, size_t n)
+{
+	if(!v->before_ok || !v->after_ok)
+		snprintf(s, n, "\xE2\x80\x94");
+	else
+		signed_text(fabs(v->before) - fabs(v->after), "%.1f", s, n);
+}
+
 void compare_cells(int quantity, const struct compare_value *v, char *before, char *after,
 	char *change, size_t n)
 {
@@ -139,13 +157,7 @@ void compare_cells(int quantity, const struct compare_value *v, char *before, ch
 		snprintf(change, n, "\xE2\x80\x94");
 		return;
 	}
-	double d = v->after - v->before;
-	// The change with a true minus sign, and ± when it rounds to nothing
-	char mag[24];
 	const char *format = quantity == COMPARE_AMP ? "%.0f" : quantity == COMPARE_BE ? "%.2f"
 										       : "%.1f";
-	snprintf(mag, sizeof(mag), format, fabs(d));
-	const char *sign = d < 0 ? "\xE2\x88\x92" : "+";
-	if(strspn(mag, "0.,") == strlen(mag)) sign = "\xC2\xB1";
-	snprintf(change, n, "%s%s", sign, mag);
+	signed_text(v->after - v->before, format, change, n);
 }

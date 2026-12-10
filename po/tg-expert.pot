@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 13:19+0100\n"
+"POT-Creation-Date: 2026-12-10 13:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1077,10 +1077,12 @@ msgid "Time"
 msgstr ""
 
 #. TRANSLATORS: Compare runs: column headings under each quantity: the
-#. * first run, the second one and the change from the first to the second
+#. * first run, the second one, the change from the first to the second and,
+#. * for the rate, how much closer to 0 it came. Short
 #. TRANSLATORS: Compare runs: the run measured first, as received
 #. TRANSLATORS: PDF report, comparison: heads under each quantity: the first run,
-#. * the second one and the change from the first to the second. Short
+#. * the second one, the change from the first to the second and, for the rate, how
+#. * much closer to 0 it came. Short
 #. TRANSLATORS: Export report dialog: the run measured first in the comparison
 msgid "Before"
 msgstr ""
@@ -1091,6 +1093,9 @@ msgid "After"
 msgstr ""
 
 msgid "Change"
+msgstr ""
+
+msgid "Closer to 0"
 msgstr ""
 
 #. TRANSLATORS: Compare runs: heading of the rows of the positions
@@ -1116,10 +1121,12 @@ msgid "Largest difference between positions"
 msgstr ""
 
 msgid ""
-"The change in green when it is better: a rate closer to 0, a higher "
-"amplitude, a smaller beat error or difference between positions; in red when "
-"it is worse. By position, the averages of the positional evaluation of each "
-"run; the whole run, all its settled readings."
+"Change is after minus before: a rate from +10 to −3 s/d changes by −13. "
+"Closer to 0 is how much the rate, or the difference between positions, came "
+"nearer to 0: there +7. In green what got better: a rate closer to 0, a "
+"higher amplitude, a smaller beat error; in red what got worse. By position, "
+"the averages of the positional evaluation of each run; the whole run, all "
+"its settled readings."
 msgstr ""
 
 msgid "Two runs are needed: record or open a session with more than one."
@@ -2621,8 +2628,10 @@ msgstr ""
 
 #. TRANSLATORS: PDF report: under the comparison of two runs
 msgid ""
-"▲ better, ▼ worse: a rate closer to 0, a higher amplitude, a smaller beat "
-"error or difference between positions is better."
+"Change is after minus before; closer to 0 is how much the rate, or the "
+"difference between positions, came nearer to 0: from +10 to −3 s/d, a change "
+"of −13 and 7 closer to 0. ▲ better, ▼ worse: a rate closer to 0, a higher "
+"amplitude, a smaller beat error."
 msgstr ""
 
 #. TRANSLATORS: PDF report, under the heading of the final state of the run being recorded

@@ -108,11 +108,12 @@ struct report {
 	const struct report_data *d;
 	const struct render_theme *th;
 	const struct report_style *st;
-	double y;	// where the next block starts
-	int page;	// 1, 2...
-	int pages;	// from the first pass, 0 = not known yet
-	int blank;	// nothing drawn on this page yet
-	int count_only; // the pages counted: the graphs, of a known size, are not drawn
+	double y;	  // where the next block starts
+	int page;	  // 1, 2...
+	int pages;	  // from the first pass, 0 = not known yet
+	int blank;	  // nothing drawn on this page yet
+	int count_only;	  // the pages counted: the graphs, of a known size, are not drawn
+	double head_size; // of the heads of the tables; 0 = SIZE_SMALL
 };
 
 static int text_set(const char *s)
@@ -998,7 +999,10 @@ static char *run_name(const struct report_run *run)
 
 static PangoLayout *cell_layout(struct report *r, const char *text, double w, int head)
 {
-	PangoLayout *l = layout_new(r, SIZE_SMALL, head, 0, w - 2 * TABLE_PAD);
+	double size = head && r->head_size > 0 ? r->head_size : SIZE_SMALL;
+	PangoLayout *l = layout_new(r, size, head, 0, w - 2 * TABLE_PAD);
+	// Smaller heads may reach into the padding rather than break a word ("Änderung")
+	if(head && r->head_size > 0) pango_layout_set_wrap(l, PANGO_WRAP_WORD);
 	pango_layout_set_alignment(l, PANGO_ALIGN_CENTER);
 	pango_layout_set_text(l, text ? text : "", -1);
 	return l;
@@ -1274,76 +1278,91 @@ static void positional_summary(struct report *r)
 	if(any) muted(r, positional_disclaimer(), 1, 6);
 }
 
-/* First page: two runs side by side, before and after. Under the time and each
- * quantity, a column for each run and one for the change; a change that got better
- * or worse is marked with a triangle (the report may be printed in grey). */
+/* First page: two runs side by side, before and after. Under each quantity, a
+ * column for each run and one for the change; the rate has one more,
+ * how much closer to 0 it came (from +10 to −3 s/d: a change of −13, 7 closer).
+ * What got better or worse is marked with a triangle (the report may be printed
+ * in grey): on the change, and for the rate on how much closer to 0. The time
+ * measured in each position is left to the positional evaluation, above: the
+ * page has no room for it. */
 enum {
-	CMP_COLS = 12 // the row, the time before and after, then three quantities in three
+	CMP_COLS = 11, // the row, the rate in four, two quantities in three
+	CMP_RATE = 1,
+	CMP_AMP = 5,
+	CMP_BE = 8
 };
 
+static const char *direction_mark(int quantity, const struct compare_value *v)
+{
+	int d = compare_direction(quantity, v);
+	return d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC"
+					       : "";
+}
+
+/* Before, after and the change; for a rate, also how much closer to 0 */
 static void comparison_value(char **c, int quantity, const struct compare_value *v)
 {
 	char before[24], after[24], change[24];
 	compare_cells(quantity, v, before, after, change, sizeof(before));
-	int d = compare_direction(quantity, v);
 	c[0] = g_strdup(before);
 	c[1] = g_strdup(after);
-	c[2] = g_strdup_printf("%s%s", change, d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC"
-									       : "");
+	if(quantity != COMPARE_RATE && quantity != COMPARE_SPREAD) {
+		c[2] = g_strdup_printf("%s%s", change, direction_mark(quantity, v));
+		return;
+	}
+	char closer[24];
+	compare_toward_zero(v, closer, sizeof(closer));
+	c[2] = g_strdup(change);
+	c[3] = g_strdup_printf("%s%s", closer, direction_mark(quantity, v));
 }
 
 static void comparison_cells(char **c, const char *label, const struct compare_row *row)
 {
 	c[0] = g_strdup(label);
-	char a[32] = "\xE2\x80\x94", b[32] = "\xE2\x80\x94";
-	if(row->before_s > 0) format_duration(a, sizeof(a), row->before_s);
-	if(row->after_s > 0) format_duration(b, sizeof(b), row->after_s);
-	c[1] = g_strdup(a);
-	c[2] = g_strdup(b);
-	comparison_value(c + 3, COMPARE_RATE, &row->rate);
-	comparison_value(c + 6, COMPARE_AMP, &row->amp);
-	comparison_value(c + 9, COMPARE_BE, &row->be);
+	comparison_value(c + CMP_RATE, COMPARE_RATE, &row->rate);
+	comparison_value(c + CMP_AMP, COMPARE_AMP, &row->amp);
+	comparison_value(c + CMP_BE, COMPARE_BE, &row->be);
 }
 
 /* A row with only the rate (the mean of the positions, their largest difference) */
 static void comparison_rate_cells(char **c, const char *label, int quantity, const struct compare_value *v)
 {
-	for(int k = 0; k < CMP_COLS; k++)
-		c[k] = g_strdup("");
-	g_free(c[0]);
 	c[0] = g_strdup(label);
-	for(int k = 3; k < 6; k++)
-		g_free(c[k]);
-	comparison_value(c + 3, quantity, v);
+	comparison_value(c + CMP_RATE, quantity, v);
+	for(int k = 1; k < CMP_COLS; k++)
+		if(!c[k]) c[k] = g_strdup("");
 }
 
 /* The quantities over their columns, above the heads of the table */
 static void comparison_groups(struct report *r, const double *w, const char *first)
 {
-	const double gw[5] = {w[0], w[1] + w[2], w[3] + w[4] + w[5], w[6] + w[7] + w[8],
-		w[9] + w[10] + w[11]};
-	const char *groups[5] = {first,
-		/* TRANSLATORS: PDF report, comparison: heading over the time of each run */
-		_("Time"), _("Rate (s/d)"), _("Amplitude (\xC2\xB0)"), _("Beat error (ms)")};
-	double h = row_height(r, 5, gw, groups, 1);
+	const double gw[4] = {w[0], w[1] + w[2] + w[3] + w[4], w[5] + w[6] + w[7], w[8] + w[9] + w[10]};
+	const char *groups[4] = {
+		first, _("Rate (s/d)"), _("Amplitude (\xC2\xB0)"), _("Beat error (ms)")};
+	double h = row_height(r, 4, gw, groups, 1);
 	ensure(r, 2 * h + 20);
-	draw_row(r, 5, gw, groups, 1, 0, h);
+	draw_row(r, 4, gw, groups, 1, 0, h);
 }
 
 /* A table of the comparison: the groups, the heads and the rows */
 static void comparison_table(struct report *r, const char *first, char **cells, int rows)
 {
 	double w[CMP_COLS];
-	w[0] = .15 * CONTENT_W;
+	w[0] = .14 * CONTENT_W;
 	for(int k = 1; k < CMP_COLS; k++)
-		w[k] = (k < 3 ? .075 : (1 - .15 - 2 * .075) / 9) * CONTENT_W;
+		w[k] = (1 - .14) / 10 * CONTENT_W;
 	/* TRANSLATORS: PDF report, comparison: heads under each quantity: the first run,
-	 * the second one and the change from the first to the second. Short */
-	const char *before = _("Before"), *after = _("After"), *change = _("Change");
+	 * the second one, the change from the first to the second and, for the rate, how
+	 * much closer to 0 it came. Short */
+	const char *before = _("Before"), *after = _("After"), *change = _("Change"),
+		   *closer = _("Closer to 0");
 	const char *heads[CMP_COLS] = {
-		"", before, after, before, after, change, before, after, change, before, after, change};
+		"", before, after, change, closer, before, after, change, before, after, change};
+	// Ten narrow columns: their heads a little smaller, and not cut inside a word
+	r->head_size = SIZE_SMALL - 1;
 	comparison_groups(r, w, first);
 	table(r, CMP_COLS, w, heads, (const char *const *)cells, NULL, rows);
+	r->head_size = 0;
 }
 
 static void comparison_summary(struct report *r)
@@ -1381,8 +1400,12 @@ static void comparison_summary(struct report *r)
 	g_strfreev(cells);
 	muted(r,
 		/* TRANSLATORS: PDF report: under the comparison of two runs */
-		_("\xE2\x96\xB2 better, \xE2\x96\xBC worse: a rate closer to 0, a higher amplitude, a "
-		  "smaller beat error or difference between positions is better."),
+		_("Change is after minus before; closer to 0 is how much the rate, or the "
+		  "difference between positions, came nearer to 0: from +10 to \xE2\x88\x92"
+		  "3 s/d, "
+		  "a change of \xE2\x88\x92"
+		  "13 and 7 closer to 0. \xE2\x96\xB2 better, "
+		  "\xE2\x96\xBC worse: a rate closer to 0, a higher amplitude, a smaller beat error."),
 		1, 6);
 }
 

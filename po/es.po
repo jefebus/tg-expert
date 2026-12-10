@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 13:19+0100\n"
+"POT-Creation-Date: 2026-12-10 13:24+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -1265,10 +1265,12 @@ msgid "Time"
 msgstr "Tiempo"
 
 #. TRANSLATORS: Compare runs: column headings under each quantity: the
-#. * first run, the second one and the change from the first to the second
+#. * first run, the second one, the change from the first to the second and,
+#. * for the rate, how much closer to 0 it came. Short
 #. TRANSLATORS: Compare runs: the run measured first, as received
 #. TRANSLATORS: PDF report, comparison: heads under each quantity: the first run,
-#. * the second one and the change from the first to the second. Short
+#. * the second one, the change from the first to the second and, for the rate, how
+#. * much closer to 0 it came. Short
 #. TRANSLATORS: Export report dialog: the run measured first in the comparison
 msgid "Before"
 msgstr "Antes"
@@ -1280,6 +1282,9 @@ msgstr "Después"
 
 msgid "Change"
 msgstr "Cambio"
+
+msgid "Closer to 0"
+msgstr "Hacia 0"
 
 #. TRANSLATORS: Compare runs: heading of the rows of the positions
 msgid "By position"
@@ -1304,15 +1309,13 @@ msgid "Largest difference between positions"
 msgstr "Mayor diferencia entre posiciones"
 
 msgid ""
-"The change in green when it is better: a rate closer to 0, a higher "
-"amplitude, a smaller beat error or difference between positions; in red when "
-"it is worse. By position, the averages of the positional evaluation of each "
-"run; the whole run, all its settled readings."
-msgstr ""
-"El cambio en verde cuando es mejor: una marcha más cerca de 0, una amplitud "
-"mayor, un error de batido o una diferencia entre posiciones menores; en rojo "
-"cuando es peor. Por posición, las medias de la evaluación por posiciones de "
-"cada tramo; el tramo completo, todas sus lecturas estabilizadas."
+"Change is after minus before: a rate from +10 to −3 s/d changes by −13. "
+"Closer to 0 is how much the rate, or the difference between positions, came "
+"nearer to 0: there +7. In green what got better: a rate closer to 0, a "
+"higher amplitude, a smaller beat error; in red what got worse. By position, "
+"the averages of the positional evaluation of each run; the whole run, all "
+"its settled readings."
+msgstr "Cambio es después menos antes: una marcha que pasa de +10 a −3 s/d cambia −13. Hacia 0 es cuánto se acercó a 0 la marcha, o la diferencia entre posiciones: ahí +7. En verde lo que mejoró: una marcha más cerca de 0, una amplitud mayor, un error de batido menor; en rojo lo que empeoró. Por posición, las medias de la evaluación por posiciones de cada tramo; el tramo completo, todas sus lecturas estabilizadas."
 
 msgid "Two runs are needed: record or open a session with more than one."
 msgstr "Hacen falta dos tramos: grabe o abra una sesión con más de uno."
@@ -3056,9 +3059,11 @@ msgstr "Comparación: %s → %s"
 
 #. TRANSLATORS: PDF report: under the comparison of two runs
 msgid ""
-"▲ better, ▼ worse: a rate closer to 0, a higher amplitude, a smaller beat "
-"error or difference between positions is better."
-msgstr "▲ mejor, ▼ peor: es mejor una marcha más cerca de 0, una amplitud mayor, un error de batido o una diferencia entre posiciones menores."
+"Change is after minus before; closer to 0 is how much the rate, or the "
+"difference between positions, came nearer to 0: from +10 to −3 s/d, a change "
+"of −13 and 7 closer to 0. ▲ better, ▼ worse: a rate closer to 0, a higher "
+"amplitude, a smaller beat error."
+msgstr "Cambio es después menos antes; hacia 0 es cuánto se acercó a 0 la marcha, o la diferencia entre posiciones: de +10 a −3 s/d, un cambio de −13 y 7 más cerca de 0. ▲ mejor, ▼ peor: una marcha más cerca de 0, una amplitud mayor, un error de batido menor."
 
 #. TRANSLATORS: PDF report, under the heading of the final state of the run being recorded
 msgid "The real-time tab when the report was exported; the run goes on."

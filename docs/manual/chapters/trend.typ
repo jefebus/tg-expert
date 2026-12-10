@@ -209,8 +209,12 @@ window follows its readings.
 
 #shot("compare.png", [Two runs compared: before and after regulating.])
 
-Under each quantity, the columns #ui[Before], #ui[After] and #ui[Change]. The
-change is in green when it got better and in red when it got worse: a rate closer to 0, a higher amplitude, a smaller beat
+Under each quantity, the columns #ui[Before], #ui[After] and #ui[Change], which
+is after minus before. The rate has one more, #ui[Closer to 0]: how much it came
+nearer to 0. From +10 to −3 s/d the change is −13, the watch now runs 13 s/d
+slower, and it is 7 closer to 0. The colour goes on #ui[Closer to 0] for the rate,
+and on the change for the amplitude and the beat error: green when it got better,
+red when it got worse: a rate closer to 0, a higher amplitude, a smaller beat
 error or a smaller difference between positions is better. Small changes, within
 what two measurements of the same watch differ, are not coloured. The report can
 include the comparison on its first page (see @report).

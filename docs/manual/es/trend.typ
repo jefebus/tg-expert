@@ -202,8 +202,11 @@ ventana sigue sus lecturas.
 
 #shot("compare.png", [Dos tramos comparados: antes y después de la regulación.])
 
-Bajo cada magnitud, las columnas #ui[Antes], #ui[Después] y #ui[Cambio]. El cambio
-está en verde si mejoró y en rojo si empeoró: es mejor una marcha más cerca de 0, una amplitud mayor, un error de batido o
+Bajo cada magnitud, las columnas #ui[Antes], #ui[Después] y #ui[Cambio], que es
+después menos antes. La marcha tiene una más, #ui[Hacia 0]: cuánto se acercó a 0. De
++10 a −3 s/d el cambio es −13, el reloj va ahora 13 s/d más lento, y está 7 más cerca
+de 0. El color va en #ui[Hacia 0] para la marcha, y en el cambio para la amplitud y el
+error de batido: verde si mejoró, rojo si empeoró: es mejor una marcha más cerca de 0, una amplitud mayor, un error de batido o
 una diferencia entre posiciones menores. Los cambios pequeños, dentro de lo que
 difieren dos mediciones del mismo reloj, no se colorean. El informe puede incluir la
 comparación en su primera página (consulte @report).

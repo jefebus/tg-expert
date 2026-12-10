@@ -117,14 +117,16 @@ static void add_text(GtkWidget *box, const char *format, ...)
 }
 
 /* The columns of the table: the row, then the time and the three quantities,
- * each before, after and (but the time) the change */
+ * each before, after and (but the time) the change. The rate has one more: how
+ * much closer to 0 it came, since a rate from +10 to −3 s/d changes by −13 and
+ * gets 7 s/d better. */
 enum {
 	COL_LABEL = 0,
 	COL_TIME = 1, // before, after
-	COL_RATE = 3, // before, after, change
-	COL_AMP = 6,
-	COL_BE = 9,
-	COLUMNS = 12
+	COL_RATE = 3, // before, after, change, closer to 0
+	COL_AMP = 7,  // before, after, change
+	COL_BE = 10,
+	COLUMNS = 13
 };
 
 static GtkWidget *cell(GtkWidget *grid, int col, int row, float xalign, const char *markup)
@@ -160,17 +162,23 @@ static void number(GtkWidget *grid, int col, int row, const char *color, const c
 		cellf(grid, col, row, 1, "<span font_features=\"tnum\">%s</span>", text);
 }
 
-/* A quantity before, after and its change: in green if it got better, in red if worse */
+/* A quantity before, after and its change, in green if it got better and in red if
+ * worse. For a rate (or a difference between positions) the colour goes on how much
+ * closer to 0 it came, after the change. */
 static void value_cells(GtkWidget *grid, int col, int row, int quantity, const struct compare_value *v)
 {
-	char before[24], after[24], change[24];
+	char before[24], after[24], change[24], closer[24];
 	compare_cells(quantity, v, before, after, change, sizeof(before));
 	int d = compare_direction(quantity, v);
+	const char *color = d > 0 ? COLOR_BETTER : d < 0 ? COLOR_WORSE
+							 : NULL;
+	int rate = quantity == COMPARE_RATE || quantity == COMPARE_SPREAD;
 	number(grid, col, row, NULL, before);
 	number(grid, col + 1, row, NULL, after);
-	number(grid, col + 2, row, d > 0 ? COLOR_BETTER : d < 0 ? COLOR_WORSE
-								: NULL,
-		change);
+	number(grid, col + 2, row, rate ? NULL : color, change);
+	if(!rate) return;
+	compare_toward_zero(v, closer, sizeof(closer));
+	number(grid, col + 3, row, color, closer);
 }
 
 static void time_cells(GtkWidget *grid, int row, const struct compare_row *r)
@@ -200,7 +208,7 @@ static int headings(GtkWidget *grid)
 		/* TRANSLATORS: Compare runs: heading of the columns of the time measured */
 		{COL_TIME, 2, N_("Time")},
 		/* TRANSLATORS: Compare runs: heading of the columns of the rate */
-		{COL_RATE, 3, N_("Rate (s/d)")},
+		{COL_RATE, 4, N_("Rate (s/d)")},
 		/* TRANSLATORS: Compare runs: heading of the columns of the amplitude */
 		{COL_AMP, 3, N_("Amplitude (\xC2\xB0)")},
 		/* TRANSLATORS: Compare runs: heading of the columns of the beat error */
@@ -214,8 +222,9 @@ static int headings(GtkWidget *grid)
 		g_object_unref(l);
 		for(int k = 0; k < groups[i].span; k++) {
 			/* TRANSLATORS: Compare runs: column headings under each quantity: the
-			 * first run, the second one and the change from the first to the second */
-			const char *sub[] = {_("Before"), _("After"), _("Change")};
+			 * first run, the second one, the change from the first to the second and,
+			 * for the rate, how much closer to 0 it came. Short */
+			const char *sub[] = {_("Before"), _("After"), _("Change"), _("Closer to 0")};
 			cellf(grid, groups[i].col + k, 1, 1, "<span foreground=\"" COLOR_DIM "\">%s</span>",
 				sub[k]);
 		}
@@ -272,10 +281,14 @@ static void build_table(struct compare_ui *ui, const struct run_comparison *c)
 	}
 	tg_box_pack(GTK_BOX(ui->content), grid, FALSE, FALSE, 0);
 	add_text(ui->content, "<small><span foreground=\"" COLOR_DIM "\">%s</span></small>",
-		_("The change in green when it is better: a rate closer to 0, a higher amplitude, "
-		  "a smaller beat error or difference between positions; in red when it is worse. "
-		  "By position, the averages of the positional evaluation of each run; the whole "
-		  "run, all its settled readings."));
+		_("Change is after minus before: a rate from +10 to \xE2\x88\x92"
+		  "3 s/d changes by "
+		  "\xE2\x88\x92"
+		  "13. Closer to 0 is how much the rate, or the difference between "
+		  "positions, came nearer to 0: there +7. In green what got better: a rate closer "
+		  "to 0, a higher amplitude, a smaller beat error; in red what got worse. By "
+		  "position, the averages of the positional evaluation of each run; the whole run, "
+		  "all its settled readings."));
 }
 
 static void build_content(struct compare_ui *ui)

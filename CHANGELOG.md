@@ -50,9 +50,12 @@
 
 - Compare runs is a table: under the time, the rate, the amplitude and the
   beat error, the columns Before, After and Change, with the figures aligned.
-  Only the change is coloured. The comparison on the first page of the PDF
-  report has the same columns, with ▲ and ▼ on the change for printing in
-  grey.
+  The rate has one more column, Closer to 0: from +10 to −3 s/d the change is
+  −13 and the rate is 7 closer to 0. Only what says better or worse is
+  coloured: Closer to 0 for the rate, the change for the amplitude and the beat
+  error. The comparison on the first page of the PDF report has the same
+  columns but the time, which the positional evaluation already gives, with ▲
+  and ▼ for printing in grey.
 
 - Calibration: the dashed lines of the paperstrip take the slope of the
   provisional estimate once there is one, so the reference ticks run parallel

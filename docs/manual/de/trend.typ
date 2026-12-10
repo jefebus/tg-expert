@@ -193,8 +193,11 @@ folgt seinen Messwerten.
 
 #shot("compare.png", [Zwei Abschnitte verglichen: vor und nach der Regulierung.])
 
-Unter jeder Größe stehen die Spalten #ui[Vorher], #ui[Nachher] und #ui[Änderung]. Die
-Änderung ist grün, wenn sie besser wurde, und rot, wenn sie schlechter wurde: Besser ist ein Gang näher an 0, eine höhere
+Unter jeder Größe stehen die Spalten #ui[Vorher], #ui[Nachher] und #ui[Änderung], also
+nachher minus vorher. Der Gang hat eine mehr, #ui[Richtung 0]: wie viel näher an 0 er kam.
+Von +10 auf −3 s/d ist die Änderung −13, die Uhr geht jetzt 13 s/d langsamer, und sie
+ist 7 näher an 0. Die Farbe steht beim Gang auf #ui[Richtung 0], bei Amplitude und
+Abfallfehler auf der Änderung: grün, wenn es besser wurde, rot, wenn schlechter: Besser ist ein Gang näher an 0, eine höhere
 Amplitude, ein kleinerer Abfallfehler oder Lagenunterschied. Kleine Änderungen,
 innerhalb dessen, worin sich zwei Messungen derselben Uhr unterscheiden, werden nicht
 gefärbt. Der Bericht kann den Vergleich auf seiner ersten Seite enthalten (siehe

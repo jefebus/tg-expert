@@ -203,7 +203,9 @@ static void test_compare(struct main_window *w)
 	CHECK_SHOWN(window, "Change");
 	CHECK_SHOWN(window, "+12.0"); // dial up, before
 	CHECK_SHOWN(window, "\xE2\x88\x92"
-			    "10.0");		 // and its change
+			    "10.0"); // and its change
+	CHECK_SHOWN(window, "Closer to 0");
+	CHECK_SHOWN(window, "+10.0");		 // dial up came 10 s/d closer to 0
 	CHECK_NOT_SHOWN(window, "\xE2\x86\x92"); // a table, without arrows
 	CHECK_SHOWN(window, "Mean of the positions");
 	CHECK_SHOWN(window, "Largest difference between positions");
