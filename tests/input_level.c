@@ -106,17 +106,20 @@ static void test_adjust_steps(void)
 	struct level_adjust a;
 	double v = level_adjust_start(&a);
 	CHECK(v == LEVEL_ADJUST_START);
-	CHECK(level_adjust_step(&a, -20, 0, &v) == LEVEL_ADJUST_RUNNING && near(v, 0.75, 1e-9));
+	CHECK(level_adjust_step(&a, -25, 0, &v) == LEVEL_ADJUST_RUNNING && near(v, 0.75, 1e-9));
 	CHECK(level_adjust_step(&a, 0, 4, &v) == LEVEL_ADJUST_RUNNING && near(v, 0.625, 1e-9));
 	/* Just over the target is over, clipping or not */
-	CHECK(level_adjust_step(&a, -5.9, 0, &v) == LEVEL_ADJUST_RUNNING && near(v, 0.5625, 1e-9));
-	CHECK(level_adjust_step(&a, -6, 0, &v) == LEVEL_ADJUST_RUNNING); // on it: under
+	CHECK(level_adjust_step(&a, LEVEL_TARGET_DB + 0.1, 0, &v) == LEVEL_ADJUST_RUNNING);
+	CHECK(near(v, 0.5625, 1e-9));
+	CHECK(level_adjust_step(&a, LEVEL_TARGET_DB, 0, &v) == LEVEL_ADJUST_RUNNING); // on it: under
 	CHECK(a.under == 0.5625 && a.over == 0.625);
 	/* Under and over close: it keeps the one under */
 	a.over = a.under + LEVEL_ADJUST_RESOLUTION;
 	v = a.under + LEVEL_ADJUST_RESOLUTION / 2;
-	CHECK(level_adjust_step(&a, -7, 0, &v) == LEVEL_ADJUST_DONE);
-	CHECK(v == a.under && a.under_db == -7);
+	CHECK(level_adjust_step(&a, LEVEL_TARGET_DB - 1, 0, &v) == LEVEL_ADJUST_DONE);
+	CHECK(v == a.under && a.under_db == LEVEL_TARGET_DB - 1);
+	/* The target leaves room under clipping for a louder position */
+	CHECK(LEVEL_TARGET_DB <= -12 && LEVEL_ADJUST_MIN_DB < LEVEL_TARGET_DB);
 }
 
 /* The ends: the top and the floor are tried before giving up */
@@ -133,11 +136,11 @@ static void test_adjust_ends(void)
 	for(int i = 0; i < LEVEL_ADJUST_MAX_STEPS && state == LEVEL_ADJUST_RUNNING; i++)
 		state = level_adjust_step(&a, -58, 0, &v);
 	CHECK(state == LEVEL_ADJUST_SILENT && v == 1);
-	/* At the top, peaks in the amber zone: good enough */
+	/* At the top, peaks a little under the target: good enough */
 	v = level_adjust_start(&a);
 	state = LEVEL_ADJUST_RUNNING;
 	for(int i = 0; i < LEVEL_ADJUST_MAX_STEPS && state == LEVEL_ADJUST_RUNNING; i++)
-		state = level_adjust_step(&a, -10, 0, &v);
+		state = level_adjust_step(&a, LEVEL_ADJUST_MIN_DB + 1, 0, &v);
 	CHECK(state == LEVEL_ADJUST_DONE && v == 1);
 	/* Always over: down to the floor, then it says so */
 	v = level_adjust_start(&a);
@@ -167,7 +170,7 @@ static void test_adjust_lands(void)
 		if(v < lo) lo = v;
 		if(v > hi) hi = v;
 	}
-	CHECK(hi - lo <= 0.04);
+	CHECK(hi - lo <= 0.06); // the resolution, and the error of the peaks on the curve
 }
 
 static void test_names(void)

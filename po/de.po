@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 15:55+0100\n"
+"POT-Creation-Date: 2026-12-10 16:04+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -623,14 +623,16 @@ msgstr ""
 "ausgeschaltet."
 
 #. TRANSLATORS: Audio settings, under the input level: the highest peak of the last
-#. * seconds (%d, 5; %s is "−6 dBFS") and how many samples reached full scale in them
+#. * seconds (%d, 5; %s is "−14 dBFS") and how many samples reached full scale in them
 #, c-format
 msgid "Last %d s: highest %s · clipped samples: %u"
 msgstr "Letzte %d s: höchster %s · übersteuerte Samples: %u"
 
 #. TRANSLATORS: Audio settings: Adjust ended well
-msgid "Adjusted: the peaks of the ticks reach about −6 dBFS."
-msgstr "Eingestellt: Die Spitzen der Ticks erreichen etwa −6 dBFS."
+msgid ""
+"Adjusted: the peaks of the ticks reach about −12 dBFS, with room for louder "
+"positions."
+msgstr "Eingestellt: Die Spitzen der Ticks erreichen etwa −12 dBFS, mit Spielraum für lautere Lagen."
 
 msgid ""
 "The level is at its highest and the ticks are still weak: bring the "
@@ -649,12 +651,16 @@ msgstr ""
 msgid ""
 "Even at the lowest level the peaks are too high: move the microphone away a "
 "little, or lower the gain of the preamplifier."
-msgstr "Auch beim niedrigsten Pegel sind die Spitzen zu hoch: Rücken Sie das Mikrofon etwas ab oder senken Sie die Verstärkung des Vorverstärkers."
+msgstr ""
+"Auch beim niedrigsten Pegel sind die Spitzen zu hoch: Rücken Sie das "
+"Mikrofon etwas ab oder senken Sie die Verstärkung des Vorverstärkers."
 
 msgid ""
 "The peaks jump between two close levels: the noise may come and go. Try "
 "again in silence."
-msgstr "Die Spitzen springen zwischen zwei nahen Pegeln: Das Geräusch kommt und geht vielleicht. Versuchen Sie es in Ruhe erneut."
+msgstr ""
+"Die Spitzen springen zwischen zwei nahen Pegeln: Das Geräusch kommt und geht "
+"vielleicht. Versuchen Sie es in Ruhe erneut."
 
 #. TRANSLATORS: Audio settings: the button that sets the level of the input by itself
 msgid "_Adjust"
@@ -728,10 +734,9 @@ msgstr "Abtastrate"
 
 msgid ""
 "The highest peak of the last moments. The ticks are best with peaks between "
-"−12 and −3 dBFS."
-msgstr ""
-"Die höchste Spitze der letzten Augenblicke. Am besten liegen die Spitzen der "
-"Ticks zwischen −12 und −3 dBFS."
+"−18 and −12 dBFS: in amber there is little room left for a louder position, "
+"in red it may clip."
+msgstr "Die höchste Spitze der letzten Augenblicke. Am besten liegen die Spitzen der Ticks zwischen −18 und −12 dBFS: Bei Gelb bleibt wenig Spielraum für eine lautere Lage, bei Rot kann sie übersteuern."
 
 #. TRANSLATORS: Audio settings: lit while the input clips. Short, in capitals
 msgid "CLIP"
@@ -756,11 +761,10 @@ msgstr ""
 "Eine Änderung gilt auch für andere Programme."
 
 msgid ""
-"Moves the level until the peaks of the ticks are around −6 dBFS, without "
-"clipping. Takes a few seconds."
-msgstr ""
-"Verstellt den Pegel, bis die Spitzen der Ticks um −6 dBFS liegen, ohne "
-"Übersteuerung. Dauert einige Sekunden."
+"Moves the level until the peaks of the ticks reach −12 dBFS, leaving room "
+"for louder positions. Takes about fifteen seconds; best done in the position "
+"where the ticks sound loudest."
+msgstr "Verstellt den Pegel, bis die Spitzen der Ticks −12 dBFS erreichen, mit Spielraum für lautere Lagen. Dauert etwa fünfzehn Sekunden; am besten in der Lage, in der die Ticks am lautesten klingen."
 
 #. TRANSLATORS: Audio settings: the input volume in the sound settings of the system (%)
 msgid "System input level (%)"

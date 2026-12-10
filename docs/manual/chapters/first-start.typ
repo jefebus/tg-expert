@@ -48,8 +48,11 @@ changed during calibration. The dialog says so when that is the case.
 == Checking the input level
 
 Hold the watch against the microphone and watch the meter. The ticks are best
-with peaks between −12 and −3 dBFS: the bar turns amber over −12 dBFS and red
-over −3 dBFS.
+with peaks between −18 and −12 dBFS. That leaves room: the peaks of a watch move
+by several dB from one position to another, are stronger at full wind, and a
+knock on the stand adds to them, while clipping spoils the shape of the ticks. A
+lower level costs little. The bar turns amber over −12 dBFS, where little room is
+left, and red over −6 dBFS, where a louder position may clip.
 
 - If the meter barely moves, the wrong device is selected or the level is too
   low. Raise the #ui[System input level].
@@ -59,15 +62,17 @@ over −3 dBFS.
   program is listening to a different device.
 
 #ui[Adjust] does it for you: with the watch ticking on the microphone, in
-silence, it brings the peaks up to −6 dBFS and no higher. It always starts at 50 %,
+silence, it brings the peaks up to −12 dBFS and no higher. It always starts at 50 %,
 whatever the level was, and measures the peaks for a second and a half at a time.
 The level of the system is not in decibels, and each system has its own curve, so
 it assumes nothing of it: each step halves the interval between the highest level
-found under −6 dBFS and the lowest found over it, and it ends when the two are 2 %
+found under −12 dBFS and the lowest found over it, and it ends when the two are 2 %
 apart, keeping the one under. So the same watch and microphone end at the same
 level. Each step says what it measured and what it tries next; it takes six or
 seven, about fifteen seconds. At the end it says how it went: done, or that the
-level is at its end and the microphone should be moved closer or further. #ui[Stop] ends it where it is. The level is
+level is at its end and the microphone should be moved closer or further.
+Adjust in the position where the ticks sound loudest, so that the others stay
+under it. #ui[Stop] ends it where it is. The level is
 that of the input in the system, so other programs get it too.
 
 The clock icon in the results table tells you whether the program recognizes a

@@ -450,7 +450,7 @@ static void show_meter(struct audio_settings *as, int live, double now)
 	unsigned clips;
 	gchar *max = db_text(level_meter_recent(m, now, &clips));
 	/* TRANSLATORS: Audio settings, under the input level: the highest peak of the last
-	 * seconds (%d, 5; %s is "−6 dBFS") and how many samples reached full scale in them */
+	 * seconds (%d, 5; %s is "−14 dBFS") and how many samples reached full scale in them */
 	gchar *detail = g_strdup_printf(_("Last %d s: highest %s \xC2\xB7 clipped samples: %u"),
 		LEVEL_RECENT_S, max, clips);
 	gtk_label_set_text(GTK_LABEL(as->level_detail), detail);
@@ -481,7 +481,7 @@ static const char *adjust_result(int state)
 	case LEVEL_ADJUST_DONE:
 		/* TRANSLATORS: Audio settings: Adjust ended well */
 		return _("Adjusted: the peaks of the ticks reach about \xE2\x88\x92"
-			 "6 dBFS.");
+			 "12 dBFS, with room for louder positions.");
 	case LEVEL_ADJUST_TOO_LOW:
 		return _("The level is at its highest and the ticks are still weak: bring the "
 			 "microphone closer to the watch, or use a preamplifier.");
@@ -685,7 +685,7 @@ void audio_settings_open(struct main_window *w)
 	tg_list_row(input, _("Sample rate"), as->rate_combo);
 
 	GtkWidget *level = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
-	// The bar turns amber over −12 dBFS and red over −3 dBFS
+	// The bar turns amber over −12 dBFS and red over −6 dBFS
 	as->level_bar = gtk_drawing_area_new();
 	gtk_widget_set_size_request(as->level_bar, 150, 10);
 	gtk_widget_set_valign(as->level_bar, GTK_ALIGN_CENTER);
@@ -697,8 +697,9 @@ void audio_settings_open(struct main_window *w)
 	gtk_widget_set_tooltip_text(as->level_label,
 		_("The highest peak of the last moments. The ticks are best with peaks "
 		  "between \xE2\x88\x92"
-		  "12 and \xE2\x88\x92"
-		  "3 dBFS."));
+		  "18 and \xE2\x88\x92"
+		  "12 dBFS: in amber there is little room left for a louder position, in red "
+		  "it may clip."));
 	tg_box_pack(GTK_BOX(level), as->level_label, FALSE, FALSE, 0);
 	/* TRANSLATORS: Audio settings: lit while the input clips. Short, in capitals */
 	as->clip_label = gtk_label_new(_("CLIP"));
@@ -724,8 +725,9 @@ void audio_settings_open(struct main_window *w)
 	tg_box_pack(GTK_BOX(as->volume_box), as->system_scale, TRUE, TRUE, 0);
 	as->adjust_button = gtk_button_new_with_mnemonic(_("_Adjust"));
 	gtk_widget_set_tooltip_text(as->adjust_button,
-		_("Moves the level until the peaks of the ticks are around \xE2\x88\x92"
-		  "6 dBFS, without clipping. Takes a few seconds."));
+		_("Moves the level until the peaks of the ticks reach \xE2\x88\x92"
+		  "12 dBFS, leaving room for louder positions. Takes about fifteen seconds; "
+		  "best done in the position where the ticks sound loudest."));
 	tg_box_pack(GTK_BOX(as->volume_box), as->adjust_button, FALSE, FALSE, 0);
 	/* TRANSLATORS: Audio settings: the input volume in the sound settings of the system (%) */
 	tg_list_row(input, _("System input level (%)"), as->volume_box);

@@ -120,9 +120,9 @@ static double next_level(const struct level_adjust *a)
 static int keep_under(const struct level_adjust *a, double *volume)
 {
 	*volume = a->under;
-	// Under it by more than the amber zone: the peaks jump over the target between
-	// two levels this close, and cannot be put on it
-	return a->under_db >= LEVEL_LOW_DB ? LEVEL_ADJUST_DONE : LEVEL_ADJUST_GAVE_UP;
+	// Far under it: the peaks jump over the target between two levels this close,
+	// and cannot be put on it
+	return a->under_db >= LEVEL_ADJUST_MIN_DB ? LEVEL_ADJUST_DONE : LEVEL_ADJUST_GAVE_UP;
 }
 
 int level_adjust_step(struct level_adjust *a, double peak_db, unsigned clips, double *volume)
@@ -139,7 +139,7 @@ int level_adjust_step(struct level_adjust *a, double peak_db, unsigned clips, do
 		}
 		if(v >= 1) {
 			if(peak_db < LEVEL_SILENT_DB) return LEVEL_ADJUST_SILENT;
-			return peak_db < LEVEL_LOW_DB ? LEVEL_ADJUST_TOO_LOW : LEVEL_ADJUST_DONE;
+			return peak_db < LEVEL_ADJUST_MIN_DB ? LEVEL_ADJUST_TOO_LOW : LEVEL_ADJUST_DONE;
 		}
 	}
 	if(a->under >= 0 && a->over >= 0 && a->over - a->under <= LEVEL_ADJUST_RESOLUTION)

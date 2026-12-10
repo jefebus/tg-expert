@@ -44,9 +44,13 @@
 #define LEVEL_CLIP_S 3.0	 // how long the clipping indicator stays lit
 #define LEVEL_RECENT_S 5	 // the highest peak and the clipped samples of these last seconds
 
-#define LEVEL_TARGET_DB -6.0	     // the adjustment brings the peaks up to here, no higher
-#define LEVEL_LOW_DB -12.0	     // the meter is amber over this
-#define LEVEL_HIGH_DB -3.0	     // and red over this
+/* The peaks of a watch move: several dB from one position to another, more at full
+ * wind, and a knock on the stand adds to them. The adjustment leaves 12 dB of room
+ * for that: clipping spoils the shape of the ticks, a lower level costs little. */
+#define LEVEL_TARGET_DB -12.0	     // the adjustment brings the peaks up to here, no higher
+#define LEVEL_ADJUST_MIN_DB -18.0    // and is content with peaks down to here
+#define LEVEL_LOW_DB -12.0	     // the meter is amber over this: little room left
+#define LEVEL_HIGH_DB -6.0	     // and red over this: a louder position may clip
 #define LEVEL_ADJUST_START 0.5	     // the level the adjustment always starts from
 #define LEVEL_ADJUST_RESOLUTION 0.02 // it ends when under and over are this close
 #define LEVEL_SILENT_DB -50.0	     // below this, at the highest level, there is no signal

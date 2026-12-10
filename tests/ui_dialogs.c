@@ -521,7 +521,7 @@ static void test_audio_input(struct main_window *w)
 	ui_click(ui_button(dialog, "_Stop"));
 	CHECK_NOT_SHOWN(dialog, "Adjusting:");
 	CHECK(gtk_widget_is_sensitive(GTK_WIDGET(system_scale())));
-	/* Ticks that clip: down by half; then ticks just under -6 dBFS (these do not
+	/* Ticks that clip: down by half; then ticks under -12 dBFS (these do not
 	 * follow the level): it closes in on the lowest level found over, and keeps the
 	 * highest under */
 	ui_input_volume = 0.9;
@@ -529,7 +529,7 @@ static void test_audio_input(struct main_window *w)
 	adjust_sample = 1.0f;
 	ui_wait(w, volume_lowered);
 	CHECK(fabs(ui_input_volume - (0.02 + 0.5) / 2) < 1e-6);
-	adjust_sample = 0.5f;
+	adjust_sample = 0.2f; // -14 dBFS
 	ui_wait(w, adjust_ended);
 	CHECK(ui_input_volume < 0.5 && ui_input_volume >= 0.5 - LEVEL_ADJUST_RESOLUTION);
 	CHECK(ui_button(dialog, "_Adjust") && gtk_widget_is_sensitive(GTK_WIDGET(system_scale())));

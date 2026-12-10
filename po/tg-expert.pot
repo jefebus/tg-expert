@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 15:55+0100\n"
+"POT-Creation-Date: 2026-12-10 16:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -508,13 +508,15 @@ msgid "The selected output could not be opened; live listening is off."
 msgstr ""
 
 #. TRANSLATORS: Audio settings, under the input level: the highest peak of the last
-#. * seconds (%d, 5; %s is "−6 dBFS") and how many samples reached full scale in them
+#. * seconds (%d, 5; %s is "−14 dBFS") and how many samples reached full scale in them
 #, c-format
 msgid "Last %d s: highest %s · clipped samples: %u"
 msgstr ""
 
 #. TRANSLATORS: Audio settings: Adjust ended well
-msgid "Adjusted: the peaks of the ticks reach about −6 dBFS."
+msgid ""
+"Adjusted: the peaks of the ticks reach about −12 dBFS, with room for louder "
+"positions."
 msgstr ""
 
 msgid ""
@@ -602,7 +604,8 @@ msgstr ""
 
 msgid ""
 "The highest peak of the last moments. The ticks are best with peaks between "
-"−12 and −3 dBFS."
+"−18 and −12 dBFS: in amber there is little room left for a louder position, "
+"in red it may clip."
 msgstr ""
 
 #. TRANSLATORS: Audio settings: lit while the input clips. Short, in capitals
@@ -623,8 +626,9 @@ msgid ""
 msgstr ""
 
 msgid ""
-"Moves the level until the peaks of the ticks are around −6 dBFS, without "
-"clipping. Takes a few seconds."
+"Moves the level until the peaks of the ticks reach −12 dBFS, leaving room "
+"for louder positions. Takes about fifteen seconds; best done in the position "
+"where the ticks sound loudest."
 msgstr ""
 
 #. TRANSLATORS: Audio settings: the input volume in the sound settings of the system (%)

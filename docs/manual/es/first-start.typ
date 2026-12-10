@@ -50,8 +50,11 @@ la calibración no se puede cambiar nada. El diálogo lo indica en esos casos.
 == Comprobar el nivel de entrada
 
 Sujete el reloj contra el micrófono y observe el medidor. Los tics se miden mejor
-con picos entre −12 y −3 dBFS: la barra se vuelve ámbar por encima de −12 dBFS y roja
-por encima de −3 dBFS.
+con picos entre −18 y −12 dBFS. Eso deja margen: los picos de un reloj cambian varios dB
+de una posición a otra, son más fuertes con la cuerda completa, y un golpe en el soporte
+se les suma, mientras que recortar estropea la forma de los tics. Un nivel algo más bajo
+cuesta poco. La barra se vuelve ámbar por encima de −12 dBFS, donde queda poco margen, y
+roja por encima de −6 dBFS, donde una posición más fuerte puede recortar.
 
 - Si apenas se mueve, está seleccionado otro dispositivo o el nivel es demasiado
   bajo. Suba el #ui[Nivel de entrada del sistema].
@@ -61,15 +64,16 @@ por encima de −3 dBFS.
   programa está escuchando otro dispositivo.
 
 #ui[Ajustar] lo hace por usted: con el reloj sonando sobre el micrófono, en silencio,
-sube los picos hasta −6 dBFS y no más. Empieza siempre en el 50 %, fuera cual fuera el
+sube los picos hasta −12 dBFS y no más. Empieza siempre en el 50 %, fuera cual fuera el
 nivel, y mide los picos durante segundo y medio cada vez. El nivel del sistema no va
 en decibelios y cada sistema tiene su curva, así que no supone nada de ella: cada paso
 parte por la mitad el intervalo entre el nivel más alto encontrado por debajo de
-−6 dBFS y el más bajo encontrado por encima, y termina cuando los dos están a un 2 %,
+−12 dBFS y el más bajo encontrado por encima, y termina cuando los dos están a un 2 %,
 quedándose con el de abajo. Así, el mismo reloj y micrófono acaban en el mismo nivel.
 Cada paso indica qué midió y qué prueba después; son seis o siete, unos quince
 segundos. Al final indica cómo ha ido: ajustado, o que el nivel está en su extremo y
-hay que acercar o alejar el micrófono.
+hay que acercar o alejar el micrófono. Ajuste en la posición en la que los tics suenen
+más fuerte, para que las demás queden por debajo.
 #ui[Detener] lo para donde esté. El nivel es el de la entrada en el sistema, así que
 también lo reciben otros programas.
 

@@ -48,8 +48,11 @@ Kalibrierung lässt sich nichts ändern. Der Dialog weist in diesen Fällen dara
 == Den Eingangspegel prüfen
 
 Halten Sie die Uhr an das Mikrofon und beobachten Sie die Anzeige. Am besten liegen die
-Spitzen der Ticks zwischen −12 und −3 dBFS: Der Balken wird über −12 dBFS gelb und über
-−3 dBFS rot.
+Spitzen der Ticks zwischen −18 und −12 dBFS. Das lässt Spielraum: Die Spitzen einer Uhr
+ändern sich von Lage zu Lage um mehrere dB, sind bei vollem Aufzug stärker, und ein Stoß an
+den Halter kommt hinzu, während Übersteuerung die Form der Ticks verdirbt. Ein etwas
+niedrigerer Pegel kostet wenig. Der Balken wird über −12 dBFS gelb, wo wenig Spielraum
+bleibt, und über −6 dBFS rot, wo eine lautere Lage übersteuern kann.
 
 - Bewegt sie sich kaum, ist das falsche Gerät gewählt oder der Pegel zu niedrig. Erhöhen
   Sie den #ui[Eingangspegel des Systems].
@@ -59,15 +62,16 @@ Spitzen der Ticks zwischen −12 und −3 dBFS: Der Balken wird über −12 dBFS
   Programm ein anderes Gerät ab.
 
 #ui[Einstellen] übernimmt das: Mit der Uhr in Ruhe auf dem Mikrofon bringt es die Spitzen
-auf −6 dBFS und nicht höher. Es beginnt immer bei 50 %, gleich wo der Pegel stand, und misst
+auf −12 dBFS und nicht höher. Es beginnt immer bei 50 %, gleich wo der Pegel stand, und misst
 die Spitzen jeweils anderthalb Sekunden lang. Der Pegel des Systems ist nicht in Dezibel,
 und jedes System hat seine eigene Kurve, daher setzt es nichts über sie voraus: Jeder
-Schritt halbiert den Bereich zwischen dem höchsten Pegel unter −6 dBFS und dem niedrigsten
+Schritt halbiert den Bereich zwischen dem höchsten Pegel unter −12 dBFS und dem niedrigsten
 darüber, und es endet, wenn beide 2 % auseinanderliegen, mit dem unteren. So landen dieselbe
 Uhr und dasselbe Mikrofon beim selben Pegel. Jeder Schritt zeigt, was er gemessen hat und
 was er als Nächstes versucht; es sind sechs oder sieben, etwa fünfzehn Sekunden. Am Ende
 meldet es das Ergebnis: eingestellt, oder dass der Pegel am Anschlag ist und das Mikrofon
-näher oder weiter weg muss. #ui[Beenden] hält es
+näher oder weiter weg muss. Stellen Sie in der Lage ein, in der die Ticks am lautesten
+klingen, damit die anderen darunter bleiben. #ui[Beenden] hält es
 an, wo es ist. Der Pegel ist der des Eingangs im System, also gilt er auch für andere
 Programme.
 
