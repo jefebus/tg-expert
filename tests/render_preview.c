@@ -756,6 +756,8 @@ static int report_preview(int argc, char **argv, struct trend *t, int variant)
 		gdk_pixbuf_saturate_and_pixelate(d.logo, d.logo, 0, FALSE);
 	if(variant) g_clear_object(&d.logo); // the report then draws its own logo
 	d.summary = 1;
+	d.notes = 1;
+	d.positional = 1;
 	// Run 1, closed, with two snapshots: its final state is left out, as the
 	// dialog does by default for a run with snapshots
 	const int64_t t0 = 1795620000; // 2026-11-25 16:20 in Madrid (15:20 UTC)
@@ -768,6 +770,7 @@ static int report_preview(int argc, char **argv, struct trend *t, int variant)
 	r1->end = t0 + 5400;
 	r1->trend = trend_clone(t);
 	r1->show_trends = 1;
+	r1->show_pages = 1;
 	r1->state = (struct report_measurement){preview_snapshot(POS_DU, t0 + 5400, 1, 1, 0),
 		g_strdup("Tramo 1: estado final"), NEGATIVE_SPAN};
 	r1->state.snapshot->run_start = r1->start;
@@ -790,6 +793,7 @@ static int report_preview(int argc, char **argv, struct trend *t, int variant)
 	r2->end = 1795628400; // the export, 2026-11-25 18:40
 	r2->trend = trend_clone(t);
 	r2->show_trends = 1;
+	r2->show_pages = 1;
 	r2->state = (struct report_measurement){preview_snapshot(POS_CU, r2->end, 1, 2, 0),
 		g_strdup("Tramo 2 (en curso): estado al exportar"), NEGATIVE_SPAN};
 	r2->state.snapshot->run_start = r2->start;

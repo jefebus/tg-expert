@@ -48,6 +48,16 @@
 
 ### Changed
 
+- The Export report dialog is reorganised. At the top, Compact (the first page
+  alone), Complete (everything) or Custom, which any change below selects.
+  Then what the first page shows: the owner, the notes of the project, the
+  table of the runs, the positional evaluation and the comparison. Then the
+  runs in the order recorded, with their length, each with Trends, Final state
+  and a menu of its snapshots. At the bottom, colour or monochrome and the
+  number of pages of the report. A run with none of its parts chosen still
+  counts on the first page. The comparison of two runs is no longer split
+  between two pages.
+
 - Pause no longer ends the run. It keeps the run open without recording
   readings, and Record goes on with the same run and Trend after the settling
   time; the Trend shows the pause as a gap. The new Stop button, next to

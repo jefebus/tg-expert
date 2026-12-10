@@ -7,14 +7,16 @@
     published by the Free Software Foundation.
 */
 
-/* TG-16: File > Export report. The contents are chosen in a tree of check
- * boxes, run by run as the tabs show them (the newest first): for each run
- * its Trends, its final state and its snapshots; then the current state, the
- * snapshots of older files without a run, the table of the runs, colour or
- * monochrome and whether the owner is included. When Export is pressed the
- * data is copied at once, so that the report shows one moment even while
- * the measurement goes on; then the file is chosen and written. The session
- * and its notes are not changed. */
+/* TG-16: File > Export report. At the top, the kind of report: Compact (the
+ * first page alone), Complete (everything) or Custom, which any change below
+ * turns into. Then what goes on the first page (the owner, the notes, the
+ * table of the runs, the positional evaluation, the comparison of two runs);
+ * then the runs in the order recorded, one row each, with the parts that get
+ * pages of their own (Trends, final state, and the snapshots in a menu); the
+ * current state and the snapshots of older files; and colour or monochrome.
+ * When Export is pressed the data is copied at once, so that the report shows
+ * one moment even while the measurement goes on; then the file is chosen and
+ * written. The session and its notes are not changed. */
 
 #include "tg.h"
 
@@ -26,8 +28,10 @@ struct dialog_run {
 	GtkWidget *tab;	  // the run's tab, NULL for the run in progress
 	GtkWidget *check, *trends, *state;
 	GtkWidget *children;		// box with the parts, sensitive while the run is checked
-	GtkWidget **snaps, **snap_tabs; // newest first, as the tabs
+	GtkWidget **snaps, **snap_tabs; // in the order taken
+	GtkWidget *snaps_button;	// "Snapshots 2/2", their menu
 	int snap_count;
+	int have_trend, have_state;
 };
 
 static const char *tab_title(GtkWidget *tab)
@@ -96,27 +100,72 @@ static char *dialog_run_name(const struct dialog_run *r)
 	return s;
 }
 
-/* The run's part of the tree: its check box, and indented under it the
- * Trends, the final state and its snapshots */
-static void add_run(GtkWidget *tree, struct dialog_run *r, int have_trend, int have_state)
+/* Under a run: its parts with pages of their own, side by side */
+static GtkWidget *part(GtkWidget *box, const char *label, int available, const char *unavailable)
 {
-	char *name = dialog_run_name(r);
-	r->check = check(tree, name, 1, 1, NULL);
-	g_free(name);
-	r->children = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
-	gtk_widget_set_margin_start(r->children, 24);
-	tg_box_pack(GTK_BOX(tree), r->children, FALSE, FALSE, 0);
-	g_signal_connect(r->check, "toggled", G_CALLBACK(toggle_sensitive), r->children);
-	/* TRANSLATORS: Export report dialog: the Trend page contents of a run */
-	r->trends = check(r->children, _("Trends: statistics, graphs and correlations"), 1,
-		have_trend, _("This run has no Trend readings."));
-	/* TRANSLATORS: Export report dialog: the real-time tab at the end of a
-	 * run. Checked by default only for runs without snapshots */
-	r->state = check(r->children, r->in_progress ? _("State when exporting") : _("Final state"),
-		r->snap_count == 0, have_state,
-		_("There is no measurement with a waveform in this run."));
+	GtkWidget *c = gtk_check_button_new_with_label(label);
+	if(!available) {
+		gtk_widget_set_sensitive(c, FALSE);
+		gtk_widget_set_tooltip_text(c, unavailable);
+	}
+	tg_box_pack(GTK_BOX(box), c, FALSE, FALSE, 0);
+	return c;
+}
+
+/* "Snapshots 2/2" on the button of their menu */
+static void snaps_label(struct dialog_run *r)
+{
+	int n = 0;
 	for(int k = 0; k < r->snap_count; k++)
-		r->snaps[k] = check(r->children, tab_title(r->snap_tabs[k]), 1, 1, NULL);
+		n += tg_toggle_get(r->snaps[k]);
+	/* TRANSLATORS: Export report dialog: the snapshots of a run chosen, "Snapshots 2/3" */
+	char *label = g_strdup_printf(_("Snapshots %d/%d"), n, r->snap_count);
+	gtk_menu_button_set_label(GTK_MENU_BUTTON(r->snaps_button), label);
+	g_free(label);
+}
+
+/* A row for the run: its check box with its length, and under it the Trends, the
+ * final state and a menu with its snapshots */
+static void add_run(GtkWidget *list, struct dialog_run *r, const char *length)
+{
+	GtkWidget *row = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+	GtkWidget *top = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
+	char *name = dialog_run_name(r);
+	r->check = gtk_check_button_new_with_label(name);
+	g_free(name);
+	tg_box_pack(GTK_BOX(top), r->check, FALSE, FALSE, 0);
+	if(length) tg_box_pack(GTK_BOX(top), tg_add_class(gtk_label_new(length), TG_CLASS_DIM), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(row), top, FALSE, FALSE, 0);
+
+	r->children = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
+	gtk_widget_set_margin_start(r->children, 28);
+	tg_box_pack(GTK_BOX(row), r->children, FALSE, FALSE, 0);
+	g_signal_connect(r->check, "toggled", G_CALLBACK(toggle_sensitive), r->children);
+	/* TRANSLATORS: Export report dialog: the Trend page of a run: statistics, graphs, correlations */
+	r->trends = part(r->children, _("Trends"), r->have_trend, _("This run has no Trend readings."));
+	/* TRANSLATORS: Export report dialog: the real-time tab at the end of a run */
+	r->state = part(r->children, r->in_progress ? _("State when exporting") : _("Final state"),
+		r->have_state, _("There is no measurement with a waveform in this run."));
+	r->snaps_button = gtk_menu_button_new();
+	if(r->snap_count) {
+		GtkWidget *menu = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+		tg_set_margin(menu, TG_SPACE_SM);
+		for(int k = 0; k < r->snap_count; k++) {
+			r->snaps[k] = gtk_check_button_new_with_label(tab_title(r->snap_tabs[k]));
+			tg_box_pack(GTK_BOX(menu), r->snaps[k], FALSE, FALSE, 0);
+			g_signal_connect_swapped(r->snaps[k], "toggled", G_CALLBACK(snaps_label), r);
+		}
+		GtkWidget *popover = gtk_popover_new();
+		gtk_popover_set_child(GTK_POPOVER(popover), menu);
+		gtk_menu_button_set_popover(GTK_MENU_BUTTON(r->snaps_button), popover);
+		snaps_label(r);
+	} else {
+		/* TRANSLATORS: Export report dialog: a run without snapshots */
+		gtk_menu_button_set_label(GTK_MENU_BUTTON(r->snaps_button), _("No snapshots"));
+		gtk_widget_set_sensitive(r->snaps_button, FALSE);
+	}
+	tg_box_pack(GTK_BOX(r->children), r->snaps_button, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(list), row, FALSE, FALSE, 0);
 }
 
 static int snapshot_order(const void *pa, const void *pb)
@@ -184,7 +233,16 @@ static void copy_run(
 				measurement_copy(op->snst, tab_title(dr->snap_tabs[k]));
 	}
 	qsort(run->snapshots, run->snapshot_count, sizeof(*run->snapshots), snapshot_order);
+	run->show_pages = run->show_trends || run->show_state || run->snapshot_count;
 }
+
+/* The kinds of report, the buttons at the top of the dialog */
+enum report_kind {
+	REPORT_COMPACT,	 // the first page alone
+	REPORT_COMPLETE, // everything, with the Trends and the snapshots
+	REPORT_CUSTOM,	 // what the boxes below say
+	REPORT_KINDS
+};
 
 /* The Export report dialog while it is open, for its answer */
 struct report_question {
@@ -193,8 +251,12 @@ struct report_question {
 	int run_count;
 	GtkWidget **others, **other_tabs;
 	int other_count;
-	GtkWidget *summary, *mono, *owner, *current;
+	GtkWidget *summary, *notes, *positional, *mono, *owner, *current, *other_group;
 	int current_ok;
+	GtkWidget *kinds[REPORT_KINDS]; // Compact, Complete, Custom
+	int applying;			// a kind is being applied: the changes are its own
+	GtkWidget *kind_text, *pages;	// what the kind gives; the pages of the report
+	guint count_source;		// the pages counted again after a change
 	// Two runs side by side on the first page: indexes into runs, in the order recorded
 	GtkWidget *compare, *compare_before, *compare_after;
 	int *compare_runs, compare_count;
@@ -211,6 +273,7 @@ static void report_question_free(void *data)
 	g_free(q->compare_runs);
 	g_free(q->others);
 	g_free(q->other_tabs);
+	if(q->count_source) g_source_remove(q->count_source);
 	g_free(q);
 }
 
@@ -269,6 +332,8 @@ static void report_copy_settings(const struct report_question *q, struct report_
 	d->paperstrip_tick_seconds = w->paperstrip_tick_seconds;
 	d->paperstrip_window_seconds = w->paperstrip_window_seconds;
 	d->summary = chosen(q->summary);
+	d->notes = chosen(q->notes);
+	d->positional = chosen(q->positional);
 	// The program icon for the page header, in greys for a monochrome report
 	d->logo = program_icon(256);
 	if(d->logo && d->theme == RENDER_DOC_MONO) {
@@ -354,12 +419,148 @@ static void report_answered(GtkWidget *dialog, int response, void *data)
 	report_write(q->w, d); // freed once written
 }
 
+/* "3 pages", for the report as the dialog is now */
+static gboolean count_pages(void *data)
+{
+	struct report_question *q = data;
+	q->count_source = 0;
+	struct report_data d = {0};
+	report_copy_settings(q, &d);
+	report_copy_measurements(q, &d);
+	report_copy_comparison(q, &d);
+	int n = report_count_pages(&d);
+	report_data_free(&d);
+	/* TRANSLATORS: Export report dialog: the length of the report */
+	char *text = g_strdup_printf(ngettext("%d page", "%d pages", n), n);
+	gtk_label_set_text(GTK_LABEL(q->pages), text);
+	g_free(text);
+	return G_SOURCE_REMOVE;
+}
+
+/* Counted once the changes stop: drawing a long report takes a moment */
+static void count_later(struct report_question *q)
+{
+	if(q->count_source) g_source_remove(q->count_source);
+	q->count_source = g_timeout_add(250, count_pages, q);
+}
+
+static void set(GtkWidget *c, int active)
+{
+	if(c && gtk_widget_get_sensitive(c)) tg_toggle_set(c, active);
+}
+
+static const char *kind_text(int kind)
+{
+	switch(kind) {
+	case REPORT_COMPACT:
+		/* TRANSLATORS: Export report dialog: what the Compact report has */
+		return _("The first page alone: the project, the notes, the runs, the positional "
+			 "evaluation and the comparison.");
+	case REPORT_COMPLETE:
+		/* TRANSLATORS: Export report dialog: what the Complete report has */
+		return _("The first page, then each run with its Trends, its final state and its snapshots.");
+	default:
+		/* TRANSLATORS: Export report dialog: what the Custom report has */
+		return _("The parts chosen below.");
+	}
+}
+
+/* The boxes as a kind of report has them; the owner is always the user's choice */
+static void apply_kind(struct report_question *q, int kind)
+{
+	gtk_label_set_text(GTK_LABEL(q->kind_text), kind_text(kind));
+	if(kind == REPORT_CUSTOM) return;
+	int all = kind == REPORT_COMPLETE;
+	q->applying = 1;
+	set(q->notes, 1);
+	set(q->summary, 1);
+	set(q->positional, 1);
+	set(q->compare, 1);
+	for(int k = 0; k < q->run_count; k++) {
+		struct dialog_run *r = &q->runs[k];
+		set(r->check, 1);
+		set(r->trends, all);
+		set(r->state, all);
+		for(int i = 0; i < r->snap_count; i++)
+			set(r->snaps[i], all);
+	}
+	set(q->current, 0);
+	set(q->other_group, all);
+	for(int i = 0; i < q->other_count; i++)
+		set(q->others[i], 1);
+	q->applying = 0;
+}
+
+static void kind_toggled(GtkWidget *b, struct report_question *q)
+{
+	if(!tg_toggle_get(b)) return;
+	for(int k = 0; k < REPORT_KINDS; k++)
+		if(q->kinds[k] == b) apply_kind(q, k);
+	count_later(q);
+}
+
+/* A box changed by hand: the report is now Custom */
+static void part_toggled(GtkWidget *b, struct report_question *q)
+{
+	UNUSED(b);
+	if(q->applying) return;
+	if(!tg_toggle_get(q->kinds[REPORT_CUSTOM])) {
+		q->applying = 1; // Custom changes no box
+		tg_toggle_set(q->kinds[REPORT_CUSTOM], TRUE);
+		q->applying = 0;
+		gtk_label_set_text(GTK_LABEL(q->kind_text), kind_text(REPORT_CUSTOM));
+	}
+	count_later(q);
+}
+
+static void watch(struct report_question *q, GtkWidget *c)
+{
+	if(c) g_signal_connect(c, "toggled", G_CALLBACK(part_toggled), q);
+}
+
+/* A row of buttons of which one is down */
+static GtkWidget *choice(GtkWidget **buttons, const char **labels, int n)
+{
+	GtkWidget *box = tg_add_class(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), TG_CLASS_LINKED);
+	for(int k = 0; k < n; k++) {
+		buttons[k] = gtk_toggle_button_new_with_label(labels[k]);
+		if(k) gtk_toggle_button_set_group(
+			GTK_TOGGLE_BUTTON(buttons[k]), GTK_TOGGLE_BUTTON(buttons[0]));
+		tg_box_pack(GTK_BOX(box), buttons[k], FALSE, FALSE, 0);
+	}
+	return box;
+}
+
+/* The length of a run, "2 h 05 min" */
+static char *run_length(struct main_window *w, const struct dialog_run *r)
+{
+	int64_t start, end;
+	if(r->in_progress) {
+		start = w->run_start;
+		end = g_get_real_time() / G_USEC_PER_SEC;
+	} else {
+		struct output_panel *op = g_object_get_data(G_OBJECT(r->tab), "op-pointer");
+		if(!op) return NULL;
+		start = op->snst->run_start;
+		end = op->snst->wall_time;
+	}
+	if(start <= 0 || end < start) return NULL;
+	char text[32];
+	format_duration(text, sizeof(text), (double)(end - start));
+	return g_strdup(text);
+}
+
+static int run_number_order(const void *a, const void *b)
+{
+	const struct dialog_run *x = a, *y = b;
+	return (x->number > y->number) - (x->number < y->number);
+}
+
 void report_dialog_open(struct main_window *w)
 {
 	int pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook));
 
-	// The runs, as the tabs show them: the one being recorded, then the
-	// closed ones (the tabs are already the newest first)
+	// The runs in the order recorded: the closed ones, then the one being recorded
 	struct dialog_run *runs = g_new0(struct dialog_run, pages + 2);
 	int run_count = 0;
 	if(w->recording) {
@@ -374,7 +575,9 @@ void report_dialog_open(struct main_window *w)
 		runs[run_count].name = g_object_get_data(G_OBJECT(tab), "tab-name");
 		runs[run_count++].tab = tab;
 	}
-	// Each snapshot under its run; without one (older files), in a group of its own
+	qsort(runs, run_count, sizeof(*runs), run_number_order);
+	// Each snapshot under its run, in the order taken (the tabs are the newest
+	// first); without one (older files), in a group of its own
 	GtkWidget **other_tabs = g_new0(GtkWidget *, pages + 1);
 	GtkWidget **others = g_new0(GtkWidget *, pages + 1);
 	int other_count = 0;
@@ -382,7 +585,7 @@ void report_dialog_open(struct main_window *w)
 		runs[k].snaps = g_new0(GtkWidget *, pages + 1);
 		runs[k].snap_tabs = g_new0(GtkWidget *, pages + 1);
 	}
-	for(int i = 0; i < pages; i++) {
+	for(int i = pages - 1; i >= 0; i--) {
 		GtkWidget *tab = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
 		struct output_panel *op = g_object_get_data(G_OBJECT(tab), "op-pointer");
 		if(!op || op->snst->saved_state) continue;
@@ -405,91 +608,56 @@ void report_dialog_open(struct main_window *w)
 	GtkWidget *area = gtk_dialog_get_content_area(GTK_DIALOG(dialog));
 	tg_set_margin(area, TG_SPACE_LG);
 	gtk_box_set_spacing(GTK_BOX(area), TG_SPACE_SM);
+	struct report_question *q = g_new0(struct report_question, 1);
+	q->w = w;
 
-	/* TRANSLATORS: Export report dialog: the parts of the report */
-	tg_box_pack(GTK_BOX(area), section_label(_("Contents")), FALSE, FALSE, 0);
-	GtkWidget *tree = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
-	GtkWidget *scroll = gtk_scrolled_window_new();
-	gtk_scrolled_window_set_policy(
-		GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-	gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(scroll), 340);
-	gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(scroll), TRUE);
-	tg_container_add(scroll, tree);
-	tg_box_pack(GTK_BOX(area), scroll, TRUE, TRUE, 0);
+	// The kind of report
+	const char *kind_labels[REPORT_KINDS] = {
+		/* TRANSLATORS: Export report dialog: a report of one page */
+		_("Compact"),
+		/* TRANSLATORS: Export report dialog: a report with everything */
+		_("Complete"),
+		/* TRANSLATORS: Export report dialog: a report with the parts chosen */
+		_("Custom")};
+	GtkWidget *kinds = choice(q->kinds, kind_labels, REPORT_KINDS);
+	gtk_widget_set_halign(kinds, GTK_ALIGN_START);
+	tg_box_pack(GTK_BOX(area), kinds, FALSE, FALSE, 0);
+	q->kind_text = tg_add_class(gtk_label_new(NULL), TG_CLASS_DIM);
+	gtk_label_set_xalign(GTK_LABEL(q->kind_text), 0);
+	gtk_label_set_wrap(GTK_LABEL(q->kind_text), TRUE);
+	gtk_label_set_max_width_chars(GTK_LABEL(q->kind_text), 56);
+	tg_box_pack(GTK_BOX(area), q->kind_text, FALSE, FALSE, 0);
 
-	for(int k = 0; k < run_count; k++) {
-		struct dialog_run *r = &runs[k];
-		int have_trend, have_state;
-		if(r->in_progress) {
-			have_trend = w->active_panel->trend && w->active_panel->trend->count;
-			struct snapshot *s = session_current_run(w);
-			have_state = s != NULL;
-			if(s) snapshot_destroy(s);
-		} else {
-			struct output_panel *op = g_object_get_data(G_OBJECT(r->tab), "op-pointer");
-			have_trend = op->trend && op->trend->count;
-			have_state = 1;
-		}
-		add_run(tree, r, have_trend, have_state);
-	}
-	if(!run_count) {
-		GtkWidget *none = gtk_label_new(_("There are no runs in the session."));
-		gtk_label_set_xalign(GTK_LABEL(none), 0);
-		gtk_widget_set_sensitive(none, FALSE);
-		tg_box_pack(GTK_BOX(tree), none, FALSE, FALSE, 0);
-	}
-
-	// Current state: the real-time tab, when it has a measurement. Only
-	// checked here: the live snapshot itself is taken after the dialog, since
-	// refresh() replaces (and frees) it while the dialog is open.
-	const struct snapshot *live = w->active_snapshot;
-	int current_ok = live && live->pb && !live->calibrate;
-	live = NULL;
-	/* TRANSLATORS: Export report dialog; unchecked by default */
-	GtkWidget *current = check(tree,
-		_("Current state: the real-time tab, frozen when exporting"), 0, current_ok,
-		_("Not available: there is no valid measurement on the real-time tab, or it is calibrating."));
-	gtk_widget_set_margin_top(current, 6);
-
-	GtkWidget *other_group = NULL;
-	if(other_count) {
-		/* TRANSLATORS: Export report dialog: snapshots of files written
-		 * before runs, which do not say in which run they were taken */
-		other_group = check(tree, _("Other snapshots (older files)"), 1, 1, NULL);
-		gtk_widget_set_margin_top(other_group, 6);
-		GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
-		gtk_widget_set_margin_start(box, 24);
-		tg_box_pack(GTK_BOX(tree), box, FALSE, FALSE, 0);
-		g_signal_connect(other_group, "toggled", G_CALLBACK(toggle_sensitive), box);
-		for(int i = 0; i < other_count; i++)
-			others[i] = check(box, tab_title(other_tabs[i]), 1, 1, NULL);
-	}
-
-	/* TRANSLATORS: Export report dialog: colour, owner */
-	tg_box_pack(GTK_BOX(area), section_label(_("Options")), FALSE, FALSE, 6);
+	// The first page
+	/* TRANSLATORS: Export report dialog: what the first page of the report has */
+	GtkWidget *first = section_label(_("First page"));
+	gtk_widget_set_margin_top(first, TG_SPACE_SM);
+	tg_box_pack(GTK_BOX(area), first, FALSE, FALSE, 0);
+	/* TRANSLATORS: Export report dialog: the owner in the project data; unchecked by default */
+	q->owner = check(area, _("Include the owner"), 0, w->project.owner && *w->project.owner,
+		_("The project has no owner."));
+	/* TRANSLATORS: Export report dialog: the notes of the project on the first page */
+	q->notes = check(area, _("Notes of the project"), 1, w->project.notes && *w->project.notes,
+		_("The project has no notes."));
 	/* TRANSLATORS: Export report dialog: the table of the runs on the first page */
-	GtkWidget *summary = check(area, _("Table of the runs on the first page"), 1, run_count > 0,
+	q->summary = check(area, _("Table of the runs"), 1, run_count > 0,
 		_("There are no runs in the session."));
-	// Two runs side by side, before and after; checked when Compare runs is open
-	int *compare_runs = g_new0(int, run_count + 1);
-	for(int k = 0; k < run_count; k++)
-		compare_runs[k] = k;
-	for(int i = 1; i < run_count; i++) // in the order recorded
-		for(int k = i; k > 0 && runs[compare_runs[k - 1]].number > runs[compare_runs[k]].number; k--) {
-			int t = compare_runs[k];
-			compare_runs[k] = compare_runs[k - 1];
-			compare_runs[k - 1] = t;
-		}
+	/* TRANSLATORS: Export report dialog: the evaluation of the positions on the first page */
+	q->positional = check(area, _("Positional evaluation"), 1, run_count > 0,
+		_("There are no runs in the session."));
 	/* TRANSLATORS: Export report dialog: two runs side by side on the first page */
-	GtkWidget *compare = check(area, _("Comparison of two runs on the first page"),
-		compare_window_choice(w, &(int){0}, &(int){0}), run_count >= 2, _("There are not two runs in the session."));
+	q->compare = check(area, _("Comparison of two runs"), 1, run_count >= 2,
+		_("There are not two runs in the session."));
 	GtkWidget *compare_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
-	gtk_widget_set_margin_start(compare_box, 24);
-	GtkWidget *before = gtk_combo_box_text_new(), *after = gtk_combo_box_text_new();
+	gtk_widget_set_margin_start(compare_box, 28);
+	q->compare_before = gtk_combo_box_text_new();
+	q->compare_after = gtk_combo_box_text_new();
+	q->compare_runs = g_new0(int, run_count + 1);
 	for(int k = 0; k < run_count; k++) {
-		char *name = dialog_run_name(&runs[compare_runs[k]]);
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(before), name);
-		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(after), name);
+		q->compare_runs[k] = k; // already in the order recorded
+		char *name = dialog_run_name(&runs[k]);
+		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(q->compare_before), name);
+		gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(q->compare_after), name);
 		g_free(name);
 	}
 	// Those of Compare runs, if it is open; otherwise the last two
@@ -497,53 +665,130 @@ void report_dialog_open(struct main_window *w)
 	int na, nb;
 	if(compare_window_choice(w, &na, &nb))
 		for(int k = 0; k < run_count; k++) {
-			if(runs[compare_runs[k]].number == na) ia = k;
-			if(runs[compare_runs[k]].number == nb) ib = k;
+			if(runs[k].number == na) ia = k;
+			if(runs[k].number == nb) ib = k;
 		}
-	gtk_combo_box_set_active(GTK_COMBO_BOX(before), ia);
-	gtk_combo_box_set_active(GTK_COMBO_BOX(after), ib);
+	gtk_combo_box_set_active(GTK_COMBO_BOX(q->compare_before), ia);
+	gtk_combo_box_set_active(GTK_COMBO_BOX(q->compare_after), ib);
 	/* TRANSLATORS: Export report dialog: the run measured first in the comparison */
 	tg_box_pack(GTK_BOX(compare_box), gtk_label_new(_("Before")), FALSE, FALSE, 0);
-	tg_box_pack(GTK_BOX(compare_box), before, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(compare_box), q->compare_before, FALSE, FALSE, 0);
 	/* TRANSLATORS: Export report dialog: the run measured later in the comparison */
 	tg_box_pack(GTK_BOX(compare_box), gtk_label_new(_("After")), FALSE, FALSE, 0);
-	tg_box_pack(GTK_BOX(compare_box), after, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(compare_box), q->compare_after, FALSE, FALSE, 0);
 	tg_box_pack(GTK_BOX(area), compare_box, FALSE, FALSE, 0);
-	gtk_widget_set_sensitive(compare_box, tg_toggle_get(compare));
-	g_signal_connect(compare, "toggled", G_CALLBACK(toggle_sensitive), compare_box);
+	gtk_widget_set_sensitive(compare_box, tg_toggle_get(q->compare));
+	g_signal_connect(q->compare, "toggled", G_CALLBACK(toggle_sensitive), compare_box);
+	g_signal_connect_swapped(q->compare_before, "changed", G_CALLBACK(count_later), q);
+	g_signal_connect_swapped(q->compare_after, "changed", G_CALLBACK(count_later), q);
 
-	GtkWidget *colour_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
-	/* TRANSLATORS: Export report dialog: graphs in colour */
-	GtkWidget *colour = gtk_check_button_new_with_label(_("Colour"));
-	gtk_check_button_set_active(GTK_CHECK_BUTTON(colour), TRUE);
-	/* TRANSLATORS: Export report dialog: graphs in black and grey, for printing */
-	GtkWidget *mono = gtk_check_button_new_with_label(_("Monochrome"));
-	gtk_check_button_set_group(GTK_CHECK_BUTTON(mono), GTK_CHECK_BUTTON(colour));
-	tg_box_pack(GTK_BOX(colour_box), colour, FALSE, FALSE, 0);
-	tg_box_pack(GTK_BOX(colour_box), mono, FALSE, FALSE, 0);
-	tg_box_pack(GTK_BOX(area), colour_box, FALSE, FALSE, 0);
+	// The runs, each with the parts that have pages of their own
+	/* TRANSLATORS: Export report dialog: the runs, with their pages */
+	GtkWidget *runs_heading = section_label(_("Runs"));
+	gtk_widget_set_margin_top(runs_heading, TG_SPACE_SM);
+	tg_box_pack(GTK_BOX(area), runs_heading, FALSE, FALSE, 0);
+	GtkWidget *list = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
+	GtkWidget *scroll = gtk_scrolled_window_new();
+	gtk_scrolled_window_set_policy(
+		GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+	gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(scroll), 260);
+	gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(scroll), TRUE);
+	tg_container_add(scroll, list);
+	tg_box_pack(GTK_BOX(area), scroll, TRUE, TRUE, 0);
+	for(int k = 0; k < run_count; k++) {
+		struct dialog_run *r = &runs[k];
+		if(r->in_progress) {
+			r->have_trend = w->active_panel->trend && w->active_panel->trend->count;
+			struct snapshot *s = session_current_run(w);
+			r->have_state = s != NULL;
+			if(s) snapshot_destroy(s);
+		} else {
+			struct output_panel *op = g_object_get_data(G_OBJECT(r->tab), "op-pointer");
+			r->have_trend = op->trend && op->trend->count;
+			r->have_state = 1;
+		}
+		char *length = run_length(w, r);
+		add_run(list, r, length);
+		g_free(length);
+	}
+	if(!run_count) {
+		GtkWidget *none = gtk_label_new(_("There are no runs in the session."));
+		gtk_label_set_xalign(GTK_LABEL(none), 0);
+		gtk_widget_set_sensitive(none, FALSE);
+		tg_box_pack(GTK_BOX(list), none, FALSE, FALSE, 0);
+	}
+
+	// Current state: the real-time tab, when it has a measurement. Only
+	// checked here: the live snapshot itself is taken after the dialog, since
+	// refresh() replaces (and frees) it while the dialog is open.
+	const struct snapshot *live = w->active_snapshot;
+	q->current_ok = live && live->pb && !live->calibrate;
+	live = NULL;
 	/* TRANSLATORS: Export report dialog; unchecked by default */
-	GtkWidget *owner = gtk_check_button_new_with_label(_("Include the owner"));
-	gtk_widget_set_sensitive(owner, w->project.owner && *w->project.owner);
-	tg_box_pack(GTK_BOX(area), owner, FALSE, FALSE, 0);
+	q->current = check(list, _("Current state: the real-time tab, frozen when exporting"), 0,
+		q->current_ok,
+		_("Not available: there is no valid measurement on the real-time tab, or it is calibrating."));
 
-	tg_show_all(area);
-	struct report_question *q = g_new0(struct report_question, 1);
-	q->w = w;
+	if(other_count) {
+		/* TRANSLATORS: Export report dialog: snapshots of files written
+		 * before runs, which do not say in which run they were taken */
+		q->other_group = check(list, _("Other snapshots (older files)"), 1, 1, NULL);
+		GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+		gtk_widget_set_margin_start(box, 28);
+		tg_box_pack(GTK_BOX(list), box, FALSE, FALSE, 0);
+		g_signal_connect(q->other_group, "toggled", G_CALLBACK(toggle_sensitive), box);
+		for(int i = 0; i < other_count; i++)
+			others[i] = check(box, tab_title(other_tabs[i]), 1, 1, NULL);
+	}
+
+	// Colour or monochrome, and the length of the report
+	GtkWidget *footer = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
+	gtk_widget_set_margin_top(footer, TG_SPACE_SM);
+	GtkWidget *themes[2];
+	const char *theme_labels[2] = {
+		/* TRANSLATORS: Export report dialog: graphs in colour */
+		_("Colour"),
+		/* TRANSLATORS: Export report dialog: graphs in black and grey, for printing */
+		_("Monochrome")};
+	tg_box_pack(GTK_BOX(footer), choice(themes, theme_labels, 2), FALSE, FALSE, 0);
+	tg_toggle_set(themes[0], TRUE);
+	q->mono = themes[1];
+	q->pages = tg_add_class(gtk_label_new(""), TG_CLASS_DIM);
+	gtk_label_set_xalign(GTK_LABEL(q->pages), 1);
+	gtk_widget_set_hexpand(q->pages, TRUE);
+	tg_box_pack(GTK_BOX(footer), q->pages, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(area), footer, FALSE, FALSE, 0);
+
 	q->runs = runs;
 	q->run_count = run_count;
 	q->others = others;
 	q->other_tabs = other_tabs;
 	q->other_count = other_count;
-	q->summary = summary;
-	q->mono = mono;
-	q->owner = owner;
-	q->current = current;
-	q->current_ok = current_ok;
-	q->compare = compare;
-	q->compare_before = before;
-	q->compare_after = after;
-	q->compare_runs = compare_runs;
 	q->compare_count = run_count;
+
+	// Complete to begin with; any box changed after that makes it Custom
+	tg_toggle_set(q->kinds[REPORT_COMPLETE], TRUE);
+	apply_kind(q, REPORT_COMPLETE);
+	for(int k = 0; k < REPORT_KINDS; k++)
+		g_signal_connect(q->kinds[k], "toggled", G_CALLBACK(kind_toggled), q);
+	GtkWidget *parts[] = {q->notes, q->summary, q->positional, q->compare, q->current,
+		q->other_group};
+	for(size_t i = 0; i < G_N_ELEMENTS(parts); i++)
+		watch(q, parts[i]);
+	g_signal_connect_swapped(q->owner, "toggled", G_CALLBACK(count_later), q);
+	g_signal_connect_swapped(q->mono, "toggled", G_CALLBACK(count_later), q);
+	for(int k = 0; k < run_count; k++) {
+		watch(q, runs[k].check);
+		watch(q, runs[k].trends);
+		watch(q, runs[k].state);
+		for(int i = 0; i < runs[k].snap_count; i++)
+			watch(q, runs[k].snaps[i]);
+	}
+	for(int i = 0; i < other_count; i++)
+		watch(q, others[i]);
+	gtk_label_set_text(GTK_LABEL(q->pages), "\xE2\x80\xA6");
+	count_later(q);
+
+	tg_show_all(area);
 	tg_dialog_open(dialog, report_answered, q, report_question_free);
 }

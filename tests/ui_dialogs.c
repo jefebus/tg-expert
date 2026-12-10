@@ -579,7 +579,7 @@ static void inspect_empty_report(GtkWidget *dialog, void *data)
 	UNUSED(data);
 	/* Run 1 is in progress, but nothing was measured in it */
 	CHECK(gtk_widget_is_sensitive(ui_button(dialog, "Run 1 (in progress)")));
-	CHECK(!gtk_widget_is_sensitive(ui_button(dialog, "Trends: statistics, graphs and correlations")));
+	CHECK(!gtk_widget_is_sensitive(ui_button(dialog, "Trends")));
 	CHECK(!gtk_widget_is_sensitive(ui_button(dialog, "State when exporting")));
 	CHECK(!gtk_widget_is_sensitive(ui_button(dialog, "Include the owner")));
 }
@@ -588,7 +588,7 @@ static void inspect_no_runs(GtkWidget *dialog, void *data)
 {
 	UNUSED(data);
 	CHECK_SHOWN(dialog, "There are no runs in the session.");
-	CHECK(!gtk_widget_is_sensitive(ui_button(dialog, "Table of the runs on the first page")));
+	CHECK(!gtk_widget_is_sensitive(ui_button(dialog, "Table of the runs")));
 }
 
 static int checked(GtkWidget *dialog, const char *label)
@@ -606,13 +606,33 @@ static void toggle(GtkWidget *dialog, const char *label, int active)
 static void fill_whole_report(GtkWidget *dialog, void *data)
 {
 	UNUSED(data);
+	/* Complete to begin with: every part of every run */
+	CHECK(tg_toggle_get(ui_button(dialog, "Complete")));
 	CHECK(checked(dialog, "Run 2 (in progress)") && checked(dialog, "Run 1 First"));
-	CHECK(checked(dialog, "State when exporting")); // it has no snapshots
-	CHECK(!checked(dialog, "Final state"));		// it has them
+	CHECK(checked(dialog, "State when exporting") && checked(dialog, "Final state"));
 	CHECK(checked(dialog, "1.1 (DU)") && checked(dialog, "1.2"));
-	toggle(dialog, "Final state", 1);
+	CHECK(checked(dialog, "Positional evaluation"));
+	CHECK(checked(dialog, "Comparison of two runs"));
+	CHECK_SHOWN(dialog, "Snapshots 2/2");
+	/* A box changed by hand: Custom */
 	toggle(dialog, "Current state: the real-time tab, frozen when exporting", 1);
+	CHECK(tg_toggle_get(ui_button(dialog, "Custom")));
 	toggle(dialog, "Include the owner", 1);
+}
+
+/* Compact: the first page alone */
+static void fill_compact_report(GtkWidget *dialog, void *data)
+{
+	UNUSED(data);
+	ui_click(ui_button(dialog, "Compact"));
+	CHECK(checked(dialog, "Run 1 First") && checked(dialog, "Table of the runs"));
+	CHECK(!checked(dialog, "Trends") && !checked(dialog, "Final state"));
+	CHECK(!checked(dialog, "1.1 (DU)"));
+	CHECK_SHOWN(dialog, "Snapshots 0/2");
+	toggle(dialog, "1.2", 1); // one snapshot after all
+	CHECK(tg_toggle_get(ui_button(dialog, "Custom")) && checked(dialog, "1.2"));
+	CHECK_SHOWN(dialog, "Snapshots 1/2");
+	toggle(dialog, "1.2", 0);
 }
 
 static void fill_short_report(GtkWidget *dialog, void *data)
@@ -620,7 +640,7 @@ static void fill_short_report(GtkWidget *dialog, void *data)
 	UNUSED(data);
 	toggle(dialog, "Run 1 First", 0);
 	CHECK(!gtk_widget_is_sensitive(ui_button(dialog, "1.2"))); // its parts go with it
-	toggle(dialog, "Table of the runs on the first page", 0);
+	toggle(dialog, "Table of the runs", 0);
 	toggle(dialog, "Monochrome", 1);
 }
 
@@ -680,6 +700,15 @@ static void test_report(struct main_window *w)
 	ui_menu(w, "Export report…");
 	CHECK_DIALOGS_DONE();
 	CHECK(pdf_size(part_pdf) < whole_size);
+
+	/* The first page alone */
+	char *compact = ui_path("compact.pdf");
+	ui_expect_do("Export report", GTK_RESPONSE_ACCEPT, fill_compact_report, NULL);
+	ui_expect_file("Export report", compact);
+	ui_menu(w, "Export report…");
+	CHECK_DIALOGS_DONE();
+	CHECK(pdf_size(compact) < pdf_size(part_pdf));
+	g_free(compact);
 
 	/* The name suggested; cancelled there, nothing is written */
 	ui_expect("Export report", GTK_RESPONSE_ACCEPT);

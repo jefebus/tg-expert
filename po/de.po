@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 20:15+0100\n"
+"POT-Creation-Date: 2026-12-10 06:05+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -2933,6 +2933,7 @@ msgstr ""
 
 #. TRANSLATORS: title of the window of Tools > Positional evaluation
 #. TRANSLATORS: PDF report: heading of the positional evaluation on the first page
+#. TRANSLATORS: Export report dialog: the evaluation of the positions on the first page
 msgid "Positional evaluation"
 msgstr "Lagenbewertung"
 
@@ -2977,6 +2978,7 @@ msgstr "Notizen"
 
 #. TRANSLATORS: heading of the PDF report: the long-term statistics and
 #. * graphs of a run, as on the Trend page
+#. TRANSLATORS: Export report dialog: the Trend page of a run: statistics, graphs, correlations
 msgid "Trends"
 msgstr "Verlauf"
 
@@ -3007,6 +3009,7 @@ msgstr ""
 "Der Messwert war bei der Aufnahme nicht aktuell: Es gab kein gültiges Signal."
 
 #. TRANSLATORS: PDF report: heading of the table of the runs on the first page
+#. TRANSLATORS: Export report dialog: the runs, with their pages
 msgid "Runs"
 msgstr "Abschnitte"
 
@@ -3069,15 +3072,15 @@ msgstr ""
 "Aufnahmen aus Dateien von vor den Abschnitten: Es ist nicht bekannt, in "
 "welchem Abschnitt sie gemacht wurden."
 
-#. TRANSLATORS: Export report dialog: the Trend page contents of a run
-msgid "Trends: statistics, graphs and correlations"
-msgstr "Verlauf: Statistik, Diagramme und Korrelationen"
+#. TRANSLATORS: Export report dialog: the snapshots of a run chosen, "Snapshots 2/3"
+#, c-format
+msgid "Snapshots %d/%d"
+msgstr "Aufnahmen %d/%d"
 
 msgid "This run has no Trend readings."
 msgstr "Dieser Abschnitt enthält keine Verlaufsmesswerte."
 
-#. TRANSLATORS: Export report dialog: the real-time tab at the end of a
-#. * run. Checked by default only for runs without snapshots
+#. TRANSLATORS: Export report dialog: the real-time tab at the end of a run
 msgid "State when exporting"
 msgstr "Stand beim Export"
 
@@ -3086,6 +3089,10 @@ msgstr "Endstand"
 
 msgid "There is no measurement with a waveform in this run."
 msgstr "Dieser Abschnitt enthält keine Messung mit Wellenform."
+
+#. TRANSLATORS: Export report dialog: a run without snapshots
+msgid "No snapshots"
+msgstr "Keine Aufnahmen"
 
 #, c-format
 msgid "%s: state when exporting"
@@ -3113,17 +3120,78 @@ msgstr "Bericht exportieren"
 msgid "Current state"
 msgstr "Aktueller Stand"
 
+#. TRANSLATORS: Export report dialog: the length of the report
+#, c-format
+msgid "%d page"
+msgid_plural "%d pages"
+msgstr[0] "%d Seite"
+msgstr[1] "%d Seiten"
+
+#. TRANSLATORS: Export report dialog: what the Compact report has
+msgid ""
+"The first page alone: the project, the notes, the runs, the positional "
+"evaluation and the comparison."
+msgstr "Nur die erste Seite: das Projekt, die Notizen, die Abschnitte, die Lagenbewertung und der Vergleich."
+
+#. TRANSLATORS: Export report dialog: what the Complete report has
+msgid ""
+"The first page, then each run with its Trends, its final state and its "
+"snapshots."
+msgstr "Die erste Seite, dann jeder Abschnitt mit seinem Verlauf, seinem Endstand und seinen Aufnahmen."
+
+#. TRANSLATORS: Export report dialog: what the Custom report has
+msgid "The parts chosen below."
+msgstr "Die unten gewählten Teile."
+
 #. TRANSLATORS: button of the Export report dialog
 msgid "_Export"
 msgstr "_Exportieren"
 
-#. TRANSLATORS: Export report dialog: the parts of the report
-msgid "Contents"
-msgstr "Inhalt"
+#. TRANSLATORS: Export report dialog: a report of one page
+msgid "Compact"
+msgstr "Kompakt"
+
+#. TRANSLATORS: Export report dialog: a report with everything
+msgid "Complete"
+msgstr "Vollständig"
+
+#. TRANSLATORS: Export report dialog: a report with the parts chosen
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+#. TRANSLATORS: Export report dialog: what the first page of the report has
+msgid "First page"
+msgstr "Erste Seite"
+
+#. TRANSLATORS: Export report dialog: the owner in the project data; unchecked by default
+msgid "Include the owner"
+msgstr "Eigentümer aufnehmen"
+
+msgid "The project has no owner."
+msgstr "Das Projekt hat keinen Eigentümer."
+
+#. TRANSLATORS: Export report dialog: the notes of the project on the first page
+msgid "Notes of the project"
+msgstr "Notizen des Projekts"
+
+msgid "The project has no notes."
+msgstr "Das Projekt hat keine Notizen."
+
+#. TRANSLATORS: Export report dialog: the table of the runs on the first page
+msgid "Table of the runs"
+msgstr "Tabelle der Abschnitte"
 
 msgid "There are no runs in the session."
 msgstr "Die Sitzung enthält keine Abschnitte."
 
+#. TRANSLATORS: Export report dialog: two runs side by side on the first page
+msgid "Comparison of two runs"
+msgstr "Vergleich zweier Abschnitte"
+
+msgid "There are not two runs in the session."
+msgstr "Die Sitzung hat keine zwei Abschnitte."
+
+#. TRANSLATORS: Export report dialog; unchecked by default
 msgid "Current state: the real-time tab, frozen when exporting"
 msgstr "Aktueller Stand: der Echtzeit-Reiter, beim Export eingefroren"
 
@@ -3139,21 +3207,6 @@ msgstr ""
 msgid "Other snapshots (older files)"
 msgstr "Weitere Aufnahmen (ältere Dateien)"
 
-#. TRANSLATORS: Export report dialog: colour, owner
-msgid "Options"
-msgstr "Optionen"
-
-#. TRANSLATORS: Export report dialog: the table of the runs on the first page
-msgid "Table of the runs on the first page"
-msgstr "Tabelle der Abschnitte auf der ersten Seite"
-
-#. TRANSLATORS: Export report dialog: two runs side by side on the first page
-msgid "Comparison of two runs on the first page"
-msgstr "Vergleich zweier Abschnitte auf der ersten Seite"
-
-msgid "There are not two runs in the session."
-msgstr "Die Sitzung hat keine zwei Abschnitte."
-
 #. TRANSLATORS: Export report dialog: graphs in colour
 msgid "Colour"
 msgstr "Farbe"
@@ -3161,10 +3214,6 @@ msgstr "Farbe"
 #. TRANSLATORS: Export report dialog: graphs in black and grey, for printing
 msgid "Monochrome"
 msgstr "Schwarzweiß"
-
-#. TRANSLATORS: Export report dialog; unchecked by default
-msgid "Include the owner"
-msgstr "Eigentümer aufnehmen"
 
 msgid "Elapsed time (s)"
 msgstr "Verstrichene Zeit (s)"

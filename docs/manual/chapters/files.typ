@@ -221,22 +221,40 @@ width: 70%)
 
 === Choosing the contents
 
-The dialog lists the runs, the newest first, including the one being recorded.
-Unchecking a run leaves out everything under it.
+At the top, choose the kind of report:
+
+- #ui[Compact]: the first page alone, with the project, the notes, the table of
+  the runs, the positional evaluation and the comparison.
+- #ui[Complete]: the first page, then each run with its Trends, its final state
+  and its snapshots. This is how the dialog opens.
+- #ui[Custom]: chosen by itself as soon as you change any box below.
+
+The #ui[First page] section chooses what the first page shows:
+
+#table(columns: (34%, 66%),
+  table.header([Option], [What it includes]),
+  [#ui[Include the owner]], [The owner's name in the project data, which is otherwise left out. No kind of report changes it.],
+  [#ui[Notes of the project]], [The general notes of the project.],
+  [#ui[Table of the runs]], [A summary of each run and its snapshots.],
+  [#ui[Positional evaluation]], [For each run measured long enough in two or more positions (see @positional).],
+  [#ui[Comparison of two runs]], [The runs #ui[Before] and #ui[After] side by side (see @compare). If #ui[Compare runs] is open, its runs are chosen; otherwise the last two. The comparison is kept together: if it does not fit on the first page, it starts the next one.],
+)
+
+The #ui[Runs] section lists the runs in the order recorded, with their length,
+including the one being recorded. Unchecking a run leaves it out of the report,
+also out of the first page. Under each run, the parts that have pages of their own:
 
 #table(columns: (34%, 66%),
   table.header([Option], [What it includes]),
   [#ui[Trends]], [The statistics, the rate, amplitude and beat error graphs and the correlations, over the whole run.],
-  [#ui[Final state]], [The real-time tab as it was when the run ended or the session was saved. Checked by default only for runs without snapshots. For the run being recorded it is #ui[State when exporting].],
-  [Snapshots], [One check box for each snapshot of the run.],
+  [#ui[Final state]], [The real-time tab as it was when the run ended or the session was saved. For the run being recorded it is #ui[State when exporting].],
+  [#ui[Snapshots]], [A menu with one check box for each snapshot of the run; the button shows how many are chosen.],
   [#ui[Current state]], [The real-time tab at the moment of exporting. Unchecked by default; not available without a valid measurement or while calibrating.],
   [#ui[Other snapshots (older files)]], [Snapshots from files saved before runs existed, if there are any.],
-  [#ui[Table of the runs on the first page]], [A summary of each run and its snapshots.],
-  [#ui[Comparison of two runs on the first page]], [The runs #ui[Before] and #ui[After]
-    side by side (see @compare). Checked when #ui[Compare runs] is open, with its runs.],
-  [#ui[Monochrome]], [Graphs in black and gray, for printing.],
-  [#ui[Include the owner]], [The owner's name, which is otherwise left out.],
 )
+
+At the bottom, #ui[Colour] or #ui[Monochrome] (graphs in black and gray, for
+printing), and the number of pages the report will have.
 
 #shot("report-dialog.png", [The dialog that chooses the contents of the report.], width: 55%)
 

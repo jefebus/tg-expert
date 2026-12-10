@@ -223,22 +223,41 @@ width: 70%)
 
 === Elegir el contenido
 
-El diálogo muestra los tramos, el más reciente primero, incluido el que se está
-grabando. Al desmarcar un tramo se omite todo lo que contiene.
+Arriba se elige el tipo de informe:
+
+- #ui[Compacto]: solo la primera página, con el proyecto, las notas, la tabla de
+  los tramos, la evaluación por posiciones y la comparación.
+- #ui[Completo]: la primera página y después cada tramo con sus tendencias, su
+  estado final y sus capturas. Es como se abre el diálogo.
+- #ui[Personalizado]: se elige solo en cuanto cambia cualquier casilla de abajo.
+
+La sección #ui[Primera página] elige lo que muestra la primera página:
+
+#table(columns: (34%, 66%),
+  table.header([Opción], [Qué incluye]),
+  [#ui[Incluir el propietario]], [El nombre del propietario en los datos del proyecto, que de otro modo se omite. Ningún tipo de informe lo cambia.],
+  [#ui[Notas del proyecto]], [Las notas generales del proyecto.],
+  [#ui[Tabla de los tramos]], [Un resumen de cada tramo y de sus capturas.],
+  [#ui[Evaluación por posiciones]], [Para cada tramo medido el tiempo suficiente en dos o más posiciones (consulte @positional).],
+  [#ui[Comparación de dos tramos]], [Los tramos #ui[Antes] y #ui[Después] lado a lado (consulte @compare). Si #ui[Comparar tramos] está abierta, se eligen sus tramos; si no, los dos últimos. La comparación no se parte: si no cabe en la primera página, empieza en la siguiente.],
+)
+
+La sección #ui[Tramos] muestra los tramos en el orden en que se grabaron, con su
+duración, incluido el que se está grabando. Al desmarcar un tramo se omite del
+informe, también de la primera página. Bajo cada tramo, las partes que tienen
+páginas propias:
 
 #table(columns: (34%, 66%),
   table.header([Opción], [Qué incluye]),
   [#ui[Tendencias]], [Las estadísticas, los gráficos de marcha, amplitud y error de batido, y las correlaciones, de todo el tramo.],
-  [#ui[Estado final]], [La pestaña de tiempo real tal como estaba al terminar el tramo o al guardar la sesión. Solo está marcado de forma predeterminada en los tramos sin capturas. En el tramo que se está grabando es #ui[Estado al exportar].],
-  [Capturas], [Una casilla para cada captura del tramo.],
+  [#ui[Estado final]], [La pestaña de tiempo real tal como estaba al terminar el tramo o al guardar la sesión. En el tramo que se está grabando es #ui[Estado al exportar].],
+  [#ui[Capturas]], [Un menú con una casilla para cada captura del tramo; el botón indica cuántas están elegidas.],
   [#ui[Estado actual]], [La pestaña de tiempo real en el momento de exportar. Desmarcado de forma predeterminada; no está disponible sin una medición válida ni durante la calibración.],
   [#ui[Otras capturas (archivos antiguos)]], [Las capturas de archivos guardados antes de que existieran los tramos, si las hay.],
-  [#ui[Tabla de los tramos en la primera página]], [Un resumen de cada tramo y de sus capturas.],
-  [#ui[Comparación de dos tramos en la primera página]], [Los tramos #ui[Antes] y #ui[Después]
-    lado a lado (consulte @compare). Marcada si #ui[Comparar tramos] está abierta, con sus tramos.],
-  [#ui[Monocromo]], [Gráficos en negro y gris, para imprimir.],
-  [#ui[Incluir el propietario]], [El nombre del propietario, que de otro modo se omite.],
 )
+
+Abajo, #ui[Color] o #ui[Monocromo] (gráficos en negro y gris, para imprimir), y
+el número de páginas que tendrá el informe.
 
 #shot("report-dialog.png", [El diálogo que elige el contenido del informe.], width: 55%)
 

@@ -222,22 +222,41 @@ width: 70%)
 
 === Den Inhalt wählen
 
-Der Dialog listet die Abschnitte auf, den neuesten zuerst, einschließlich des laufenden. Wird ein
-Abschnitt abgewählt, entfällt alles darunter.
+Oben wird die Art des Berichts gewählt:
+
+- #ui[Kompakt]: nur die erste Seite, mit dem Projekt, den Notizen, der Tabelle der
+  Abschnitte, der Lagenbewertung und dem Vergleich.
+- #ui[Vollständig]: die erste Seite, dann jeder Abschnitt mit seinem Verlauf, seinem
+  Endstand und seinen Aufnahmen. So öffnet sich der Dialog.
+- #ui[Benutzerdefiniert]: wird von selbst gewählt, sobald ein Kästchen darunter geändert wird.
+
+Der Bereich #ui[Erste Seite] wählt, was die erste Seite zeigt:
+
+#table(columns: (34%, 66%),
+  table.header([Option], [Was sie enthält]),
+  [#ui[Eigentümer aufnehmen]], [Der Name des Eigentümers in den Projektangaben, der sonst weggelassen wird. Keine Art von Bericht ändert ihn.],
+  [#ui[Notizen des Projekts]], [Die allgemeinen Notizen des Projekts.],
+  [#ui[Tabelle der Abschnitte]], [Eine Übersicht über jeden Abschnitt und seine Aufnahmen.],
+  [#ui[Lagenbewertung]], [Für jeden Abschnitt, der lange genug in zwei oder mehr Lagen gemessen wurde (siehe @positional).],
+  [#ui[Vergleich zweier Abschnitte]], [Die Abschnitte #ui[Vorher] und #ui[Nachher] nebeneinander (siehe @compare). Ist #ui[Abschnitte vergleichen] offen, werden dessen Abschnitte gewählt, sonst die letzten zwei. Der Vergleich wird nicht geteilt: passt er nicht auf die erste Seite, beginnt er auf der nächsten.],
+)
+
+Der Bereich #ui[Abschnitte] listet die Abschnitte in der Reihenfolge der Aufzeichnung
+mit ihrer Dauer auf, einschließlich des laufenden. Wird ein Abschnitt abgewählt,
+fehlt er im Bericht, auch auf der ersten Seite. Unter jedem Abschnitt die Teile mit
+eigenen Seiten:
 
 #table(columns: (34%, 66%),
   table.header([Option], [Was sie enthält]),
   [#ui[Verlauf]], [Die Statistik, die Diagramme von Gangabweichung, Amplitude und Abfallfehler und die Korrelationen, über den ganzen Abschnitt.],
-  [#ui[Endstand]], [Der Echtzeit-Reiter, wie er am Ende des Abschnitts oder beim Speichern der Sitzung war. Standardmäßig nur bei Abschnitten ohne Aufnahmen gewählt. Für den laufenden Abschnitt heißt er #ui[Stand beim Export].],
-  [Aufnahmen], [Ein Kästchen für jede Aufnahme des Abschnitts.],
+  [#ui[Endstand]], [Der Echtzeit-Reiter, wie er am Ende des Abschnitts oder beim Speichern der Sitzung war. Für den laufenden Abschnitt heißt er #ui[Stand beim Export].],
+  [#ui[Aufnahmen]], [Ein Menü mit einem Kästchen für jede Aufnahme des Abschnitts; die Schaltfläche zeigt, wie viele gewählt sind.],
   [#ui[Aktueller Stand]], [Der Echtzeit-Reiter im Moment des Exports. Standardmäßig nicht gewählt; ohne gültige Messung oder während der Kalibrierung nicht verfügbar.],
   [#ui[Weitere Aufnahmen (ältere Dateien)]], [Aufnahmen aus Dateien, die vor Einführung der Abschnitte gespeichert wurden, sofern vorhanden.],
-  [#ui[Tabelle der Abschnitte auf der ersten Seite]], [Eine Übersicht über jeden Abschnitt und seine Aufnahmen.],
-  [#ui[Vergleich zweier Abschnitte auf der ersten Seite]], [Die Abschnitte #ui[Vorher] und #ui[Nachher]
-    nebeneinander (siehe @compare). Angekreuzt, wenn #ui[Abschnitte vergleichen] offen ist, mit dessen Abschnitten.],
-  [#ui[Schwarzweiß]], [Diagramme in Schwarz und Grau, zum Drucken.],
-  [#ui[Eigentümer aufnehmen]], [Der Name des Eigentümers, der sonst weggelassen wird.],
 )
+
+Unten #ui[Farbe] oder #ui[Schwarzweiß] (Diagramme in Schwarz und Grau, zum Drucken)
+und die Zahl der Seiten, die der Bericht haben wird.
 
 #shot("report-dialog.png", [Der Dialog zur Wahl des Berichtsinhalts.], width: 55%)
 

@@ -51,6 +51,7 @@ struct report_run {
 	int show_state;
 	struct report_measurement *snapshots; // in the order taken
 	int snapshot_count;
+	int show_pages; // its own pages (heading, notes and the parts above); 0 = only the first page
 	int snapshots_taken; // in the session, chosen or not (summary table)
 };
 
@@ -68,6 +69,8 @@ struct report_data {
 	char *date;			 // when it was exported, "YYYY-MM-DD HH:MM"
 	double paperstrip_tick_seconds, paperstrip_window_seconds;
 	int summary;		 // the table of the runs on the first page
+	int notes;		 // the notes of the project on the first page
+	int positional;		 // the positional evaluation of the runs on the first page
 	struct report_run *runs; // in chronological order
 	int run_count;
 	struct report_measurement current; // the real-time tab, frozen, or no snapshot
@@ -106,5 +109,12 @@ int report_render(cairo_t *cr, const struct report_data *d, int total_pages);
  * @return Zero on success, or a REPORT_ERROR_* code.
  */
 int report_write_pdf(const char *path, const struct report_data *d);
+
+/**
+ * @brief The pages the report would have, drawn without a file.
+ * @param d The report.
+ * @return The number of pages.
+ */
+int report_count_pages(const struct report_data *d);
 
 #endif

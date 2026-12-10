@@ -684,7 +684,7 @@ static void report_header(struct report *r)
 	const struct project_metadata *m = &r->d->project;
 	info_panel(r);
 	rule(r, 10);
-	if(text_set(m->notes)) {
+	if(r->d->notes && text_set(m->notes)) {
 		/* TRANSLATORS: heading of the notes in the PDF report */
 		heading(r, _("Notes"), SIZE_H2, 0, 2 * SIZE_BODY);
 		markdown(r, m->notes);
@@ -1301,7 +1301,9 @@ static void comparison_summary(struct report *r)
 	gchar *title = g_strdup_printf(
 		/* TRANSLATORS: PDF report: heading of the comparison of two runs; "Run 1 → Run 2" */
 		_("Comparison: %s \xE2\x86\x92 %s"), cmp->before, cmp->after);
-	heading(r, title, SIZE_H2, 10, 80);
+	// Its tables together, on the next page if they do not fit: about 20 pt a row
+	int lines = (c.named_positions ? c.position_count + 1 : 0) + 4;
+	heading(r, title, SIZE_H2, 10, lines * 20 + 30);
 	g_free(title);
 	enum {
 		COLS = 5
@@ -1419,10 +1421,10 @@ int report_render(cairo_t *cr, const struct report_data *d, int total_pages)
 	header(&r);
 	report_header(&r);
 	if(d->summary && d->run_count) runs_summary(&r);
-	positional_summary(&r);
+	if(d->positional) positional_summary(&r);
 	comparison_summary(&r);
 	for(int i = 0; i < d->run_count; i++)
-		report_run(&r, &d->runs[i]);
+		if(d->runs[i].show_pages) report_run(&r, &d->runs[i]);
 	if(d->current.snapshot)
 		/* TRANSLATORS: PDF report, under the heading of the current state */
 		report_measurement(&r, &d->current,
@@ -1536,6 +1538,16 @@ static int pdf_writer(FILE *f, void *data)
 	return render_pdf(write_to_file, f, d, pages, NULL);
 }
 #endif
+
+int report_count_pages(const struct report_data *d)
+{
+	cairo_surface_t *s = cairo_recording_surface_create(CAIRO_CONTENT_COLOR_ALPHA, NULL);
+	cairo_t *cr = cairo_create(s);
+	int n = report_render(cr, d, 0);
+	cairo_destroy(cr);
+	cairo_surface_destroy(s);
+	return n;
+}
 
 int report_write_pdf(const char *path, const struct report_data *d)
 {

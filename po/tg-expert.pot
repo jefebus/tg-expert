@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-09 20:15+0100\n"
+"POT-Creation-Date: 2026-12-10 06:05+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
 msgid ""
 "Sets the cutoff for both the raw-audio high-pass and the tick-envelope low-"
@@ -2483,6 +2484,7 @@ msgstr ""
 
 #. TRANSLATORS: title of the window of Tools > Positional evaluation
 #. TRANSLATORS: PDF report: heading of the positional evaluation on the first page
+#. TRANSLATORS: Export report dialog: the evaluation of the positions on the first page
 msgid "Positional evaluation"
 msgstr ""
 
@@ -2525,6 +2527,7 @@ msgstr ""
 
 #. TRANSLATORS: heading of the PDF report: the long-term statistics and
 #. * graphs of a run, as on the Trend page
+#. TRANSLATORS: Export report dialog: the Trend page of a run: statistics, graphs, correlations
 msgid "Trends"
 msgstr ""
 
@@ -2554,6 +2557,7 @@ msgid ""
 msgstr ""
 
 #. TRANSLATORS: PDF report: heading of the table of the runs on the first page
+#. TRANSLATORS: Export report dialog: the runs, with their pages
 msgid "Runs"
 msgstr ""
 
@@ -2608,15 +2612,15 @@ msgid ""
 "were taken."
 msgstr ""
 
-#. TRANSLATORS: Export report dialog: the Trend page contents of a run
-msgid "Trends: statistics, graphs and correlations"
+#. TRANSLATORS: Export report dialog: the snapshots of a run chosen, "Snapshots 2/3"
+#, c-format
+msgid "Snapshots %d/%d"
 msgstr ""
 
 msgid "This run has no Trend readings."
 msgstr ""
 
-#. TRANSLATORS: Export report dialog: the real-time tab at the end of a
-#. * run. Checked by default only for runs without snapshots
+#. TRANSLATORS: Export report dialog: the real-time tab at the end of a run
 msgid "State when exporting"
 msgstr ""
 
@@ -2624,6 +2628,10 @@ msgid "Final state"
 msgstr ""
 
 msgid "There is no measurement with a waveform in this run."
+msgstr ""
+
+#. TRANSLATORS: Export report dialog: a run without snapshots
+msgid "No snapshots"
 msgstr ""
 
 #, c-format
@@ -2648,17 +2656,78 @@ msgstr ""
 msgid "Current state"
 msgstr ""
 
+#. TRANSLATORS: Export report dialog: the length of the report
+#, c-format
+msgid "%d page"
+msgid_plural "%d pages"
+msgstr[0] ""
+msgstr[1] ""
+
+#. TRANSLATORS: Export report dialog: what the Compact report has
+msgid ""
+"The first page alone: the project, the notes, the runs, the positional "
+"evaluation and the comparison."
+msgstr ""
+
+#. TRANSLATORS: Export report dialog: what the Complete report has
+msgid ""
+"The first page, then each run with its Trends, its final state and its "
+"snapshots."
+msgstr ""
+
+#. TRANSLATORS: Export report dialog: what the Custom report has
+msgid "The parts chosen below."
+msgstr ""
+
 #. TRANSLATORS: button of the Export report dialog
 msgid "_Export"
 msgstr ""
 
-#. TRANSLATORS: Export report dialog: the parts of the report
-msgid "Contents"
+#. TRANSLATORS: Export report dialog: a report of one page
+msgid "Compact"
+msgstr ""
+
+#. TRANSLATORS: Export report dialog: a report with everything
+msgid "Complete"
+msgstr ""
+
+#. TRANSLATORS: Export report dialog: a report with the parts chosen
+msgid "Custom"
+msgstr ""
+
+#. TRANSLATORS: Export report dialog: what the first page of the report has
+msgid "First page"
+msgstr ""
+
+#. TRANSLATORS: Export report dialog: the owner in the project data; unchecked by default
+msgid "Include the owner"
+msgstr ""
+
+msgid "The project has no owner."
+msgstr ""
+
+#. TRANSLATORS: Export report dialog: the notes of the project on the first page
+msgid "Notes of the project"
+msgstr ""
+
+msgid "The project has no notes."
+msgstr ""
+
+#. TRANSLATORS: Export report dialog: the table of the runs on the first page
+msgid "Table of the runs"
 msgstr ""
 
 msgid "There are no runs in the session."
 msgstr ""
 
+#. TRANSLATORS: Export report dialog: two runs side by side on the first page
+msgid "Comparison of two runs"
+msgstr ""
+
+msgid "There are not two runs in the session."
+msgstr ""
+
+#. TRANSLATORS: Export report dialog; unchecked by default
 msgid "Current state: the real-time tab, frozen when exporting"
 msgstr ""
 
@@ -2672,31 +2741,12 @@ msgstr ""
 msgid "Other snapshots (older files)"
 msgstr ""
 
-#. TRANSLATORS: Export report dialog: colour, owner
-msgid "Options"
-msgstr ""
-
-#. TRANSLATORS: Export report dialog: the table of the runs on the first page
-msgid "Table of the runs on the first page"
-msgstr ""
-
-#. TRANSLATORS: Export report dialog: two runs side by side on the first page
-msgid "Comparison of two runs on the first page"
-msgstr ""
-
-msgid "There are not two runs in the session."
-msgstr ""
-
 #. TRANSLATORS: Export report dialog: graphs in colour
 msgid "Colour"
 msgstr ""
 
 #. TRANSLATORS: Export report dialog: graphs in black and grey, for printing
 msgid "Monochrome"
-msgstr ""
-
-#. TRANSLATORS: Export report dialog; unchecked by default
-msgid "Include the owner"
 msgstr ""
 
 msgid "Elapsed time (s)"
