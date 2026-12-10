@@ -39,6 +39,8 @@ extern uint64_t timestamp;
 extern pthread_mutex_t audio_mutex;
 extern int audio_mutex_initialized;
 extern float input_level;
+extern float input_peak;
+extern unsigned input_clips;
 
 /* Data for the callback of the input device to use */
 struct callback_info {

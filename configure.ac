@@ -17,6 +17,18 @@ PKG_CHECK_MODULES([FFTW], [fftw3f])
 # Both come with GTK 3; checked here so that a Cairo without PDF is reported.
 PKG_CHECK_MODULES([CAIRO_PDF], [cairo-pdf pangocairo])
 
+# The level of the input in the operating system (src/ui/input_volume*.c): WASAPI on
+# Windows, Core Audio on macOS, and on Linux libpulse, which is optional: without it
+# the audio settings show the level but cannot change it.
+AS_IF([test x$OS = xWindows_NT],
+      [INPUT_VOLUME_LIBS="-lole32"],
+      [test x`uname -s` = xDarwin],
+      [INPUT_VOLUME_LIBS="-framework CoreAudio -framework CoreFoundation"],
+      [PKG_CHECK_MODULES([PULSE], [libpulse],
+                         [AC_DEFINE([HAVE_PULSE], [1], [The input volume is set through libpulse])],
+                         [AC_MSG_WARN([libpulse not found: the level of the input cannot be changed from the program])])])
+AC_SUBST([INPUT_VOLUME_LIBS])
+
 # style.css and the other resources of the window are compiled into the program
 AC_PATH_PROG([GLIB_COMPILE_RESOURCES], [glib-compile-resources])
 AS_IF([test x$GLIB_COMPILE_RESOURCES = x], [AC_MSG_ERROR([glib-compile-resources not found (it comes with GLib's development files)])])

@@ -25,8 +25,16 @@ zeigt den verwendeten Eingang.], width: 55%)
   Raten, die das Gerät akzeptiert, aus 22.05, 32, 44.1 und 48 kHz. 44.1 kHz ist ein guter
   Standardwert. Eine höhere Rate ist nicht immer besser, besonders bei einem rauschenden
   Mikrofon: Verwenden Sie die niedrigste, die einen stabilen Messwert liefert.
-/ Eingangspegel: eine Anzeige für den Pegel des eingehenden Signals in dBFS, die bei
-  geöffnetem Dialog aktualisiert wird.
+/ Eingangspegel: die Spitzen des eingehenden Signals in dBFS, bei geöffnetem Dialog
+  aktualisiert. Der Balken springt mit jedem Tick hoch und fällt langsam zurück; die Zahl
+  daneben ist die höchste Spitze der letzten Augenblicke. #ui[CLIP] leuchtet einige
+  Sekunden, wenn ein Sample den Vollausschlag erreicht. Darunter die höchste Spitze seit
+  dem Öffnen des Dialogs und die übersteuerten Samples.
+/ Eingangspegel des Systems: die Eingangslautstärke des Mikrofons in den
+  Soundeinstellungen des Systems, die diese Einstellung ebenfalls ändert, auch für andere
+  Programme. #ui[Einstellen] verstellt sie selbst (siehe unten). Unter Linux braucht es eine
+  Version mit PulseAudio, das auch PipeWire bereitstellt. Wird der Eingang im System nicht
+  gefunden, sagt der Dialog es, und der Pegel wird in den Einstellungen des Systems gesetzt.
 
 Änderungen wirken sofort und gelten auch beim nächsten Start.
 
@@ -38,13 +46,23 @@ Kalibrierung lässt sich nichts ändern. Der Dialog weist in diesen Fällen dara
 
 == Den Eingangspegel prüfen
 
-Halten Sie die Uhr an das Mikrofon und beobachten Sie die Anzeige.
+Halten Sie die Uhr an das Mikrofon und beobachten Sie die Anzeige. Am besten liegen die
+Spitzen der Ticks zwischen −12 und −3 dBFS: Der Balken wird über −12 dBFS gelb und über
+−3 dBFS rot.
 
-- Bewegt sie sich kaum, ist das falsche Gerät gewählt oder die Verstärkung zu niedrig.
-  Erhöhen Sie die Mikrofonverstärkung in den Soundeinstellungen des Betriebssystems.
-- Bleibt sie nahe 0 dBFS, ist der Eingang übersteuert. Verringern Sie die Verstärkung.
+- Bewegt sie sich kaum, ist das falsche Gerät gewählt oder der Pegel zu niedrig. Erhöhen
+  Sie den #ui[Eingangspegel des Systems].
+- Leuchtet #ui[CLIP], werden die Spitzen der Ticks abgeschnitten, und die Messung kann
+  fehlschlagen. Senken Sie den Pegel.
 - Beim Klopfen auf das Mikrofon sollte die Anzeige ausschlagen. Tut sie das nicht, hört das
   Programm ein anderes Gerät ab.
+
+#ui[Einstellen] übernimmt das: Mit der Uhr in Ruhe auf dem Mikrofon misst es die Spitzen
+jeweils zwei Sekunden lang und verstellt den Pegel, bis sie um −6 dBFS liegen, ohne
+Übersteuerung. Es dauert einige Sekunden und meldet das Ergebnis: eingestellt, oder dass
+der Pegel am Anschlag ist und das Mikrofon näher oder weiter weg muss. #ui[Beenden] hält es
+an, wo es ist. Der Pegel ist der des Eingangs im System, also gilt er auch für andere
+Programme.
 
 Das Uhrsymbol in der Ergebnistabelle zeigt, ob das Programm einen Schlag erkennt (siehe
 @main-window).

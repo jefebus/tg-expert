@@ -2,7 +2,39 @@
 #include <glib/gstdio.h>
 
 #include "../src/core/audio_buffer.h"
+#include "../src/ui/input_volume.h"
 #include "ui_harness.h"
+
+double ui_input_volume = 0.5;
+static int volume_open;
+
+static int fake_volume_open(const char *name, int is_default)
+{
+	volume_open = ui_input_volume >= 0 && (is_default || input_volume_name_matches(name, "Fake mic"));
+	return !volume_open;
+}
+
+static int fake_volume_get(double *v)
+{
+	if(!volume_open || ui_input_volume < 0) return 1;
+	*v = ui_input_volume;
+	return 0;
+}
+
+static int fake_volume_set(double v)
+{
+	if(!volume_open) return 1;
+	ui_input_volume = v;
+	return 0;
+}
+
+static void fake_volume_close(void)
+{
+	volume_open = 0;
+}
+
+static const struct input_volume_backend fake_volume = {
+	"Test", fake_volume_open, fake_volume_get, fake_volume_set, fake_volume_close};
 
 #define WAIT_S 60 // for what takes well under a second; the sanitizers are slow
 #define SIGNAL_S 20
@@ -185,6 +217,8 @@ void ui_init(void)
 	g_log_set_always_fatal(G_LOG_FATAL_MASK | G_LOG_LEVEL_CRITICAL);
 	gtk_disable_setlocale(); // as main() does: numbers with a point
 	tg_dialog_opened = answer;
+	// Never the input volume of the computer the tests run on
+	input_volume_use_backend(&fake_volume);
 }
 
 void ui_finish(void)

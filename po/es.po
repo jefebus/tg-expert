@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 13:24+0100\n"
+"POT-Creation-Date: 2026-12-10 15:16+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -622,6 +622,60 @@ msgstr ""
 "No se pudo abrir la salida seleccionada; la escucha en directo está "
 "desactivada."
 
+#. TRANSLATORS: Audio settings, under the input level: the highest peak since the
+#. * dialog opened (%s is "−6 dBFS") and how many samples reached full scale
+#, c-format
+msgid "Highest %s · clipped samples: %u"
+msgstr "Máximo %s · muestras recortadas: %u"
+
+#. TRANSLATORS: Audio settings: Adjust ended well
+msgid "Adjusted: the peaks of the ticks are around −6 dBFS."
+msgstr "Ajustado: los picos de los tics están en torno a −6 dBFS."
+
+msgid ""
+"The level is at its highest and the ticks are still weak: bring the "
+"microphone closer to the watch, or use a preamplifier."
+msgstr "El nivel está al máximo y los tics siguen débiles: acerque el micrófono al reloj o use un preamplificador."
+
+msgid ""
+"No ticks heard, even at the highest level: is the watch on the microphone, "
+"and the right input chosen?"
+msgstr "No se oyen tics ni con el nivel al máximo: ¿está el reloj sobre el micrófono y elegida la entrada correcta?"
+
+msgid ""
+"The input still clips at the lowest level: move the microphone away a "
+"little, or lower the gain of the preamplifier."
+msgstr "La entrada sigue recortando con el nivel al mínimo: aleje un poco el micrófono o baje la ganancia del preamplificador."
+
+msgid ""
+"The level did not settle: the noise may come and go. Try again in silence."
+msgstr "El nivel no se ha estabilizado: puede que el ruido vaya y venga. Vuelva a intentarlo en silencio."
+
+#. TRANSLATORS: Audio settings: the button that sets the level of the input by itself
+msgid "_Adjust"
+msgstr "_Ajustar"
+
+msgid ""
+"This build cannot change the level of the input: use the sound settings of "
+"the system."
+msgstr "Esta versión no puede cambiar el nivel de la entrada: use los ajustes de sonido del sistema."
+
+msgid "A recording is the input: it has no level to change."
+msgstr "La entrada es una grabación: no tiene nivel que cambiar."
+
+msgid ""
+"The level of this input cannot be changed from here: use the sound settings "
+"of the system."
+msgstr "El nivel de esta entrada no se puede cambiar desde aquí: use los ajustes de sonido del sistema."
+
+#. TRANSLATORS: Audio settings: Adjust is running; the button stops it
+#. TRANSLATORS: guided measurement: stop it before the end
+msgid "_Stop"
+msgstr "_Detener"
+
+msgid "Adjusting: let the watch tick on the microphone, in silence."
+msgstr "Ajustando: deje que el reloj suene sobre el micrófono, en silencio."
+
 msgid "Audio settings"
 msgstr "Ajustes de audio"
 
@@ -653,8 +707,36 @@ msgstr "Solo se muestran las frecuencias que admite el dispositivo de entrada."
 msgid "Sample rate"
 msgstr "Frecuencia de muestreo"
 
+msgid ""
+"The highest peak of the last moments. The ticks are best with peaks between "
+"−12 and −3 dBFS."
+msgstr "El pico más alto de los últimos instantes. Los tics se miden mejor con picos entre −12 y −3 dBFS."
+
+#. TRANSLATORS: Audio settings: lit while the input clips. Short, in capitals
+msgid "CLIP"
+msgstr "RECORTE"
+
+msgid ""
+"Lit for a few seconds when a sample reaches full scale: the tops of the "
+"ticks are cut, and the measurement can go wrong. Lower the level."
+msgstr "Se enciende unos segundos cuando una muestra llega al fondo de escala: los picos de los tics se recortan y la medición puede fallar. Baje el nivel."
+
 msgid "Input level"
 msgstr "Nivel de entrada"
+
+msgid ""
+"The input volume of the microphone in the sound settings of the system. A "
+"change also applies to other programs."
+msgstr "El volumen de entrada del micrófono en los ajustes de sonido del sistema. El cambio afecta también a otros programas."
+
+msgid ""
+"Moves the level until the peaks of the ticks are around −6 dBFS, without "
+"clipping. Takes a few seconds."
+msgstr "Mueve el nivel hasta que los picos de los tics quedan en torno a −6 dBFS, sin recortar. Tarda unos segundos."
+
+#. TRANSLATORS: Audio settings: the input volume in the sound settings of the system (%)
+msgid "System input level (%)"
+msgstr "Nivel de entrada del sistema (%)"
 
 #. TRANSLATORS: Audio settings: heading of the live listening settings (output, volume)
 msgid "Listening"
@@ -908,10 +990,6 @@ msgstr ""
 #. TRANSLATORS: power reserve test: go on until the watch stops
 msgid "_Continue"
 msgstr "_Continuar"
-
-#. TRANSLATORS: guided measurement: stop it before the end
-msgid "_Stop"
-msgstr "_Detener"
 
 #. TRANSLATORS: guided measurement: step of the sequence, "Position 2 of 5"
 #, c-format
@@ -1260,7 +1338,6 @@ msgid "%s (in progress)"
 msgstr "%s (en curso)"
 
 #. TRANSLATORS: Compare runs: heading of the columns of the time measured
-#. TRANSLATORS: PDF report, comparison: heading over the time of each run
 msgid "Time"
 msgstr "Tiempo"
 
@@ -1316,7 +1393,15 @@ msgid ""
 "higher amplitude, or smaller beat error); red indicates deterioration. “By "
 "position” shows the average positional evaluation for each run, while “Whole "
 "run” includes all settled readings."
-msgstr "El cambio se calcula restando el valor anterior del valor posterior. Por ejemplo, si la marcha pasa de +10 a −3 s/d, el cambio es −13. La columna «Hacia 0» indica cuánto se acercó a 0 la marcha o la diferencia entre posiciones; en este ejemplo, +7. El verde indica una mejora (una marcha más cercana a 0, una amplitud mayor o un error de batido menor); el rojo indica un empeoramiento. «Por posición» muestra la evaluación posicional media de cada tramo, mientras que «Tramo completo» incluye todas las lecturas estabilizadas."
+msgstr ""
+"El cambio se calcula restando el valor anterior del valor posterior. Por "
+"ejemplo, si la marcha pasa de +10 a −3 s/d, el cambio es −13. La columna "
+"«Hacia 0» indica cuánto se acercó a 0 la marcha o la diferencia entre "
+"posiciones; en este ejemplo, +7. El verde indica una mejora (una marcha más "
+"cercana a 0, una amplitud mayor o un error de batido menor); el rojo indica "
+"un empeoramiento. «Por posición» muestra la evaluación posicional media de "
+"cada tramo, mientras que «Tramo completo» incluye todas las lecturas "
+"estabilizadas."
 
 msgid "Two runs are needed: record or open a session with more than one."
 msgstr "Hacen falta dos tramos: grabe o abra una sesión con más de uno."
@@ -3064,7 +3149,11 @@ msgid ""
 "difference between positions, came nearer to 0: from +10 to −3 s/d, a change "
 "of −13 and 7 closer to 0. ▲ better, ▼ worse: a rate closer to 0, a higher "
 "amplitude, a smaller beat error."
-msgstr "Cambio es después menos antes; hacia 0 es cuánto se acercó a 0 la marcha, o la diferencia entre posiciones: de +10 a −3 s/d, un cambio de −13 y 7 más cerca de 0. ▲ mejor, ▼ peor: una marcha más cerca de 0, una amplitud mayor, un error de batido menor."
+msgstr ""
+"Cambio es después menos antes; hacia 0 es cuánto se acercó a 0 la marcha, o "
+"la diferencia entre posiciones: de +10 a −3 s/d, un cambio de −13 y 7 más "
+"cerca de 0. ▲ mejor, ▼ peor: una marcha más cerca de 0, una amplitud mayor, "
+"un error de batido menor."
 
 #. TRANSLATORS: PDF report, under the heading of the final state of the run being recorded
 msgid "The real-time tab when the report was exported; the run goes on."

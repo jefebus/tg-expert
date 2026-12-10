@@ -27,8 +27,16 @@ borde inferior muestra la entrada en uso.], width: 55%)
   muestran las que admite el dispositivo, entre 22.05, 32, 44.1 y 48 kHz. 44.1 kHz es
   un buen valor de partida. Una frecuencia mayor no siempre es mejor, sobre todo con
   un micrófono ruidoso: use la más baja que dé una lectura estable.
-/ Nivel de entrada: un medidor del nivel de la señal recibida, en dBFS, que se
-  actualiza mientras el diálogo está abierto.
+/ Nivel de entrada: los picos de la señal recibida, en dBFS, actualizados mientras
+  el diálogo está abierto. La barra sube con cada tic y baja despacio; la cifra de
+  al lado es el pico más alto de los últimos instantes. #ui[RECORTE] se enciende
+  unos segundos cuando una muestra llega al fondo de escala. Debajo, el pico más alto
+  desde que se abrió el diálogo y las muestras recortadas.
+/ Nivel de entrada del sistema: el volumen de entrada del micrófono en los ajustes de
+  sonido del sistema, que este ajuste también cambia, también para otros programas.
+  #ui[Ajustar] lo mueve solo (vea más abajo). En Linux necesita una versión con
+  PulseAudio, que PipeWire también ofrece. Cuando la entrada no se encuentra en el
+  sistema, el diálogo lo indica, y el nivel se ajusta en los ajustes del sistema.
 
 Los cambios se aplican enseguida y se conservan para el próximo inicio.
 
@@ -40,14 +48,23 @@ la calibración no se puede cambiar nada. El diálogo lo indica en esos casos.
 
 == Comprobar el nivel de entrada
 
-Sujete el reloj contra el micrófono y observe el medidor.
+Sujete el reloj contra el micrófono y observe el medidor. Los tics se miden mejor
+con picos entre −12 y −3 dBFS: la barra se vuelve ámbar por encima de −12 dBFS y roja
+por encima de −3 dBFS.
 
-- Si apenas se mueve, está seleccionado otro dispositivo o la ganancia es demasiado
-  baja. Suba la ganancia del micrófono en los ajustes de sonido del sistema
-  operativo.
-- Si se queda cerca de 0 dBFS, la entrada está saturada. Baje la ganancia.
+- Si apenas se mueve, está seleccionado otro dispositivo o el nivel es demasiado
+  bajo. Suba el #ui[Nivel de entrada del sistema].
+- Si se enciende #ui[RECORTE], los picos de los tics se recortan y la medición puede
+  fallar. Baje el nivel.
 - Al dar un golpecito al micrófono, el medidor debe saltar. Si no lo hace, el
   programa está escuchando otro dispositivo.
+
+#ui[Ajustar] lo hace por usted: con el reloj sonando sobre el micrófono, en silencio,
+mide los picos durante dos segundos cada vez y mueve el nivel hasta que quedan en
+torno a −6 dBFS, sin recortar. Tarda unos segundos e indica cómo ha ido: ajustado, o
+que el nivel está en su extremo y hay que acercar o alejar el micrófono.
+#ui[Detener] lo para donde esté. El nivel es el de la entrada en el sistema, así que
+también lo reciben otros programas.
 
 El icono de reloj de la tabla de resultados indica si el programa reconoce un batido
 (consulte @main-window).

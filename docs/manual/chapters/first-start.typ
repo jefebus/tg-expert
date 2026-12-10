@@ -25,8 +25,16 @@ bottom shows the input in use.], width: 55%)
   device accepts are listed, out of 22.05, 32, 44.1 and 48 kHz. 44.1 kHz is
   a good default. A higher rate isn't always better, especially with a noisy
   microphone: use the lowest rate that gives a stable reading.
-/ Input level: a meter showing the level of the incoming signal in dBFS,
-  updated while the dialog is open.
+/ Input level: the peaks of the incoming signal in dBFS, updated while the
+  dialog is open. The bar jumps up with each tick and falls back slowly; the
+  figure beside it is the highest peak of the last moments. #ui[CLIP] lights for
+  a few seconds when a sample reaches full scale. Under it, the highest peak since
+  the dialog opened and the samples that clipped.
+/ System input level: the input volume of the microphone in the sound settings
+  of the system, which this setting changes too, also for other programs.
+  #ui[Adjust] moves it by itself (see below). On Linux it needs a build with
+  PulseAudio, which PipeWire also serves. When the input cannot be found in the
+  system, the dialog says so, and the level is set in the system's own settings.
 
 Changes take effect at once and are used at the next start.
 
@@ -38,13 +46,23 @@ changed during calibration. The dialog says so when that is the case.
 
 == Checking the input level
 
-Hold the watch against the microphone and watch the meter.
+Hold the watch against the microphone and watch the meter. The ticks are best
+with peaks between −12 and −3 dBFS: the bar turns amber over −12 dBFS and red
+over −3 dBFS.
 
-- If the meter barely moves, the wrong device is selected or the gain is too
-  low. Raise the microphone gain in the operating system's sound settings.
-- If the meter stays near 0 dBFS, the input is overloaded. Lower the gain.
+- If the meter barely moves, the wrong device is selected or the level is too
+  low. Raise the #ui[System input level].
+- If #ui[CLIP] lights, the tops of the ticks are cut and the measurement can go
+  wrong. Lower the level.
 - Tapping the microphone should make the meter jump. If it doesn't, the
   program is listening to a different device.
+
+#ui[Adjust] does it for you: with the watch ticking on the microphone, in
+silence, it measures the peaks for two seconds at a time and moves the level
+until they are around −6 dBFS, without clipping. It takes a few seconds, and
+says how it went: done, or that the level is at its end and the microphone
+should be moved closer or further. #ui[Stop] ends it where it is. The level is
+that of the input in the system, so other programs get it too.
 
 The clock icon in the results table tells you whether the program recognizes a
 beat (see @main-window).

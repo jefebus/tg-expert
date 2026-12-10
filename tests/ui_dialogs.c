@@ -389,7 +389,59 @@ static int level_shown(const char *line)
 static int level_is_half(struct main_window *w)
 {
 	UNUSED(w);
-	return level_shown("\n-6 dBFS\n");
+	return level_shown("\n\xE2\x88\x92"
+			   "6 dBFS\n");
+}
+
+/* The label of that text in root */
+static GtkWidget *find_label(GtkWidget *root, const char *text)
+{
+	for(int i = 0;; i++) {
+		GtkWidget *l = ui_nth(root, GTK_TYPE_LABEL, i);
+		if(!l || !strcmp(gtk_label_get_text(GTK_LABEL(l)), text)) return l;
+	}
+}
+
+static int clip_lit(struct main_window *w)
+{
+	UNUSED(w);
+	return gtk_widget_get_opacity(find_label(ui_window(AUDIO), "CLIP")) == 1;
+}
+
+static GtkRange *system_scale(void)
+{
+	return GTK_RANGE(ui_nth(ui_window(AUDIO), GTK_TYPE_SCALE, 0));
+}
+
+static int scale_at_40(struct main_window *w)
+{
+	UNUSED(w);
+	return fabs(gtk_range_get_value(system_scale()) - 40) < 0.5;
+}
+
+/* Adjust listens to the ticks a while: the input goes on as the condition is asked */
+static float adjust_sample;
+
+static void feed_adjust(void)
+{
+	static float x[2 * 441];
+	for(int i = 0; i < 2 * 441; i++)
+		x[i] = i % 100 ? 0 : adjust_sample; // a tick now and then, silence between
+	pa_fake_feed(x, 441);
+}
+
+static int volume_lowered(struct main_window *w)
+{
+	UNUSED(w);
+	feed_adjust();
+	return ui_input_volume < 0.39;
+}
+
+static int adjust_ended(struct main_window *w)
+{
+	UNUSED(w);
+	feed_adjust();
+	return level_shown("Adjusted:");
 }
 
 static int no_level(struct main_window *w)
@@ -427,6 +479,9 @@ static void test_audio_input(struct main_window *w)
 	ui_wait(w, audio_restarted);
 	CHECK(w->audio_device == 2 && pa_fake.input->device == 2 && w->nominal_sr == 48000);
 	CHECK(!strcmp(w->audio_device_name, "Fake mono mic"));
+	/* The system has no level for this input */
+	CHECK_SHOWN(dialog, "The level of this input cannot be changed from here");
+	CHECK(!gtk_widget_is_sensitive(GTK_WIDGET(system_scale())));
 	/* and otherwise takes the default one */
 	pa_fake.rates[3] = 0;
 	choose_audio(DEVICE, 0);
@@ -440,6 +495,39 @@ static void test_audio_input(struct main_window *w)
 	for(int i = 0; i < 50; i++)
 		pa_fake_feed(loud, 4410);
 	ui_wait(w, level_is_half);
+	CHECK_SHOWN(dialog, "clipped samples: 0");
+	CHECK(gtk_widget_get_opacity(find_label(dialog, "CLIP")) < 1);
+	/* A sample at full scale: CLIP lights, and it is counted in each channel */
+	static float clipped[2 * 441];
+	for(int i = 0; i < 2 * 441; i++)
+		clipped[i] = i % 2 ? -1.0f : 1.0f;
+	pa_fake_feed(clipped, 441);
+	ui_wait(w, clip_lit);
+	CHECK_SHOWN(dialog, "Highest 0 dBFS \xC2\xB7 clipped samples: 882");
+
+	/* The level of the input in the system: on the scale, and set from it */
+	CHECK(gtk_widget_is_sensitive(GTK_WIDGET(system_scale())));
+	CHECK(fabs(gtk_range_get_value(system_scale()) - 50) < 0.5);
+	gtk_range_set_value(system_scale(), 30);
+	CHECK(fabs(ui_input_volume - 0.3) < 1e-6);
+	ui_input_volume = 0.4; // changed in the sound settings of the system
+	ui_wait(w, scale_at_40);
+
+	/* Adjust, stopped at once */
+	ui_click(ui_button(dialog, "_Adjust"));
+	CHECK_SHOWN(dialog, "Adjusting: let the watch tick on the microphone");
+	CHECK(!gtk_widget_is_sensitive(GTK_WIDGET(system_scale())));
+	ui_click(ui_button(dialog, "_Stop"));
+	CHECK_NOT_SHOWN(dialog, "Adjusting:");
+	CHECK(gtk_widget_is_sensitive(GTK_WIDGET(system_scale())) && ui_input_volume == 0.4);
+	/* Ticks that clip: down; ticks at -6 dBFS: done */
+	ui_click(ui_button(dialog, "_Adjust"));
+	adjust_sample = 1.0f;
+	ui_wait(w, volume_lowered);
+	adjust_sample = 0.5f;
+	ui_wait(w, adjust_ended);
+	CHECK(ui_input_volume < 0.39 && ui_button(dialog, "_Adjust"));
+	CHECK(gtk_widget_is_sensitive(GTK_WIDGET(system_scale())));
 
 	/* Another audio system: its default input; it has no output */
 	choose_audio(API, paJACK);

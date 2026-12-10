@@ -90,6 +90,11 @@ void ui_expect_file(const char *title, const char *path);
 #define CHECK_DIALOGS_DONE() CHECK(ui_dialogs_pending() == 0)
 int ui_dialogs_pending(void);
 /* The link opened last, NULL if none; with ui_show_uri_fails, it cannot be opened */
+/* The level of the input in the system, as the tests have it instead of that of the
+ * computer they run on: one device, "Fake mic", or the default one. -1: the
+ * system has no level for it. */
+extern double ui_input_volume;
+
 extern char *ui_shown_uri;
 extern int ui_show_uri_fails;
 

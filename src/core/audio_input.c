@@ -31,6 +31,8 @@ uint64_t timestamp = 0;
 pthread_mutex_t audio_mutex;
 int audio_mutex_initialized = 0;
 float input_level = 0;
+float input_peak = 0;	  // largest |sample| since get_audio_peak() last read it
+unsigned input_clips = 0; // samples at full scale since then
 struct callback_info audio_input_info;
 int file_input;		// the samples come from a recording (audio_file.c), not a device
 int portaudio_disabled; // tg-expert-cli: recordings only, nothing is heard
@@ -61,6 +63,8 @@ void audio_input_use_recording(void)
 	write_pointer = 0;
 	timestamp = 0;
 	input_level = 0;
+	input_peak = 0;
+	input_clips = 0;
 	pthread_mutex_unlock(&audio_mutex);
 	file_input = 1;
 }
@@ -77,11 +81,17 @@ void audio_input_push_frames(const float *input_samples, unsigned long frame_cou
 	unsigned long i;
 	unsigned wp = write_pointer;
 	double level_sum = 0;
+	float peak = 0;
+	unsigned clips = 0;
 	for(i = 0; input_samples && i < frame_count; i++) {
 		double frame_sum = 0;
-		for(int channel = 0; channel < channels; channel++)
-			frame_sum += input_samples[i * channels + channel] *
-				input_samples[i * channels + channel];
+		for(int channel = 0; channel < channels; channel++) {
+			float x = fabsf(input_samples[i * channels + channel]);
+			frame_sum += (double)x * x;
+			// Each channel as it came: a clipped one counts even if the other is quiet
+			if(x > peak) peak = x;
+			if(x >= AUDIO_CLIP_LEVEL) clips++;
+		}
 		level_sum += frame_sum / channels;
 	}
 	float current_level = frame_count ? sqrt(level_sum / frame_count) : 0;
@@ -162,6 +172,8 @@ void audio_input_push_frames(const float *input_samples, unsigned long frame_cou
 	 * get_timestamp_clock() always gets a matching pair */
 	if(file_input) audio_clock_advance(frame_count);
 	input_level = 0.8f * input_level + 0.2f * current_level;
+	if(peak > input_peak) input_peak = peak;
+	input_clips += clips;
 	pthread_mutex_unlock(&audio_mutex);
 }
 
@@ -189,6 +201,16 @@ int audio_console_mode(void)
 int audio_file_input_active(void)
 {
 	return file_input;
+}
+
+void get_audio_peak(float *peak, unsigned *clips)
+{
+	pthread_mutex_lock(&audio_mutex);
+	*peak = input_peak;
+	*clips = input_clips;
+	input_peak = 0;
+	input_clips = 0;
+	pthread_mutex_unlock(&audio_mutex);
 }
 
 float get_audio_level(void)

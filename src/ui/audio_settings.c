@@ -24,12 +24,19 @@
  * and the choices below the changed one go back to a default:
  *   audio system -> its default input, default rate and output device list
  *   input device -> the current rate if the device has it, else the default
- * Only the rates the selected device accepts are offered. */
+ * Only the rates the selected device accepts are offered.
+ *
+ * The input level is that of the peaks (input_level.c), with the highest one held
+ * a moment, the highest since the dialog opened and a light for clipping. Under
+ * it, the level of the input in the operating system (input_volume.c), when the
+ * device can be found there, and Adjust, which moves it until the peaks of the
+ * ticks are around LEVEL_TARGET_DB. */
 
 #include "tg.h"
+#include "input_volume.h"
 
-#define LEVEL_FLOOR_DB -60.0 // the level bar spans LEVEL_FLOOR_DB to 0 dBFS
 #define LEVEL_UPDATE_MS 100
+#define VOLUME_POLL_S 1.0      // the level in the system is read again, if changed elsewhere
 #define AUDIO_DEVICE_FILE -100 // "Audio file…" in the input device list (TG-07)
 
 struct audio_settings {
@@ -43,10 +50,26 @@ struct audio_settings {
 	GtkWidget *listen_help;
 	GtkWidget *level_bar;
 	GtkWidget *level_label;
+	GtkWidget *clip_label;	 // "CLIP", lit while the input clips
+	GtkWidget *level_detail; // the highest peak and the clipped samples
+	GtkWidget *volume_box;	 // the level in the system and Adjust
+	GtkWidget *system_scale;
+	GtkWidget *adjust_button;
+	GtkWidget *volume_note; // why there is no level, or how Adjust went
 	GtkWidget *status_label;
 	guint level_timeout;
 	int updating; // set while the combos are filled programmatically
+	struct level_meter meter;
+	double last_update, last_poll; // seconds, monotonic
+	char *volume_device;	       // the device whose level is open, "" for none
+	int adjusting;
+	struct level_adjust adjust;
+	float window_peak; // the highest peak of the window of Adjust
+	unsigned window_clips;
+	double window_start;
 };
+
+static void open_system_volume(struct audio_settings *as);
 
 static int monitor_change_allowed(struct main_window *w)
 {
@@ -260,6 +283,7 @@ static void refresh(struct audio_settings *as)
 		as->rate_combo, allowed && as->w->audio_ok && !audio_file_is_open());
 	gtk_widget_set_sensitive(as->output_combo, monitor_allowed && have_outputs);
 	gtk_widget_set_sensitive(as->volume_scale, monitor_allowed);
+	open_system_volume(as);
 	update_status(as);
 }
 
@@ -348,31 +372,178 @@ static void handle_volume_changed(GtkRange *range, struct audio_settings *as)
 	set_audio_monitor_volume(w->listen_volume);
 }
 
-/* Input level in dBFS, from the RMS level measured in the audio callback */
+static double now_s(void)
+{
+	return g_get_monotonic_time() / 1e6;
+}
+
+/* "−12 dBFS", with a true minus sign */
+static gchar *db_text(double db)
+{
+	if(db <= LEVEL_FLOOR_DB) return g_strdup_printf("< \xE2\x88\x92%.0f dBFS", -LEVEL_FLOOR_DB);
+	if(db > -0.5) return g_strdup("0 dBFS");
+	return g_strdup_printf("\xE2\x88\x92%.0f dBFS", -db);
+}
+
+static void show_meter(struct audio_settings *as, int live, double now)
+{
+	const struct level_meter *m = &as->meter;
+	gtk_level_bar_set_value(GTK_LEVEL_BAR(as->level_bar),
+		live ? (m->peak_db - LEVEL_FLOOR_DB) / -LEVEL_FLOOR_DB : 0);
+	gchar *hold = live ? db_text(m->hold_db) : g_strdup("\xE2\x80\x94");
+	gtk_label_set_text(GTK_LABEL(as->level_label), hold);
+	g_free(hold);
+	gtk_widget_set_opacity(as->clip_label, live && level_meter_clipping(m, now) ? 1 : 0.15);
+	gchar *max = db_text(m->max_db);
+	/* TRANSLATORS: Audio settings, under the input level: the highest peak since the
+	 * dialog opened (%s is "−6 dBFS") and how many samples reached full scale */
+	gchar *detail = g_strdup_printf(_("Highest %s \xC2\xB7 clipped samples: %u"), max, m->clips);
+	gtk_label_set_text(GTK_LABEL(as->level_detail), detail);
+	g_free(detail);
+	g_free(max);
+}
+
+static void set_volume_note(struct audio_settings *as, const char *text)
+{
+	gtk_label_set_text(GTK_LABEL(as->volume_note), text ? text : "");
+	gtk_widget_set_visible(as->volume_note, text && *text);
+}
+
+/* The level in the system on the scale, without setting it again */
+static void show_system_volume(struct audio_settings *as)
+{
+	double v;
+	if(!input_volume_available() || input_volume_get(&v)) return;
+	if(fabs(gtk_range_get_value(GTK_RANGE(as->system_scale)) - v * 100) < 0.5) return;
+	as->updating = 1;
+	gtk_range_set_value(GTK_RANGE(as->system_scale), v * 100);
+	as->updating = 0;
+}
+
+static const char *adjust_result(int state)
+{
+	switch(state) {
+	case LEVEL_ADJUST_DONE:
+		/* TRANSLATORS: Audio settings: Adjust ended well */
+		return _("Adjusted: the peaks of the ticks are around \xE2\x88\x92"
+			 "6 dBFS.");
+	case LEVEL_ADJUST_TOO_LOW:
+		return _("The level is at its highest and the ticks are still weak: bring the "
+			 "microphone closer to the watch, or use a preamplifier.");
+	case LEVEL_ADJUST_SILENT:
+		return _("No ticks heard, even at the highest level: is the watch on the "
+			 "microphone, and the right input chosen?");
+	case LEVEL_ADJUST_TOO_HIGH:
+		return _("The input still clips at the lowest level: move the microphone away "
+			 "a little, or lower the gain of the preamplifier.");
+	default:
+		return _("The level did not settle: the noise may come and go. Try again in silence.");
+	}
+}
+
+static void stop_adjust(struct audio_settings *as, int state)
+{
+	as->adjusting = 0;
+	/* TRANSLATORS: Audio settings: the button that sets the level of the input by itself */
+	gtk_button_set_label(GTK_BUTTON(as->adjust_button), _("_Adjust"));
+	gtk_widget_set_sensitive(as->system_scale, TRUE);
+	set_volume_note(as, state >= 0 ? adjust_result(state) : NULL);
+}
+
+/* Adjust: the peaks of a window, then a step */
+static void adjust_window(struct audio_settings *as, float peak, unsigned clips, double now)
+{
+	if(peak > as->window_peak) as->window_peak = peak;
+	as->window_clips += clips;
+	if(now - as->window_start < LEVEL_ADJUST_WINDOW_S) return;
+	double v;
+	int state = input_volume_get(&v) ? LEVEL_ADJUST_GAVE_UP
+					 : level_adjust_step(&as->adjust, level_db(as->window_peak), as->window_clips, &v);
+	if(state == LEVEL_ADJUST_RUNNING && input_volume_set(v)) state = LEVEL_ADJUST_GAVE_UP;
+	as->window_peak = 0;
+	as->window_clips = 0;
+	as->window_start = now;
+	show_system_volume(as);
+	if(state != LEVEL_ADJUST_RUNNING) stop_adjust(as, state);
+}
+
+/* The level of the peaks: what came since the last time, every LEVEL_UPDATE_MS */
 static gboolean update_level(struct audio_settings *as)
 {
-	double fraction = 0;
-	gchar *text;
-	if(as->w->audio_ok && !as->w->restart_audio) {
-		double level = get_audio_level();
-		double db = level > 0 ? 20 * log10(level) : LEVEL_FLOOR_DB;
-		if(db < LEVEL_FLOOR_DB) db = LEVEL_FLOOR_DB;
-		fraction = (db - LEVEL_FLOOR_DB) / -LEVEL_FLOOR_DB;
-		text = g_strdup_printf("%.0f dBFS", db);
-	} else {
-		text = g_strdup("—");
+	int live = as->w->audio_ok && !as->w->restart_audio;
+	float peak = 0;
+	unsigned clips = 0;
+	if(live) get_audio_peak(&peak, &clips);
+	double now = now_s();
+	double dt = as->last_update > 0 ? now - as->last_update : LEVEL_UPDATE_MS / 1000.0;
+	as->last_update = now;
+	level_meter_update(&as->meter, peak, clips, now, dt);
+	show_meter(as, live, now);
+	if(as->adjusting) adjust_window(as, peak, clips, now);
+	if(!as->adjusting && now - as->last_poll >= VOLUME_POLL_S) {
+		as->last_poll = now;
+		show_system_volume(as);
 	}
-	if(fraction > 1) fraction = 1;
-	gtk_level_bar_set_value(GTK_LEVEL_BAR(as->level_bar), fraction);
-	gtk_label_set_text(GTK_LABEL(as->level_label), text);
-	g_free(text);
 	return TRUE;
+}
+
+/* The level in the system of the input in use, found again when the input changes */
+static void open_system_volume(struct audio_settings *as)
+{
+	struct main_window *w = as->w;
+	int file = audio_file_is_open();
+	const char *name = w->audio_ok && !file ? get_audio_input_device_name() : NULL;
+	if(!g_strcmp0(as->volume_device, name ? name : "")) return;
+	if(as->adjusting) stop_adjust(as, -1);
+	g_free(as->volume_device);
+	as->volume_device = g_strdup(name ? name : "");
+	const char *backend = input_volume_backend_name();
+	int ok = name && !input_volume_open(name, w->audio_device == get_default_audio_input_device());
+	gtk_widget_set_sensitive(as->volume_box, ok);
+	if(ok) {
+		set_volume_note(as, NULL);
+		show_system_volume(as);
+	} else if(!backend)
+		set_volume_note(as, _("This build cannot change the level of the input: use the "
+				      "sound settings of the system."));
+	else if(file)
+		set_volume_note(as, _("A recording is the input: it has no level to change."));
+	else
+		set_volume_note(as, _("The level of this input cannot be changed from here: use "
+				      "the sound settings of the system."));
+}
+
+static void handle_system_volume(GtkRange *range, struct audio_settings *as)
+{
+	if(as->updating || as->adjusting) return;
+	input_volume_set(gtk_range_get_value(range) / 100);
+}
+
+static void handle_adjust(GtkButton *button, struct audio_settings *as)
+{
+	UNUSED(button);
+	if(as->adjusting) {
+		stop_adjust(as, -1);
+		return;
+	}
+	if(!input_volume_available()) return;
+	as->adjusting = 1;
+	level_adjust_start(&as->adjust);
+	as->window_peak = 0;
+	as->window_clips = 0;
+	as->window_start = now_s();
+	/* TRANSLATORS: Audio settings: Adjust is running; the button stops it */
+	gtk_button_set_label(GTK_BUTTON(as->adjust_button), _("_Stop"));
+	gtk_widget_set_sensitive(as->system_scale, FALSE);
+	set_volume_note(as, _("Adjusting: let the watch tick on the microphone, in silence."));
 }
 
 static void handle_destroy(GtkWidget *dialog, struct audio_settings *as)
 {
 	UNUSED(dialog);
 	if(as->level_timeout) g_source_remove(as->level_timeout);
+	input_volume_close();
+	g_free(as->volume_device);
 	as->w->audio_settings = NULL;
 	free(as);
 }
@@ -395,6 +566,7 @@ void audio_settings_open(struct main_window *w)
 	if(!as) return;
 	as->w = w;
 	w->audio_settings = as;
+	level_meter_reset(&as->meter);
 
 	/* Transient for the main window, so it stays on top of it, but not modal */
 	as->dialog = gtk_dialog_new_with_buttons(_("Audio settings"), GTK_WINDOW(w->window),
@@ -431,14 +603,56 @@ void audio_settings_open(struct main_window *w)
 
 	GtkWidget *level = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
 	as->level_bar = gtk_level_bar_new_for_interval(0, 1);
-	gtk_widget_set_size_request(as->level_bar, 190, -1);
+	gtk_widget_set_size_request(as->level_bar, 150, -1);
 	gtk_widget_set_valign(as->level_bar, GTK_ALIGN_CENTER);
+	// The bar turns amber over −12 dBFS and red over −3 dBFS
+	gtk_level_bar_add_offset_value(
+		GTK_LEVEL_BAR(as->level_bar), GTK_LEVEL_BAR_OFFSET_LOW, 1 - 12 / -LEVEL_FLOOR_DB);
+	gtk_level_bar_add_offset_value(
+		GTK_LEVEL_BAR(as->level_bar), GTK_LEVEL_BAR_OFFSET_HIGH, 1 - 3 / -LEVEL_FLOOR_DB);
 	tg_box_pack(GTK_BOX(level), as->level_bar, TRUE, TRUE, 0);
 	as->level_label = gtk_label_new("");
-	gtk_label_set_width_chars(GTK_LABEL(as->level_label), 9);
+	gtk_label_set_width_chars(GTK_LABEL(as->level_label), 10);
 	gtk_label_set_xalign(GTK_LABEL(as->level_label), 1);
+	gtk_widget_set_tooltip_text(as->level_label,
+		_("The highest peak of the last moments. The ticks are best with peaks "
+		  "between \xE2\x88\x92"
+		  "12 and \xE2\x88\x92"
+		  "3 dBFS."));
 	tg_box_pack(GTK_BOX(level), as->level_label, FALSE, FALSE, 0);
+	/* TRANSLATORS: Audio settings: lit while the input clips. Short, in capitals */
+	as->clip_label = gtk_label_new(_("CLIP"));
+	gtk_widget_add_css_class(as->clip_label, "error");
+	gtk_widget_set_tooltip_text(as->clip_label,
+		_("Lit for a few seconds when a sample reaches full scale: the tops of the "
+		  "ticks are cut, and the measurement can go wrong. Lower the level."));
+	tg_box_pack(GTK_BOX(level), as->clip_label, FALSE, FALSE, 0);
 	tg_list_row(input, _("Input level"), level);
+	as->level_detail = tg_help_label_new("");
+	gtk_widget_set_margin_start(as->level_detail, TG_SPACE_SM);
+	tg_box_pack(GTK_BOX(content), as->level_detail, FALSE, FALSE, 0);
+
+	// The level of the input in the system, and Adjust
+	as->volume_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
+	as->system_scale = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 100, 1);
+	gtk_scale_set_draw_value(GTK_SCALE(as->system_scale), TRUE);
+	gtk_scale_set_value_pos(GTK_SCALE(as->system_scale), GTK_POS_RIGHT);
+	gtk_widget_set_size_request(as->system_scale, 170, -1);
+	gtk_widget_set_tooltip_text(as->system_scale,
+		_("The input volume of the microphone in the sound settings of the system. "
+		  "A change also applies to other programs."));
+	tg_box_pack(GTK_BOX(as->volume_box), as->system_scale, TRUE, TRUE, 0);
+	as->adjust_button = gtk_button_new_with_mnemonic(_("_Adjust"));
+	gtk_widget_set_tooltip_text(as->adjust_button,
+		_("Moves the level until the peaks of the ticks are around \xE2\x88\x92"
+		  "6 dBFS, without clipping. Takes a few seconds."));
+	tg_box_pack(GTK_BOX(as->volume_box), as->adjust_button, FALSE, FALSE, 0);
+	/* TRANSLATORS: Audio settings: the input volume in the sound settings of the system (%) */
+	tg_list_row(input, _("System input level (%)"), as->volume_box);
+	as->volume_note = tg_help_label_new("");
+	gtk_label_set_max_width_chars(GTK_LABEL(as->volume_note), 60);
+	gtk_widget_set_margin_start(as->volume_note, TG_SPACE_SM);
+	tg_box_pack(GTK_BOX(content), as->volume_note, FALSE, FALSE, 0);
 
 	/* TRANSLATORS: Audio settings: heading of the live listening settings (output, volume) */
 	GtkWidget *heading = tg_heading_new(_("Listening"));
@@ -483,6 +697,8 @@ void audio_settings_open(struct main_window *w)
 	g_signal_connect(as->rate_combo, "changed", G_CALLBACK(handle_rate_changed), as);
 	g_signal_connect(as->output_combo, "changed", G_CALLBACK(handle_output_changed), as);
 	g_signal_connect(as->volume_scale, "value-changed", G_CALLBACK(handle_volume_changed), as);
+	g_signal_connect(as->system_scale, "value-changed", G_CALLBACK(handle_system_volume), as);
+	g_signal_connect(as->adjust_button, "clicked", G_CALLBACK(handle_adjust), as);
 	g_signal_connect(as->dialog, "response", G_CALLBACK(handle_response), as);
 	g_signal_connect(as->dialog, "destroy", G_CALLBACK(handle_destroy), as);
 

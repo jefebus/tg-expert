@@ -56,6 +56,7 @@
 #include "guided.h"
 #include "reserve.h"
 #include "compare.h"
+#include "input_level.h"
 #include "serializer.h"
 #include "session.h"
 

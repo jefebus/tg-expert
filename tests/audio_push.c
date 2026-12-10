@@ -31,6 +31,8 @@ static void reset_input(void)
 	write_pointer = 0;
 	timestamp = 0;
 	input_level = 0;
+	input_peak = 0;
+	input_clips = 0;
 	pthread_mutex_unlock(&audio_mutex);
 }
 
@@ -183,6 +185,34 @@ static void test_level(void)
 		s[i] = 0.5f;
 	push_frames(s, 200, 2, false, false);
 	CHECK(fabs(get_audio_level() - 0.1) < 1e-6);
+}
+
+/* The peak: the largest sample of any channel since the last read, and the samples
+ * at full scale; each read starts again from 0 */
+static void test_peak(void)
+{
+	reset_input();
+	float peak;
+	unsigned clips;
+	float x[8] = {0.1f, -0.4f, 0.2f, 0, 0, 0, 0, 0};
+	push_frames(x, 8, 1, false, false);
+	x[0] = 0.3f;
+	x[1] = 0;
+	push_frames(x, 8, 1, false, false);
+	get_audio_peak(&peak, &clips);
+	CHECK(fabsf(peak - 0.4f) < 1e-6 && clips == 0); // the larger of the two pushes, negative
+	get_audio_peak(&peak, &clips);
+	CHECK(peak == 0 && clips == 0); // read: back to 0
+	/* A clipped channel counts, even if the other is quiet; so does a sample just
+	 * under full scale, where some converters stop */
+	float s[6] = {1.0f, 0.01f, -0.9995f, 0.01f, 0.5f, 0.01f};
+	push_frames(s, 3, 2, false, false);
+	get_audio_peak(&peak, &clips);
+	CHECK(peak == 1.0f && clips == 2);
+	/* Silence: nothing */
+	push_frames(NULL, 100, 1, false, false);
+	get_audio_peak(&peak, &clips);
+	CHECK(peak == 0 && clips == 0);
 }
 
 /* What is heard: the mean of the channels, in a ring that drops frames when it is full */
@@ -391,6 +421,7 @@ int main(void)
 	test_mono_and_stereo();
 	test_light();
 	test_level();
+	test_peak();
 	test_listening();
 	test_input_callback();
 	test_output_callback();

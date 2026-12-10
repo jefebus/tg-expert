@@ -218,6 +218,18 @@ int get_audio_sample_rate(void);
  * @return Input level.
  */
 float get_audio_level(void);
+
+/* A sample at or above this, in absolute value, is taken as clipped: the converter
+ * gives no more than full scale, and some stop just under it */
+#define AUDIO_CLIP_LEVEL 0.999f
+
+/**
+ * @brief The largest sample and the clipped samples since the last call. Both are
+ *        set back to 0, so that each call sees what came since the one before.
+ * @param peak Receives the largest absolute sample, 1.0 being full scale (0 dBFS).
+ * @param clips Receives how many samples reached AUDIO_CLIP_LEVEL.
+ */
+void get_audio_peak(float *peak, unsigned *clips);
 /**
  * @brief Get the analysis sample timestamp.
  * @param light Nonzero for the half-rate light algorithm.

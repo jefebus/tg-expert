@@ -16,6 +16,8 @@ TG_HDRS = src/tg.h \
 	  src/core/audio_clock.h \
 	  src/core/audio_file.h \
 	  src/ui/audio_settings.h \
+	  src/core/input_level.h \
+	  src/ui/input_volume.h \
 	  src/core/beat_zero.h \
 	  src/core/computer.h \
 	  src/core/config_file.h \
@@ -61,6 +63,11 @@ APP_SOURCES = src/core/algo.c \
 		   src/core/audio_clock.c \
 		   src/core/audio_file.c \
 		   src/ui/audio_settings.c \
+		   src/core/input_level.c \
+		   src/ui/input_volume.c \
+		   src/ui/input_volume_windows.c \
+		   src/ui/input_volume_macos.c \
+		   src/ui/input_volume_pulse.c \
 		   src/core/beat_zero.c \
 		   src/core/computer.c \
 		   src/core/config.c \
@@ -194,6 +201,8 @@ LIBS = $(GTK_LIBS) \
        $(GTHREAD_LIBS) \
        $(PORTAUDIO_LIBS) \
        $(FFTW_LIBS) \
+       $(PULSE_LIBS) \
+       $(INPUT_VOLUME_LIBS) \
        -lpthread \
        -lm
 
@@ -210,6 +219,7 @@ AM_CFLAGS = $(GTK_CFLAGS) $(GTK_VERSION_DEFS) \
 	    $(CAIRO_PDF_CFLAGS) \
 	    $(GTHREAD_CFLAGS) \
 	    $(PORTAUDIO_CFLAGS) \
+	    $(PULSE_CFLAGS) \
 	    $(FFTW_CFLAGS)
 tg_expert_dbg_CFLAGS = $(AM_CFLAGS) -ggdb
 tg_expert_prf_CFLAGS = $(AM_CFLAGS) -pg
@@ -413,6 +423,7 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/guided \
 		  tests/reserve \
 		  tests/compare \
+		  tests/input_level \
 		  tests/audio_push \
 		  tests/audio_device \
 		  tests/measurement \
@@ -485,6 +496,8 @@ tests_guided_SOURCES = tests/guided.c tests/stubs_output.c $(TEST_COMMON) \
 tests_reserve_SOURCES = tests/reserve.c tests/stubs_output.c $(TEST_COMMON) \
 		  src/core/algorithm_settings.c src/core/audio_clock.c src/core/format.c \
 		  src/core/reserve.c src/core/trend.c
+tests_input_level_SOURCES = tests/input_level.c src/core/input_level.c src/ui/input_volume.c \
+	src/ui/input_volume_windows.c src/ui/input_volume_macos.c src/ui/input_volume_pulse.c
 tests_compare_SOURCES = tests/compare.c tests/stubs_output.c $(TEST_COMMON) \
 		  src/core/algorithm_settings.c src/core/audio_clock.c src/core/format.c \
 		  src/core/compare.c src/core/positional.c src/core/trend.c
@@ -549,6 +562,7 @@ TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/guided$(EXEEXT) \
 	   tests/reserve$(EXEEXT) \
 	   tests/compare$(EXEEXT) \
+	   tests/input_level$(EXEEXT) \
 	   tests/audio_push$(EXEEXT) \
 	   tests/audio_device$(EXEEXT) \
 	   tests/measurement$(EXEEXT) \
