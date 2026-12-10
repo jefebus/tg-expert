@@ -167,8 +167,8 @@ gdb -batch -ex run -ex bt --args ./tg-expert-dbg
 `make api` writes the documentation of the source code to `pages/api/`, with
 Doxygen and the `Doxyfile` at the top of the repository, if `doxygen` is in the
 PATH when `configure` runs. It is made from the `/** @brief ... */` comments of
-the headers (see `docs/CODING-STYLE.md`) and includes the code itself, to be
-browsed. The CI builds it with the web pages, and it is published at
+the headers (see `docs/CODING-STYLE.md`); the code itself is not included.
+The CI builds it with the web pages, and it is published at
 <https://jefebus.github.io/tg-expert/api/>.
 
 ## User manual

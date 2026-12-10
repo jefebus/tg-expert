@@ -25,9 +25,9 @@ INPUT_ENCODING         = UTF-8
 OPTIMIZE_OUTPUT_FOR_C  = YES
 EXTRACT_ALL            = YES
 EXTRACT_STATIC         = YES
-SOURCE_BROWSER         = YES
-REFERENCED_BY_RELATION = YES
-REFERENCES_RELATION    = YES
+# Only the documentation of the functions, not the code itself
+SOURCE_BROWSER         = NO
+VERBATIM_HEADERS       = NO
 JAVADOC_AUTOBRIEF      = YES
 MARKDOWN_SUPPORT       = YES
 FULL_PATH_NAMES        = YES
