@@ -48,6 +48,12 @@
 
 ### Changed
 
+- Calibration: the dashed lines of the paperstrip take the slope of the
+  provisional estimate once there is one, so the reference ticks run parallel
+  to them, and a line under the estimate says which way the sound card runs:
+  a negative cal value makes the quartz ticks lean as a watch that gains. The
+  estimate reads "≈ −1.7" instead of "~-1.7", which looked like two tildes.
+
 - The last step of the guided measurement has Save session and Export
   report… besides Close. The first of them pressed closes the run into its
   tab, so that it is saved and reported as a closed run, and the window stays

@@ -316,7 +316,7 @@ static void test_calibration(struct main_window *w)
 
 	/* Two frames of 44100 a second are 3.9 s/d */
 	ticks(w, 6, 1);
-	CHECK_SHOWN(live->panel, "Provisional estimate: ~+3.9 s/d");
+	CHECK_SHOWN(live->panel, "Provisional estimate: \xE2\x89\x88 +3.9 s/d");
 	CHECK(w->cal == 0);
 	ticks(w, 10, 1);
 	CHECK_SHOWN(live->panel, "Calibration complete");
@@ -339,7 +339,7 @@ static void check_question(GtkWidget *dialog, void *data)
 {
 	char *text;
 	g_object_get(dialog, "text", &text, NULL);
-	CHECK_TEXT(text, "Provisional estimate: ~-3.9 s/d");
+	CHECK_TEXT(text, "Provisional estimate: \xE2\x89\x88 \xE2\x88\x92" "3.9 s/d");
 	CHECK_TEXT(text, data);
 	g_free(text);
 }

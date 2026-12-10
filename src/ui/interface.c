@@ -811,7 +811,7 @@ static gboolean watch_audio_monitor(struct main_window *w)
 
 static void format_calibration_value(int value, char *buffer, size_t size)
 {
-	snprintf(buffer, size, "%s%d.%d", value < 0 ? "-" : "+", abs(value) / 10, abs(value) % 10);
+	snprintf(buffer, size, "%s%d.%d", value < 0 ? "\xE2\x88\x92" : "+", abs(value) / 10, abs(value) % 10);
 }
 
 static void apply_calibration_value(struct main_window *w, int value, gboolean persist)
@@ -860,7 +860,7 @@ static void ask_provisional_calibration(struct main_window *w, const struct snap
 	format_calibration_value(snapshot->cal_estimate_result, estimate, sizeof(estimate));
 	format_calibration_value(w->cal, previous, sizeof(previous));
 	char *message = g_strdup_printf(_("Calibration is not complete.\n\n"
-					  "Provisional estimate: ~%s s/d\n"
+					  "Provisional estimate: \xE2\x89\x88 %s s/d\n"
 					  "Previous correction: %s s/d\n"
 					  "Data used: %d observations / %.0f s\n\n"
 					  "Replace the previous correction with this estimate?"),

@@ -29,7 +29,8 @@ que 0.5 s/d.
     montaje.
   - *cal (acq.) NN %*: se están reuniendo tics. No toque nada.
   - *Estimación provisional*: aparece aparte cuando hay suficientes observaciones
-    válidas. Está marcada con `~`, puede cambiar y todavía no se aplica.
+    válidas. Está marcada con `≈`, puede cambiar y todavía no se aplica. Las
+    líneas discontinuas del diagrama de marcha siguen su pendiente.
   - *cal (done) ±X.X s/d*: ha terminado. El valor se copia en el campo #ui[cal] y se
     guarda.
   - *cal (fail)*: la señal era demasiado irregular. Mejore el montaje y empiece de
@@ -49,6 +50,12 @@ de segundo por día.
 
 #shot("calibration.png", [La calibración en curso, al 40 %. El diagrama
 de marcha muestra los tics de referencia, y la parte derecha, las instrucciones.])
+
+El signo del valor cal es el de la tarjeta de sonido, así que los tics de referencia
+se inclinan al revés. Una tarjeta que va lenta tiene un valor cal negativo, y en el
+diagrama de marcha los tics del cuarzo se inclinan como un reloj que adelanta; una
+que va rápida tiene un valor positivo, y los tics se inclinan como un reloj que
+atrasa. El programa lo indica bajo la estimación.
 
 == Cuánto dura su validez
 

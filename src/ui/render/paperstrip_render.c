@@ -118,7 +118,11 @@ double render_paperstrip_legend(cairo_t *c, const struct render_theme *th, doubl
 		/* TRANSLATORS: legend of the paperstrip, short, shown in a narrow row */
 		x = legend_item(c, th, k, x, y, LEGEND_DOT, th->wave, _("reference tick"));
 		/* TRANSLATORS: legend of the paperstrip, short, shown in a narrow row. "cal" is the calibration value and stays as is */
-		x = legend_item(c, th, k, x, y, LEGEND_DASH, th->rate, _("current cal"));
+		x = legend_item(c, th, k, x, y, LEGEND_DASH, th->rate,
+			calibrate > 1 ?
+				/* TRANSLATORS: legend of the paperstrip in calibration: lines with the slope of the provisional estimate. Short, shown in a narrow row */
+				_("estimate")
+				: _("current cal"));
 	} else {
 		/* TRANSLATORS: legend of the paperstrip: the first sound of a watch beat (tic-toc). Short, shown in a narrow row */
 		x = legend_item(c, th, k, x, y, LEGEND_DOT, th->tic, _("tic"));
@@ -150,7 +154,9 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 	if(snst->calibrate) {
 		sweep = snst->nominal_sr;
 		zoom_factor = paperstrip_zoom_factor(snst);
-		slope = (double)snst->cal * zoom_factor / (10 * 3600 * 24);
+		// The provisional estimate once there is one: the ticks run parallel to it
+		int cal = snst->cal_estimate_available ? snst->cal_estimate_result : snst->cal;
+		slope = (double)cal * zoom_factor / (10 * 3600 * 24);
 	} else {
 		sweep = safe_sample_rate * 3600. / safe_bph;
 		zoom_factor = paperstrip_zoom_factor(snst);
@@ -468,7 +474,8 @@ void render_paperstrip(cairo_t *c, double area_width, double area_height,
 
 	if(o->legend)
 		render_paperstrip_legend(c, th, left_margin, height - 5, font * 0.9,
-			snst->calibrate, isfinite(o->guide_rate));
+			snst->calibrate ? 1 + (snst->cal_estimate_available != 0) : 0,
+			isfinite(o->guide_rate));
 
 #undef RULER_X
 done:

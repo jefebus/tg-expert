@@ -28,7 +28,8 @@ typischerweise besser als 0.5 s/d.
   - *cal (wait)*: Noch wurde kein gleichmäßiger Tick pro Sekunde gefunden. Prüfen Sie den Aufbau.
   - *cal (acq.) NN %*: Ticks werden gesammelt. Berühren Sie nichts.
   - *Vorläufige Schätzung*: erscheint getrennt, sobald genügend gültige Beobachtungen vorliegen.
-    Sie ist mit `~` markiert, kann sich ändern und wird noch nicht angewendet.
+    Sie ist mit `≈` markiert, kann sich ändern und wird noch nicht angewendet. Die
+    gestrichelten Linien des Gangdiagramms folgen ihrer Neigung.
   - *cal (done) ±X.X s/d*: abgeschlossen. Der Wert wird in das Feld #ui[cal] übernommen und
     gespeichert.
   - *cal (fail)*: Das Signal war zu unregelmäßig. Verbessern Sie den Aufbau und beginnen Sie
@@ -47,6 +48,12 @@ zu bestätigen. Die beiden Ergebnisse sollten auf wenige Zehntelsekunden pro Tag
 
 #shot("calibration.png", [Die laufende Kalibrierung bei 40 %. Das Gangdiagramm
 zeigt die Referenzticks, die rechte Seite die Anleitung.])
+
+Das Vorzeichen des cal-Werts ist das der Soundkarte, daher neigen sich die
+Referenzticks andersherum. Eine Soundkarte, die nachgeht, hat einen negativen
+cal-Wert, und im Gangdiagramm neigen sich die Quarzticks wie bei einer Uhr, die
+vorgeht; eine, die vorgeht, hat einen positiven Wert, und die Ticks neigen sich wie
+bei einer Uhr, die nachgeht. Das Programm zeigt es unter der Schätzung an.
 
 == Wie lange sie gilt
 

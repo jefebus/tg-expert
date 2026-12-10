@@ -68,7 +68,8 @@ void render_paperstrip(cairo_t *c, double width, double height, const struct sna
  * @param x Horizontal origin.
  * @param y Vertical origin.
  * @param font Text size.
- * @param calibrate Nonzero for the calibration legend.
+ * @param calibrate Nonzero for the calibration legend: 1 with the guide of the cal
+ *        value, 2 with that of the provisional estimate.
  * @param guide Nonzero to include the rate guide.
  * @return Horizontal coordinate after the legend.
  */

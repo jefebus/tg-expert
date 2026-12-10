@@ -1635,6 +1635,7 @@ static GtkWidget *make_calibration_instructions(struct output_panel *op)
 	op->calibration_estimate_label =
 		gtk_label_new(_("Provisional estimate: insufficient data"));
 	gtk_label_set_xalign(GTK_LABEL(op->calibration_estimate_label), 0);
+	gtk_label_set_wrap(GTK_LABEL(op->calibration_estimate_label), TRUE);
 	gtk_widget_set_margin_start(op->calibration_estimate_label, 20);
 	gtk_widget_set_margin_end(op->calibration_estimate_label, 20);
 	GtkWidget *notice =
@@ -1665,10 +1666,18 @@ void op_set_snapshot(struct output_panel *op, struct snapshot *snst)
 			_("Calibration fit failed; improve the signal and try again."));
 	else if(snst->cal_estimate_available) {
 		char value[32];
-		snprintf(value, sizeof(value), "%s%d.%d", snst->cal_estimate_result < 0 ? "-" : "+",
-			abs(snst->cal_estimate_result) / 10, abs(snst->cal_estimate_result) % 10);
-		char *text = g_strdup_printf(_("Provisional estimate: ~%s s/d"), value);
-		gtk_label_set_text(GTK_LABEL(op->calibration_estimate_label), text);
+		int e = snst->cal_estimate_result;
+		// "≈ −1.7": a tilde before a minus sign reads as two tildes
+		snprintf(value, sizeof(value), "\xE2\x89\x88 %s%d.%d", e < 0 ? "\xE2\x88\x92" : "+", abs(e) / 10, abs(e) % 10);
+		/* TRANSLATORS: calibration; %s is an approximate value such as "≈ −1.7" */
+		char *text = g_strdup_printf(_("Provisional estimate: %s s/d"), value);
+		// The sign is that of the sound card: the ticks lean the other way
+		const char *sign = e < 0 ? _("The sound card runs slow: on the paperstrip the reference ticks lean as a watch that gains.")
+			: e > 0 ? _("The sound card runs fast: on the paperstrip the reference ticks lean as a watch that loses.")
+				: NULL;
+		char *all = sign ? g_strdup_printf("%s\n%s", text, sign) : g_strdup(text);
+		gtk_label_set_text(GTK_LABEL(op->calibration_estimate_label), all);
+		g_free(all);
 		g_free(text);
 	} else
 		gtk_label_set_text(GTK_LABEL(op->calibration_estimate_label),

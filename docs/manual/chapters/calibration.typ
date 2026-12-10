@@ -28,8 +28,8 @@ the calibration, typically better than 0.5 s/d.
   - *cal (wait)*: no steady tick once per second found yet. Check the setup.
   - *cal (acq.) NN %*: collecting ticks. Leave everything untouched.
   - *Provisional estimate*: shown separately once enough valid observations
-    are available. It is marked with `~`, can change, and is not
-    applied yet.
+    are available. It is marked with `≈`, can change, and is not
+    applied yet. The dashed lines of the paperstrip take its slope.
   - *cal (done) ±X.X s/d*: finished. The value is copied to the #ui[cal]
     field and saved.
   - *cal (fail)*: the signal was too irregular. Improve the setup and start
@@ -48,6 +48,12 @@ the result. The two results should agree within a few tenths of a second per day
 
 #shot("calibration.png", [Calibration in progress, at 40 %. The paperstrip
 shows the reference ticks, and the right side shows the instructions.])
+
+The sign of the cal value is that of the sound card, so the reference ticks lean
+the other way. A sound card that runs slow has a negative cal value, and on the
+paperstrip the quartz ticks lean as a watch that gains; one that runs fast has a
+positive value, and the ticks lean as a watch that loses. The program says which
+under the estimate.
 
 == How long it lasts
 

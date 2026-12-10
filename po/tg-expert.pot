@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 06:30+0100\n"
+"POT-Creation-Date: 2026-12-10 07:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1182,7 +1182,7 @@ msgstr ""
 msgid ""
 "Calibration is not complete.\n"
 "\n"
-"Provisional estimate: ~%s s/d\n"
+"Provisional estimate: ≈ %s s/d\n"
 "Previous correction: %s s/d\n"
 "Data used: %d observations / %.0f s\n"
 "\n"
@@ -2172,8 +2172,19 @@ msgstr ""
 msgid "Calibration fit failed; improve the signal and try again."
 msgstr ""
 
+#. TRANSLATORS: calibration; %s is an approximate value such as "≈ −1.7"
 #, c-format
-msgid "Provisional estimate: ~%s s/d"
+msgid "Provisional estimate: %s s/d"
+msgstr ""
+
+msgid ""
+"The sound card runs slow: on the paperstrip the reference ticks lean as a "
+"watch that gains."
+msgstr ""
+
+msgid ""
+"The sound card runs fast: on the paperstrip the reference ticks lean as a "
+"watch that loses."
 msgstr ""
 
 #. TRANSLATORS: tooltip of the paperstrip button with a left arrow
@@ -2349,7 +2360,10 @@ msgstr ""
 msgid "reference tick"
 msgstr ""
 
-#. TRANSLATORS: legend of the paperstrip, short, shown in a narrow row. "cal" is the calibration value and stays as is
+#. TRANSLATORS: legend of the paperstrip in calibration: lines with the slope of the provisional estimate. Short, shown in a narrow row
+msgid "estimate"
+msgstr ""
+
 msgid "current cal"
 msgstr ""
 
