@@ -34,14 +34,31 @@ double level_db(double x)
 void level_meter_reset(struct level_meter *m)
 {
 	memset(m, 0, sizeof(*m));
-	m->peak_db = m->hold_db = m->max_db = LEVEL_FLOOR_DB;
+	m->peak_db = m->hold_db = LEVEL_FLOOR_DB;
 	m->clip_until = -1;
+	for(int i = 0; i < LEVEL_RECENT_S; i++) {
+		m->recent_db[i] = LEVEL_FLOOR_DB;
+		m->recent_second[i] = -1;
+	}
+}
+
+/* The slot of this second, emptied if it held an older one */
+static int recent_slot(struct level_meter *m, double now)
+{
+	long second = (long)floor(now);
+	int i = (int)(second % LEVEL_RECENT_S);
+	if(m->recent_second[i] != second) {
+		m->recent_second[i] = second;
+		m->recent_db[i] = LEVEL_FLOOR_DB;
+		m->recent_clips[i] = 0;
+	}
+	return i;
 }
 
 void level_meter_update(struct level_meter *m, float peak, unsigned clips, double now, double dt)
 {
 	double db = level_db(peak);
-	// The bar jumps up at once and falls back slowly
+	// The bar jumps up at once and falls back quickly
 	double fallen = m->peak_db - LEVEL_FALL_DB_S * dt;
 	m->peak_db = db > fallen ? db : fallen;
 	if(m->peak_db < LEVEL_FLOOR_DB) m->peak_db = LEVEL_FLOOR_DB;
@@ -53,11 +70,24 @@ void level_meter_update(struct level_meter *m, float peak, unsigned clips, doubl
 		m->hold_db -= LEVEL_HOLD_FALL_DB_S * dt;
 	}
 	if(m->hold_db < m->peak_db) m->hold_db = m->peak_db;
-	if(db > m->max_db) m->max_db = db;
-	if(clips) {
-		m->clips += clips;
-		m->clip_until = now + LEVEL_CLIP_S;
+	int i = recent_slot(m, now);
+	if(db > m->recent_db[i]) m->recent_db[i] = db;
+	m->recent_clips[i] += clips;
+	if(clips) m->clip_until = now + LEVEL_CLIP_S;
+}
+
+double level_meter_recent(const struct level_meter *m, double now, unsigned *clips)
+{
+	long second = (long)floor(now);
+	double db = LEVEL_FLOOR_DB;
+	unsigned n = 0;
+	for(int i = 0; i < LEVEL_RECENT_S; i++) {
+		if(m->recent_second[i] < 0 || second - m->recent_second[i] >= LEVEL_RECENT_S) continue;
+		if(m->recent_db[i] > db) db = m->recent_db[i];
+		n += m->recent_clips[i];
 	}
+	if(clips) *clips = n;
+	return db;
 }
 
 int level_meter_clipping(const struct level_meter *m, double now)
@@ -65,61 +95,59 @@ int level_meter_clipping(const struct level_meter *m, double now)
 	return now < m->clip_until;
 }
 
-void level_adjust_start(struct level_adjust *a)
+double level_adjust_start(struct level_adjust *a)
 {
 	a->steps = 0;
 	a->floor = VOLUME_FLOOR;
-	a->weak = a->loud = -1;
-	a->weak_db = a->loud_db = NAN;
+	a->under = a->over = -1;
+	a->under_db = LEVEL_FLOOR_DB;
+	return LEVEL_ADJUST_START;
 }
 
-/* The next level to try, between what is known */
+/* The middle of what is left; an end itself once close to it, which says whether
+ * the target can be reached at all */
 static double next_level(const struct level_adjust *a)
 {
-	double lo = a->weak >= 0 ? a->weak : a->floor;
-	double hi = a->loud >= 0 ? a->loud : 1;
-	// Both measured, neither clipped: where the line between them meets the target,
-	// kept off the ends, so that a bent curve still closes in
-	if(a->weak >= 0 && a->loud >= 0 && isfinite(a->weak_db) && isfinite(a->loud_db) &&
-		a->loud_db > a->weak_db) {
-		double f = (LEVEL_TARGET_DB - a->weak_db) / (a->loud_db - a->weak_db);
-		f = f < 0.15 ? 0.15 : f > 0.85 ? 0.85
-					       : f;
-		return lo + f * (hi - lo);
-	}
+	double lo = a->under >= 0 ? a->under : a->floor;
+	double hi = a->over >= 0 ? a->over : 1;
 	double mid = (lo + hi) / 2;
-	// Weak so far and close to the top: the top itself, which says whether it can be done
-	return a->loud < 0 && mid >= 0.9 ? 1 : mid;
+	if(a->over < 0 && 1 - mid < LEVEL_ADJUST_RESOLUTION) return 1;
+	if(a->under < 0 && mid - a->floor < LEVEL_ADJUST_RESOLUTION) return a->floor;
+	return mid;
 }
 
-/* What is left when it stops short: the highest level that did not clip */
-static int stop(const struct level_adjust *a, double *volume, int state)
+/* The end, at the highest level under the target */
+static int keep_under(const struct level_adjust *a, double *volume)
 {
-	if(a->weak >= 0) *volume = a->weak;
-	return state;
+	*volume = a->under;
+	// Under it by more than the amber zone: the peaks jump over the target between
+	// two levels this close, and cannot be put on it
+	return a->under_db >= LEVEL_LOW_DB ? LEVEL_ADJUST_DONE : LEVEL_ADJUST_GAVE_UP;
 }
 
 int level_adjust_step(struct level_adjust *a, double peak_db, unsigned clips, double *volume)
 {
 	double v = *volume;
-	if(!clips && peak_db >= LEVEL_LOW_DB && peak_db <= LEVEL_HIGH_DB) return LEVEL_ADJUST_DONE;
-	if(clips || peak_db > LEVEL_HIGH_DB) {
+	a->steps++;
+	if(clips || peak_db > LEVEL_TARGET_DB) {
 		if(v <= a->floor) return LEVEL_ADJUST_TOO_HIGH;
-		if(a->loud < 0 || v < a->loud) {
-			a->loud = v;
-			a->loud_db = clips ? NAN : peak_db;
-		}
+		if(a->over < 0 || v < a->over) a->over = v;
 	} else {
-		if(v >= 1) return peak_db < LEVEL_SILENT_DB ? LEVEL_ADJUST_SILENT : LEVEL_ADJUST_TOO_LOW;
-		if(v > a->weak) {
-			a->weak = v;
-			a->weak_db = peak_db;
+		if(v > a->under) {
+			a->under = v;
+			a->under_db = peak_db;
+		}
+		if(v >= 1) {
+			if(peak_db < LEVEL_SILENT_DB) return LEVEL_ADJUST_SILENT;
+			return peak_db < LEVEL_LOW_DB ? LEVEL_ADJUST_TOO_LOW : LEVEL_ADJUST_DONE;
 		}
 	}
-	if(++a->steps >= LEVEL_ADJUST_MAX_STEPS) return stop(a, volume, LEVEL_ADJUST_GAVE_UP);
-	double next = next_level(a);
-	// Too little left between the two: the range falls between two steps of the system
-	if(fabs(next - v) < 0.001) return stop(a, volume, LEVEL_ADJUST_GAVE_UP);
-	*volume = next;
+	if(a->under >= 0 && a->over >= 0 && a->over - a->under <= LEVEL_ADJUST_RESOLUTION)
+		return keep_under(a, volume);
+	if(a->steps >= LEVEL_ADJUST_MAX_STEPS) {
+		if(a->under >= 0) return keep_under(a, volume);
+		return LEVEL_ADJUST_GAVE_UP;
+	}
+	*volume = next_level(a);
 	return LEVEL_ADJUST_RUNNING;
 }

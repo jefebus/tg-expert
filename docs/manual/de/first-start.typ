@@ -29,8 +29,8 @@ zeigt den verwendeten Eingang.], width: 55%)
   aktualisiert. Der Balken springt mit jedem Tick hoch und fällt schnell zurück. Eine
   Marke bleibt einen Moment an der höchsten Spitze und sinkt dann langsam, wie der
   Spitzenzeiger eines Pegelmessers; die Zahl neben dem Balken ist diese Marke. #ui[CLIP] leuchtet einige
-  Sekunden, wenn ein Sample den Vollausschlag erreicht. Darunter die höchste Spitze seit
-  dem Öffnen des Dialogs und die übersteuerten Samples.
+  Sekunden, wenn ein Sample den Vollausschlag erreicht. Darunter die höchste Spitze und
+  die übersteuerten Samples der letzten 5 Sekunden.
 / Eingangspegel des Systems: die Eingangslautstärke des Mikrofons in den
   Soundeinstellungen des Systems, die diese Einstellung ebenfalls ändert, auch für andere
   Programme. #ui[Einstellen] verstellt sie selbst (siehe unten). Unter Linux braucht es eine
@@ -58,15 +58,16 @@ Spitzen der Ticks zwischen −12 und −3 dBFS: Der Balken wird über −12 dBFS
 - Beim Klopfen auf das Mikrofon sollte die Anzeige ausschlagen. Tut sie das nicht, hört das
   Programm ein anderes Gerät ab.
 
-#ui[Einstellen] übernimmt das: Mit der Uhr in Ruhe auf dem Mikrofon misst es die Spitzen
-jeweils zwei Sekunden lang und verstellt den Pegel schrittweise, bis sie zwischen −12 und
-−3 dBFS liegen, ohne Übersteuerung. Der Pegel des Systems ist nicht in Dezibel, und jedes
-System hat seine eigene Kurve, daher nähern sich die Schritte an: auf halbem Weg nach oben,
-solange die Ticks schwach sind, auf halbem Weg nach unten, solange sie übersteuern, und
-sobald ein zu schwacher und ein zu lauter Pegel bekannt sind, dazwischen. Jeder Schritt
-zeigt, was er gemessen hat und was er als Nächstes versucht. Meist genügen drei bis sechs
-Schritte, und am Ende meldet es das Ergebnis: eingestellt, oder dass der Pegel am Anschlag
-ist und das Mikrofon näher oder weiter weg muss. #ui[Beenden] hält es
+#ui[Einstellen] übernimmt das: Mit der Uhr in Ruhe auf dem Mikrofon bringt es die Spitzen
+auf −6 dBFS und nicht höher. Es beginnt immer bei 50 %, gleich wo der Pegel stand, und misst
+die Spitzen jeweils anderthalb Sekunden lang. Der Pegel des Systems ist nicht in Dezibel,
+und jedes System hat seine eigene Kurve, daher setzt es nichts über sie voraus: Jeder
+Schritt halbiert den Bereich zwischen dem höchsten Pegel unter −6 dBFS und dem niedrigsten
+darüber, und es endet, wenn beide 2 % auseinanderliegen, mit dem unteren. So landen dieselbe
+Uhr und dasselbe Mikrofon beim selben Pegel. Jeder Schritt zeigt, was er gemessen hat und
+was er als Nächstes versucht; es sind sechs oder sieben, etwa fünfzehn Sekunden. Am Ende
+meldet es das Ergebnis: eingestellt, oder dass der Pegel am Anschlag ist und das Mikrofon
+näher oder weiter weg muss. #ui[Beenden] hält es
 an, wo es ist. Der Pegel ist der des Eingangs im System, also gilt er auch für andere
 Programme.
 

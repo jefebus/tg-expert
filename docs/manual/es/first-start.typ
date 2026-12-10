@@ -31,8 +31,8 @@ borde inferior muestra la entrada en uso.], width: 55%)
   el diálogo está abierto. La barra sube con cada tic y baja deprisa. Una marca se
   queda un momento en el pico más alto y luego desciende despacio, como la aguja de
   picos de un vúmetro; la cifra de al lado de la barra es esa marca. #ui[RECORTE] se enciende
-  unos segundos cuando una muestra llega al fondo de escala. Debajo, el pico más alto
-  desde que se abrió el diálogo y las muestras recortadas.
+  unos segundos cuando una muestra llega al fondo de escala. Debajo, el pico más alto y
+  las muestras recortadas de los últimos 5 segundos.
 / Nivel de entrada del sistema: el volumen de entrada del micrófono en los ajustes de
   sonido del sistema, que este ajuste también cambia, también para otros programas.
   #ui[Ajustar] lo mueve solo (vea más abajo). En Linux necesita una versión con
@@ -61,14 +61,15 @@ por encima de −3 dBFS.
   programa está escuchando otro dispositivo.
 
 #ui[Ajustar] lo hace por usted: con el reloj sonando sobre el micrófono, en silencio,
-mide los picos durante dos segundos cada vez y mueve el nivel por pasos hasta que
-quedan entre −12 y −3 dBFS, sin recortar. El nivel del sistema no va en decibelios y
-cada sistema tiene su curva, así que los pasos se van acercando: a mitad de camino
-hacia arriba mientras los tics son débiles, a mitad hacia abajo mientras recortan, y
-cuando ya conoce un nivel demasiado débil y otro demasiado fuerte, entre los dos.
-Cada paso indica qué midió y qué prueba después. Suele bastar con tres a seis pasos,
-y al final indica cómo ha ido: ajustado, o que el nivel está en su extremo y hay que
-acercar o alejar el micrófono.
+sube los picos hasta −6 dBFS y no más. Empieza siempre en el 50 %, fuera cual fuera el
+nivel, y mide los picos durante segundo y medio cada vez. El nivel del sistema no va
+en decibelios y cada sistema tiene su curva, así que no supone nada de ella: cada paso
+parte por la mitad el intervalo entre el nivel más alto encontrado por debajo de
+−6 dBFS y el más bajo encontrado por encima, y termina cuando los dos están a un 2 %,
+quedándose con el de abajo. Así, el mismo reloj y micrófono acaban en el mismo nivel.
+Cada paso indica qué midió y qué prueba después; son seis o siete, unos quince
+segundos. Al final indica cómo ha ido: ajustado, o que el nivel está en su extremo y
+hay que acercar o alejar el micrófono.
 #ui[Detener] lo para donde esté. El nivel es el de la entrada en el sistema, así que
 también lo reciben otros programas.
 

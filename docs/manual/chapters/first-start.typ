@@ -29,8 +29,8 @@ bottom shows the input in use.], width: 55%)
   dialog is open. The bar jumps up with each tick and falls back quickly. A
   mark stays at the highest peak for a moment and then descends slowly, as the
   peak needle of a meter; the figure beside the bar is that mark. #ui[CLIP] lights for
-  a few seconds when a sample reaches full scale. Under it, the highest peak since
-  the dialog opened and the samples that clipped.
+  a few seconds when a sample reaches full scale. Under it, the highest peak and
+  the samples that clipped in the last 5 seconds.
 / System input level: the input volume of the microphone in the sound settings
   of the system, which this setting changes too, also for other programs.
   #ui[Adjust] moves it by itself (see below). On Linux it needs a build with
@@ -59,14 +59,15 @@ over −3 dBFS.
   program is listening to a different device.
 
 #ui[Adjust] does it for you: with the watch ticking on the microphone, in
-silence, it measures the peaks for two seconds at a time and moves the level in
-steps until they are between −12 and −3 dBFS, without clipping. The level of the
-system is not in decibels, and each system has its own curve, so the steps close
-in: halfway towards the top while the ticks are weak, halfway down while they
-clip, and once a level too weak and one too loud are known, between the two.
-Each step says what it measured and what it tries next. It usually takes three
-to six steps, and ends saying how it went: done, or that the level is at its end
-and the microphone should be moved closer or further. #ui[Stop] ends it where it is. The level is
+silence, it brings the peaks up to −6 dBFS and no higher. It always starts at 50 %,
+whatever the level was, and measures the peaks for a second and a half at a time.
+The level of the system is not in decibels, and each system has its own curve, so
+it assumes nothing of it: each step halves the interval between the highest level
+found under −6 dBFS and the lowest found over it, and it ends when the two are 2 %
+apart, keeping the one under. So the same watch and microphone end at the same
+level. Each step says what it measured and what it tries next; it takes six or
+seven, about fifteen seconds. At the end it says how it went: done, or that the
+level is at its end and the microphone should be moved closer or further. #ui[Stop] ends it where it is. The level is
 that of the input in the system, so other programs get it too.
 
 The clock icon in the results table tells you whether the program recognizes a

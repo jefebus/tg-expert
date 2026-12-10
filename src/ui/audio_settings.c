@@ -447,10 +447,12 @@ static void show_meter(struct audio_settings *as, int live, double now)
 	gtk_label_set_text(GTK_LABEL(as->level_label), hold);
 	g_free(hold);
 	gtk_widget_set_opacity(as->clip_label, live && level_meter_clipping(m, now) ? 1 : 0.15);
-	gchar *max = db_text(m->max_db);
-	/* TRANSLATORS: Audio settings, under the input level: the highest peak since the
-	 * dialog opened (%s is "−6 dBFS") and how many samples reached full scale */
-	gchar *detail = g_strdup_printf(_("Highest %s \xC2\xB7 clipped samples: %u"), max, m->clips);
+	unsigned clips;
+	gchar *max = db_text(level_meter_recent(m, now, &clips));
+	/* TRANSLATORS: Audio settings, under the input level: the highest peak of the last
+	 * seconds (%d, 5; %s is "−6 dBFS") and how many samples reached full scale in them */
+	gchar *detail = g_strdup_printf(_("Last %d s: highest %s \xC2\xB7 clipped samples: %u"),
+		LEVEL_RECENT_S, max, clips);
 	gtk_label_set_text(GTK_LABEL(as->level_detail), detail);
 	g_free(detail);
 	g_free(max);
@@ -478,7 +480,7 @@ static const char *adjust_result(int state)
 	switch(state) {
 	case LEVEL_ADJUST_DONE:
 		/* TRANSLATORS: Audio settings: Adjust ended well */
-		return _("Adjusted: the peaks of the ticks are around \xE2\x88\x92"
+		return _("Adjusted: the peaks of the ticks reach about \xE2\x88\x92"
 			 "6 dBFS.");
 	case LEVEL_ADJUST_TOO_LOW:
 		return _("The level is at its highest and the ticks are still weak: bring the "
@@ -487,10 +489,11 @@ static const char *adjust_result(int state)
 		return _("No ticks heard, even at the highest level: is the watch on the "
 			 "microphone, and the right input chosen?");
 	case LEVEL_ADJUST_TOO_HIGH:
-		return _("The input still clips at the lowest level: move the microphone away "
-			 "a little, or lower the gain of the preamplifier.");
+		return _("Even at the lowest level the peaks are too high: move the microphone "
+			 "away a little, or lower the gain of the preamplifier.");
 	default:
-		return _("The level did not settle: the noise may come and go. Try again in silence.");
+		return _("The peaks jump between two close levels: the noise may come and go. "
+			 "Try again in silence.");
 	}
 }
 
@@ -603,12 +606,15 @@ static void handle_adjust(GtkButton *button, struct audio_settings *as)
 		stop_adjust(as, -1);
 		return;
 	}
-	if(!input_volume_available() || input_volume_get(&as->adjust_volume)) return;
+	if(!input_volume_available()) return;
+	// Always from the same level, whatever it was: the same watch ends at the same one
+	as->adjust_volume = level_adjust_start(&as->adjust);
+	if(input_volume_set(as->adjust_volume)) return;
 	as->adjusting = 1;
-	level_adjust_start(&as->adjust);
+	show_system_volume(as);
 	as->window_peak = 0;
 	as->window_clips = 0;
-	as->window_start = now_s();
+	as->window_start = now_s() + LEVEL_ADJUST_SETTLE_S;
 	/* TRANSLATORS: Audio settings: Adjust is running; the button stops it */
 	gtk_button_set_label(GTK_BUTTON(as->adjust_button), _("_Stop"));
 	gtk_widget_set_sensitive(as->system_scale, FALSE);

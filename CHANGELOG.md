@@ -6,15 +6,16 @@
 
 - Audio settings: the input level shows the peaks, which a tick has far above
   its average: a bar that falls back quickly, and a mark at the highest peak
-  that stays a moment and then descends slowly; the highest since the dialog
-  opened; and CLIP, lit for a few seconds when a sample reaches full scale,
-  with the count of clipped samples. The bar turns amber over −12 dBFS and red
+  that stays a moment and then descends slowly; the highest of the last 5
+  seconds; and CLIP, lit for a few seconds when a sample reaches full scale,
+  with the clipped samples of the last 5 seconds. The bar turns amber over −12 dBFS and red
   over −3 dBFS.
 - Audio settings: the System input level, the input volume of the microphone
   in the sound settings of Windows (WASAPI), macOS (Core Audio) or Linux
-  (PulseAudio or PipeWire, in builds with libpulse), and Adjust, which moves it
-  in steps that close in, whatever the curve of the system, until the peaks of
-  the ticks are between −12 and −3 dBFS without clipping, or says why it
+  (PulseAudio or PipeWire, in builds with libpulse), and Adjust, which always
+  starts at 50 % and halves the interval between the highest level under
+  −6 dBFS and the lowest over it, whatever the curve of the system, until they
+  are 2 % apart: the same watch ends at the same level. It says why when it
   cannot.
 
 - Tools > Compare runs… puts two runs side by side, before and after a service

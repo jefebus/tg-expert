@@ -31,59 +31,68 @@ static void test_db(void)
 	CHECK(level_db(1e-9) == LEVEL_FLOOR_DB);
 }
 
-/* The bar jumps up and falls back slowly; the highest peak is held a moment */
+/* The bar jumps up and falls back quickly; the highest peak is held a moment and
+ * then descends slowly */
 static void test_meter(void)
 {
 	struct level_meter m;
 	level_meter_reset(&m);
-	CHECK(m.peak_db == LEVEL_FLOOR_DB && m.max_db == LEVEL_FLOOR_DB && m.clips == 0);
-	CHECK(!level_meter_clipping(&m, 0));
+	unsigned clips;
+	CHECK(m.peak_db == LEVEL_FLOOR_DB && level_meter_recent(&m, 0, &clips) == LEVEL_FLOOR_DB);
+	CHECK(clips == 0 && !level_meter_clipping(&m, 0));
 
 	level_meter_update(&m, 0.5f, 0, 10.0, 0.1); // -6 dBFS
 	CHECK(near(m.peak_db, -6.02, 0.01) && near(m.hold_db, -6.02, 0.01));
-	CHECK(near(m.max_db, -6.02, 0.01));
 
-	/* Quiet for half a second: the bar falls 10 dB, the hold stays */
+	/* Quiet for half a second: the bar falls 10 dB, the mark stays */
 	level_meter_update(&m, 0.001f, 0, 10.5, 0.5);
 	CHECK(near(m.peak_db, -16.02, 0.01));
 	CHECK(near(m.hold_db, -6.02, 0.01));
-	/* After LEVEL_HOLD_S the hold falls too, slower than the bar, never under it */
+	/* After LEVEL_HOLD_S the mark falls too, slower than the bar, never under it */
 	level_meter_update(&m, 0.001f, 0, 10.0 + LEVEL_HOLD_S + 0.1, 0.1);
 	CHECK(near(m.hold_db, -6.02 - LEVEL_HOLD_FALL_DB_S * 0.1, 0.01));
 	level_meter_update(&m, 0.001f, 0, 12.0, 0.4);
 	CHECK(near(m.hold_db, -6.02 - LEVEL_HOLD_FALL_DB_S * 0.5, 0.01));
 	CHECK(m.peak_db < m.hold_db - 10);
-	/* Long silence: down to the floor, no lower */
+	/* The highest of the last seconds is still -6 */
+	CHECK(near(level_meter_recent(&m, 12.0, NULL), -6.02, 0.01));
+	/* Long silence: down to the floor, no lower, and gone from the last seconds */
 	level_meter_update(&m, 0, 0, 25, 20);
 	CHECK(m.peak_db == LEVEL_FLOOR_DB && m.hold_db == LEVEL_FLOOR_DB);
-	CHECK(near(m.max_db, -6.02, 0.01)); // the highest is kept
+	CHECK(level_meter_recent(&m, 25, NULL) == LEVEL_FLOOR_DB);
 
-	/* Clipping lights the indicator for LEVEL_CLIP_S and is counted */
+	/* Clipping lights the indicator for LEVEL_CLIP_S and is counted while recent */
 	level_meter_update(&m, 1.0f, 3, 30, 0.1);
-	CHECK(m.peak_db == 0 && m.max_db == 0 && m.clips == 3);
+	CHECK(m.peak_db == 0 && level_meter_recent(&m, 30, &clips) == 0 && clips == 3);
 	CHECK(level_meter_clipping(&m, 30 + LEVEL_CLIP_S - 0.1));
 	CHECK(!level_meter_clipping(&m, 30 + LEVEL_CLIP_S + 0.1));
-	level_meter_update(&m, 1.0f, 2, 40, 0.1);
-	CHECK(m.clips == 5);
+	level_meter_update(&m, 0.25f, 2, 32.5, 0.1);
+	CHECK(level_meter_recent(&m, 32.5, &clips) == 0 && clips == 5);
+	/* 5 s later the first second has left the window, the other not yet */
+	level_meter_update(&m, 0, 0, 35.2, 0.1);
+	CHECK(near(level_meter_recent(&m, 35.2, &clips), -12.04, 0.01) && clips == 2);
+	level_meter_update(&m, 0, 0, 37.9, 0.1);
+	CHECK(level_meter_recent(&m, 37.9, &clips) == LEVEL_FLOOR_DB && clips == 0);
 	level_meter_reset(&m);
-	CHECK(m.clips == 0 && !level_meter_clipping(&m, 40));
+	CHECK(!level_meter_clipping(&m, 40));
 }
 
 /* The level of a system that is not in dB: a cubic curve, as PulseAudio's, and a
- * microphone 40 dB below full scale at its top */
+ * microphone 3 dB under full scale at its top */
 static double cubic_peak(double v)
 {
 	return v > 0 ? 60 * log10(v) - 3 : -120;
 }
 
-/* Run it to the end against a curve; the windows it took */
-static int run(double (*curve)(double), double *v, int *state)
+/* Run it to the end against a curve, with a given error on each measured peak;
+ * the windows it took */
+static int run(double (*curve)(double), double error_db, double *v, int *state)
 {
 	struct level_adjust a;
-	level_adjust_start(&a);
+	*v = level_adjust_start(&a);
 	int n = 0;
 	do {
-		double p = curve(*v);
+		double p = curve(*v) + (n % 2 ? error_db : -error_db);
 		unsigned clips = p >= 0;
 		*state = level_adjust_step(&a, p > 0 ? 0 : p, clips, v);
 		n++;
@@ -91,86 +100,74 @@ static int run(double (*curve)(double), double *v, int *state)
 	return n;
 }
 
-/* Weak ticks, no bound above yet: halfway to the top each time */
-static void test_adjust_up(void)
+/* Always the same start; halfway between under and over */
+static void test_adjust_steps(void)
 {
 	struct level_adjust a;
-	level_adjust_start(&a);
-	double v = 0.2;
-	CHECK(level_adjust_step(&a, -40, 0, &v) == LEVEL_ADJUST_RUNNING);
-	CHECK(near(v, 0.6, 1e-9));
-	CHECK(level_adjust_step(&a, -30, 0, &v) == LEVEL_ADJUST_RUNNING);
-	CHECK(near(v, 0.8, 1e-9));
-	/* Close to the top: the top itself */
-	CHECK(level_adjust_step(&a, -25, 0, &v) == LEVEL_ADJUST_RUNNING && v == 1);
-	CHECK(level_adjust_step(&a, -20, 0, &v) == LEVEL_ADJUST_TOO_LOW && v == 1);
-	/* In the range: done, the level as it is */
-	level_adjust_start(&a);
-	v = 0.4;
-	CHECK(level_adjust_step(&a, -10.5, 0, &v) == LEVEL_ADJUST_DONE && v == 0.4);
-	CHECK(level_adjust_step(&a, -3, 0, &v) == LEVEL_ADJUST_DONE);
+	double v = level_adjust_start(&a);
+	CHECK(v == LEVEL_ADJUST_START);
+	CHECK(level_adjust_step(&a, -20, 0, &v) == LEVEL_ADJUST_RUNNING && near(v, 0.75, 1e-9));
+	CHECK(level_adjust_step(&a, 0, 4, &v) == LEVEL_ADJUST_RUNNING && near(v, 0.625, 1e-9));
+	/* Just over the target is over, clipping or not */
+	CHECK(level_adjust_step(&a, -5.9, 0, &v) == LEVEL_ADJUST_RUNNING && near(v, 0.5625, 1e-9));
+	CHECK(level_adjust_step(&a, -6, 0, &v) == LEVEL_ADJUST_RUNNING); // on it: under
+	CHECK(a.under == 0.5625 && a.over == 0.625);
+	/* Under and over close: it keeps the one under */
+	a.over = a.under + LEVEL_ADJUST_RESOLUTION;
+	v = a.under + LEVEL_ADJUST_RESOLUTION / 2;
+	CHECK(level_adjust_step(&a, -7, 0, &v) == LEVEL_ADJUST_DONE);
+	CHECK(v == a.under && a.under_db == -7);
 }
 
-/* Clipping says nothing of how much: halfway down. Once both sides are measured,
- * where the line between them meets the target, kept off the ends. */
-static void test_adjust_down(void)
+/* The ends: the top and the floor are tried before giving up */
+static void test_adjust_ends(void)
 {
 	struct level_adjust a;
-	level_adjust_start(&a);
-	double v = 0.82;
-	CHECK(level_adjust_step(&a, 0, 50, &v) == LEVEL_ADJUST_RUNNING);
-	CHECK(near(v, (0.02 + 0.82) / 2, 1e-9) && isnan(a.loud_db));
-	/* In the range but clipping: still too loud */
-	double before = v;
-	CHECK(level_adjust_step(&a, -5, 1, &v) == LEVEL_ADJUST_RUNNING && v < before);
-	/* Both measured without clipping: -20 at 0.2, -1 at 0.6 -> the target at 14/19 */
-	level_adjust_start(&a);
-	v = 0.2;
-	CHECK(level_adjust_step(&a, -20, 0, &v) == LEVEL_ADJUST_RUNNING); // to 0.6
-	v = 0.6;
-	CHECK(level_adjust_step(&a, -1, 0, &v) == LEVEL_ADJUST_RUNNING);
-	CHECK(near(v, 0.2 + 14 / 19.0 * 0.4, 1e-9));
-	/* The loud side clipped: no line to draw, halfway */
-	level_adjust_start(&a);
-	v = 0.2;
-	level_adjust_step(&a, -7, 1, &v); // clipped: no use for the line
-	v = 0.1;
-	CHECK(level_adjust_step(&a, -40, 0, &v) == LEVEL_ADJUST_RUNNING);
-	CHECK(near(v, (0.1 + 0.2) / 2, 1e-9)); // the loud one clipped: halfway
-}
-
-/* The ends, and a curve far from straight */
-static void test_adjust_limits(void)
-{
-	struct level_adjust a;
-	level_adjust_start(&a);
-	double v = 1;
-	CHECK(level_adjust_step(&a, -30, 0, &v) == LEVEL_ADJUST_TOO_LOW && v == 1);
-	CHECK(level_adjust_step(&a, -58, 0, &v) == LEVEL_ADJUST_SILENT);
-	v = a.floor;
-	CHECK(level_adjust_step(&a, 0, 10, &v) == LEVEL_ADJUST_TOO_HIGH);
-
-	/* On a cubic curve, from any start, the peaks end in the range */
-	int state;
-	for(double start = 0.05; start <= 1; start += 0.15) {
-		v = start;
-		int n = run(cubic_peak, &v, &state);
-		CHECK(state == LEVEL_ADJUST_DONE && n <= 6);
-		CHECK(cubic_peak(v) >= LEVEL_LOW_DB && cubic_peak(v) <= LEVEL_HIGH_DB);
-	}
-
-	/* No level in range between two steps of the system: it stops at the highest
-	 * that did not clip */
-	level_adjust_start(&a);
-	v = 0.5;
-	CHECK(level_adjust_step(&a, -20, 0, &v) == LEVEL_ADJUST_RUNNING); // weak at 0.5
-	double weak = 0.5;
+	double v = level_adjust_start(&a);
+	int state = LEVEL_ADJUST_RUNNING;
+	for(int i = 0; i < LEVEL_ADJUST_MAX_STEPS && state == LEVEL_ADJUST_RUNNING; i++)
+		state = level_adjust_step(&a, -30, 0, &v);
+	CHECK(state == LEVEL_ADJUST_TOO_LOW && v == 1);
+	v = level_adjust_start(&a);
 	state = LEVEL_ADJUST_RUNNING;
-	for(int i = 0; i < LEVEL_ADJUST_MAX_STEPS && state == LEVEL_ADJUST_RUNNING; i++) {
-		double peak = v > weak + 1e-6 ? 0 : -20; // a cliff just above 0.5
-		state = level_adjust_step(&a, peak, peak == 0, &v);
+	for(int i = 0; i < LEVEL_ADJUST_MAX_STEPS && state == LEVEL_ADJUST_RUNNING; i++)
+		state = level_adjust_step(&a, -58, 0, &v);
+	CHECK(state == LEVEL_ADJUST_SILENT && v == 1);
+	/* At the top, peaks in the amber zone: good enough */
+	v = level_adjust_start(&a);
+	state = LEVEL_ADJUST_RUNNING;
+	for(int i = 0; i < LEVEL_ADJUST_MAX_STEPS && state == LEVEL_ADJUST_RUNNING; i++)
+		state = level_adjust_step(&a, -10, 0, &v);
+	CHECK(state == LEVEL_ADJUST_DONE && v == 1);
+	/* Always over: down to the floor, then it says so */
+	v = level_adjust_start(&a);
+	state = LEVEL_ADJUST_RUNNING;
+	for(int i = 0; i < LEVEL_ADJUST_MAX_STEPS && state == LEVEL_ADJUST_RUNNING; i++)
+		state = level_adjust_step(&a, 0, 9, &v);
+	CHECK(state == LEVEL_ADJUST_TOO_HIGH && v == a.floor);
+	/* The peaks jump over the target between two near levels: the one under, said */
+	v = level_adjust_start(&a);
+	state = LEVEL_ADJUST_RUNNING;
+	for(int i = 0; i < LEVEL_ADJUST_MAX_STEPS && state == LEVEL_ADJUST_RUNNING; i++)
+		state = level_adjust_step(&a, v > 0.3 ? 0 : -30, v > 0.3, &v);
+	CHECK(state == LEVEL_ADJUST_GAVE_UP && v <= 0.3 && v > 0.3 - LEVEL_ADJUST_RESOLUTION);
+}
+
+/* Predictable: from any level before, with errors in the peaks, it ends close to
+ * the same level, with the peaks just under the target */
+static void test_adjust_lands(void)
+{
+	double lo = 1, hi = 0;
+	for(int k = 0; k < 4; k++) {
+		double v;
+		int state;
+		int n = run(cubic_peak, k * 0.3, &v, &state);
+		CHECK(state == LEVEL_ADJUST_DONE && n <= 8);
+		CHECK(cubic_peak(v) <= LEVEL_TARGET_DB + 1 && cubic_peak(v) >= LEVEL_TARGET_DB - 3);
+		if(v < lo) lo = v;
+		if(v > hi) hi = v;
 	}
-	CHECK(state == LEVEL_ADJUST_GAVE_UP && v == weak);
+	CHECK(hi - lo <= 0.04);
 }
 
 static void test_names(void)
@@ -254,9 +251,9 @@ int main(void)
 {
 	test_db();
 	test_meter();
-	test_adjust_up();
-	test_adjust_down();
-	test_adjust_limits();
+	test_adjust_steps();
+	test_adjust_ends();
+	test_adjust_lands();
 	test_names();
 	test_backend();
 	return 0;

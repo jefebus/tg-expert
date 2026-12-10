@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 15:43+0100\n"
+"POT-Creation-Date: 2026-12-10 15:55+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -622,15 +622,15 @@ msgstr ""
 "Der ausgewählte Ausgang konnte nicht geöffnet werden; Live-Abhören ist "
 "ausgeschaltet."
 
-#. TRANSLATORS: Audio settings, under the input level: the highest peak since the
-#. * dialog opened (%s is "−6 dBFS") and how many samples reached full scale
+#. TRANSLATORS: Audio settings, under the input level: the highest peak of the last
+#. * seconds (%d, 5; %s is "−6 dBFS") and how many samples reached full scale in them
 #, c-format
-msgid "Highest %s · clipped samples: %u"
-msgstr "Höchster %s · übersteuerte Samples: %u"
+msgid "Last %d s: highest %s · clipped samples: %u"
+msgstr "Letzte %d s: höchster %s · übersteuerte Samples: %u"
 
 #. TRANSLATORS: Audio settings: Adjust ended well
-msgid "Adjusted: the peaks of the ticks are around −6 dBFS."
-msgstr "Eingestellt: Die Spitzen der Ticks liegen um −6 dBFS."
+msgid "Adjusted: the peaks of the ticks reach about −6 dBFS."
+msgstr "Eingestellt: Die Spitzen der Ticks erreichen etwa −6 dBFS."
 
 msgid ""
 "The level is at its highest and the ticks are still weak: bring the "
@@ -647,17 +647,14 @@ msgstr ""
 "Mikrofon und ist der richtige Eingang gewählt?"
 
 msgid ""
-"The input still clips at the lowest level: move the microphone away a "
+"Even at the lowest level the peaks are too high: move the microphone away a "
 "little, or lower the gain of the preamplifier."
-msgstr ""
-"Der Eingang übersteuert auch beim niedrigsten Pegel: Rücken Sie das Mikrofon "
-"etwas ab oder senken Sie die Verstärkung des Vorverstärkers."
+msgstr "Auch beim niedrigsten Pegel sind die Spitzen zu hoch: Rücken Sie das Mikrofon etwas ab oder senken Sie die Verstärkung des Vorverstärkers."
 
 msgid ""
-"The level did not settle: the noise may come and go. Try again in silence."
-msgstr ""
-"Der Pegel hat sich nicht eingependelt: Das Geräusch kommt und geht "
-"vielleicht. Versuchen Sie es in Ruhe erneut."
+"The peaks jump between two close levels: the noise may come and go. Try "
+"again in silence."
+msgstr "Die Spitzen springen zwischen zwei nahen Pegeln: Das Geräusch kommt und geht vielleicht. Versuchen Sie es in Ruhe erneut."
 
 #. TRANSLATORS: Audio settings: the button that sets the level of the input by itself
 msgid "_Adjust"

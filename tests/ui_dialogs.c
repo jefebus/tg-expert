@@ -503,7 +503,7 @@ static void test_audio_input(struct main_window *w)
 		clipped[i] = i % 2 ? -1.0f : 1.0f;
 	pa_fake_feed(clipped, 441);
 	ui_wait(w, clip_lit);
-	CHECK_SHOWN(dialog, "Highest 0 dBFS \xC2\xB7 clipped samples: 882");
+	CHECK_SHOWN(dialog, "Last 5 s: highest 0 dBFS \xC2\xB7 clipped samples: 882");
 
 	/* The level of the input in the system: on the scale, and set from it */
 	CHECK(gtk_widget_is_sensitive(GTK_WIDGET(system_scale())));
@@ -513,21 +513,26 @@ static void test_audio_input(struct main_window *w)
 	ui_input_volume = 0.4; // changed in the sound settings of the system
 	ui_wait(w, scale_at_40);
 
-	/* Adjust, stopped at once */
+	/* Adjust starts from the same level whatever it was, and can be stopped */
 	ui_click(ui_button(dialog, "_Adjust"));
 	CHECK_SHOWN(dialog, "Adjusting: let the watch tick on the microphone");
 	CHECK(!gtk_widget_is_sensitive(GTK_WIDGET(system_scale())));
+	CHECK(ui_input_volume == LEVEL_ADJUST_START);
 	ui_click(ui_button(dialog, "_Stop"));
 	CHECK_NOT_SHOWN(dialog, "Adjusting:");
-	CHECK(gtk_widget_is_sensitive(GTK_WIDGET(system_scale())) && ui_input_volume == 0.4);
-	/* Ticks that clip: down; ticks at -6 dBFS: done */
+	CHECK(gtk_widget_is_sensitive(GTK_WIDGET(system_scale())));
+	/* Ticks that clip: down by half; then ticks just under -6 dBFS (these do not
+	 * follow the level): it closes in on the lowest level found over, and keeps the
+	 * highest under */
+	ui_input_volume = 0.9;
 	ui_click(ui_button(dialog, "_Adjust"));
 	adjust_sample = 1.0f;
 	ui_wait(w, volume_lowered);
+	CHECK(fabs(ui_input_volume - (0.02 + 0.5) / 2) < 1e-6);
 	adjust_sample = 0.5f;
 	ui_wait(w, adjust_ended);
-	CHECK(ui_input_volume < 0.39 && ui_button(dialog, "_Adjust"));
-	CHECK(gtk_widget_is_sensitive(GTK_WIDGET(system_scale())));
+	CHECK(ui_input_volume < 0.5 && ui_input_volume >= 0.5 - LEVEL_ADJUST_RESOLUTION);
+	CHECK(ui_button(dialog, "_Adjust") && gtk_widget_is_sensitive(GTK_WIDGET(system_scale())));
 
 	/* Another audio system: its default input; it has no output */
 	choose_audio(API, paJACK);
