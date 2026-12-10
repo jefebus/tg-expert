@@ -1274,25 +1274,76 @@ static void positional_summary(struct report *r)
 	if(any) muted(r, positional_disclaimer(), 1, 6);
 }
 
-/* First page: two runs side by side, before and after; a change that got better
- * or worse is marked with an arrow (the report may be printed in grey) */
-static void comparison_cells(char **c, const char *label, const struct compare_row *row, int quantity_rate)
+/* First page: two runs side by side, before and after. Under the time and each
+ * quantity, a column for each run and one for the change; a change that got better
+ * or worse is marked with a triangle (the report may be printed in grey). */
+enum {
+	CMP_COLS = 12 // the row, the time before and after, then three quantities in three
+};
+
+static void comparison_value(char **c, int quantity, const struct compare_value *v)
 {
-	char text[96];
+	char before[24], after[24], change[24];
+	compare_cells(quantity, v, before, after, change, sizeof(before));
+	int d = compare_direction(quantity, v);
+	c[0] = g_strdup(before);
+	c[1] = g_strdup(after);
+	c[2] = g_strdup_printf("%s%s", change, d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC"
+									       : "");
+}
+
+static void comparison_cells(char **c, const char *label, const struct compare_row *row)
+{
 	c[0] = g_strdup(label);
 	char a[32] = "\xE2\x80\x94", b[32] = "\xE2\x80\x94";
 	if(row->before_s > 0) format_duration(a, sizeof(a), row->before_s);
 	if(row->after_s > 0) format_duration(b, sizeof(b), row->after_s);
-	c[1] = g_strdup_printf("%s \xE2\x86\x92 %s", a, b);
-	const struct compare_value *v[3] = {&row->rate, &row->amp, &row->be};
-	const int q[3] = {quantity_rate, COMPARE_AMP, COMPARE_BE};
-	for(int k = 0; k < 3; k++) {
-		compare_text(q[k], v[k], text, sizeof(text));
-		int d = compare_direction(q[k], v[k]);
-		c[2 + k] = g_strdup_printf("%s%s", text,
-			d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC"
-							: "");
-	}
+	c[1] = g_strdup(a);
+	c[2] = g_strdup(b);
+	comparison_value(c + 3, COMPARE_RATE, &row->rate);
+	comparison_value(c + 6, COMPARE_AMP, &row->amp);
+	comparison_value(c + 9, COMPARE_BE, &row->be);
+}
+
+/* A row with only the rate (the mean of the positions, their largest difference) */
+static void comparison_rate_cells(char **c, const char *label, int quantity, const struct compare_value *v)
+{
+	for(int k = 0; k < CMP_COLS; k++)
+		c[k] = g_strdup("");
+	g_free(c[0]);
+	c[0] = g_strdup(label);
+	for(int k = 3; k < 6; k++)
+		g_free(c[k]);
+	comparison_value(c + 3, quantity, v);
+}
+
+/* The quantities over their columns, above the heads of the table */
+static void comparison_groups(struct report *r, const double *w, const char *first)
+{
+	const double gw[5] = {w[0], w[1] + w[2], w[3] + w[4] + w[5], w[6] + w[7] + w[8],
+		w[9] + w[10] + w[11]};
+	const char *groups[5] = {first,
+		/* TRANSLATORS: PDF report, comparison: heading over the time of each run */
+		_("Time"), _("Rate (s/d)"), _("Amplitude (\xC2\xB0)"), _("Beat error (ms)")};
+	double h = row_height(r, 5, gw, groups, 1);
+	ensure(r, 2 * h + 20);
+	draw_row(r, 5, gw, groups, 1, 0, h);
+}
+
+/* A table of the comparison: the groups, the heads and the rows */
+static void comparison_table(struct report *r, const char *first, char **cells, int rows)
+{
+	double w[CMP_COLS];
+	w[0] = .15 * CONTENT_W;
+	for(int k = 1; k < CMP_COLS; k++)
+		w[k] = (k < 3 ? .075 : (1 - .15 - 2 * .075) / 9) * CONTENT_W;
+	/* TRANSLATORS: PDF report, comparison: heads under each quantity: the first run,
+	 * the second one and the change from the first to the second. Short */
+	const char *before = _("Before"), *after = _("After"), *change = _("Change");
+	const char *heads[CMP_COLS] = {
+		"", before, after, before, after, change, before, after, change, before, after, change};
+	comparison_groups(r, w, first);
+	table(r, CMP_COLS, w, heads, (const char *const *)cells, NULL, rows);
 }
 
 static void comparison_summary(struct report *r)
@@ -1304,57 +1355,34 @@ static void comparison_summary(struct report *r)
 		/* TRANSLATORS: PDF report: heading of the comparison of two runs; "Run 1 → Run 2" */
 		_("Comparison: %s \xE2\x86\x92 %s"), cmp->before, cmp->after);
 	// Its tables together, on the next page if they do not fit: about 20 pt a row
-	int lines = (c.named_positions ? c.position_count + 1 : 0) + 4;
+	int lines = (c.named_positions ? c.position_count + 2 : 0) + 5;
 	heading(r, title, SIZE_H2, 10, lines * 20 + 30);
 	g_free(title);
-	enum {
-		COLS = 5
-	};
-	static const double share[COLS] = {.19, .19, .23, .20, .19};
-	double w[COLS];
-	for(int i = 0; i < COLS; i++)
-		w[i] = share[i] * CONTENT_W;
-	const char *heads[COLS] = {_("Position"), _("Time"), _("Rate (s/d)"), _("Ampl. (\xC2\xB0)"),
-		_("B.E. (ms)")};
 	if(c.named_positions) {
-		char **cells = g_new0(char *, (size_t)POS_COUNT *COLS + 1);
+		char **cells = g_new0(char *, (size_t)POS_COUNT *CMP_COLS + 1);
 		for(int i = 0; i < c.position_count; i++)
-			comparison_cells(cells + (size_t)i * COLS,
-				positional_position_name(c.positions[i].position), &c.positions[i],
-				COMPARE_RATE);
-		table(r, COLS, w, heads, (const char *const *)cells, NULL, c.position_count);
+			comparison_cells(cells + (size_t)i * CMP_COLS,
+				positional_position_name(c.positions[i].position), &c.positions[i]);
+		comparison_table(r, _("Position"), cells, c.position_count);
 		g_strfreev(cells);
 	}
-	char **cells = g_new0(char *, 3 * COLS + 1);
+	char **cells = g_new0(char *, 3 * CMP_COLS + 1);
 	int rows = 0;
-	comparison_cells(cells, _("All the readings"), &c.whole, COMPARE_RATE);
+	comparison_cells(cells, _("All the readings"), &c.whole);
 	rows++;
 	const struct compare_value *extra[2] = {&c.mean_of_positions, &c.largest_difference};
 	const char *labels[2] = {_("Mean of the positions"), _("Largest difference between positions")};
 	const int q[2] = {COMPARE_RATE, COMPARE_SPREAD};
-	for(int k = 0; k < 2; k++) {
-		if(!extra[k]->before_ok && !extra[k]->after_ok) continue;
-		char **row = cells + (size_t)rows++ * COLS;
-		char text[96];
-		row[0] = g_strdup(labels[k]);
-		row[1] = g_strdup("");
-		compare_text(q[k], extra[k], text, sizeof(text));
-		int d = compare_direction(q[k], extra[k]);
-		row[2] = g_strdup_printf("%s%s", text,
-			d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC"
-							: "");
-		row[3] = g_strdup("");
-		row[4] = g_strdup("");
-	}
+	for(int k = 0; k < 2; k++)
+		if(extra[k]->before_ok || extra[k]->after_ok)
+			comparison_rate_cells(cells + (size_t)rows++ * CMP_COLS, labels[k], q[k], extra[k]);
 	/* TRANSLATORS: Compare runs: heading of the table of the whole runs */
-	const char *wheads[COLS] = {_("Whole run"), _("Time"), _("Rate (s/d)"), _("Ampl. (\xC2\xB0)"),
-		_("B.E. (ms)")};
-	table(r, COLS, w, wheads, (const char *const *)cells, NULL, rows);
+	comparison_table(r, _("Whole run"), cells, rows);
 	g_strfreev(cells);
 	muted(r,
-		_("Before \xE2\x86\x92 after (change). \xE2\x96\xB2 better, \xE2\x96\xBC worse: a rate "
-		  "closer to 0, a higher amplitude, a smaller beat error or difference between "
-		  "positions is better."),
+		/* TRANSLATORS: PDF report: under the comparison of two runs */
+		_("\xE2\x96\xB2 better, \xE2\x96\xBC worse: a rate closer to 0, a higher amplitude, a "
+		  "smaller beat error or difference between positions is better."),
 		1, 6);
 }
 

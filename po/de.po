@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 12:38+0100\n"
+"POT-Creation-Date: 2026-12-10 13:19+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -1265,12 +1265,15 @@ msgid "%s (in progress)"
 msgstr "%s (läuft)"
 
 #. TRANSLATORS: Compare runs: heading of the columns of the time measured
+#. TRANSLATORS: PDF report, comparison: heading over the time of each run
 msgid "Time"
 msgstr "Zeit"
 
 #. TRANSLATORS: Compare runs: column headings under each quantity: the
 #. * first run, the second one and the change from the first to the second
 #. TRANSLATORS: Compare runs: the run measured first, as received
+#. TRANSLATORS: PDF report, comparison: heads under each quantity: the first run,
+#. * the second one and the change from the first to the second. Short
 #. TRANSLATORS: Export report dialog: the run measured first in the comparison
 msgid "Before"
 msgstr "Vorher"
@@ -1310,7 +1313,11 @@ msgid ""
 "amplitude, a smaller beat error or difference between positions; in red when "
 "it is worse. By position, the averages of the positional evaluation of each "
 "run; the whole run, all its settled readings."
-msgstr "Die Änderung grün, wenn sie besser ist: ein Gang näher an 0, eine höhere Amplitude, ein kleinerer Abfallfehler oder Lagenunterschied; rot, wenn sie schlechter ist. Nach Lage die Mittelwerte der Lagenbewertung jedes Abschnitts; der ganze Abschnitt, alle seine stabilisierten Messwerte."
+msgstr ""
+"Die Änderung grün, wenn sie besser ist: ein Gang näher an 0, eine höhere "
+"Amplitude, ein kleinerer Abfallfehler oder Lagenunterschied; rot, wenn sie "
+"schlechter ist. Nach Lage die Mittelwerte der Lagenbewertung jedes "
+"Abschnitts; der ganze Abschnitt, alle seine stabilisierten Messwerte."
 
 msgid "Two runs are needed: record or open a session with more than one."
 msgstr ""
@@ -3069,13 +3076,11 @@ msgstr "Der Abschnitt, der beim Export des Berichts aufgezeichnet wurde."
 msgid "Comparison: %s → %s"
 msgstr "Vergleich: %s → %s"
 
+#. TRANSLATORS: PDF report: under the comparison of two runs
 msgid ""
-"Before → after (change). ▲ better, ▼ worse: a rate closer to 0, a higher "
-"amplitude, a smaller beat error or difference between positions is better."
-msgstr ""
-"Vorher → nachher (Änderung). ▲ besser, ▼ schlechter: Besser ist ein Gang "
-"näher an 0, eine höhere Amplitude, ein kleinerer Abfallfehler oder "
-"Lagenunterschied."
+"▲ better, ▼ worse: a rate closer to 0, a higher amplitude, a smaller beat "
+"error or difference between positions is better."
+msgstr "▲ besser, ▼ schlechter: Besser ist ein Gang näher an 0, eine höhere Amplitude, ein kleinerer Abfallfehler oder Lagenunterschied."
 
 #. TRANSLATORS: PDF report, under the heading of the final state of the run being recorded
 msgid "The real-time tab when the report was exported; the run goes on."

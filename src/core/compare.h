@@ -85,13 +85,4 @@ int compare_direction(int quantity, const struct compare_value *v);
 void compare_cells(int quantity, const struct compare_value *v, char *before, char *after,
 	char *change, size_t n);
 
-/**
- * @brief The value as text: "+12.1 → +3.2 (−8.9)", with a dash for a missing side.
- * @param quantity One of enum compare_quantity, for the format.
- * @param v Value before and after.
- * @param s Destination buffer.
- * @param n Size of s in bytes.
- */
-void compare_text(int quantity, const struct compare_value *v, char *s, size_t n);
-
 #endif

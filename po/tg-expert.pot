@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 12:38+0100\n"
+"POT-Creation-Date: 2026-12-10 13:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1072,12 +1072,15 @@ msgid "%s (in progress)"
 msgstr ""
 
 #. TRANSLATORS: Compare runs: heading of the columns of the time measured
+#. TRANSLATORS: PDF report, comparison: heading over the time of each run
 msgid "Time"
 msgstr ""
 
 #. TRANSLATORS: Compare runs: column headings under each quantity: the
 #. * first run, the second one and the change from the first to the second
 #. TRANSLATORS: Compare runs: the run measured first, as received
+#. TRANSLATORS: PDF report, comparison: heads under each quantity: the first run,
+#. * the second one and the change from the first to the second. Short
 #. TRANSLATORS: Export report dialog: the run measured first in the comparison
 msgid "Before"
 msgstr ""
@@ -2616,9 +2619,10 @@ msgstr ""
 msgid "Comparison: %s → %s"
 msgstr ""
 
+#. TRANSLATORS: PDF report: under the comparison of two runs
 msgid ""
-"Before → after (change). ▲ better, ▼ worse: a rate closer to 0, a higher "
-"amplitude, a smaller beat error or difference between positions is better."
+"▲ better, ▼ worse: a rate closer to 0, a higher amplitude, a smaller beat "
+"error or difference between positions is better."
 msgstr ""
 
 #. TRANSLATORS: PDF report, under the heading of the final state of the run being recorded

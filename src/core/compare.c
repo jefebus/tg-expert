@@ -149,13 +149,3 @@ void compare_cells(int quantity, const struct compare_value *v, char *before, ch
 	if(strspn(mag, "0.,") == strlen(mag)) sign = "\xC2\xB1";
 	snprintf(change, n, "%s%s", sign, mag);
 }
-
-void compare_text(int quantity, const struct compare_value *v, char *s, size_t n)
-{
-	char a[24], b[24], d[24];
-	compare_cells(quantity, v, a, b, d, sizeof(a));
-	if(!v->before_ok || !v->after_ok)
-		snprintf(s, n, "%s \xE2\x86\x92 %s", a, b);
-	else
-		snprintf(s, n, "%s \xE2\x86\x92 %s (%s)", a, b, d);
-}
