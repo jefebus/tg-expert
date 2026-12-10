@@ -6,20 +6,21 @@ breaks) is applied by `clang-format` from `.clang-format`; the rest is up to
 the author and the reviewer. The plan behind this guide is in
 `docs/quality/PLAN.md`.
 
-Language: C99, plus what GLib, GTK 3 and the compilers of the three targets
-(MSYS2 MinGW-w64, GCC on Linux, Clang on macOS) accept. The code, the
-comments and the identifiers are in English.
+Language: C99, plus what GLib, GTK 4 and the compilers of the three targets
+(MSYS2 MinGW-w64, GCC on Linux, Clang on macOS) accept. The minimum GTK
+version is 4.8; keep the code compatible with that API. The code, the comments
+and the identifiers are in English.
 
 ## Tools
 
 ```
 make format        # rewrite the sources with clang-format
 make format-check  # list what format would change, change nothing
-make lint          # gcc -Wall -Wextra, no deprecated GTK API, cppcheck
+make lint          # compiler warnings as errors, deprecated API check, cppcheck
 make metrics       # docs/quality/baseline.md: size, comments, complexity
 make check-metrics # fail if a function exceeds a limit without an exception
 make coverage      # line coverage per component (needs gcovr)
-make test-valgrind # the tests under Valgrind (Linux)
+make test-valgrind # non-UI tests under Valgrind (Linux)
 make test-asan     # the tests and the CLI with AddressSanitizer and UBSan
 ```
 
@@ -78,25 +79,26 @@ static int clamp(int x, int low, int high)
 - Public functions start with the name of their module: `trend_`,
   `session_`, `audio_clock_`, `positional_`. A function used only in its
   file is `static` and may have a short name.
-- Types are `struct name`. There are no `typedef`s of structs.
+- Prefer `struct name` for project data types. Function pointer typedefs are
+  used where a callback type needs a name.
 - Constants, macros and enumerators: `UPPER_SNAKE_CASE`, with the prefix of
   their module (`ALG_`, `POS_`, `TREND_`). Prefer `enum` and `static const`
   to `#define` for values; macros are for what the compiler cannot do.
 - Global variables are `static` whenever possible. A global shared between
   files is declared in a header, with `extern`, and has the prefix of its
   module.
-- Header guards: `TG_EXPERT_<NAME>_H_INCLUDED`.
+- New core header guards use `TG_EXPERT_<NAME>_H_INCLUDED`; follow the
+  existing guard when editing a header.
 
 ## Files and headers
 
 - One file, one responsibility, described by the comment at its top (see
   below). When a file grows past what one person can keep in mind, split it
   by topic, not by size.
-- The core (analysis, trend, sessions, files) does not include GTK or cairo.
-  The rendering and the interface include the core, never the other way
-  round. When the core needs something from the interface (an error message,
-  a restart), it takes a callback. This rule is being applied: see
-  `docs/quality/PLAN.md`.
+- Keep analysis, trend, sessions and files independent of GTK widgets and
+  cairo. The rendering and the interface depend on the core, not the other
+  way round; use callbacks when the core needs to notify the interface.
+  Some existing dependencies remain to be removed: see `docs/quality/PLAN.md`.
 - A header declares what other files use, and nothing else. It includes what
   it needs to compile on its own, and no more. A `.c` includes what it uses.
 - Do not `#include` a `.c` file, except in a test of its `static` functions.
@@ -165,15 +167,14 @@ then a block comment saying what the file is for, then the includes.
 - Do not use `alloca()` or variable length arrays for sizes that come from
   outside. Use `g_strdup_printf()`, `g_build_filename()` and similar, and
   free the result.
-- A function pointer is called with its own type. Do not cast
-  `gtk_widget_destroy` to `GtkCallback`: use `container_clear()` to empty a
-  container.
+- A function pointer is called with its own type. To empty a widget, use
+  `container_clear()` or `tg_remove_children()` rather than casting a
+  function to an incompatible callback type.
 - Use `size_t` for sizes and counts of memory, `int64_t`/`uint64_t` for
   sample positions and times, and `double` for physical quantities. Do not
   mix signed and unsigned in a comparison; cast on purpose.
 - Mark an unused parameter with `UNUSED(x)`. New code must not add warnings
-  with `-Wall -Wextra` (`make lint`); the ones already there are being
-  cleaned up.
+  with `-Wall -Wextra` (`make lint` treats them as errors).
 - Use `debug(...)` for diagnostics, never `printf` to the console. It does
   nothing in a normal build.
 
@@ -183,10 +184,12 @@ then a block comment saying what the file is for, then the includes.
   protected by the lock of its module (`lock_computer()`, the clock's mutex).
   Say in a comment which lock protects a global.
 - GTK is used only from the main thread. A worker thread asks the main
-  thread to do it (`gdk_threads_add_idle()`, as `computer_quit()` does), and
+  thread to do it (`g_idle_add()`, as `computer_quit()` does), and
   the data it hands over is a copy or is protected by its lock.
 - The live snapshot (`w->active_snapshot`) can be freed while a dialog is
   open. A dialog copies what it needs, or takes its own reference.
+- Dialogs do not block: use `tg_dialog_open()` and handle the response in
+  a callback. Account for state changing while the dialog is open.
 
 ## Tests
 
