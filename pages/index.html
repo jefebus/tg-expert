@@ -6,83 +6,290 @@
   <title>Tg Timegrapher: Downloads, Setup &amp; User Manual | Tg Expert</title>
   <meta name="description" content="Download Tg Expert and read the Tg timegrapher manual. Learn how to set up your microphone, calibrate the software, and interpret rate, beat error, and amplitude.">
   <link rel="canonical" href="https://jefebus.github.io/tg-expert/">
+  <link rel="icon" href="./tg-timer.svg" type="image/svg+xml">
 
   <style>
     :root {
-      color-scheme: light dark;
-      font: 100%/1.6 system-ui, sans-serif;
+      color-scheme: dark;
+      font: 100%/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+      --text: #f0f3f8;
+      --muted: #aab6c7;
+      --blue: #4da6ff;
+      --pink: #ff4fd0;
+      --purple: #b57cff;
+      --line: #2a3848;
     }
+
+    * { box-sizing: border-box; }
 
     body {
-      margin: 0 auto;
-      padding: 1.5rem;
-      max-width: 52rem;
+      margin: 0;
+      color: var(--text);
+      background: #080d14;
     }
 
-    h1, h2 { line-height: 1.2; }
-    h1 { font-size: clamp(2rem, 6vw, 3rem); }
-    a { text-underline-offset: .18em; }
+    a { color: inherit; text-underline-offset: .2em; }
 
     a:focus-visible, select:focus-visible {
-      outline: 2px solid currentColor;
+      outline: 2px solid #a6d4ff;
       outline-offset: 4px;
     }
 
-    select { font: inherit; padding: .25rem; }
-    .intro { max-width: 65ch; }
+    .wrap { width: min(100% - 3rem, 72rem); margin-inline: auto; }
+
+    .site-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding-block: 1.25rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: .75rem;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -.03em;
+      text-decoration: none;
+    }
+
+    .brand img { width: 2.8rem; height: 2.8rem; }
+    .brand span { color: #b8c5d5; font-weight: 400; }
+    .language { display: flex; align-items: center; gap: .6rem; color: var(--muted); font-size: .85rem; }
+    select {
+      max-width: 100%;
+      padding: .45rem .65rem;
+      border: 1px solid #3b4b60;
+      border-radius: .4rem;
+      color: var(--text);
+      background: #131e2b;
+      font: inherit;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(3rem, 8vw, 6.5rem) 0 3rem;
+    }
+
+    .hero::before {
+      position: absolute;
+      z-index: -1;
+      inset: -10rem -15rem auto auto;
+      width: 45rem;
+      height: 40rem;
+      background: radial-gradient(ellipse, #173c662e, transparent 68%);
+      content: "";
+      pointer-events: none;
+    }
+
+    .hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 3rem; }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      margin: 0 0 1.2rem;
+      color: #8bc4ff;
+      font-size: .75rem;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before { width: 1.7rem; height: 2px; background: var(--blue); content: ""; }
+    h1, h2 { line-height: 1.12; }
+    h1 { max-width: 13ch; margin: 0; font-size: clamp(2.6rem, 5.2vw, 4.65rem); letter-spacing: -.055em; overflow-wrap: anywhere; }
+    .intro { max-width: 54ch; margin: 1.5rem 0 0; color: #bdc9d8; font-size: 1.05rem; }
 
     .actions {
       display: flex;
       flex-wrap: wrap;
       gap: .75rem;
-      margin: 1.5rem 0 2rem;
+      margin: 2rem 0 0;
     }
 
     .actions a {
-      border: 1px solid currentColor;
-      border-radius: .4rem;
-      padding: .5rem .75rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 3.2rem;
+      padding: .7rem 1.2rem;
+      border: 1px solid #45586f;
+      border-radius: .5rem;
+      background: #142131;
+      font-size: .93rem;
+      font-weight: 650;
+      text-decoration: none;
+      transition: background-color .15s, border-color .15s;
     }
+    .actions a:hover { border-color: #9dcaff; background: #20344b; }
+    .actions a:first-child { border-color: #7abaff; color: #071321; background: #79baff; }
+    .actions a:first-child:hover { background: #a6d1ff; }
 
-    li { margin-block: .4rem; }
+    .instrument {
+      min-width: 0;
+      padding: .8rem;
+      border: 1px solid #35465a;
+      border-radius: .75rem;
+      background: #111a25;
+      box-shadow: 0 1.5rem 4rem #0008;
+    }
+    .instrument-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: .15rem .35rem .7rem;
+    }
+    .instrument-dots { display: flex; gap: .35rem; }
+    .instrument-dots i { width: .4rem; height: .4rem; border-radius: 50%; background: #587087; }
+    .instrument-mark { color: #8293a6; font: 600 .65rem/1 ui-monospace, monospace; letter-spacing: .13em; }
+    .trace {
+      overflow: hidden;
+      border: 1px solid #293745;
+      border-radius: .35rem;
+      background-color: #030609;
+      background-image: linear-gradient(#1b2935 1px, transparent 1px), linear-gradient(90deg, #1b2935 1px, transparent 1px);
+      background-size: 10% 25%;
+    }
+    .trace svg { display: block; width: 100%; height: auto; }
+    .instrument-bottom { display: flex; gap: .35rem; padding: .7rem .35rem .1rem; }
+    .instrument-bottom span { width: 2.3rem; height: .2rem; border-radius: 1rem; background: var(--blue); }
+    .instrument-bottom span:nth-child(2) { background: var(--pink); }
+    .instrument-bottom span:nth-child(3) { background: var(--purple); }
+
+    .content { padding: 1.5rem 0 5rem; }
+    .section-label {
+      margin: 0 0 .65rem;
+      color: #8bc4ff;
+      font: 700 .7rem/1.4 ui-monospace, monospace;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    h2 { margin: 0; font-size: clamp(1.55rem, 3vw, 2.1rem); letter-spacing: -.035em; }
+    .topics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin: 1.5rem 0 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: topics;
+    }
+    .topics li {
+      min-height: 9.5rem;
+      padding: 1.3rem;
+      border: 1px solid var(--line);
+      border-radius: .5rem;
+      background: #101923;
+      color: #d7e0eb;
+      counter-increment: topics;
+    }
+    .topics li::before {
+      display: block;
+      margin-bottom: 1rem;
+      color: var(--blue);
+      font: 600 .75rem/1 ui-monospace, monospace;
+      content: "0" counter(topics) " /";
+    }
+    .topics li:nth-child(2)::before { color: var(--pink); }
+    .topics li:nth-child(3)::before { color: var(--purple); }
+    .developers {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 4rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--line);
+    }
+    .developers h2 { font-size: 1.2rem; }
+    .developers p { margin: 0; color: #aec4dc; }
+    .developers a:hover { color: #fff; }
+
+    @media (max-width: 760px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+      .hero { padding-top: 3.5rem; }
+      .instrument { max-width: 38rem; }
+      .topics { grid-template-columns: 1fr; }
+      .topics li { min-height: 0; }
+    }
+    @media (max-width: 420px) {
+      .wrap { width: min(100% - 2rem, 72rem); }
+      .language { align-items: flex-start; flex-direction: column; gap: .15rem; }
+      .actions { flex-direction: column; }
+      .actions a { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .actions a { transition: none; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <label for="language" data-i18n="label">Language</label>
-    <select id="language">
-      <option value="en" lang="en" selected>English</option>
-      <option value="es" lang="es">Español</option>
-      <option value="de" lang="de">Deutsch</option>
-    </select>
+  <header class="site-header wrap">
+    <a class="brand" href="./" aria-label="tg-expert">
+      <img src="./tg-timer.svg" width="48" height="48" alt="">
+      <span>tg-<strong>expert</strong></span>
+    </a>
+    <div class="language">
+      <label for="language" data-i18n="label">Language</label>
+      <select id="language">
+        <option value="en" lang="en" selected>English</option>
+        <option value="es" lang="es">Español</option>
+        <option value="de" lang="de">Deutsch</option>
+      </select>
+    </div>
   </header>
 
   <main>
-    <h1 data-i18n="heading">Tg Timegrapher: Downloads and User Manual</h1>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow" data-i18n="eyebrow">Open-source timegrapher</p>
+          <h1 data-i18n="heading">Tg Timegrapher: Downloads and User Manual</h1>
+          <p class="intro" data-i18n="intro">
+            Tg is an open-source timegrapher for mechanical watches. Download
+            Tg Expert and use the manual to set up your microphone, calibrate
+            the software, and interpret your first timing trace.
+          </p>
+          <nav class="actions" id="actions" aria-label="Downloads and manual">
+            <a href="https://github.com/jefebus/tg-expert/releases/latest"
+               data-i18n="downloads">Go to Tg Expert downloads</a>
+            <a id="manual" href="./tg-expert-manual.html" hreflang="en"
+               data-i18n="manual">Read the user manual</a>
+          </nav>
+        </div>
+        <div class="instrument" aria-hidden="true">
+          <div class="instrument-top">
+            <div class="instrument-dots"><i></i><i></i><i></i></div>
+            <span class="instrument-mark">TG / EXPERT</span>
+          </div>
+          <div class="trace">
+            <svg viewBox="0 0 600 320" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0 160H600" fill="none" stroke="#718496" stroke-width="1" opacity=".65"/>
+              <path d="M0 160H55l8-2 5 4 5-7 5 9 5-28 5 68 5-142 5 216 5-168 5 77 5-45 5 29 5-18 5 9 5-5 5 3 8-2h49l5-3 5 5 5-10 5 15 5-42 5 91 5-170 5 231 5-177 5 86 5-49 5 31 5-19 5 10 5-5 5 3 8-2h50l5-2 5 4 5-7 5 9 5-28 5 68 5-142 5 216 5-168 5 77 5-45 5 29 5-18 5 9 5-5 5 3 8-2h49l5-3 5 5 5-10 5 15 5-42 5 91 5-170 5 231 5-177 5 86 5-49 5 31 5-19 5 10 5-5 5 3 8-2H600" fill="none" stroke="#4da6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M0 162H64l8-2 6 3 5-5 5 10 5-22 5 43 5-67 5 84 5-55 5 26 5-14 5 6 8-5h89l5-3 5 5 5-8 5 15 5-31 5 50 5-75 5 96 5-61 5 31 5-17 5 8 8-5h87l5-3 5 5 5-8 5 15 5-31 5 50 5-75 5 96 5-61 5 31 5-17 5 8 8-5h87l5-3 5 5 5-8 5 15 5-31 5 50 5-75 5 96 5-61 5 31 5-17 5 8 8-5H600" fill="none" stroke="#ff4fd0" stroke-width="1.5" opacity=".72"/>
+            </svg>
+          </div>
+          <div class="instrument-bottom"><span></span><span></span><span></span></div>
+        </div>
+      </div>
+    </section>
 
-    <p class="intro" data-i18n="intro">
-      Tg is an open-source timegrapher for mechanical watches. Download
-      Tg Expert and use the manual to set up your microphone, calibrate
-      the software, and interpret your first timing trace.
-    </p>
-
-    <nav class="actions" id="actions" aria-label="Downloads and manual">
-      <a href="https://github.com/jefebus/tg-expert/releases/latest"
-         data-i18n="downloads">Go to Tg Expert downloads</a>
-      <a id="manual" href="./tg-expert-manual.html" hreflang="en"
-         data-i18n="manual">Read the user manual</a>
-    </nav>
-
+    <div class="content wrap">
     <section aria-labelledby="topics-heading">
+      <p class="section-label" data-i18n="guide">The guide</p>
       <h2 id="topics-heading" data-i18n="topics">What the Tg Expert manual covers</h2>
-      <ul>
+      <ul class="topics">
         <li data-i18n="setup">Installation, first start, and microphone setup.</li>
         <li data-i18n="calibration">Calibration and troubleshooting unreliable readings.</li>
         <li data-i18n="measurement">How to read rate, beat error, amplitude, and the timing trace.</li>
       </ul>
     </section>
 
-    <section aria-labelledby="developers-heading">
+    <section class="developers" aria-labelledby="developers-heading">
       <h2 id="developers-heading" data-i18n="developers">For developers</h2>
       <p>
         <a href="https://github.com/jefebus/tg-expert" data-i18n="source">Source code on GitHub</a>
@@ -90,6 +297,7 @@
         <a href="./api/index.html" data-i18n="api">Documentation of the source code</a>
       </p>
     </section>
+    </div>
   </main>
 
   <script>
@@ -97,6 +305,8 @@
       const text = {
         en: {
           label: "Language",
+          eyebrow: "Open-source timegrapher",
+          guide: "The guide",
           title: "Tg Timegrapher: Downloads, Setup & User Manual | Tg Expert",
           heading: "Tg Timegrapher: Downloads and User Manual",
           intro: "Tg is an open-source timegrapher for mechanical watches. Download Tg Expert and use the manual to set up your microphone, calibrate the software, and interpret your first timing trace.",
@@ -114,6 +324,8 @@
         },
         es: {
           label: "Idioma",
+          eyebrow: "Cronocomparador de código abierto",
+          guide: "La guía",
           title: "Tg Timegrapher: descargas, configuración y manual | Tg Expert",
           heading: "Tg Timegrapher: descargas y manual de usuario",
           intro: "Tg es un cronocomparador de código abierto para relojes mecánicos. Descarga Tg Expert y consulta el manual para configurar el micrófono, calibrar el programa e interpretar tu primer trazado.",
@@ -131,6 +343,8 @@
         },
         de: {
           label: "Sprache",
+          eyebrow: "Quelloffene Zeitwaage",
+          guide: "Der Leitfaden",
           title: "Tg Timegrapher: Downloads, Einrichtung und Handbuch | Tg Expert",
           heading: "Tg Timegrapher: Downloads und Benutzerhandbuch",
           intro: "Tg ist eine quelloffene Zeitwaage für mechanische Uhren. Lade Tg Expert herunter und nutze das Handbuch, um das Mikrofon einzurichten, die Software zu kalibrieren und deine erste Messung auszuwerten.",
