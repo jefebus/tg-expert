@@ -207,6 +207,8 @@ window follows its readings.
   Trend page, and with two positions or more, the mean of the positions and
   the largest difference between them.
 
+#shot("compare.png", [Two runs compared: before and after regulating.])
+
 Each value reads before → after (change). It is in green when it got better and
 in red when it got worse: a rate closer to 0, a higher amplitude, a smaller beat
 error or a smaller difference between positions is better. Small changes, within

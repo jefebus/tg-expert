@@ -164,38 +164,50 @@ static void time_cell(GtkWidget *grid, int col, int row, const struct compare_ro
 	cellf(grid, col, row, 1, "%s \xE2\x86\x92 %s", a, b);
 }
 
+/* A heading over the columns, on its own row of the table */
+static void section(GtkWidget *grid, int row, const char *title, int with_heads)
+{
+	const char *heads[] = {_("Time"), _("Rate (s/d)"), _("Ampl. (\xC2\xB0)"), _("B.E. (ms)")};
+	GtkWidget *l = gtk_label_new(NULL);
+	gchar *markup = g_markup_printf_escaped("<b>%s</b>", title);
+	gtk_label_set_markup(GTK_LABEL(l), markup);
+	g_free(markup);
+	gtk_label_set_xalign(GTK_LABEL(l), 0);
+	if(row) gtk_widget_set_margin_top(l, 10);
+	gtk_grid_attach(GTK_GRID(grid), l, 0, row, 1, 1);
+	for(int i = 0; with_heads && i < 4; i++) {
+		cellf(grid, i + 1, row, 1, "<b>%s</b>", heads[i]);
+		if(row) gtk_widget_set_margin_top(gtk_grid_get_child_at(GTK_GRID(grid), i + 1, row), 10);
+	}
+}
+
+/* One table for both parts, so that their columns line up */
 static void build_table(struct compare_ui *ui, const struct run_comparison *c)
 {
-	GtkWidget *box = ui->content;
-	const char *heads[] = {"", _("Time"), _("Rate (s/d)"), _("Ampl. (\xC2\xB0)"), _("B.E. (ms)")};
+	GtkWidget *grid = grid_new();
+	int row = 0;
 	if(c->named_positions) {
 		/* TRANSLATORS: Compare runs: heading of the table by position */
-		add_text(box, "<b>%s</b>", _("By position"));
-		GtkWidget *grid = grid_new();
-		for(int i = 0; i < 5; i++)
-			cellf(grid, i, 0, i ? 1 : 0, "<b>%s</b>", heads[i]);
-		for(int i = 0; i < c->position_count; i++) {
+		section(grid, row++, _("By position"), 1);
+		for(int i = 0; i < c->position_count; i++, row++) {
 			const struct compare_row *r = &c->positions[i];
-			cellf(grid, 0, i + 1, 0, "%s", positional_position_name(r->position));
-			time_cell(grid, 1, i + 1, r);
-			value_cell(grid, 2, i + 1, COMPARE_RATE, &r->rate);
-			value_cell(grid, 3, i + 1, COMPARE_AMP, &r->amp);
-			value_cell(grid, 4, i + 1, COMPARE_BE, &r->be);
+			cellf(grid, 0, row, 0, "%s", positional_position_name(r->position));
+			time_cell(grid, 1, row, r);
+			value_cell(grid, 2, row, COMPARE_RATE, &r->rate);
+			value_cell(grid, 3, row, COMPARE_AMP, &r->amp);
+			value_cell(grid, 4, row, COMPARE_BE, &r->be);
 		}
-		tg_box_pack(GTK_BOX(box), grid, FALSE, FALSE, 0);
 	}
 	/* TRANSLATORS: Compare runs: heading of the table of the whole runs */
-	add_text(box, "<b>%s</b>", _("Whole run"));
-	GtkWidget *grid = grid_new();
-	for(int i = 1; i < 5; i++)
-		cellf(grid, i, 0, 1, "<b>%s</b>", heads[i]);
+	section(grid, row, _("Whole run"), !c->named_positions);
+	row++;
 	/* TRANSLATORS: Compare runs: all the settled readings of the run */
-	cellf(grid, 0, 1, 0, "%s", _("All the readings"));
-	time_cell(grid, 1, 1, &c->whole);
-	value_cell(grid, 2, 1, COMPARE_RATE, &c->whole.rate);
-	value_cell(grid, 3, 1, COMPARE_AMP, &c->whole.amp);
-	value_cell(grid, 4, 1, COMPARE_BE, &c->whole.be);
-	int row = 2;
+	cellf(grid, 0, row, 0, "%s", _("All the readings"));
+	time_cell(grid, 1, row, &c->whole);
+	value_cell(grid, 2, row, COMPARE_RATE, &c->whole.rate);
+	value_cell(grid, 3, row, COMPARE_AMP, &c->whole.amp);
+	value_cell(grid, 4, row, COMPARE_BE, &c->whole.be);
+	row++;
 	const struct compare_value *m = &c->mean_of_positions, *l = &c->largest_difference;
 	if(m->before_ok || m->after_ok) {
 		/* TRANSLATORS: Compare runs: the average daily rate of the positions */
@@ -207,8 +219,8 @@ static void build_table(struct compare_ui *ui, const struct run_comparison *c)
 		cellf(grid, 0, row, 0, "%s", _("Largest difference between positions"));
 		value_cell(grid, 2, row++, COMPARE_SPREAD, l);
 	}
-	tg_box_pack(GTK_BOX(box), grid, FALSE, FALSE, 0);
-	add_text(box, "<small><span foreground=\"" COLOR_DIM "\">%s</span></small>",
+	tg_box_pack(GTK_BOX(ui->content), grid, FALSE, FALSE, 0);
+	add_text(ui->content, "<small><span foreground=\"" COLOR_DIM "\">%s</span></small>",
 		_("Before \xE2\x86\x92 after (change). In green what got better: a rate closer to 0, "
 		  "a higher amplitude, a smaller beat error or difference between positions; in red "
 		  "what got worse. By position, the averages of the positional evaluation of each "

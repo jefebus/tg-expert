@@ -191,6 +191,8 @@ folgt seinen Messwerten.
   Statistik der Verlaufsseite, und bei zwei oder mehr Lagen das Mittel der Lagen und
   der größte Unterschied zwischen ihnen.
 
+#shot("compare.png", [Zwei Abschnitte verglichen: vor und nach der Regulierung.])
+
 Jeder Wert liest sich vorher → nachher (Änderung). Er ist grün, wenn er besser wurde,
 und rot, wenn er schlechter wurde: Besser ist ein Gang näher an 0, eine höhere
 Amplitude, ein kleinerer Abfallfehler oder Lagenunterschied. Kleine Änderungen,

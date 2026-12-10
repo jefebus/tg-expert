@@ -560,7 +560,8 @@ static void report_dialog(GtkWidget *dialog, void *name)
 	save(dialog, 0, name);
 }
 
-/* A watch before and after regulating it: two runs, and a snapshot of each position */
+/* A watch before and after regulating it: two runs, and a snapshot of each position; the two
+ * runs compared */
 static void session(struct main_window *w)
 {
 	set_up(w);
@@ -617,6 +618,12 @@ static void session(struct main_window *w)
 	ui_menu(w, _("Project and notes panel"));
 	save_part(w->window, 0, 0, 480, "tabs");
 
+	// The two runs side by side; open, the report proposes the comparison too
+	ui_menu(w, _("Compare runs…"));
+	GtkWidget *compare = ui_window(_("Compare runs"));
+	CHECK(compare);
+	save(compare, 0, "compare");
+
 	char *pdf = g_build_filename(out_folder, "pdf-export.pdf", NULL);
 	g_remove(pdf);
 	ui_expect_do(_("Export report"), GTK_RESPONSE_ACCEPT, report_dialog, "report-dialog");
@@ -625,6 +632,7 @@ static void session(struct main_window *w)
 	CHECK(g_file_test(pdf, G_FILE_TEST_EXISTS));
 	printf("  %s\n", pdf);
 	g_free(pdf);
+	ui_close_window(compare);
 }
 
 static int calibrating(struct main_window *w)

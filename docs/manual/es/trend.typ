@@ -200,6 +200,8 @@ ventana sigue sus lecturas.
   estadísticas de la página Tendencia, y con dos posiciones o más, la media de las
   posiciones y la mayor diferencia entre ellas.
 
+#shot("compare.png", [Dos tramos comparados: antes y después de la regulación.])
+
 Cada valor se lee antes → después (cambio). Está en verde si mejoró y en rojo si
 empeoró: es mejor una marcha más cerca de 0, una amplitud mayor, un error de batido o
 una diferencia entre posiciones menores. Los cambios pequeños, dentro de lo que
