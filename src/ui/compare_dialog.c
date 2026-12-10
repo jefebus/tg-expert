@@ -281,14 +281,16 @@ static void build_table(struct compare_ui *ui, const struct run_comparison *c)
 	}
 	tg_box_pack(GTK_BOX(ui->content), grid, FALSE, FALSE, 0);
 	add_text(ui->content, "<small><span foreground=\"" COLOR_DIM "\">%s</span></small>",
-		_("Change is after minus before: a rate from +10 to \xE2\x88\x92"
-		  "3 s/d changes by "
+		_("Change is calculated as the after value minus the before value. For "
+		  "example, a rate changing from +10 to \xE2\x88\x92"
+		  "3 s/d has a change of "
 		  "\xE2\x88\x92"
-		  "13. Closer to 0 is how much the rate, or the difference between "
-		  "positions, came nearer to 0: there +7. In green what got better: a rate closer "
-		  "to 0, a higher amplitude, a smaller beat error; in red what got worse. By "
-		  "position, the averages of the positional evaluation of each run; the whole run, "
-		  "all its settled readings."));
+		  "13. “Closer to 0” indicates how much nearer the rate, or the "
+		  "difference between positions, is to 0; in this example, +7. Green "
+		  "indicates improvement (a rate closer to 0, higher amplitude, or "
+		  "smaller beat error); red indicates deterioration. “By position” "
+		  "shows the average positional evaluation for each run, while “Whole "
+		  "run” includes all settled readings."));
 }
 
 static void build_content(struct compare_ui *ui)
