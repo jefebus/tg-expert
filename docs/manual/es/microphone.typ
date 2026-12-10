@@ -38,9 +38,11 @@ medir relojes, con interfaz USB.], width: 60%, shared: true)
 == Ganancia
 
 Suba la ganancia hasta que los batidos se vean con claridad en los paneles de formas
-de onda y el medidor de nivel de entrada se mueva muy por encima del ruido, sin llegar
-a 0 dBFS. Demasiada ganancia amplifica el ruido de la sala y puede recortar los
-batidos.
+de onda y los picos de los tics queden entre −18 y −12 dBFS en el medidor de nivel de
+entrada, muy por encima del ruido. Demasiada ganancia amplifica el ruido de la sala y
+puede recortar los batidos. #ui[Ajustar], en los ajustes de audio, pone el nivel del
+sistema por usted (consulte @audio-setup); la ganancia de un preamplificador sigue
+siendo cosa suya.
 
 Desactive las "mejoras" de audio del sistema operativo: la supresión de ruido, el
 control automático de ganancia y la cancelación de eco modifican la señal y perturban

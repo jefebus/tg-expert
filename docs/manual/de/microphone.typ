@@ -37,8 +37,10 @@ USB-Schnittstelle.], width: 60%, shared: true)
 == Verstärkung
 
 Erhöhen Sie die Verstärkung, bis die Schläge in den Signalform-Anzeigen deutlich sichtbar sind
-und die Pegelanzeige weit über dem Rauschen ausschlägt, ohne 0 dBFS zu erreichen. Zu viel
-Verstärkung verstärkt auch die Raumgeräusche und kann die Schläge übersteuern.
+und die Spitzen der Ticks in der Pegelanzeige zwischen −18 und −12 dBFS liegen, weit über dem
+Rauschen. Zu viel Verstärkung verstärkt auch die Raumgeräusche und kann die Schläge
+übersteuern. #ui[Einstellen] in den Audioeinstellungen setzt den Pegel des Systems für Sie
+(siehe @audio-setup); die Verstärkung eines Vorverstärkers stellen Sie weiterhin selbst ein.
 
 Schalten Sie Audio-"Verbesserungen" des Betriebssystems ab: Rauschunterdrückung, automatische
 Verstärkungsregelung und Echounterdrückung verändern das Signal und stören die Messung.

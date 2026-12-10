@@ -15,6 +15,13 @@ nítidas y líneas limpias en el diagrama de marcha.], width: 65%)
 + *Elija el micrófono.* Haga clic en el botón de audio de la barra superior y
   seleccione su #ui[Dispositivo de entrada]. Dé un golpecito al micrófono: el
   medidor #ui[Nivel de entrada] debe saltar.
++ *Ajuste el nivel.* Con el reloj sonando sobre el micrófono, en silencio, pulse
+  #ui[Ajustar] en ese mismo diálogo y espere unos quince segundos. Pone el #ui[Nivel de
+  entrada del sistema] para que los picos de los tics lleguen a −12 dBFS, lo que deja
+  margen para posiciones más fuertes; hágalo en la posición en la que los tics suenen
+  más fuerte. Si no puede cambiar el nivel de su entrada, lo indica: entonces ajuste el
+  volumen de entrada en los ajustes de sonido del sistema hasta que los picos queden
+  entre −18 y −12 dBFS y #ui[RECORTE] no se encienda nunca (consulte @audio-setup).
 + *Introduzca los datos del reloj.* Ponga en #ui[BEAT] la frecuencia de batido del
   movimiento, o déjelo en #ui[auto]. Ponga en #ui[L.A.] el ángulo de alzamiento, o
   deje 52° si no lo conoce.
