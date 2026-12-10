@@ -55,8 +55,8 @@ enum trend_mark_kind {
 #define TREND_MAX_MARKS 1000
 
 struct trend_mark {
-	float t;	// s since the start of the recording
-	int kind;	// enum trend_mark_kind
+	float t;			    // s since the start of the recording
+	int kind;			    // enum trend_mark_kind
 	char text[TREND_MARK_TEXT_MAX + 1]; // optional, UTF-8
 };
 

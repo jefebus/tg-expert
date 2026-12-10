@@ -256,10 +256,9 @@ static void append_window(GString *s, const char *label, const struct reserve_wi
 	g_string_append_c(s, '\n');
 }
 
-gchar *reserve_results_text(const struct reserve_results *res, int state, int position)
+/* "Power reserve test, Dial up. The watch stopped." */
+static void append_title(GString *s, int state, int position)
 {
-	GString *s = g_string_new(NULL);
-	char d[32];
 	const char *where = watch_position_code(position) ? watch_position_label(position) : NULL;
 	if(where)
 		/* TRANSLATORS: first line of the results of the power reserve test; %s is the
@@ -268,12 +267,15 @@ gchar *reserve_results_text(const struct reserve_results *res, int state, int po
 	else
 		g_string_append(s, _("Power reserve test."));
 	g_string_append_c(s, ' ');
-	g_string_append(s, state == RESERVE_STOPPED ? _("The watch stopped.")
-			: state == RESERVE_FULL
-			? _("The Trend is full: the watch was still running.")
-			: _("Ended before the watch stopped."));
+	g_string_append(s, state == RESERVE_STOPPED ? _("The watch stopped.") : state == RESERVE_FULL ? _("The Trend is full: the watch was still running.")
+												      : _("Ended before the watch stopped."));
 	g_string_append_c(s, '\n');
+}
 
+/* The running time, against the nominal reserve if it was given */
+static void append_running(GString *s, const struct reserve_results *res)
+{
+	char d[32];
 	format_duration(d, sizeof(d), res->running_s);
 	/* TRANSLATORS: results of the power reserve test; %s is a time, 41:12:30 */
 	g_string_append_printf(s, _("Running time: %s"), d);
@@ -287,26 +289,27 @@ gchar *reserve_results_text(const struct reserve_results *res, int state, int po
 			diff < 0 ? "\xE2\x88\x92" : "+", dd, 100 * diff / (res->nominal_h * 3600));
 	}
 	g_string_append_c(s, '\n');
+}
 
-	/* TRANSLATORS: results of the power reserve test: the first readings */
-	append_window(s, _("Start"), &res->start);
-	if(res->has_day)
-		/* TRANSLATORS: results of the power reserve test: around 24 hours */
-		append_window(s, _("After 24 h"), &res->day);
-	/* TRANSLATORS: results of the power reserve test: the last readings before it stopped */
-	append_window(s, _("End"), &res->end);
+/* The change from the start to 24 h, as the isochronism of chronometer tests */
+static void append_isochronism(GString *s, const struct reserve_results *res)
+{
+	if(!res->has_day || !res->start.rate.n || !res->day.rate.n) return;
+	/* TRANSLATORS: results of the power reserve test: the change from the start to
+	 * 24 h, as the isochronism of chronometer tests */
+	g_string_append_printf(s, _("Isochronism 0\xE2\x80\x93"
+				    "24 h: rate %+.1f s/d"),
+		trend_stats_mean(&res->day.rate) - trend_stats_mean(&res->start.rate));
+	if(res->start.amp.n && res->day.amp.n)
+		/* TRANSLATORS: continues the isochronism line; %+.0f is degrees */
+		g_string_append_printf(s, _(", amplitude %+.0f\xC2\xB0"),
+			trend_stats_mean(&res->day.amp) - trend_stats_mean(&res->start.amp));
+	g_string_append_c(s, '\n');
+}
 
-	if(res->has_day && res->start.rate.n && res->day.rate.n) {
-		/* TRANSLATORS: results of the power reserve test: the change from the start to
-		 * 24 h, as the isochronism of chronometer tests */
-		g_string_append_printf(s, _("Isochronism 0\xE2\x80\x93" "24 h: rate %+.1f s/d"),
-			trend_stats_mean(&res->day.rate) - trend_stats_mean(&res->start.rate));
-		if(res->start.amp.n && res->day.amp.n)
-			/* TRANSLATORS: continues the isochronism line; %+.0f is degrees */
-			g_string_append_printf(s, _(", amplitude %+.0f\xC2\xB0"),
-				trend_stats_mean(&res->day.amp) - trend_stats_mean(&res->start.amp));
-		g_string_append_c(s, '\n');
-	}
+/* The mean rate, the change of the amplitude and when it fell below the limits */
+static void append_trends(GString *s, const struct reserve_results *res)
+{
 	if(res->rate.n)
 		/* TRANSLATORS: results of the power reserve test: the mean rate, and what it
 		 * makes over the running time, in seconds */
@@ -320,10 +323,27 @@ gchar *reserve_results_text(const struct reserve_results *res, int state, int po
 	const int limits[2] = {RESERVE_LOW_AMP_1, RESERVE_LOW_AMP_2};
 	for(int i = 0; i < 2; i++) {
 		if(below[i] < 0) continue;
+		char d[32];
 		format_duration(d, sizeof(d), below[i]);
 		/* TRANSLATORS: results of the power reserve test; %d is degrees, %s a time */
 		g_string_append_printf(s, _("Amplitude below %d\xC2\xB0 after %s\n"), limits[i], d);
 	}
+}
+
+gchar *reserve_results_text(const struct reserve_results *res, int state, int position)
+{
+	GString *s = g_string_new(NULL);
+	append_title(s, state, position);
+	append_running(s, res);
+	/* TRANSLATORS: results of the power reserve test: the first readings */
+	append_window(s, _("Start"), &res->start);
+	if(res->has_day)
+		/* TRANSLATORS: results of the power reserve test: around 24 hours */
+		append_window(s, _("After 24 h"), &res->day);
+	/* TRANSLATORS: results of the power reserve test: the last readings before it stopped */
+	append_window(s, _("End"), &res->end);
+	append_isochronism(s, res);
+	append_trends(s, res);
 	// Without the last line end
 	if(s->len && s->str[s->len - 1] == '\n') g_string_truncate(s, s->len - 1);
 	return g_string_free(s, FALSE);

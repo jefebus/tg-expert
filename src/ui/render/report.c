@@ -108,10 +108,10 @@ struct report {
 	const struct report_data *d;
 	const struct render_theme *th;
 	const struct report_style *st;
-	double y;  // where the next block starts
-	int page;  // 1, 2...
-	int pages; // from the first pass, 0 = not known yet
-	int blank; // nothing drawn on this page yet
+	double y;	// where the next block starts
+	int page;	// 1, 2...
+	int pages;	// from the first pass, 0 = not known yet
+	int blank;	// nothing drawn on this page yet
 	int count_only; // the pages counted: the graphs, of a known size, are not drawn
 };
 
@@ -1290,7 +1290,8 @@ static void comparison_cells(char **c, const char *label, const struct compare_r
 		compare_text(q[k], v[k], text, sizeof(text));
 		int d = compare_direction(q[k], v[k]);
 		c[2 + k] = g_strdup_printf("%s%s", text,
-			d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC" : "");
+			d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC"
+							: "");
 	}
 }
 
@@ -1316,7 +1317,7 @@ static void comparison_summary(struct report *r)
 	const char *heads[COLS] = {_("Position"), _("Time"), _("Rate (s/d)"), _("Ampl. (\xC2\xB0)"),
 		_("B.E. (ms)")};
 	if(c.named_positions) {
-		char **cells = g_new0(char *, (size_t)POS_COUNT * COLS + 1);
+		char **cells = g_new0(char *, (size_t)POS_COUNT *COLS + 1);
 		for(int i = 0; i < c.position_count; i++)
 			comparison_cells(cells + (size_t)i * COLS,
 				positional_position_name(c.positions[i].position), &c.positions[i],
@@ -1340,7 +1341,8 @@ static void comparison_summary(struct report *r)
 		compare_text(q[k], extra[k], text, sizeof(text));
 		int d = compare_direction(q[k], extra[k]);
 		row[2] = g_strdup_printf("%s%s", text,
-			d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC" : "");
+			d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC"
+							: "");
 		row[3] = g_strdup("");
 		row[4] = g_strdup("");
 	}

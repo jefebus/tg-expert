@@ -81,13 +81,13 @@ struct main_window {
 	GtkWidget *positional_box;	      // its contents, rebuilt when the Trend changes
 	const struct trend *positional_trend; // the Trend it shows, and its readings then
 	int positional_count;
-	struct guided_ui *guided_ui; // Tools > Guided measurement, NULL when closed
+	struct guided_ui *guided_ui;   // Tools > Guided measurement, NULL when closed
 	struct reserve_ui *reserve_ui; // Tools > Power reserve test, NULL when closed
 	struct compare_ui *compare_ui; // Tools > Compare runs, NULL when closed
 	int reserve_position;	       // its last choices, for the next test
 	double reserve_nominal_h;
-	int guided_hold;	     // the run in progress is on hold: its Trend gets no readings
-	int guided_preset;	     // the last choices of the guided measurement (ini)
+	int guided_hold;   // the run in progress is on hold: its Trend gets no readings
+	int guided_preset; // the last choices of the guided measurement (ini)
 	int guided_minutes;
 	GSimpleAction *save_action;
 	GSimpleAction *save_as_action;
@@ -116,13 +116,13 @@ struct main_window {
 	 * While paused or stopped the live display still analyses the audio, but
 	 * nothing is recorded and no snapshot can be taken. A stopped run becomes
 	 * a tab; the current one is written as a run entry when the session is saved. */
-	GtkWidget *record_button;  // "Record" / "Pause"
-	GtkWidget *stop_button;	   // "Stop": ends the run
-	GtkWidget *mark_button;	   // "Mark": an event on the Trend (interface_marks.c)
-	int mark_kind;		   // the kind of mark chosen last, proposed next
-	GtkWidget *live_tab_label; // title of the real-time tab, shows the state
-	int recording;		   // a run is open, also while paused
-	int run_paused;		   // the open run is paused: its Trend gets no readings
+	GtkWidget *record_button;	    // "Record" / "Pause"
+	GtkWidget *stop_button;		    // "Stop": ends the run
+	GtkWidget *mark_button;		    // "Mark": an event on the Trend (interface_marks.c)
+	int mark_kind;			    // the kind of mark chosen last, proposed next
+	GtkWidget *live_tab_label;	    // title of the real-time tab, shows the state
+	int recording;			    // a run is open, also while paused
+	int run_paused;			    // the open run is paused: its Trend gets no readings
 	int run_number;			    // the current run, while recording
 	int64_t run_start;		    // when it started, seconds since 1970 UTC
 	struct snapshot *last_live;	    // last usable live state of the current run, or NULL

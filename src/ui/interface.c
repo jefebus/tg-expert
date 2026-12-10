@@ -684,10 +684,8 @@ static void update_sensitivity(struct main_window *w)
 		gtk_widget_set_sensitive(
 			w->active_panel->calibration_stop_button, calibration_allowed);
 	// Its positions are physical: not with a recording as the input; one test at a time
-	action_set_enabled(w->guided_action, !calibration_locked &&
-			(guided_window_active(w) || (!audio_file_is_open() && !reserve_window_active(w))));
-	action_set_enabled(w->reserve_action, !calibration_locked &&
-			(reserve_window_active(w) || (!audio_file_is_open() && !guided_window_active(w))));
+	action_set_enabled(w->guided_action, !calibration_locked && (guided_window_active(w) || (!audio_file_is_open() && !reserve_window_active(w))));
+	action_set_enabled(w->reserve_action, !calibration_locked && (reserve_window_active(w) || (!audio_file_is_open() && !guided_window_active(w))));
 	update_position_combo(w);
 	/* Readings of the live Trend are not deleted while calibrating, nor during a
 	 * guided measurement, which counts them (TG-45) */

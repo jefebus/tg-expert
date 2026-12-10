@@ -91,7 +91,7 @@ struct output_panel {
 	void *trend_changed_data;
 	void (*trend_reset_request)(void *, struct output_panel *); // Reset was clicked
 	void *trend_reset_data;
-	GtkWidget *trend_mark_button; // "Mark an event…", on the live Trend page only
+	GtkWidget *trend_mark_button;				   // "Mark an event…", on the live Trend page only
 	void (*trend_mark_request)(void *, struct output_panel *); // it was clicked
 	void *trend_mark_data;
 	float audio_meter_level;

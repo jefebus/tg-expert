@@ -573,6 +573,22 @@ static int serialize_mark(FILE *f, const struct trend_mark *m)
 	return serialize_struct_end(f);
 }
 
+/* One field of a mark; 1 on a format error. Unknown fields are skipped. */
+static int scan_mark_field(FILE *f, const char *l, struct trend_mark *m, int *have_t)
+{
+	if(!strcmp("t", l)) {
+		*have_t = 1;
+		return scan_float(f, &m->t);
+	}
+	if(!strcmp("kind", l)) return scan_int(f, &m->kind);
+	if(strcmp("text", l)) return eat_object(f);
+	char *text = NULL;
+	if(scan_text(f, &text, TREND_MARK_TEXT_MAX)) return 1;
+	if(text) snprintf(m->text, sizeof(m->text), "%s", text);
+	free(text);
+	return 0;
+}
+
 /* Returns 1 on a format error. A mark that does not make sense (an unknown kind, from a
  * newer version, is a note) is left with kind -1, for the caller to skip it. */
 static int scan_mark(FILE *f, struct trend_mark *m)
@@ -584,18 +600,7 @@ static int scan_mark(FILE *f, struct trend_mark *m)
 	for(;;) {
 		if(scan_label(f, l)) return 1;
 		if(!strcmp("__end__", l)) break;
-		if(!strcmp("t", l)) {
-			if(scan_float(f, &m->t)) return 1;
-			have_t = 1;
-		} else if(!strcmp("kind", l)) {
-			if(scan_int(f, &m->kind)) return 1;
-		} else if(!strcmp("text", l)) {
-			char *text = NULL;
-			if(scan_text(f, &text, TREND_MARK_TEXT_MAX)) return 1;
-			if(text) snprintf(m->text, sizeof(m->text), "%s", text);
-			free(text);
-		} else if(eat_object(f))
-			return 1;
+		if(scan_mark_field(f, l, m, &have_t)) return 1;
 	}
 	if(m->kind < 0 || m->kind >= TREND_MARK_KINDS) m->kind = TREND_MARK_NOTE;
 	if(!have_t || !isfinite(m->t) || m->t < 0) m->kind = -1;

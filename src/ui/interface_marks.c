@@ -153,7 +153,7 @@ void handle_mark(GtkButton *b, struct main_window *w)
 		tg_box_pack(GTK_BOX(content), radio, FALSE, FALSE, 0);
 	}
 	int kind = w->mark_kind >= 0 && w->mark_kind < TREND_MARK_KINDS ? w->mark_kind
-									  : TREND_MARK_ADJUST;
+									: TREND_MARK_ADJUST;
 	gtk_check_button_set_active(GTK_CHECK_BUTTON(md->kinds[kind]), TRUE);
 
 	md->entry = gtk_entry_new();

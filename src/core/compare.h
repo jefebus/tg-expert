@@ -31,10 +31,10 @@
 #include "trend.h"
 
 enum compare_quantity {
-	COMPARE_RATE,	    // s/d: better closer to 0
-	COMPARE_AMP,	    // degrees: better higher
-	COMPARE_BE,	    // ms: better smaller
-	COMPARE_SPREAD,	    // s/d, a difference between positions: better smaller
+	COMPARE_RATE,	// s/d: better closer to 0
+	COMPARE_AMP,	// degrees: better higher
+	COMPARE_BE,	// ms: better smaller
+	COMPARE_SPREAD, // s/d, a difference between positions: better smaller
 	COMPARE_QUANTITIES
 };
 
@@ -45,7 +45,7 @@ struct compare_value {
 };
 
 struct compare_row {
-	int position; // enum watch_position; POS_NONE = readings without a position
+	int position;		  // enum watch_position; POS_NONE = readings without a position
 	double before_s, after_s; // time measured in it, 0 = not measured
 	struct compare_value rate, amp, be;
 };
@@ -53,9 +53,9 @@ struct compare_row {
 struct run_comparison {
 	struct compare_row positions[POS_COUNT]; // measured in either run, in display order
 	int position_count;
-	int named_positions; // rows with a named position: without any, the table is left out
-	struct compare_row whole; // the whole run (position POS_NONE)
-	struct compare_value mean_of_positions; // POSITIONAL_MEAN_RATE of each, when available
+	int named_positions;			 // rows with a named position: without any, the table is left out
+	struct compare_row whole;		 // the whole run (position POS_NONE)
+	struct compare_value mean_of_positions;	 // POSITIONAL_MEAN_RATE of each, when available
 	struct compare_value largest_difference; // POSITIONAL_LARGEST of each, when available
 };
 

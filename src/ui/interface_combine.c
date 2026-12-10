@@ -99,9 +99,9 @@ static void combine_failed(struct main_window *w, int error, const struct trend 
 		/* TRANSLATORS: why two runs cannot be combined; the numbers are beat rates */
 		? g_strdup_printf(_("They were measured at different beat rates, %d and %d bph."), a->bph, b->bph)
 		: error == TREND_APPEND_FULL
-		/* TRANSLATORS: why two runs cannot be combined */
-		? g_strdup(_("Together they would have more readings or marks than a Trend can hold."))
-		: g_strdup(_("There is not enough memory."));
+			/* TRANSLATORS: why two runs cannot be combined */
+			? g_strdup(_("Together they would have more readings or marks than a Trend can hold."))
+			: g_strdup(_("There is not enough memory."));
 	tg_message(GTK_WINDOW(w->window), GTK_MESSAGE_WARNING, _("The runs cannot be combined"), detail);
 	g_free(detail);
 }
@@ -136,7 +136,8 @@ static void combine_runs(struct main_window *w, GtkWidget *first, GtkWidget *sec
 	const char *na = a->snst->notes && *a->snst->notes ? a->snst->notes : NULL;
 	const char *nb = b->snst->notes && *b->snst->notes ? b->snst->notes : NULL;
 	gchar *notes = na && nb ? g_strdup_printf("%s\n\n%s:\n%s", na, title, nb)
-				: g_strdup(na ? na : nb ? nb : "");
+				: g_strdup(na ? na : nb ? nb
+							: "");
 	free(s->notes);
 	s->notes = *notes ? strdup(notes) : NULL;
 	g_free(notes);

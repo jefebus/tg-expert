@@ -313,53 +313,48 @@ int trend_rescale_lift_angle(struct trend *t, double la)
 	return 0;
 }
 
-int trend_append(struct trend *a, const struct trend *b, double *join_s)
+/* Room in a for its readings and marks and those of c; 1 if memory is short */
+static int append_reserve(struct trend *a, const struct trend *c)
 {
-	if(a->count && b->count && a->bph != b->bph) return TREND_APPEND_BPH;
-	if(a->count + b->count > TREND_MAX_SAMPLES ||
-		a->mark_count + b->mark_count > TREND_MAX_MARKS)
-		return TREND_APPEND_FULL;
-	// b as it would be measured with the lift angle of a
-	struct trend *c = trend_clone(b);
-	if(!c) return TREND_APPEND_MEMORY;
-	if(a->count && c->count && c->la > 0 && c->la != a->la) trend_rescale_lift_angle(c, a->la);
 	int count = a->count + c->count;
 	if(count > a->capacity) {
 		struct trend_sample *samples = realloc(a->samples, count * sizeof(*samples));
-		if(!samples) {
-			trend_free(c);
-			return TREND_APPEND_MEMORY;
-		}
+		if(!samples) return 1;
 		a->samples = samples;
 		a->capacity = count;
 	}
 	int marks = a->mark_count + c->mark_count;
 	if(marks > a->mark_capacity) {
 		struct trend_mark *m = realloc(a->marks, marks * sizeof(*m));
-		if(!m) {
-			trend_free(c);
-			return TREND_APPEND_MEMORY;
-		}
+		if(!m) return 1;
 		a->marks = m;
 		a->mark_capacity = marks;
 	}
-	/* Right after the end of a: one interval after its last reading at the soonest, so
-	 * that the two never share a time */
-	double join = trend_elapsed(a);
-	if(a->count && join < a->samples[a->count - 1].t + TREND_INTERVAL_S)
-		join = a->samples[a->count - 1].t + TREND_INTERVAL_S;
-	double end = join + trend_elapsed(c);
+	return 0;
+}
+
+/* Where the readings of c start in a: right after the end of a, one interval after
+ * its last reading at the soonest, so that the two never share a time. With nothing
+ * in a, c as it is, from the start, with its settings. */
+static double append_join(struct trend *a, const struct trend *c)
+{
 	if(!a->count) {
-		// Nothing before: b as it is, from the start
 		a->bph = c->bph;
 		a->la = c->la;
 		a->cal = c->cal;
 		a->nominal_sr = c->nominal_sr;
 		a->is_light = c->is_light;
 		a->algorithm_custom = c->algorithm_custom;
-		join = 0;
-		end = trend_elapsed(c);
+		return 0;
 	}
+	double join = trend_elapsed(a);
+	double after_last = a->samples[a->count - 1].t + TREND_INTERVAL_S;
+	return join < after_last ? after_last : join;
+}
+
+/* The readings and marks of c after those of a, from join on */
+static void append_copy(struct trend *a, const struct trend *c, double join)
+{
 	for(int i = 0; i < c->count; i++) {
 		struct trend_sample x = c->samples[i];
 		x.t += join;
@@ -372,9 +367,27 @@ int trend_append(struct trend *a, const struct trend *b, double *join_s)
 	}
 	if(c->count) {
 		a->frozen = 1;
-		a->end_us = a->start_us + (gint64)(end * 1e6);
+		a->end_us = a->start_us + (gint64)((join + trend_elapsed(c)) * 1e6);
 	}
 	a->full = a->full || c->full || a->count >= TREND_MAX_SAMPLES;
+}
+
+int trend_append(struct trend *a, const struct trend *b, double *join_s)
+{
+	if(a->count && b->count && a->bph != b->bph) return TREND_APPEND_BPH;
+	if(a->count + b->count > TREND_MAX_SAMPLES ||
+		a->mark_count + b->mark_count > TREND_MAX_MARKS)
+		return TREND_APPEND_FULL;
+	// b as it would be measured with the lift angle of a
+	struct trend *c = trend_clone(b);
+	if(!c) return TREND_APPEND_MEMORY;
+	if(a->count && c->count && c->la > 0 && c->la != a->la) trend_rescale_lift_angle(c, a->la);
+	if(append_reserve(a, c)) {
+		trend_free(c);
+		return TREND_APPEND_MEMORY;
+	}
+	double join = append_join(a, c);
+	append_copy(a, c, join);
 	trend_free(c);
 	rebuild_stats(a);
 	if(join_s) *join_s = join;
@@ -521,7 +534,8 @@ int trend_add_mark(struct trend *t, double time_s, int kind, const char *text)
 	}
 	// In order of time; marks at the same time keep the order they were given
 	int i = t->mark_count;
-	while(i > 0 && t->marks[i - 1].t > time_s) i--;
+	while(i > 0 && t->marks[i - 1].t > time_s)
+		i--;
 	memmove(&t->marks[i + 1], &t->marks[i], (t->mark_count - i) * sizeof(*t->marks));
 	struct trend_mark *m = &t->marks[i];
 	m->t = time_s;
@@ -578,7 +592,8 @@ void trend_stats_since(const struct trend *t, double from_s, struct trend_stats 
 	if(!t) return;
 	// The readings are in order of time: from the end back to from_s
 	int i = t->count;
-	while(i > 0 && t->samples[i - 1].t >= from_s) i--;
+	while(i > 0 && t->samples[i - 1].t >= from_s)
+		i--;
 	for(; i < t->count; i++) {
 		const struct trend_sample *x = &t->samples[i];
 		if(x->settling) continue;

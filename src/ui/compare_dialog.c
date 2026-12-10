@@ -39,7 +39,7 @@ struct compare_ui {
 	GtkWidget *window, *before_combo, *after_combo, *content;
 	struct compare_choice *runs;
 	int count;
-	gchar *signature; // the runs offered: when it changes, the choices are made again
+	gchar *signature;	       // the runs offered: when it changes, the choices are made again
 	int before_count, after_count; // readings shown: when they change, the table is made again
 	int updating;
 };
@@ -133,7 +133,8 @@ static void value_cell(GtkWidget *grid, int col, int row, int quantity, const st
 	char text[96];
 	compare_text(quantity, v, text, sizeof(text));
 	int d = compare_direction(quantity, v);
-	const char *arrow = d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC" : "";
+	const char *arrow = d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC"
+							    : "";
 	if(d)
 		cellf(grid, col, row, 1, "<span foreground=\"%s\">%s%s</span>",
 			d > 0 ? COLOR_BETTER : COLOR_WORSE, text, arrow);
@@ -253,20 +254,45 @@ static void choice_changed(struct compare_ui *ui)
 	if(!ui->updating) build_content(ui);
 }
 
-/* The runs offered, keeping the choice by run number; by default the run shown
- * after the one recorded before it */
-static void fill_choices(struct compare_ui *ui)
+/* The run number chosen in a list, or -1 */
+static int chosen_number(const struct compare_ui *ui, GtkWidget *combo)
+{
+	if(!ui->runs || !combo) return -1;
+	int i = gtk_combo_box_get_active(GTK_COMBO_BOX(combo));
+	return i >= 0 && i < ui->count ? ui->runs[i].number : -1;
+}
+
+static int run_index(const struct compare_ui *ui, int number)
+{
+	for(int i = 0; i < ui->count; i++)
+		if(ui->runs[i].number == number) return i;
+	return -1;
+}
+
+/* By default the run shown, after the one recorded before it */
+static void default_choice(const struct compare_ui *ui, int *a, int *b)
 {
 	struct main_window *w = ui->w;
-	int before = -1, after = -1;
-	if(ui->runs && ui->before_combo) {
-		int a = gtk_combo_box_get_active(GTK_COMBO_BOX(ui->before_combo));
-		int b = gtk_combo_box_get_active(GTK_COMBO_BOX(ui->after_combo));
-		before = a >= 0 && a < ui->count ? ui->runs[a].number : -1;
-		after = b >= 0 && b < ui->count ? ui->runs[b].number : -1;
+	GtkWidget *shown = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook),
+		gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook)));
+	*b = ui->count - 1;
+	for(int i = 0; i < ui->count; i++)
+		if(ui->runs[i].tab ? ui->runs[i].tab == shown : shown == w->active_panel->panel)
+			*b = i;
+	*a = *b - 1;
+	if(*b == 0) { // the first run shown: it is the one before
+		*a = 0;
+		*b = ui->count > 1 ? 1 : 0;
 	}
+}
+
+/* The runs offered, keeping the choice by run number */
+static void fill_choices(struct compare_ui *ui)
+{
+	int before = chosen_number(ui, ui->before_combo);
+	int after = chosen_number(ui, ui->after_combo);
 	g_free(ui->runs);
-	ui->count = session_runs(w, &ui->runs);
+	ui->count = session_runs(ui->w, &ui->runs);
 	g_free(ui->signature);
 	ui->signature = runs_signature(ui->runs, ui->count);
 
@@ -280,24 +306,8 @@ static void fill_choices(struct compare_ui *ui)
 			g_free(title);
 		}
 	}
-	int a = -1, b = -1;
-	for(int i = 0; i < ui->count; i++) {
-		if(ui->runs[i].number == before) a = i;
-		if(ui->runs[i].number == after) b = i;
-	}
-	if(a < 0 || b < 0) {
-		GtkWidget *shown = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook),
-			gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook)));
-		b = ui->count - 1;
-		for(int i = 0; i < ui->count; i++)
-			if(ui->runs[i].tab ? ui->runs[i].tab == shown : shown == w->active_panel->panel)
-				b = i;
-		a = b - 1;
-		if(b == 0) { // the first run shown: it is the one before
-			a = 0;
-			b = ui->count > 1 ? 1 : 0;
-		}
-	}
+	int a = run_index(ui, before), b = run_index(ui, after);
+	if(a < 0 || b < 0) default_choice(ui, &a, &b);
 	gtk_combo_box_set_active(GTK_COMBO_BOX(ui->before_combo), ui->count ? a : -1);
 	gtk_combo_box_set_active(GTK_COMBO_BOX(ui->after_combo), ui->count ? b : -1);
 	ui->updating = 0;

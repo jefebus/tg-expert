@@ -60,13 +60,10 @@ static void whole_side(struct compare_row *row, int after, const struct trend *t
 	set_side(&row->be, after, t && t->be.n, t ? trend_stats_mean(&t->be) : 0);
 }
 
-int compare_runs(const struct trend *before, const struct trend *after, struct run_comparison *c)
+/* A row for each position measured in either run: the named positions in their
+ * order, then the readings without one */
+static void position_rows(struct run_comparison *c, const struct positional_eval *e, const int *ok)
 {
-	memset(c, 0, sizeof(*c));
-	struct positional_eval e[2];
-	int ok[2] = {before && positional_evaluate(before, &e[0]),
-		after && positional_evaluate(after, &e[1])};
-	// The named positions in their order, then the readings without one
 	for(int p = POS_NONE + 1; p <= POS_COUNT; p++) {
 		int pos = p == POS_COUNT ? POS_NONE : p;
 		int in[2] = {ok[0] && e[0].pos[pos].readings, ok[1] && e[1].pos[pos].readings};
@@ -77,17 +74,30 @@ int compare_runs(const struct trend *before, const struct trend *after, struct r
 			if(in[k]) position_side(row, k, &e[k].pos[pos]);
 		if(pos != POS_NONE) c->named_positions++;
 	}
+}
+
+/* The mean of the positions and their largest difference, of one run. They
+ * say something only with two or more positions. */
+static void criteria_side(struct run_comparison *c, int k, const struct positional_eval *e)
+{
+	const struct positional_criterion_value *m = &e->criteria[POSITIONAL_MEAN_RATE];
+	const struct positional_criterion_value *l = &e->criteria[POSITIONAL_LARGEST];
+	set_side(&c->mean_of_positions, k, e->multi && m->available, m->value);
+	set_side(&c->largest_difference, k, e->multi && l->available, l->value);
+}
+
+int compare_runs(const struct trend *before, const struct trend *after, struct run_comparison *c)
+{
+	memset(c, 0, sizeof(*c));
+	struct positional_eval e[2];
+	int ok[2] = {before && positional_evaluate(before, &e[0]),
+		after && positional_evaluate(after, &e[1])};
+	position_rows(c, e, ok);
 	c->whole.position = POS_NONE;
 	whole_side(&c->whole, 0, before);
 	whole_side(&c->whole, 1, after);
-	for(int k = 0; k < 2; k++) {
-		if(!ok[k]) continue;
-		const struct positional_criterion_value *m = &e[k].criteria[POSITIONAL_MEAN_RATE];
-		const struct positional_criterion_value *l = &e[k].criteria[POSITIONAL_LARGEST];
-		// The mean of the positions says something only with two or more of them
-		set_side(&c->mean_of_positions, k, e[k].multi && m->available, m->value);
-		set_side(&c->largest_difference, k, e[k].multi && l->available, l->value);
-	}
+	for(int k = 0; k < 2; k++)
+		if(ok[k]) criteria_side(c, k, &e[k]);
 	return ok[0] || ok[1] || c->whole.rate.before_ok || c->whole.rate.after_ok;
 }
 
@@ -132,7 +142,8 @@ void compare_text(int quantity, const struct compare_value *v, char *s, size_t n
 	double d = v->after - v->before;
 	// The change with a true minus sign, and ± when it rounds to nothing
 	char mag[24];
-	const char *format = quantity == COMPARE_AMP ? "%.0f" : quantity == COMPARE_BE ? "%.2f" : "%.1f";
+	const char *format = quantity == COMPARE_AMP ? "%.0f" : quantity == COMPARE_BE ? "%.2f"
+										       : "%.1f";
 	snprintf(mag, sizeof(mag), format, fabs(d));
 	const char *sign = d < 0 ? "\xE2\x88\x92" : "+";
 	if(strspn(mag, "0.,") == strlen(mag)) sign = "\xC2\xB1";

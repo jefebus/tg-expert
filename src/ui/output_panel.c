@@ -1317,7 +1317,7 @@ static void handle_trend_delete(GtkButton *b, struct output_panel *op)
 	int marks = trend_range_mark_count(t, from, to);
 	if(marks) {
 		gchar *more = marks == 1 ?
-						/* TRANSLATORS: added to the question before deleting a range of the Trend */
+					 /* TRANSLATORS: added to the question before deleting a range of the Trend */
 			g_strdup(_("The mark of an event in the range is deleted too."))
 					 :
 					 /* TRANSLATORS: added to the question before deleting a range of the Trend; %d is 2 or more */

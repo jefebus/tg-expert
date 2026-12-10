@@ -51,14 +51,14 @@ struct report_run {
 	int show_state;
 	struct report_measurement *snapshots; // in the order taken
 	int snapshot_count;
-	int show_pages; // its own pages (heading, notes and the parts above); 0 = only the first page
+	int show_pages;	     // its own pages (heading, notes and the parts above); 0 = only the first page
 	int snapshots_taken; // in the session, chosen or not (summary table)
 };
 
 /* Two runs side by side on the first page (compare.c), whether they are in the
  * report or not */
 struct report_comparison {
-	char *before, *after;		    // their titles ("Run 1 name"), owned
+	char *before, *after;			  // their titles ("Run 1 name"), owned
 	struct trend *before_trend, *after_trend; // owned copies, NULL if none
 };
 
@@ -76,7 +76,7 @@ struct report_data {
 	struct report_measurement current; // the real-time tab, frozen, or no snapshot
 	struct report_measurement *others; // snapshots without a run (older files)
 	int other_count;
-	GdkPixbuf *logo; // the program icon for the page header (owned), or NULL
+	GdkPixbuf *logo;		      // the program icon for the page header (owned), or NULL
 	struct report_comparison *comparison; // owned, NULL = none
 };
 

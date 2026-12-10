@@ -214,26 +214,20 @@ static int run_order(const void *pa, const void *pb)
 	return a->number - b->number; // chronological
 }
 
-/* The chosen parts of a run, copied */
-static void copy_run(
+/* The last state of a run, with its times; returns its Trend. The state is
+ * copied even when it is not shown: it has the run's notes. */
+static const struct trend *copy_run_state(
 	struct main_window *w, const struct dialog_run *dr, struct report_run *run, int64_t now)
 {
-	memset(run, 0, sizeof(*run));
-	run->number = dr->number;
-	run->name = dr->name && *dr->name ? g_strdup(dr->name) : NULL;
-	run->in_progress = dr->in_progress;
-	run->snapshots_taken = dr->snap_count;
 	char *name = dialog_run_name(dr);
 	/* TRANSLATORS: PDF report: heading of the last state of a run; %s is
 	 * "Run 2" or "Run 3 (in progress)" */
 	char *title = g_strdup_printf(
 		dr->in_progress ? _("%s: state when exporting") : _("%s: final state"), name);
 	g_free(name);
-	// The state is copied even when it is not shown: it has the run's notes
-	struct snapshot *state = NULL;
 	const struct trend *trend = NULL;
 	if(dr->in_progress) {
-		state = session_current_run(w); // already a copy
+		struct snapshot *state = session_current_run(w); // already a copy
 		if(state)
 			run->state = (struct report_measurement){
 				state, g_strdup(title), waveform_negative_span(state)};
@@ -250,9 +244,12 @@ static void copy_run(
 		}
 	}
 	g_free(title);
-	if(trend && trend->count) run->trend = trend_clone(trend);
-	run->show_trends = chosen(dr->trends) && run->trend;
-	run->show_state = chosen(dr->state) && run->state.snapshot;
+	return trend;
+}
+
+/* The snapshots of a run chosen, in the order taken */
+static void copy_run_snapshots(const struct dialog_run *dr, struct report_run *run)
+{
 	run->snapshots = g_new0(struct report_measurement, dr->snap_count + 1);
 	for(int k = 0; k < dr->snap_count; k++) {
 		if(!chosen(dr->snaps[k])) continue;
@@ -263,6 +260,22 @@ static void copy_run(
 				measurement_copy(op->snst, tab_title(dr->snap_tabs[k]));
 	}
 	qsort(run->snapshots, run->snapshot_count, sizeof(*run->snapshots), snapshot_order);
+}
+
+/* The chosen parts of a run, copied */
+static void copy_run(
+	struct main_window *w, const struct dialog_run *dr, struct report_run *run, int64_t now)
+{
+	memset(run, 0, sizeof(*run));
+	run->number = dr->number;
+	run->name = dr->name && *dr->name ? g_strdup(dr->name) : NULL;
+	run->in_progress = dr->in_progress;
+	run->snapshots_taken = dr->snap_count;
+	const struct trend *trend = copy_run_state(w, dr, run, now);
+	if(trend && trend->count) run->trend = trend_clone(trend);
+	run->show_trends = chosen(dr->trends) && run->trend;
+	run->show_state = chosen(dr->state) && run->state.snapshot;
+	copy_run_snapshots(dr, run);
 	run->show_pages = run->show_trends || run->show_state || run->snapshot_count;
 }
 

@@ -40,12 +40,12 @@
 #define RESERVE_MAX_NOMINAL_H TREND_MAX_HOURS
 
 enum reserve_state {
-	RESERVE_CONFIG,	   // the window asks for the position and the nominal reserve
-	RESERVE_RUNNING,   // the watch runs down; the run records it
-	RESERVE_STOPPED,   // no reading for RESERVE_STOP_CONFIRM_S: the watch stopped
-	RESERVE_FULL,	   // the Trend is full (TREND_MAX_HOURS): the watch still runs
-	RESERVE_ENDED,	   // ended by the user before the watch stopped
-	RESERVE_CANCELLED  // the run or its Trend ended: the test no longer controls it
+	RESERVE_CONFIG,	  // the window asks for the position and the nominal reserve
+	RESERVE_RUNNING,  // the watch runs down; the run records it
+	RESERVE_STOPPED,  // no reading for RESERVE_STOP_CONFIRM_S: the watch stopped
+	RESERVE_FULL,	  // the Trend is full (TREND_MAX_HOURS): the watch still runs
+	RESERVE_ENDED,	  // ended by the user before the watch stopped
+	RESERVE_CANCELLED // the run or its Trend ended: the test no longer controls it
 };
 
 struct reserve {
@@ -66,13 +66,13 @@ struct reserve_window {
 };
 
 struct reserve_results {
-	double running_s;		 // from the first reading to the end
-	double nominal_h;		 // 0 = unknown
+	double running_s;		       // from the first reading to the end
+	double nominal_h;		       // 0 = unknown
 	struct reserve_window start, day, end; // day: around 24 h, if the watch ran that long
 	int has_day;
-	struct trend_stats rate;	// the whole test, settled readings
-	double accumulated_s;		// the time gained (+) or lost over the test, s
-	double amp_slope_per_h;		// degrees per hour, over the first 24 h at most; NAN if unknown
+	struct trend_stats rate;	     // the whole test, settled readings
+	double accumulated_s;		     // the time gained (+) or lost over the test, s
+	double amp_slope_per_h;		     // degrees per hour, over the first 24 h at most; NAN if unknown
 	double below_amp_1_s, below_amp_2_s; // when the amplitude fell below 200 and 180, -1 = never
 };
 
