@@ -180,7 +180,8 @@ static void test_marks(struct main_window *w)
 	ui_signal(w);
 	ui_readings(w, 10, 1, 280);
 	CHECK(gtk_widget_get_sensitive(w->mark_button) && ui_menu_enabled(w, "Mark an event…"));
-	CHECK(gtk_widget_get_sensitive(w->active_panel->trend_mark_button));
+	/* Beside the position, in the same group of the bar */
+	CHECK(gtk_widget_get_parent(w->mark_button) == gtk_widget_get_parent(w->snapshot_position_combo));
 	/* The kind proposed first is an adjustment. The run is paused while the dialog is
 	 * open, and goes on settling when it closes, right after the mark */
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(w->active_panel->settling_spin), 20);
@@ -201,9 +202,7 @@ static void test_marks(struct main_window *w)
 	CHECK(w->run_paused); // paused by the user: it stays so
 	CHECK(!strcmp(t->marks[1].text, "full wind") && t->marks[1].t >= t->marks[0].t);
 	CHECK(w->mark_kind == TREND_MARK_WIND); // proposed next time
-	// The button of the Trend page and the Edit menu ask the same
-	ui_expect("Mark on the Trend", GTK_RESPONSE_CANCEL);
-	ui_click(w->active_panel->trend_mark_button);
+	// The Edit menu asks the same
 	ui_expect("Mark on the Trend", GTK_RESPONSE_CANCEL);
 	ui_menu(w, "Mark an event…");
 	CHECK(t->mark_count == 2);
@@ -218,7 +217,6 @@ static void test_marks(struct main_window *w)
 	// They go with the run to its tab, and not while stopped
 	ui_click(w->stop_button);
 	CHECK(!gtk_widget_get_sensitive(w->mark_button) && !ui_menu_enabled(w, "Mark an event…"));
-	CHECK(!gtk_widget_get_sensitive(w->active_panel->trend_mark_button));
 	struct output_panel *run = ui_select_tab(w, 1);
 	CHECK(run->trend->mark_count == 2 && run->trend->marks != t->marks);
 	ui_select_tab(w, 0);

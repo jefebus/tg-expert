@@ -26,12 +26,12 @@ From left to right:
   also type it.
 / Position: the position of the watch: dial up, dial down, crown up, crown
   down, crown left, crown right, or not set.
+/ Mark: marks an event on the Trend of the run: an adjustment, winding or a note
+  (see @marks).
 / Record / Pause: starts a run, pauses it and goes on with it (see @runs).
 / Stop: ends the run, which goes to its own tab.
 / Take Snapshot: keeps the current measurement in a new tab, without stopping
   the recording. It is available only while recording.
-/ Mark: marks an event on the Trend of the run: an adjustment, winding or a note
-  (see @marks).
 / Current snapshot / Current run: the name of the snapshot or run in the
   selected tab, which you can edit, with a delete button.
 

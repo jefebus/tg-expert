@@ -438,19 +438,6 @@ void init_main_window(struct main_window *w)
 	gtk_widget_set_sensitive(w->snapshot_button, FALSE);
 	g_signal_connect(w->snapshot_button, "clicked", G_CALLBACK(handle_snapshot), w);
 
-	// Mark an event on the Trend: an adjustment, winding or a note
-	w->mark_button = gtk_button_new();
-	/* TRANSLATORS: button: add a mark of an event (adjustment, winding) to the Trend. Short */
-	tg_button_set_icon_label(w->mark_button, "bookmark-new-symbolic", _("Mark"));
-	gtk_widget_set_tooltip_text(w->mark_button,
-		_("Mark an event on the\n"
-		  "Trend: an adjustment,\n"
-		  "winding or a note.\n"
-		  "\n"
-		  "Shortcut: Ctrl+M"));
-	gtk_widget_set_sensitive(w->mark_button, FALSE);
-	tg_box_pack(GTK_BOX(hbox), w->mark_button, FALSE, FALSE, 0);
-	g_signal_connect(w->mark_button, "clicked", G_CALLBACK(handle_mark), w);
 
 	w->listen_button = gtk_toggle_button_new();
 	tg_button_set_icon_label(w->listen_button, "audio-headphones-symbolic", _("Listen LIVE"));
@@ -561,6 +548,20 @@ void init_main_window(struct main_window *w)
 	tg_box_pack(GTK_BOX(hbox), w->snapshot_position_combo, FALSE, FALSE, 0);
 	g_signal_connect(
 		w->snapshot_position_combo, "changed", G_CALLBACK(handle_position_change), w);
+
+	// Mark an event on the Trend, beside the position: an adjustment, winding or a note
+	w->mark_button = gtk_button_new();
+	/* TRANSLATORS: button: add a mark of an event (adjustment, winding) to the Trend. Short */
+	tg_button_set_icon_label(w->mark_button, "bookmark-new-symbolic", _("Mark"));
+	gtk_widget_set_tooltip_text(w->mark_button,
+		_("Mark an event on the\n"
+		  "Trend: an adjustment,\n"
+		  "winding or a note.\n"
+		  "\n"
+		  "Shortcut: Ctrl+M"));
+	gtk_widget_set_sensitive(w->mark_button, FALSE);
+	tg_box_pack(GTK_BOX(hbox), w->mark_button, FALSE, FALSE, 0);
+	g_signal_connect(w->mark_button, "clicked", G_CALLBACK(handle_mark), w);
 
 	// Snapshot name field
 	GtkWidget *name_label = gtk_label_new(_("Current snapshot:"));

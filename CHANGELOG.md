@@ -48,6 +48,9 @@
 
 ### Changed
 
+- Mark is beside the position in the top bar, and no longer under the graphs
+  of the Trend page. Edit > Mark an event… (Ctrl+M) stays.
+
 - Compare runs is a table: under the time, the rate, the amplitude and the
   beat error, the columns Before, After and Change, with the figures aligned.
   The rate has one more column, Closer to 0: from +10 to −3 s/d the change is

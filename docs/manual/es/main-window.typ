@@ -28,12 +28,12 @@ De izquierda a derecha:
   puede escribir.
 / Posición: la posición del reloj: esfera arriba, esfera abajo, corona arriba, corona
   abajo, corona izquierda, corona derecha o sin definir.
+/ Marca: marca un suceso en la tendencia del tramo: un ajuste, dar cuerda o una nota
+  (consulte @marks).
 / Grabar / Pausar: empieza un tramo, lo pausa y sigue con él (consulte @runs).
 / Detener: termina el tramo, que pasa a su propia pestaña.
 / Capturar medición: conserva la medición actual en una pestaña nueva, sin detener la
   grabación. Solo está disponible mientras se graba.
-/ Marca: marca un suceso en la tendencia del tramo: un ajuste, dar cuerda o una nota
-  (consulte @marks).
 / Captura actual / Tramo actual: el nombre de la captura o del tramo de la pestaña
   seleccionada, que se puede editar, con un botón para eliminarlo.
 

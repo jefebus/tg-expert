@@ -66,9 +66,8 @@ estadística ni media. Solo las muestra la columna *actual*. Se guardan con el t
 
 Cuando ajuste el reloj, le dé cuerda o haga cualquier otra cosa que cambie las
 lecturas, márquelo en la tendencia mientras se graba un tramo o está en pausa. Pulse
-#ui[Marca] en la barra superior o #ui[Marcar un suceso…] bajo los gráficos de la página
-#ui[Tendencia] de tiempo real, o elija #ui[Marcar un suceso…] en el menú #ui[Editar]
-(Ctrl+M), que también funciona con otra pestaña a la vista. Elija qué fue:
+#ui[Marca] junto a la posición en la barra superior, o elija #ui[Marcar un suceso…] en el
+menú #ui[Editar] (Ctrl+M), que también funciona con otra pestaña a la vista. Elija qué fue:
 
 / Ajuste (raqueta, pitón): se ajustó la marcha o el error de batido.
 / Dar cuerda: se dio cuerda al reloj.
