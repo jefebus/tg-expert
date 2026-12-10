@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 15:16+0100\n"
+"POT-Creation-Date: 2026-12-10 15:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -538,6 +538,16 @@ msgstr ""
 
 #. TRANSLATORS: Audio settings: the button that sets the level of the input by itself
 msgid "_Adjust"
+msgstr ""
+
+#. TRANSLATORS: Audio settings: Adjust is running; %d is the step, %.0f the level of the system in %
+#, c-format
+msgid "Adjusting, step %d: it clipped at %.0f %%; trying %.0f %%."
+msgstr ""
+
+#. TRANSLATORS: Audio settings: Adjust is running; %d is the step, %s a peak in dBFS, %.0f levels in %
+#, c-format
+msgid "Adjusting, step %d: peaks %s at %.0f %%; trying %.0f %%."
 msgstr ""
 
 msgid ""

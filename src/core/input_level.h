@@ -26,27 +26,34 @@
  *
  * The adjustment moves the level of the input in the operating system, a step
  * every window of a few seconds, until the peaks of the ticks are around
- * LEVEL_TARGET_DB: lower while they clip, higher while they are weak. */
+ * LEVEL_TARGET_DB. The level of the system is not in dB: Windows, macOS and
+ * PulseAudio each have their own curve, and a microphone boost may sit on top. So
+ * the steps assume nothing of it. They close in on the target between the
+ * highest level found too weak and the lowest found too loud: halfway while one
+ * of the two is missing or clipped, and where the line between the two measured
+ * peaks meets the target once both are known. */
 
 #ifndef TG_EXPERT_INPUT_LEVEL_H_INCLUDED
 #define TG_EXPERT_INPUT_LEVEL_H_INCLUDED
 
-#define LEVEL_FLOOR_DB -60.0 // the bottom of the meter
-#define LEVEL_FALL_DB_S 20.0 // how fast the peak falls back, dB a second
-#define LEVEL_HOLD_S 1.5     // how long the highest peak stays before it falls
-#define LEVEL_CLIP_S 3.0     // how long the clipping indicator stays lit
+#define LEVEL_FLOOR_DB -60.0	 // the bottom of the meter
+#define LEVEL_FALL_DB_S 20.0	 // how fast the peak falls back, dB a second
+#define LEVEL_HOLD_S 1.5	 // how long the highest peak stays before it falls
+#define LEVEL_HOLD_FALL_DB_S 5.0 // and how fast it falls then: slower, as the needle of a meter
+#define LEVEL_CLIP_S 3.0	 // how long the clipping indicator stays lit
 
 #define LEVEL_TARGET_DB -6.0	  // the adjustment aims at peaks around here
 #define LEVEL_LOW_DB -12.0	  // and stops once they are between this
 #define LEVEL_HIGH_DB -3.0	  // and this, without clipping
 #define LEVEL_SILENT_DB -50.0	  // below this, at the highest level, there is no signal
 #define LEVEL_ADJUST_WINDOW_S 2.0 // the peaks of a window, a step each: several ticks
+#define LEVEL_ADJUST_SETTLE_S 0.5 // after a step, what was already on its way is not measured
 #define LEVEL_ADJUST_MAX_STEPS 12
 
 /* The meter, updated every few tenths of a second */
 struct level_meter {
 	double peak_db;	   // the bar: the peak, falling back
-	double hold_db;	   // the highest of the last moments, held a while
+	double hold_db;	   // the highest of the last moments: held a while, then falling slowly
 	double hold_until; // until when (seconds, the clock of the caller)
 	double max_db;	   // the highest since the meter was reset
 	double clip_until; // the clipping indicator is lit until then
@@ -95,7 +102,9 @@ enum level_adjust_state {
 
 struct level_adjust {
 	int steps;
-	double floor; // the lowest level the adjustment uses
+	double floor;		 // the lowest level the adjustment uses
+	double weak, loud;	 // the highest level found too weak, the lowest too loud; -1: none
+	double weak_db, loud_db; // their peaks; NAN for a clipped one, which says nothing
 };
 
 /**
@@ -109,7 +118,9 @@ void level_adjust_start(struct level_adjust *a);
  * @param a The adjustment.
  * @param peak_db The highest peak of the window, in dBFS.
  * @param clips The clipped samples in the window.
- * @param volume The level of the input, 0 to 1; receives the new one.
+ * @param volume The level of the input, 0 to 1, at which the window was measured;
+ *        receives the next one. When it ends without reaching the range, the level
+ *        left is the highest found that did not clip, if there is one.
  * @return An enum level_adjust_state: RUNNING to measure another window.
  */
 int level_adjust_step(struct level_adjust *a, double peak_db, unsigned clips, double *volume);

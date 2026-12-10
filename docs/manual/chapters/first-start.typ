@@ -26,8 +26,9 @@ bottom shows the input in use.], width: 55%)
   a good default. A higher rate isn't always better, especially with a noisy
   microphone: use the lowest rate that gives a stable reading.
 / Input level: the peaks of the incoming signal in dBFS, updated while the
-  dialog is open. The bar jumps up with each tick and falls back slowly; the
-  figure beside it is the highest peak of the last moments. #ui[CLIP] lights for
+  dialog is open. The bar jumps up with each tick and falls back quickly. A
+  mark stays at the highest peak for a moment and then descends slowly, as the
+  peak needle of a meter; the figure beside the bar is that mark. #ui[CLIP] lights for
   a few seconds when a sample reaches full scale. Under it, the highest peak since
   the dialog opened and the samples that clipped.
 / System input level: the input volume of the microphone in the sound settings
@@ -58,10 +59,14 @@ over −3 dBFS.
   program is listening to a different device.
 
 #ui[Adjust] does it for you: with the watch ticking on the microphone, in
-silence, it measures the peaks for two seconds at a time and moves the level
-until they are around −6 dBFS, without clipping. It takes a few seconds, and
-says how it went: done, or that the level is at its end and the microphone
-should be moved closer or further. #ui[Stop] ends it where it is. The level is
+silence, it measures the peaks for two seconds at a time and moves the level in
+steps until they are between −12 and −3 dBFS, without clipping. The level of the
+system is not in decibels, and each system has its own curve, so the steps close
+in: halfway towards the top while the ticks are weak, halfway down while they
+clip, and once a level too weak and one too loud are known, between the two.
+Each step says what it measured and what it tries next. It usually takes three
+to six steps, and ends saying how it went: done, or that the level is at its end
+and the microphone should be moved closer or further. #ui[Stop] ends it where it is. The level is
 that of the input in the system, so other programs get it too.
 
 The clock icon in the results table tells you whether the program recognizes a

@@ -26,8 +26,10 @@
  *   input device -> the current rate if the device has it, else the default
  * Only the rates the selected device accepts are offered.
  *
- * The input level is that of the peaks (input_level.c), with the highest one held
- * a moment, the highest since the dialog opened and a light for clipping. Under
+ * The input level is that of the peaks (input_level.c): a bar that falls back
+ * quickly, and on it a mark at the highest peak, which stays a moment and then
+ * falls slowly; the figure beside is that mark; under it the highest since the
+ * dialog opened, and a light for clipping. Under
  * it, the level of the input in the operating system (input_volume.c), when the
  * device can be found there, and Adjust, which moves it until the peaks of the
  * ticks are around LEVEL_TARGET_DB. */
@@ -60,11 +62,13 @@ struct audio_settings {
 	guint level_timeout;
 	int updating; // set while the combos are filled programmatically
 	struct level_meter meter;
+	int meter_live;		       // the meter shows the input: else it is empty
 	double last_update, last_poll; // seconds, monotonic
 	char *volume_device;	       // the device whose level is open, "" for none
 	int adjusting;
 	struct level_adjust adjust;
-	float window_peak; // the highest peak of the window of Adjust
+	double adjust_volume, adjust_from; // the level Adjust set last, and the one before
+	float window_peak;		   // the highest peak of the window of Adjust
 	unsigned window_clips;
 	double window_start;
 };
@@ -385,11 +389,60 @@ static gchar *db_text(double db)
 	return g_strdup_printf("\xE2\x88\x92%.0f dBFS", -db);
 }
 
+/* Where a level falls on the bar, 0 to 1 */
+static double bar_fraction(double db)
+{
+	double f = (db - LEVEL_FLOOR_DB) / -LEVEL_FLOOR_DB;
+	return f < 0 ? 0 : f > 1 ? 1
+				 : f;
+}
+
+/* The colour of a level: green, amber over LEVEL_LOW_DB, red over LEVEL_HIGH_DB */
+static void level_color(cairo_t *cr, double db)
+{
+	if(db > LEVEL_HIGH_DB)
+		cairo_set_source_rgb(cr, 0.85, 0.2, 0.18);
+	else if(db > LEVEL_LOW_DB)
+		cairo_set_source_rgb(cr, 0.95, 0.68, 0.1);
+	else
+		cairo_set_source_rgb(cr, 0.3, 0.69, 0.31);
+}
+
+/* The bar of the peaks in its colours, and the mark of the highest one */
+static void draw_level(GtkDrawingArea *area, cairo_t *cr, int width, int height, gpointer data)
+{
+	UNUSED(area);
+	struct audio_settings *as = data;
+	const struct level_meter *m = &as->meter;
+	cairo_set_source_rgba(cr, 0.5, 0.5, 0.5, 0.25);
+	cairo_rectangle(cr, 0, 0, width, height);
+	cairo_fill(cr);
+	if(!as->meter_live) return;
+	// The bar, in its three zones
+	const double edges[] = {LEVEL_FLOOR_DB, LEVEL_LOW_DB, LEVEL_HIGH_DB, 0};
+	double top = bar_fraction(m->peak_db) * width;
+	for(int i = 0; i < 3; i++) {
+		double x0 = bar_fraction(edges[i]) * width, x1 = bar_fraction(edges[i + 1]) * width;
+		if(x1 > top) x1 = top;
+		if(x1 <= x0) break;
+		level_color(cr, (edges[i] + edges[i + 1]) / 2);
+		cairo_rectangle(cr, x0, 0, x1 - x0, height);
+		cairo_fill(cr);
+	}
+	// The mark of the highest peak, two pixels wide
+	if(m->hold_db > LEVEL_FLOOR_DB) {
+		double x = bar_fraction(m->hold_db) * width;
+		level_color(cr, m->hold_db);
+		cairo_rectangle(cr, x < 2 ? 0 : x - 2, 0, 2, height);
+		cairo_fill(cr);
+	}
+}
+
 static void show_meter(struct audio_settings *as, int live, double now)
 {
 	const struct level_meter *m = &as->meter;
-	gtk_level_bar_set_value(GTK_LEVEL_BAR(as->level_bar),
-		live ? (m->peak_db - LEVEL_FLOOR_DB) / -LEVEL_FLOOR_DB : 0);
+	as->meter_live = live;
+	gtk_widget_queue_draw(as->level_bar);
 	gchar *hold = live ? db_text(m->hold_db) : g_strdup("\xE2\x80\x94");
 	gtk_label_set_text(GTK_LABEL(as->level_label), hold);
 	g_free(hold);
@@ -451,20 +504,44 @@ static void stop_adjust(struct audio_settings *as, int state)
 }
 
 /* Adjust: the peaks of a window, then a step */
+/* "Adjusting: step 3 · peaks −20 dBFS at 35 %" */
+static void show_adjust_progress(struct audio_settings *as, double peak_db, unsigned clips)
+{
+	gchar *peak = db_text(peak_db);
+	gchar *text = clips
+		/* TRANSLATORS: Audio settings: Adjust is running; %d is the step, %.0f the level of the system in % */
+		? g_strdup_printf(_("Adjusting, step %d: it clipped at %.0f %%; trying %.0f %%."),
+			  as->adjust.steps, as->adjust_from * 100, as->adjust_volume * 100)
+		/* TRANSLATORS: Audio settings: Adjust is running; %d is the step, %s a peak in dBFS, %.0f levels in % */
+		: g_strdup_printf(_("Adjusting, step %d: peaks %s at %.0f %%; trying %.0f %%."),
+			  as->adjust.steps, peak, as->adjust_from * 100, as->adjust_volume * 100);
+	set_volume_note(as, text);
+	g_free(text);
+	g_free(peak);
+}
+
+/* Adjust: the peaks of a window, then a step. What comes while the last step
+ * settles is left out. */
 static void adjust_window(struct audio_settings *as, float peak, unsigned clips, double now)
 {
+	if(now - as->window_start < 0) return;
 	if(peak > as->window_peak) as->window_peak = peak;
 	as->window_clips += clips;
 	if(now - as->window_start < LEVEL_ADJUST_WINDOW_S) return;
-	double v;
-	int state = input_volume_get(&v) ? LEVEL_ADJUST_GAVE_UP
-					 : level_adjust_step(&as->adjust, level_db(as->window_peak), as->window_clips, &v);
-	if(state == LEVEL_ADJUST_RUNNING && input_volume_set(v)) state = LEVEL_ADJUST_GAVE_UP;
+	double peak_db = level_db(as->window_peak);
+	unsigned window_clips = as->window_clips;
+	as->adjust_from = as->adjust_volume;
+	int state = level_adjust_step(&as->adjust, peak_db, window_clips, &as->adjust_volume);
+	if(as->adjust_volume != as->adjust_from && input_volume_set(as->adjust_volume))
+		state = LEVEL_ADJUST_GAVE_UP;
 	as->window_peak = 0;
 	as->window_clips = 0;
-	as->window_start = now;
+	as->window_start = now + LEVEL_ADJUST_SETTLE_S;
 	show_system_volume(as);
-	if(state != LEVEL_ADJUST_RUNNING) stop_adjust(as, state);
+	if(state != LEVEL_ADJUST_RUNNING)
+		stop_adjust(as, state);
+	else
+		show_adjust_progress(as, peak_db, window_clips);
 }
 
 /* The level of the peaks: what came since the last time, every LEVEL_UPDATE_MS */
@@ -526,7 +603,7 @@ static void handle_adjust(GtkButton *button, struct audio_settings *as)
 		stop_adjust(as, -1);
 		return;
 	}
-	if(!input_volume_available()) return;
+	if(!input_volume_available() || input_volume_get(&as->adjust_volume)) return;
 	as->adjusting = 1;
 	level_adjust_start(&as->adjust);
 	as->window_peak = 0;
@@ -602,14 +679,11 @@ void audio_settings_open(struct main_window *w)
 	tg_list_row(input, _("Sample rate"), as->rate_combo);
 
 	GtkWidget *level = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
-	as->level_bar = gtk_level_bar_new_for_interval(0, 1);
-	gtk_widget_set_size_request(as->level_bar, 150, -1);
-	gtk_widget_set_valign(as->level_bar, GTK_ALIGN_CENTER);
 	// The bar turns amber over −12 dBFS and red over −3 dBFS
-	gtk_level_bar_add_offset_value(
-		GTK_LEVEL_BAR(as->level_bar), GTK_LEVEL_BAR_OFFSET_LOW, 1 - 12 / -LEVEL_FLOOR_DB);
-	gtk_level_bar_add_offset_value(
-		GTK_LEVEL_BAR(as->level_bar), GTK_LEVEL_BAR_OFFSET_HIGH, 1 - 3 / -LEVEL_FLOOR_DB);
+	as->level_bar = gtk_drawing_area_new();
+	gtk_widget_set_size_request(as->level_bar, 150, 10);
+	gtk_widget_set_valign(as->level_bar, GTK_ALIGN_CENTER);
+	gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(as->level_bar), draw_level, as, NULL);
 	tg_box_pack(GTK_BOX(level), as->level_bar, TRUE, TRUE, 0);
 	as->level_label = gtk_label_new("");
 	gtk_label_set_width_chars(GTK_LABEL(as->level_label), 10);
