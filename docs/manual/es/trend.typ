@@ -208,8 +208,20 @@ después menos antes. La marcha tiene una más, #ui[Hacia 0]: cuánto se acercó
 de 0. El color va en #ui[Hacia 0] para la marcha, y en el cambio para la amplitud y el
 error de batido: verde si mejoró, rojo si empeoró: es mejor una marcha más cerca de 0, una amplitud mayor, un error de batido o
 una diferencia entre posiciones menores. Los cambios pequeños, dentro de lo que
-difieren dos mediciones del mismo reloj, no se colorean. El informe puede incluir la
-comparación en su primera página (consulte @report).
+difieren dos mediciones del mismo reloj, no se colorean:
+
+#table(columns: (40%, 34%, 26%),
+  table.header([Magnitud], [Mejor cuando], [Color a partir de]),
+  [Marcha], [#ui[Hacia 0] es positivo], [0,5 s/d],
+  [Amplitud], [el cambio es positivo], [5°],
+  [Error de batido], [el cambio es negativo], [0,05 ms],
+  [Mayor diferencia entre posiciones], [#ui[Hacia 0] es positivo], [0,5 s/d],
+)
+
+De +3,0 a +2,7 s/d, o de +2 a −2, la marcha no se colorea. El informe puede incluir
+la comparación en su primera página (consulte @report). Allí ▲ marca lo que mejoró y
+▼ lo que empeoró, con los mismos márgenes, porque el informe puede imprimirse en
+gris; no incluye el tiempo, que ya da su evaluación por posiciones.
 
 == Medición guiada <guided>
 
