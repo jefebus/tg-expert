@@ -242,7 +242,8 @@ Wählen Sie zuerst:
 Gesamtzeit und welcher Abschnitt verwendet wird. Die Messung wird im laufenden Abschnitt aufgezeichnet,
 wenn er leer ist: keine Messwerte, keine Aufnahmen und keine Notizen. Sonst wird dieser Abschnitt in seinen
 Reiter geschlossen, und ein neuer beginnt. Die erste Zeile der Notizen des Abschnitts beschreibt die
-Messung. Das Programm merkt sich Ihre Auswahl.
+Messung, und der Abschnitt heißt #ui[Messung 5 Lagen], mit der Zahl der Lagen. Das Programm merkt
+sich Ihre Auswahl.
 
 Dann, für jede Lage:
 
@@ -411,7 +412,7 @@ aufgezogene Uhr (0 h) mit der Uhr 24 Stunden später vergleichen:
 
 #ui[Abschließen] schreibt die Ergebnisse in die Notizen des Abschnitts, damit sie in den
 Bericht kommen, markiert den Stillstand im Verlauf und schließt den Abschnitt in seinen
-Reiter.
+Reiter. Der Abschnitt heißt #ui[Gangreserve].
 
 #note[Ein Amplitudenverlust von bis zu etwa 40° in den ersten 24 Stunden ist üblich.
 Derselbe Test geht auch von Hand: einen laufenden Abschnitt #ui[Beenden],

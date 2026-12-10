@@ -197,5 +197,11 @@ void guided_stop(struct guided *g, enum guided_cancel reason);
  * @return Newly allocated note; free with g_free().
  */
 gchar *guided_note(const struct guided *g);
+/**
+ * @brief Name the run of a guided measurement, as "Measurement 5 pos".
+ * @param g Guided measurement.
+ * @return Newly allocated, translated name; free with g_free().
+ */
+gchar *guided_run_name(const struct guided *g);
 
 #endif

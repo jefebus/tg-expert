@@ -191,8 +191,10 @@ static void handle_start(struct guided_ui *ui)
 	interface_select_live_tab(w);
 	guided_init(&ui->g, preset, minutes, settling);
 	gchar *note = guided_note(&ui->g);
-	int run = interface_guided_prepare_run(w, note);
+	gchar *name = guided_run_name(&ui->g);
+	int run = interface_guided_prepare_run(w, note, name);
 	g_free(note);
+	g_free(name);
 	guided_begin(&ui->g, run, live_trend(w));
 	enter_place(ui);
 	interface_update_sensitivity(w);

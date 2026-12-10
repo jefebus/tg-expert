@@ -209,3 +209,10 @@ gchar *guided_note(const struct guided *g)
 	return g_strdup_printf(_("Guided measurement: %s, %d min per position, settling %s"),
 		guided_preset_name(g->preset), g->minutes, settling);
 }
+
+gchar *guided_run_name(const struct guided *g)
+{
+	/* TRANSLATORS: name of the run of a guided measurement, short (tab title);
+	 * %d is the number of positions, "pos" the abbreviation of positions */
+	return g_strdup_printf(_("Measurement %d pos"), guided_steps(g));
+}

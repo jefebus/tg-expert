@@ -32,6 +32,12 @@ void reserve_init(struct reserve *r, int position, double nominal_h)
 	r->nominal_h = nominal_h > 0 && nominal_h <= RESERVE_MAX_NOMINAL_H ? nominal_h : 0;
 }
 
+gchar *reserve_run_name(void)
+{
+	/* TRANSLATORS: name of the run of a power reserve test, short (tab title) */
+	return g_strdup(_("Reserve"));
+}
+
 void reserve_begin(struct reserve *r, int run, const struct trend *t)
 {
 	r->state = RESERVE_RUNNING;

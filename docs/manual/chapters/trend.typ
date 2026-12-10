@@ -261,7 +261,8 @@ First choose:
 The window shows the total time and which run is used. The measurement is
 recorded in the run in progress if it is empty: no readings, no snapshots and
 no notes. Otherwise that run is closed into its tab and a new run starts.
-The first line of the notes of the run describes the measurement. The
+The first line of the notes of the run describes the measurement, and the run is
+named #ui[Measurement 5 pos], with the number of positions. The
 program remembers your choices.
 
 Then, for each position:
@@ -445,7 +446,8 @@ the watch fully wound (0 h) with the watch 24 hours later:
   of the reserve is near.
 
 #ui[Finish] puts the results in the notes of the run, so that they go in the
-report, marks the stop on the Trend and closes the run into its tab.
+report, marks the stop on the Trend and closes the run into its tab. The run is
+named #ui[Reserve].
 
 #note[A loss of amplitude of up to about 40° in the first 24 hours is usual.
 The same test can be made by hand: #ui[Stop] a run in progress, #ui[Record],

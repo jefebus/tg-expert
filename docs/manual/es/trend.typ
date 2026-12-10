@@ -252,7 +252,8 @@ Elija primero:
 ventana muestra el tiempo total y qué tramo se usa. La medición se graba en el tramo en
 curso si está vacío: sin lecturas, sin capturas y sin notas. Si no, ese tramo se cierra
 en su pestaña y empieza uno nuevo. La primera línea de las notas del tramo describe la
-medición. El programa recuerda lo que eligió.
+medición, y el tramo se llama #ui[Medición 5 pos], con el número de posiciones. El
+programa recuerda lo que eligió.
 
 Después, para cada posición:
 
@@ -432,7 +433,8 @@ reloj con la cuerda completa (0 h) con el reloj 24 horas después:
   final de la reserva está cerca.
 
 #ui[Finalizar] pone los resultados en las notas del tramo, para que vayan en el
-informe, marca la parada en la tendencia y cierra el tramo en su pestaña.
+informe, marca la parada en la tendencia y cierra el tramo en su pestaña. El tramo se
+llama #ui[Reserva].
 
 #note[Es normal que la amplitud baje hasta unos 40° en las primeras 24 horas. La misma
 prueba se puede hacer a mano: #ui[Detener] el tramo en curso, #ui[Grabar] y dejar el

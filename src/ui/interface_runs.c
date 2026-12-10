@@ -745,7 +745,7 @@ void run_confirm_trend_reset(struct main_window *w, trend_change_fn apply,
 
 /* ---- What the guided measurement (TG-11, guided_dialog.c) asks ---- */
 
-int interface_guided_prepare_run(struct main_window *w, const char *note)
+int interface_guided_prepare_run(struct main_window *w, const char *note, const char *name)
 {
 	int empty = w->recording &&
 		guided_run_is_empty(w->active_panel->trend->count, w->run_last_snap, w->run_notes);
@@ -754,6 +754,10 @@ int interface_guided_prepare_run(struct main_window *w, const char *note)
 		run_start_new(w, next_run_number(w));
 	}
 	w->run_paused = 0; // an empty run that was paused records the measurement
+	if(name && *name) {
+		free(w->run_name);
+		w->run_name = strdup(name);
+	}
 	if(note && *note) {
 		char *notes = session_note_prepend(note, w->run_notes);
 		free(w->run_notes);

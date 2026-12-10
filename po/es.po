@@ -924,6 +924,16 @@ msgstr "6 posiciones"
 msgid "Guided measurement: %s, %d min per position, settling %s"
 msgstr "Medición guiada: %s, %d min por posición, estabilización %s"
 
+#. TRANSLATORS: name of the run of a guided measurement, short (tab title);
+#. * %d is the number of positions, "pos" the abbreviation of positions
+#, c-format
+msgid "Measurement %d pos"
+msgstr "Medición %d pos"
+
+#. TRANSLATORS: name of the run of a power reserve test, short (tab title)
+msgid "Reserve"
+msgstr "Reserva"
+
 msgid ""
 "Not available with an imported recording: the positions are those of a real "
 "watch."

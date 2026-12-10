@@ -84,6 +84,11 @@ struct reserve_results {
  */
 void reserve_init(struct reserve *r, int position, double nominal_h);
 /**
+ * @brief Name the run of a power reserve test.
+ * @return Newly allocated, translated name; free with g_free().
+ */
+gchar *reserve_run_name(void);
+/**
  * @brief Start the test in a run.
  * @param r Test in its configuration.
  * @param run Number of the run that records it.

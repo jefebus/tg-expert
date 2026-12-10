@@ -185,7 +185,9 @@ static void handle_start(struct reserve_ui *ui)
 	interface_select_live_tab(w);
 	g_free(ui->note);
 	ui->note = g_strdup_printf(_("Power reserve test, %s."), watch_position_label(position));
-	int run = interface_guided_prepare_run(w, ui->note);
+	gchar *name = reserve_run_name();
+	int run = interface_guided_prepare_run(w, ui->note, name);
+	g_free(name);
 	interface_set_live_position(w, position);
 	trend_start_settling(live_trend(w), w->settling_seconds);
 	op_update_settling_status(w->active_panel);

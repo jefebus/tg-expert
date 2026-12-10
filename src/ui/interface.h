@@ -249,14 +249,15 @@ struct trend *interface_selected_trend(struct main_window *w, int *kind, const c
 
 /* What the guided measurement asks of the main window */
 /* Record into the run in progress if it is empty, otherwise into a new one;
- * note becomes the first line of its notes. Returns the run number. */
+ * note becomes the first line of its notes and name its name. Returns the run number. */
 /**
- * @brief Prepare an empty run for a guided measurement.
+ * @brief Prepare an empty run for a guided measurement or a power reserve test.
  * @param w Main window.
  * @param note First line to add to the run notes.
+ * @param name Name of the run (UTF-8, copied), or NULL to keep its own.
  * @return Run number.
  */
-int interface_guided_prepare_run(struct main_window *w, const char *note);
+int interface_guided_prepare_run(struct main_window *w, const char *note, const char *name);
 /**
  * @brief Set the position for the live measurement.
  * @param w Main window.
