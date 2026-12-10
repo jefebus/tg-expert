@@ -1,3 +1,17 @@
+tg-expert (0.15.0-1) unstable; urgency=medium
+
+  * Add audio input level and system volume controls, including automatic
+    adjustment.
+  * Add run comparison, power reserve testing, and combining runs.
+  * Mark events on the Trend and recover unsaved sessions after an abnormal
+    exit.
+  * Allow runs to be paused and resumed, and prevent sleep while a run is
+    open.
+  * Improve report export and protect long Trends from accidental deletion.
+    See CHANGELOG.md for details.
+
+ -- jefebus <jefebus@users.noreply.github.com>  Thu, 10 Dec 2026 16:18:24 +0100
+
 tg-expert (0.14.0-1) unstable; urgency=medium
 
   * Add Tools > Positional evaluation and Tools > Guided measurement.

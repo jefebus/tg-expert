@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.0
 
 ### Added
 
@@ -10,6 +10,7 @@
   seconds; and CLIP, lit for a few seconds when a sample reaches full scale,
   with the clipped samples of the last 5 seconds. The bar turns amber over −12 dBFS and red
   over −6 dBFS, to leave room for louder positions.
+  
 - Audio settings: the System input level, the input volume of the microphone
   in the sound settings of Windows (WASAPI), macOS (Core Audio) or Linux
   (PulseAudio or PipeWire, in builds with libpulse), and Adjust, which always
@@ -24,6 +25,7 @@
   between them. Each value reads before → after (change), in green when it got
   better and in red when it got worse. The run being recorded can be compared
   too. The report can include the comparison on its first page.
+
 - Tools > Power reserve test… records the watch, fully wound, in one position
   until it stops, with the running time in large figures and, if the nominal
   reserve is given, about how much is left. The stop is confirmed after 5
@@ -34,6 +36,7 @@
   the mean rate and the time gained or lost; the amplitude change per hour;
   and when the amplitude fell below 200 and 180 degrees. Finish puts them in
   the notes of the run and marks the stop on its Trend.
+
 - Edit > Combine runs… joins two closed runs: the readings of the second go
   right after those of the first, in a single run with its number and name, so
   that a position measured again in a run of its own completes the evaluation
@@ -41,6 +44,7 @@
   marks and snapshots go with it, and its amplitudes are recalculated if it
   was measured with another lift angle. Runs of different beat rates cannot be
   combined.
+
 - Marks of events on the Trend: Mark in the measurement bar, Edit > Mark an
   event… (Ctrl+M) or the button under the graphs of the real-time Trend page marks
   an adjustment (regulator, stud), winding or a note, with an optional text,
@@ -50,12 +54,15 @@
   or winding the readings settle again. They are saved in the session (older
   versions ignore them), shown in the PDF report, exported in a new last column
   of the data, and deleted with a range of the Trend that holds them.
+
 - The session is saved automatically every 2 minutes while it has unsaved
   changes, or records a run before it has a file, to a recovery file in the settings folder; its own file is not
   touched. If the program does not close normally (a crash, a power cut), the
   next start offers to recover it, with its file and its changes unsaved.
+
 - While a run is open, also while paused, the computer does not go to sleep
   (the display may still turn off).
+
 - Before a change of setting, or Reset, would delete a Trend of 10 minutes or
   more of the run being recorded, the program asks: close the run first (it is
   kept in its tab), delete the Trend, or cancel.
