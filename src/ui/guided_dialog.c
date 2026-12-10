@@ -365,16 +365,35 @@ static void handle_stop(struct guided_ui *ui)
 	tg_dialog_open(d, stop_answered, q, g_free);
 }
 
-/* The end: the run, on hold, is closed into its tab */
-static void handle_finish(struct guided_ui *ui)
+/* The end: the run, on hold, is closed into its tab, once. The window stays
+ * as it is: the measurement no longer controls the run. */
+static void keep_run(struct guided_ui *ui)
 {
 	struct main_window *w = ui->w;
-	if(ui->g.state == GUIDED_DONE) {
-		ui->g.state = GUIDED_CANCELLED; // no longer controls the run
-		interface_close_run(w);
-		interface_update_sensitivity(w);
-	}
+	if(ui->g.state != GUIDED_DONE) return;
+	ui->g.state = GUIDED_CANCELLED;
+	w->guided_hold = 0;
+	interface_close_run(w);
+	interface_update_sensitivity(w);
+}
+
+static void handle_finish(struct guided_ui *ui)
+{
+	keep_run(ui);
 	tg_window_destroy(ui->window);
+}
+
+/* The last step: the session saved, the report exported, with the run in its tab */
+static void handle_save_session(struct guided_ui *ui)
+{
+	keep_run(ui);
+	g_action_activate(G_ACTION(ui->w->save_action), NULL); // File > Save
+}
+
+static void handle_export(struct guided_ui *ui)
+{
+	keep_run(ui);
+	report_dialog_open(ui->w);
 }
 
 /* The picture of the position, "Position 2 of 5" and the position, large */
@@ -498,14 +517,18 @@ static void build_done(struct guided_ui *ui, GtkWidget *box)
 {
 	add_labelf(box, "<big><b>%s</b></big>", _("All the positions are measured"));
 	add_labelf(box, "%s",
-		_("Close the window to keep the run in its tab, with the evaluation in "
-		  "the PDF report."));
+		_("The run is closed into its tab, with the evaluation in the PDF report. Save "
+		  "the session and export the report now, or later from the File menu."));
 	struct positional_eval e;
 	if(positional_evaluate(live_trend(ui->w), &e)) positional_build_evaluation(box, &e);
 	char *note = g_markup_printf_escaped("<small>%s</small>", positional_disclaimer());
 	tg_add_class(add_label(box, note), TG_CLASS_DIM);
 	g_free(note);
 	GtkWidget *buttons = button_row(box);
+	/* TRANSLATORS: guided measurement, at the end: File > Save */
+	add_button(buttons, _("_Save session"), G_CALLBACK(handle_save_session), ui);
+	/* TRANSLATORS: guided measurement, at the end: File > Export report */
+	add_button(buttons, _("_Export report…"), G_CALLBACK(handle_export), ui);
 	ui->action_button = add_button(buttons, _("_Close"), G_CALLBACK(handle_finish), ui);
 }
 

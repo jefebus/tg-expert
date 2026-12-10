@@ -256,8 +256,11 @@ Después, para cada posición:
 #shot("guided.png", [La medición guiada en la tercera de cinco posiciones.], width: 55%)
 
 Tras la última posición, la ventana muestra la evaluación por posiciones del tramo
-(consulte @positional). #ui[Cerrar] cierra el tramo en su pestaña; un informe PDF
-muestra la evaluación en su primera página.
+(consulte @positional). Como último paso, #ui[Guardar sesión] y
+#ui[Exportar informe…] hacen lo mismo que #ui[Guardar] y #ui[Exportar informe…] en el
+menú #ui[Archivo] (consulte @report); el informe muestra la evaluación en su primera
+página. #ui[Cerrar] cierra la ventana. El tramo se cierra en su pestaña con el primero
+de estos botones que se pulse, y la ventana sigue abierta hasta que la cierre.
 
 Durante la medición están bloqueados #ui[Detener], el selector de posición de la
 pestaña de tiempo real, la calibración e #ui[Importar archivo de audio…].

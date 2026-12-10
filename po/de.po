@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 06:29+0100\n"
+"POT-Creation-Date: 2026-12-10 06:30+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: German\n"
@@ -977,11 +977,17 @@ msgid "All the positions are measured"
 msgstr "Alle Lagen sind gemessen"
 
 msgid ""
-"Close the window to keep the run in its tab, with the evaluation in the PDF "
-"report."
-msgstr ""
-"Schließen Sie das Fenster, um den Abschnitt in seinem Reiter zu behalten, "
-"mit der Bewertung im PDF-Bericht."
+"The run is closed into its tab, with the evaluation in the PDF report. Save "
+"the session and export the report now, or later from the File menu."
+msgstr "Der Abschnitt wird in seinen Reiter geschlossen, mit der Bewertung im PDF-Bericht. Speichern Sie die Sitzung und exportieren Sie den Bericht jetzt oder später über das Menü Datei."
+
+#. TRANSLATORS: guided measurement, at the end: File > Save
+msgid "_Save session"
+msgstr "Sitzung _speichern"
+
+#. TRANSLATORS: guided measurement, at the end: File > Export report
+msgid "_Export report…"
+msgstr "Bericht _exportieren…"
 
 msgid "The guided measurement stopped"
 msgstr "Die geführte Messung wurde beendet"

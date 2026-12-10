@@ -172,6 +172,9 @@ static void test_guided_complete(struct main_window *w)
 	CHECK_TEXT(run->snst->notes, "Guided measurement: 2 positions");
 }
 
+/* The run of the guided measurement, closed: it is not "in progress" */
+static void inspect_guided_report(GtkWidget *dialog, void *data);
+
 static void test_guided_settling_and_stop(struct main_window *w)
 {
 	ui_signal(w);
@@ -311,6 +314,26 @@ static void test_guided_interrupted(struct main_window *w)
 	int tabs = ui_tabs(w);
 	ui_close_window(window);
 	CHECK(!w->guided_ui && !w->recording && ui_tabs(w) == tabs + 1);
+
+	/* The report and the session from the last step: the run is closed first, once */
+	window = start_guided(w, 0);
+	for(int i = 0; i < 2; i++) {
+		ui_click(ui_button(window, "Start _measuring now"));
+		ui_readings(w, 60, 0, 280);
+	}
+	CHECK_SHOWN(window, "All the positions are measured");
+	tabs = ui_tabs(w);
+	ui_expect_do("Export report", GTK_RESPONSE_CANCEL, inspect_guided_report, NULL);
+	ui_click(ui_button(window, "_Export report…"));
+	CHECK_DIALOGS_DONE();
+	CHECK(w->guided_ui && !w->guided_hold && !w->recording && ui_tabs(w) == tabs + 1);
+	CHECK_SHOWN(window, "COSC criteria"); // the evaluation stays
+	ui_expect("Save session", GTK_RESPONSE_CANCEL);
+	ui_click(ui_button(window, "_Save session"));
+	CHECK_DIALOGS_DONE();
+	CHECK(ui_tabs(w) == tabs + 1);
+	ui_click(ui_button(window, "_Close"));
+	CHECK(!w->guided_ui && ui_tabs(w) == tabs + 1);
 }
 
 /* ---- Audio settings and listening ---- */
@@ -600,6 +623,14 @@ static int checked(GtkWidget *dialog, const char *label)
 static void toggle(GtkWidget *dialog, const char *label, int active)
 {
 	tg_toggle_set(ui_button(dialog, label), active);
+}
+
+static void inspect_guided_report(GtkWidget *dialog, void *data)
+{
+	UNUSED(data);
+	CHECK_SHOWN(dialog, "Positional evaluation");
+	CHECK_SHOWN(dialog, "Final state");
+	CHECK_NOT_SHOWN(dialog, "(in progress)");
 }
 
 /* Run 2 in progress; run 1 closed, with the snapshots 1.1 and 1.2 */

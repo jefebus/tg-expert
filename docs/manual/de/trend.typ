@@ -245,8 +245,11 @@ Dann, für jede Lage:
 #shot("guided.png", [Die geführte Messung in der dritten von fünf Lagen.], width: 55%)
 
 Nach der letzten Lage zeigt das Fenster die Lagenbewertung des Abschnitts (siehe @positional).
-#ui[Schließen] schließt den Abschnitt in seinen Reiter; ein PDF-Bericht zeigt die Bewertung auf seiner
-ersten Seite.
+Als letzter Schritt tun #ui[Sitzung speichern] und #ui[Bericht exportieren…] dasselbe wie
+#ui[Speichern] und #ui[Bericht exportieren…] im Menü #ui[Datei] (siehe @report); der Bericht zeigt die
+Bewertung auf seiner ersten Seite. #ui[Schließen] schließt das Fenster. Der Abschnitt wird mit der ersten
+dieser Schaltflächen, die gedrückt wird, in seinen Reiter geschlossen, und das Fenster bleibt offen, bis
+Sie es schließen.
 
 Während die Messung läuft, sind #ui[Beenden], die Lagenauswahl des Echtzeit-Reiters, die Kalibrierung und
 #ui[Audiodatei importieren…] gesperrt. #ui[Aufzeichnen]/#ui[Pause] ist nur verfügbar, während sich eine Lage

@@ -266,8 +266,11 @@ Then, for each position:
 #shot("guided.png", [The guided measurement in the third of five positions.], width: 55%)
 
 After the last position, the window shows the positional evaluation of the
-run (see @positional). #ui[Close] closes the run into its tab; a PDF report
-shows the evaluation on its first page.
+run (see @positional). As the last step, #ui[Save session] and
+#ui[Export report…] do what #ui[Save] and #ui[Export report…] in the #ui[File]
+menu do (see @report); the report shows the evaluation on its first page.
+#ui[Close] closes the window. The run is closed into its tab with the first of
+these buttons pressed, and the window stays until you close it.
 
 While the measurement runs, #ui[Stop], the position selector of the real-time
 tab, calibration and #ui[Import recording…] are locked. #ui[Record]/#ui[Pause]

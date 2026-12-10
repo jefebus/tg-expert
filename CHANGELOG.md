@@ -48,6 +48,11 @@
 
 ### Changed
 
+- The last step of the guided measurement has Save session and Export
+  report… besides Close. The first of them pressed closes the run into its
+  tab, so that it is saved and reported as a closed run, and the window stays
+  open with the evaluation until it is closed.
+
 - The Export report dialog is reorganised. At the top, Compact (the first page
   alone), Complete (everything) or Custom, which any change below selects.
   Then what the first page shows: the owner, the notes of the project, the
