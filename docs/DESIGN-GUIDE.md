@@ -1,8 +1,7 @@
-# Design guide and modernisation plan
+# Design guide
 
-This guide says how tg-expert should look and the order in which to get
-there. It is written for whoever does the work, person or Claude Code: read
-it whole before the first change, then work one phase at a time.
+This guide describes the design of tg-expert and the direction for future
+interface work. The application uses GTK 4.
 
 It sits beside `docs/CODING-STYLE.md`, which still applies to every line.
 
@@ -13,10 +12,10 @@ It sits beside `docs/CODING-STYLE.md`, which still applies to every line.
 Goals:
 
 - A cleaner, calmer main window: fewer visible controls, clear grouping,
-  consistent spacing, rounded panels, a modern header bar.
+  consistent spacing, rounded panels and a menu bar.
 - Dialogs that read as lists of settings, not grids of labels and combos.
 - Follow the system light/dark theme for the chrome.
-- End state: GTK 4, optionally libadwaita, without a big-bang rewrite.
+- Support GTK 4.8 and later; libadwaita is not a current dependency.
 
 Non-goals:
 
@@ -60,25 +59,20 @@ code.
 
 - Corner radius: **8 px** for panels and cards, **6 px** for buttons and
   entries (GTK default is fine), **12 px** for dialog cards.
-- Borders: 1 px, theme colour `@borders` (GTK 3) / `alpha(currentColor, .15)`
-  (GTK 4). No drop shadows on panels.
+- Borders: 1 px, theme colour `@borders`. No drop shadows on panels.
 
 ### Colour
 
-Chrome (windows, header bar, lists, buttons) uses theme colours only:
+Chrome (windows, menu bar, lists, buttons) uses theme colours:
 
-| Meaning | GTK 3 name | GTK 4 / libadwaita name |
-|---|---|---|
-| Window background | `@theme_bg_color` | `@window_bg_color` |
-| Card / list background | `@theme_base_color` | `@card_bg_color` |
-| Text | `@theme_fg_color` | `@window_fg_color` |
-| Accent / selection | `@theme_selected_bg_color` | `@accent_bg_color` |
-| Destructive | `@error_color` | `@destructive_bg_color` |
+The GTK 4 stylesheet currently uses `@theme_bg_color`, `@theme_base_color`,
+`@borders` and `@theme_selected_bg_color`. Do not assume that libadwaita
+colour names are available.
 
 Instrument drawings (`src/ui/render/`, `output_panel.c`) keep their current
-palette exactly, including the black background. Name the literal
-`cairo_set_source_rgb(...)` values in `output_panel.c` (`COL_` constants
-at its top, beside the existing ones), without changing any value.
+palette, including the black background. Use the named `COL_` constants
+in `output_panel.c` where applicable, without changing their values in a
+visual refresh.
 
 Recording state colour: red (`@error_color` / `destructive-action`) on the
 Record/Pause button only.
@@ -88,8 +82,7 @@ Record/Pause button only.
 - Readout values: keep the current drawn fonts and sizes.
 - Panel captions ("Paper strip: beat timing over time", "Tic: averaged
   sound…"): style class `dim-label`, normal size, sentence case.
-- Section headings in dialogs: `heading` class (GTK 4) or bold via CSS
-  class `.tg-heading` (GTK 3).
+- Section headings in dialogs: the `.tg-heading` class.
 - Labels in sentence case. Abbreviations stay as they are today
   (bph, L.A., B.E.) where the manual uses them.
 
@@ -123,9 +116,8 @@ Target layout, top to bottom:
   main menu button of the first version of this guide): most users are on
   Windows, where a menu bar at the top is what they expect; Alt+letter and
   F10 open its menus. The window keeps the system title bar. The menu is a
-  GMenu model with window actions (phase 2), shown with
-  `gtk_menu_bar_new_from_model()` (GTK 4:
-  `gtk_popover_menu_bar_new_from_model()`).
+  GMenu model with window actions, shown with
+  `gtk_popover_menu_bar_new_from_model()`.
 - **Measurement bar**: first the recording group, the buttons used all the
   time: Record/Pause (`destructive-action` while recording,
   `suggested-action` while paused), Take snapshot, Listen LIVE. Then the
@@ -137,9 +129,8 @@ Target layout, top to bottom:
 - **Panels**: paper strip and the tab area become cards (`.tg-card`: base
   background, 1 px border, 8 px radius, `sm` padding). Their captions use
   `dim-label`.
-- **Tabs**: Waveforms / Trend / Correlations use a `GtkStackSwitcher`
-  (GTK 3 and 4) or `AdwViewSwitcher` (libadwaita). Run and snapshot tabs
-  stay a `GtkNotebook` with close buttons, as today.
+- **Tabs**: Waveforms / Trend / Correlations use a `GtkStackSwitcher`.
+  Run and snapshot tabs stay a `GtkNotebook` with close buttons.
 - **Paper strip buttons** (`<`, Clear, Center, −, 1x, +, `>`): one linked
   group of flat icon buttons with tooltips; Clear separated with `md` gap.
 
@@ -149,14 +140,14 @@ All settings dialogs (Audio settings, Algorithm, Calibration, Export
 report, Guided measurement, Import recording, Positional):
 
 - Content margin `lg`; rows grouped in a card with separators, one setting
-  per row: label left, control right (GTK 3: `GtkListBox` with
-  `.tg-boxed-list`; GTK 4 + libadwaita: `AdwPreferencesGroup` with
-  `AdwComboRow`, `AdwSpinRow`, `AdwSwitchRow`, `AdwActionRow`).
+  per row: label left, control right (`GtkListBox` with `.tg-boxed-list`).
 - Explanatory text below the group, `dim-label`, wrapped, max ~70 chars wide.
 - One primary action, styled `suggested-action`; Close/Cancel plain.
   Destructive confirmations ("Discard unsaved session?") use
   `destructive-action` on the destructive button.
 - Settings that apply immediately need no OK button: only Close.
+- Dialogs are non-blocking: use `tg_dialog_open()` and handle the answer in
+  a callback. Keep any needed data alive while the dialog is open.
 
 ### 4.3 Notices and errors
 
@@ -181,140 +172,49 @@ instead of empty numbers.
 - One stylesheet: `src/ui/style.css`, compiled into a GResource
   (`src/ui/tg-expert.gresource.xml`) and loaded once at start-up by a single
   function `ui_style_init()` in `src/ui/ui_style.c`.
-- Move the three inline CSS strings there (`interface_menu.c`
-  `apply_compact_css`, `notes_panel.c` `apply_panel_css`,
-  `algorithm_dialog.c` highlight provider) and delete the inline versions.
 - Custom classes are prefixed `tg-` (`.tg-card`, `.tg-heading`,
-  `.tg-boxed-list`, `.tg-readouts`).
-- If the GResource step complicates the Windows build, embed the file as a
-  C string generated at build time; do not hand-copy CSS into C.
+  `.tg-boxed-list`, `.tg-instrument`); keep existing class names consistent.
 
 ---
 
-## 6. Plan
+## 6. GTK 4 compatibility
 
-Work in phases. Each phase is one branch and one pull request, made of
-small commits that each build and pass the tests. Do not start a phase
-before the previous one is merged.
+The application has been visually refreshed and ported to GTK 4. Some
+design goals above remain future work; libadwaita has not been adopted.
 
-### Phase 0 — Baseline (½ day)
-
-1. Capture the main window, every dialog and every tab and save them under
-   `docs/design/before/`. On Windows use `docs/manual/make_screenshots.py`;
-   on Linux, `tools/design/screenshot.sh` runs the program under Xvfb with a
-   synthetic recording (`tools/design/ticks.py`).
-2. Record the current counts in `docs/design/PROGRESS.md`:
-   `gtk_dialog_run` (30), `gtk_menu*` (57), `gtk_box_pack*` (146),
-   `gtk_container_add` (24), `gtk_widget_show_all` (23),
-   `gtk_widget_destroy` (45), `gtk_combo_box_text*` (50).
-   Update the table at the end of every later phase.
-
-### Phase 1 — Visual refresh on GTK 3 (1–2 weeks)
-
-Goal: most of the visual gain with no port.
-
-1. Add `ui_style.h` (tokens), `ui_style.c` and `style.css`; move the inline
-   CSS there (section 5).
-2. Header bar and primary menu (4.1). Keep every accelerator; check
-   them all by hand.
-3. Measurement bar regrouping; move the device label (4.1).
-4. Cards around readouts, paper strip and tab area; captions `dim-label`.
-5. Stack switcher for Waveforms / Trend / Correlations.
-6. Paper strip button row.
-7. Dialogs, one commit per dialog, starting with Audio settings (4.2).
-8. Name the literal drawing colours in `output_panel.c` (no value changes).
-9. Screenshots into `docs/design/after-phase1/`; update the manual images
-   that changed and the text that names moved controls (EN, ES, DE).
-
-### Phase 2 — Prepare for GTK 4 while still on GTK 3 (1–2 weeks) — done
-
-See `docs/design/PROGRESS.md` for what was done and what phase 3 inherits.
-
-These changes work on GTK 3 and are the hard part of the port, so they are
-done and tested first, while the app still builds as today.
-
-1. **Replace every `gtk_dialog_run`** (30) with a non-blocking dialog:
-   `gtk_window_present` + a `"response"` handler. Code after the old call
-   moves into the handler. One commit per call site or per file, starting
-   with `interface_session.c` (14). Watch for code that relied on the
-   blocking call (state changing while the dialog is open, unsaved-changes
-   flows): add a test where `tests/` can reach it.
-2. **Menus to `GMenu` + `GAction`** (57 `gtk_menu*`): actions in the
-   `app.`/`win.` groups, accelerators via `gtk_application_set_accels_for_action`,
-   context menus via `gtk_popover_new_from_model`.
-3. **Stop relying on `gtk_widget_show_all`**: show widgets explicitly where
-   they are created (in GTK 4 widgets are visible by default).
-4. **Destroy with `gtk_widget_destroy` only on toplevels**; for children,
-   remove them from the parent.
-5. **Drawing**: keep the `"draw"` handlers thin wrappers that call a
-   function `(GtkWidget*, cairo_t*, int width, int height, gpointer)`, the
-   signature of GTK 4's draw func.
-6. **Events**: isolate the `button-press`/`key-press`/`motion-notify`
-   handlers so each one only translates the event and calls a plain function.
-7. Compile with `-DGDK_DISABLE_DEPRECATED -DGTK_DISABLE_DEPRECATED` in a
-   CI job and fix what it reports.
-
-### Phase 3 — Switch to GTK 4 (1–2 weeks)
-
-1. `configure.ac`: `gtk4` instead of `gtk+-3.0`; BUILDING.md, CI, Debian,
-   MSI (`mingw-w64-ucrt-x86_64-gtk4`) and macOS (`brew install gtk4`) packaging.
-2. Mechanical renames: `gtk_box_pack_*` → `gtk_box_append` (+ `hexpand`/
-   `vexpand`/`halign`), `gtk_container_add` → type-specific setters,
-   `gtk_window_set_position` removed, `gdk_screen` → `gdk_display`.
-3. Drawing areas: `gtk_drawing_area_set_draw_func` calling the Phase 2
-   functions.
-4. Events: `GtkGestureClick`, `GtkEventControllerKey`,
-   `GtkEventControllerMotion`.
-5. File choosers: `GtkFileDialog` (async).
-6. Combo boxes: `GtkDropDown` with a `GtkStringList`.
-7. Stylesheet: rename theme colours (section 3) and load with
-   `gtk_style_context_add_provider_for_display`.
-8. Run every dialog and flow by hand on Windows, Linux and macOS; compare
-   with the Phase 1 screenshots; regression corpus must still pass.
-
-### Phase 4 — libadwaita (optional, 1 week)
-
-Decide first: libadwaita gives the GNOME look on every platform, including
-Windows and macOS, and adds a dependency to all three packages. If that is
-accepted:
-
-1. `AdwApplication`, `AdwApplicationWindow`, `AdwViewSwitcher`. Whether
-   libadwaita keeps the menu bar (it can: `AdwToolbarView` with a
-   `GtkPopoverMenuBar` as top bar) is to be decided then.
-2. Dialogs to `AdwPreferencesDialog` / `AdwAlertDialog`; notices to
-   `AdwToast`.
-3. Readouts and panels keep their drawings; cards use `.card`.
-4. Dark mode via `AdwStyleManager` (follow system, with a choice in
-   Settings).
+- GTK 4.8 is the minimum: `configure.ac` and `make lint-deprecated` check
+  against that API. Do not use APIs added in GTK 4.10, such as
+  `GtkFileDialog`, without first raising the minimum and updating packaging.
+- Existing `GtkDialog`, `GtkFileChooserDialog` and `GtkComboBoxText` uses
+  remain compatible with 4.8, although later GTK releases deprecate them.
+- `src/ui/ui_gtk.h` provides GTK 4 helpers for packing, removing children,
+  drawing and other operations. Use a function with the correct callback
+  signature; remove a child from its parent rather than destroying it as
+  a window.
+- Use drawing-area draw functions and GTK 4 event controllers for new
+  drawing and input handling.
 
 ---
 
-## 7. Rules for Claude Code
+## 7. Working on the interface
 
 - Read this file, `docs/CODING-STYLE.md` and `docs/quality/PLAN.md` first.
-- Work on a branch named `design/phase-N-short-name`; never commit to the
-  default branch.
-- One logical change per commit. Formatting changes in their own commit.
-- After every commit: `make`, `make test-run`, `make format-check`,
-  `make lint`. Before the pull request also `make check-metrics` and the
-  regression corpus in `tests/corpus`.
-- Do not change `src/core/`, `src/cli/` or the output of `src/ui/render/`.
-  If a visual change seems to need it, stop and ask.
+- Keep formatting changes separate from changes of behaviour.
+- Run the relevant tests and checks (`make test-run`, `make format-check`,
+  `make lint`, `make check-metrics`); use the regression corpus when available.
+- A visual change should not alter the behaviour of `src/core/`, `src/cli/`
+  or the instrument drawings.
 - Every new user-visible string goes through `_()` and into `po/`.
 - Keep keyboard shortcuts, menu item names and the manual in step; when a
   control moves, update the three manual languages.
 - Do not invent icons or depend on icons not present in the Windows/macOS
   bundles.
-- If something in this guide conflicts with what the code needs, follow the
-  code, note the conflict in `docs/design/PROGRESS.md` and ask.
-- End each phase with screenshots and the updated counts table.
+- Check visual changes with screenshots and update the manual images when
+  appropriate.
 
-## 8. Definition of done (per phase)
+## 8. Review checklist
 
-- [ ] Builds on Windows (MSYS2), Linux and macOS.
-- [ ] `make test-run`, lint, format and metrics pass; regression corpus
-      unchanged (99 pass, 4 FAIL (ref), 0 fail).
-- [ ] Every dialog opened and closed; every menu item and shortcut tried.
-- [ ] Light and dark system themes checked.
-- [ ] Screenshots before/after committed; manual updated where needed.
-- [ ] `CHANGELOG.md` entry.
+- [ ] Relevant tests and quality checks pass.
+- [ ] Affected dialogs, menus and shortcuts work.
+- [ ] Light and dark themes and supported platforms are checked as appropriate.
+- [ ] Manual, translations and changelog are updated where needed.
