@@ -202,8 +202,8 @@ ventana sigue sus lecturas.
 
 #shot("compare.png", [Dos tramos comparados: antes y después de la regulación.])
 
-Cada valor se lee antes → después (cambio). Está en verde si mejoró y en rojo si
-empeoró: es mejor una marcha más cerca de 0, una amplitud mayor, un error de batido o
+Bajo cada magnitud, las columnas #ui[Antes], #ui[Después] y #ui[Cambio]. El cambio
+está en verde si mejoró y en rojo si empeoró: es mejor una marcha más cerca de 0, una amplitud mayor, un error de batido o
 una diferencia entre posiciones menores. Los cambios pequeños, dentro de lo que
 difieren dos mediciones del mismo reloj, no se colorean. El informe puede incluir la
 comparación en su primera página (consulte @report).

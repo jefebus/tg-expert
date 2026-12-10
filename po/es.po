@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 07:57+0100\n"
+"POT-Creation-Date: 2026-12-10 12:38+0100\n"
 "PO-Revision-Date: 2026-11-15 20:00+0100\n"
 "Last-Translator: jefebus <jefebus@users.noreply.github.com>\n"
 "Language-Team: Spanish\n"
@@ -715,12 +715,15 @@ msgstr "No hay puntos válidos para esta gráfica en el intervalo seleccionado"
 msgid "No points for the selected position"
 msgstr "No hay puntos para la posición seleccionada"
 
+#. TRANSLATORS: Compare runs: heading of the columns of the amplitude
 msgid "Amplitude (°)"
 msgstr "Amplitud (°)"
 
+#. TRANSLATORS: Compare runs: heading of the columns of the rate
 msgid "Rate (s/d)"
 msgstr "Marcha (s/d)"
 
+#. TRANSLATORS: Compare runs: heading of the columns of the beat error
 msgid "Beat error (ms)"
 msgstr "Error de batido (ms)"
 
@@ -1056,18 +1059,6 @@ msgstr "Tiempo de marcha: %s"
 msgid " (nominal %g h: %s%s, %+.0f %%)"
 msgstr " (nominal %g h: %s%s, %+.0f %%)"
 
-#. TRANSLATORS: results of the power reserve test: the first readings
-msgid "Start"
-msgstr "Inicio"
-
-#. TRANSLATORS: results of the power reserve test: around 24 hours
-msgid "After 24 h"
-msgstr "A las 24 h"
-
-#. TRANSLATORS: results of the power reserve test: the last readings before it stopped
-msgid "End"
-msgstr "Final"
-
 #. TRANSLATORS: results of the power reserve test: the change from the start to
 #. * 24 h, as the isochronism of chronometer tests
 #, c-format
@@ -1094,6 +1085,18 @@ msgstr "Cambio de amplitud: %+.1f° por hora (primeras 24 h)\n"
 #, c-format
 msgid "Amplitude below %d° after %s\n"
 msgstr "Amplitud por debajo de %d° a las %s\n"
+
+#. TRANSLATORS: results of the power reserve test: the first readings
+msgid "Start"
+msgstr "Inicio"
+
+#. TRANSLATORS: results of the power reserve test: around 24 hours
+msgid "After 24 h"
+msgstr "A las 24 h"
+
+#. TRANSLATORS: results of the power reserve test: the last readings before it stopped
+msgid "End"
+msgstr "Final"
 
 msgid ""
 "Not available with an imported recording: the test follows a real watch "
@@ -1256,19 +1259,30 @@ msgstr ""
 msgid "%s (in progress)"
 msgstr "%s (en curso)"
 
+#. TRANSLATORS: Compare runs: heading of the columns of the time measured
 msgid "Time"
 msgstr "Tiempo"
 
-msgid "Ampl. (°)"
-msgstr "Ampl. (°)"
+#. TRANSLATORS: Compare runs: column headings under each quantity: the
+#. * first run, the second one and the change from the first to the second
+#. TRANSLATORS: Compare runs: the run measured first, as received
+#. TRANSLATORS: Export report dialog: the run measured first in the comparison
+msgid "Before"
+msgstr "Antes"
 
-msgid "B.E. (ms)"
-msgstr "B.E. (ms)"
+#. TRANSLATORS: Compare runs: the run measured later, after the service
+#. TRANSLATORS: Export report dialog: the run measured later in the comparison
+msgid "After"
+msgstr "Después"
 
-#. TRANSLATORS: Compare runs: heading of the table by position
+msgid "Change"
+msgstr "Cambio"
+
+#. TRANSLATORS: Compare runs: heading of the rows of the positions
 msgid "By position"
 msgstr "Por posición"
 
+#. TRANSLATORS: Compare runs: heading of the rows of the whole runs
 #. TRANSLATORS: Compare runs: heading of the table of the whole runs
 msgid "Whole run"
 msgstr "Tramo completo"
@@ -1287,16 +1301,11 @@ msgid "Largest difference between positions"
 msgstr "Mayor diferencia entre posiciones"
 
 msgid ""
-"Before → after (change). In green what got better: a rate closer to 0, a "
-"higher amplitude, a smaller beat error or difference between positions; in "
-"red what got worse. By position, the averages of the positional evaluation "
-"of each run; the whole run, all its settled readings."
-msgstr ""
-"Antes → después (cambio). En verde lo que mejoró: una marcha más cerca de 0, "
-"una amplitud mayor, un error de batido o una diferencia entre posiciones "
-"menores; en rojo lo que empeoró. Por posición, las medias de la evaluación "
-"por posiciones de cada tramo; el tramo completo, todas sus lecturas "
-"estabilizadas."
+"The change in green when it is better: a rate closer to 0, a higher "
+"amplitude, a smaller beat error or difference between positions; in red when "
+"it is worse. By position, the averages of the positional evaluation of each "
+"run; the whole run, all its settled readings."
+msgstr "El cambio en verde cuando es mejor: una marcha más cerca de 0, una amplitud mayor, un error de batido o una diferencia entre posiciones menores; en rojo cuando es peor. Por posición, las medias de la evaluación por posiciones de cada tramo; el tramo completo, todas sus lecturas estabilizadas."
 
 msgid "Two runs are needed: record or open a session with more than one."
 msgstr "Hacen falta dos tramos: grabe o abra una sesión con más de uno."
@@ -1310,16 +1319,6 @@ msgstr "Ninguno de los tramos tiene lecturas que comparar."
 #. TRANSLATORS: title of the window of Tools > Compare runs
 msgid "Compare runs"
 msgstr "Comparar tramos"
-
-#. TRANSLATORS: Compare runs: the run measured first, as received
-#. TRANSLATORS: Export report dialog: the run measured first in the comparison
-msgid "Before"
-msgstr "Antes"
-
-#. TRANSLATORS: Compare runs: the run measured later, after the service
-#. TRANSLATORS: Export report dialog: the run measured later in the comparison
-msgid "After"
-msgstr "Después"
 
 #. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
 #. * The program reads the entry back as a number and treats any non-numeric text as "auto".
@@ -2570,12 +2569,16 @@ msgstr "Estimación provisional: %s s/d"
 msgid ""
 "The sound card runs slow: on the paperstrip the reference ticks lean as a "
 "watch that gains."
-msgstr "La tarjeta de sonido va lenta: en el diagrama de marcha los tics de referencia se inclinan como un reloj que adelanta."
+msgstr ""
+"La tarjeta de sonido va lenta: en el diagrama de marcha los tics de "
+"referencia se inclinan como un reloj que adelanta."
 
 msgid ""
 "The sound card runs fast: on the paperstrip the reference ticks lean as a "
 "watch that loses."
-msgstr "La tarjeta de sonido va rápida: en el diagrama de marcha los tics de referencia se inclinan como un reloj que atrasa."
+msgstr ""
+"La tarjeta de sonido va rápida: en el diagrama de marcha los tics de "
+"referencia se inclinan como un reloj que atrasa."
 
 #. TRANSLATORS: tooltip of the paperstrip button with a left arrow
 msgid "Move the trace to the left"
@@ -2843,6 +2846,12 @@ msgstr ""
 "cronocomparador, y no se pueden evaluar la variación media ni la mayor "
 "variación de las marchas, la variación térmica ni la recuperación de la "
 "marcha."
+
+msgid "Ampl. (°)"
+msgstr "Ampl. (°)"
+
+msgid "B.E. (ms)"
+msgstr "B.E. (ms)"
 
 #. TRANSLATORS: positional evaluation: heading of the table of COSC criteria
 msgid "COSC criteria (ISO 3159, movements over 20 mm)"

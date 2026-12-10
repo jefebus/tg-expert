@@ -130,13 +130,13 @@ static void value_text(int quantity, int ok, double x, char *s, size_t n)
 		snprintf(s, n, "%.1f", x);
 }
 
-void compare_text(int quantity, const struct compare_value *v, char *s, size_t n)
+void compare_cells(int quantity, const struct compare_value *v, char *before, char *after,
+	char *change, size_t n)
 {
-	char a[24], b[24];
-	value_text(quantity, v->before_ok, v->before, a, sizeof(a));
-	value_text(quantity, v->after_ok, v->after, b, sizeof(b));
+	value_text(quantity, v->before_ok, v->before, before, n);
+	value_text(quantity, v->after_ok, v->after, after, n);
 	if(!v->before_ok || !v->after_ok) {
-		snprintf(s, n, "%s \xE2\x86\x92 %s", a, b);
+		snprintf(change, n, "\xE2\x80\x94");
 		return;
 	}
 	double d = v->after - v->before;
@@ -147,5 +147,15 @@ void compare_text(int quantity, const struct compare_value *v, char *s, size_t n
 	snprintf(mag, sizeof(mag), format, fabs(d));
 	const char *sign = d < 0 ? "\xE2\x88\x92" : "+";
 	if(strspn(mag, "0.,") == strlen(mag)) sign = "\xC2\xB1";
-	snprintf(s, n, "%s \xE2\x86\x92 %s (%s%s)", a, b, sign, mag);
+	snprintf(change, n, "%s%s", sign, mag);
+}
+
+void compare_text(int quantity, const struct compare_value *v, char *s, size_t n)
+{
+	char a[24], b[24], d[24];
+	compare_cells(quantity, v, a, b, d, sizeof(a));
+	if(!v->before_ok || !v->after_ok)
+		snprintf(s, n, "%s \xE2\x86\x92 %s", a, b);
+	else
+		snprintf(s, n, "%s \xE2\x86\x92 %s (%s)", a, b, d);
 }

@@ -75,6 +75,17 @@ int compare_runs(const struct trend *before, const struct trend *after, struct r
  */
 int compare_direction(int quantity, const struct compare_value *v);
 /**
+ * @brief A value before and after and its change, each as the cell of a table.
+ * @param quantity The quantity (enum compare_quantity).
+ * @param v The value.
+ * @param before, after Its value before and after: "+3.2", or a dash if not measured.
+ * @param change The change, with its sign ("−1.5", "±0.0"), or a dash.
+ * @param n The size of each of the three.
+ */
+void compare_cells(int quantity, const struct compare_value *v, char *before, char *after,
+	char *change, size_t n);
+
+/**
  * @brief The value as text: "+12.1 → +3.2 (−8.9)", with a dash for a missing side.
  * @param quantity One of enum compare_quantity, for the format.
  * @param v Value before and after.

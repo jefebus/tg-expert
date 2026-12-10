@@ -193,8 +193,8 @@ folgt seinen Messwerten.
 
 #shot("compare.png", [Zwei Abschnitte verglichen: vor und nach der Regulierung.])
 
-Jeder Wert liest sich vorher → nachher (Änderung). Er ist grün, wenn er besser wurde,
-und rot, wenn er schlechter wurde: Besser ist ein Gang näher an 0, eine höhere
+Unter jeder Größe stehen die Spalten #ui[Vorher], #ui[Nachher] und #ui[Änderung]. Die
+Änderung ist grün, wenn sie besser wurde, und rot, wenn sie schlechter wurde: Besser ist ein Gang näher an 0, eine höhere
 Amplitude, ein kleinerer Abfallfehler oder Lagenunterschied. Kleine Änderungen,
 innerhalb dessen, worin sich zwei Messungen derselben Uhr unterscheiden, werden nicht
 gefärbt. Der Bericht kann den Vergleich auf seiner ersten Seite enthalten (siehe

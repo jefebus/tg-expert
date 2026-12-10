@@ -101,47 +101,6 @@ static gchar *choice_title(struct compare_ui *ui, int i)
 	return s;
 }
 
-static GtkWidget *grid_new(void)
-{
-	GtkWidget *grid = gtk_grid_new();
-	gtk_grid_set_column_spacing(GTK_GRID(grid), 18);
-	gtk_grid_set_row_spacing(GTK_GRID(grid), 4);
-	return grid;
-}
-
-static void cell(GtkWidget *grid, int col, int row, float xalign, const char *markup)
-{
-	GtkWidget *l = gtk_label_new(NULL);
-	gtk_label_set_markup(GTK_LABEL(l), markup);
-	gtk_label_set_xalign(GTK_LABEL(l), xalign);
-	gtk_grid_attach(GTK_GRID(grid), l, col, row, 1, 1);
-}
-
-static void cellf(GtkWidget *grid, int col, int row, float xalign, const char *format, ...)
-{
-	va_list args;
-	va_start(args, format);
-	char *text = g_markup_vprintf_escaped(format, args);
-	va_end(args);
-	cell(grid, col, row, xalign, text);
-	g_free(text);
-}
-
-/* A value before and after, in green if it is better and in red if it is worse */
-static void value_cell(GtkWidget *grid, int col, int row, int quantity, const struct compare_value *v)
-{
-	char text[96];
-	compare_text(quantity, v, text, sizeof(text));
-	int d = compare_direction(quantity, v);
-	const char *arrow = d > 0 ? " \xE2\x96\xB2" : d < 0 ? " \xE2\x96\xBC"
-							    : "";
-	if(d)
-		cellf(grid, col, row, 1, "<span foreground=\"%s\">%s%s</span>",
-			d > 0 ? COLOR_BETTER : COLOR_WORSE, text, arrow);
-	else
-		cellf(grid, col, row, 1, "%s", text);
-}
-
 static void add_text(GtkWidget *box, const char *format, ...)
 {
 	va_list args;
@@ -157,75 +116,166 @@ static void add_text(GtkWidget *box, const char *format, ...)
 	g_free(text);
 }
 
-static void time_cell(GtkWidget *grid, int col, int row, const struct compare_row *r)
+/* The columns of the table: the row, then the time and the three quantities,
+ * each before, after and (but the time) the change */
+enum {
+	COL_LABEL = 0,
+	COL_TIME = 1, // before, after
+	COL_RATE = 3, // before, after, change
+	COL_AMP = 6,
+	COL_BE = 9,
+	COLUMNS = 12
+};
+
+static GtkWidget *cell(GtkWidget *grid, int col, int row, float xalign, const char *markup)
+{
+	GtkWidget *l = gtk_label_new(NULL);
+	gtk_label_set_markup(GTK_LABEL(l), markup);
+	gtk_label_set_xalign(GTK_LABEL(l), xalign);
+	// A little room before each group of columns
+	if(col == COL_TIME || col == COL_RATE || col == COL_AMP || col == COL_BE)
+		gtk_widget_set_margin_start(l, 16);
+	gtk_grid_attach(GTK_GRID(grid), l, col, row, 1, 1);
+	return l;
+}
+
+static GtkWidget *cellf(GtkWidget *grid, int col, int row, float xalign, const char *format, ...)
+{
+	va_list args;
+	va_start(args, format);
+	char *text = g_markup_vprintf_escaped(format, args);
+	va_end(args);
+	GtkWidget *l = cell(grid, col, row, xalign, text);
+	g_free(text);
+	return l;
+}
+
+/* A number, with figures of the same width so that the columns line up */
+static void number(GtkWidget *grid, int col, int row, const char *color, const char *text)
+{
+	if(color)
+		cellf(grid, col, row, 1, "<span font_features=\"tnum\" foreground=\"%s\">%s</span>",
+			color, text);
+	else
+		cellf(grid, col, row, 1, "<span font_features=\"tnum\">%s</span>", text);
+}
+
+/* A quantity before, after and its change: in green if it got better, in red if worse */
+static void value_cells(GtkWidget *grid, int col, int row, int quantity, const struct compare_value *v)
+{
+	char before[24], after[24], change[24];
+	compare_cells(quantity, v, before, after, change, sizeof(before));
+	int d = compare_direction(quantity, v);
+	number(grid, col, row, NULL, before);
+	number(grid, col + 1, row, NULL, after);
+	number(grid, col + 2, row, d > 0 ? COLOR_BETTER : d < 0 ? COLOR_WORSE
+								: NULL,
+		change);
+}
+
+static void time_cells(GtkWidget *grid, int row, const struct compare_row *r)
 {
 	char a[32] = "\xE2\x80\x94", b[32] = "\xE2\x80\x94";
 	if(r->before_s > 0) format_duration(a, sizeof(a), r->before_s);
 	if(r->after_s > 0) format_duration(b, sizeof(b), r->after_s);
-	cellf(grid, col, row, 1, "%s \xE2\x86\x92 %s", a, b);
+	number(grid, COL_TIME, row, NULL, a);
+	number(grid, COL_TIME + 1, row, NULL, b);
 }
 
-/* A heading over the columns, on its own row of the table */
-static void section(GtkWidget *grid, int row, const char *title, int with_heads)
+static void rule(GtkWidget *grid, int row)
 {
-	const char *heads[] = {_("Time"), _("Rate (s/d)"), _("Ampl. (\xC2\xB0)"), _("B.E. (ms)")};
-	GtkWidget *l = gtk_label_new(NULL);
-	gchar *markup = g_markup_printf_escaped("<b>%s</b>", title);
-	gtk_label_set_markup(GTK_LABEL(l), markup);
-	g_free(markup);
-	gtk_label_set_xalign(GTK_LABEL(l), 0);
-	if(row) gtk_widget_set_margin_top(l, 10);
-	gtk_grid_attach(GTK_GRID(grid), l, 0, row, 1, 1);
-	for(int i = 0; with_heads && i < 4; i++) {
-		cellf(grid, i + 1, row, 1, "<b>%s</b>", heads[i]);
-		if(row) gtk_widget_set_margin_top(gtk_grid_get_child_at(GTK_GRID(grid), i + 1, row), 10);
-	}
+	GtkWidget *sep = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
+	gtk_widget_set_margin_top(sep, 2);
+	gtk_widget_set_margin_bottom(sep, 2);
+	gtk_grid_attach(GTK_GRID(grid), sep, 0, row, COLUMNS, 1);
 }
 
-/* One table for both parts, so that their columns line up */
-static void build_table(struct compare_ui *ui, const struct run_comparison *c)
+/* The two rows of headings: the quantities, then before, after and change */
+static int headings(GtkWidget *grid)
 {
-	GtkWidget *grid = grid_new();
-	int row = 0;
-	if(c->named_positions) {
-		/* TRANSLATORS: Compare runs: heading of the table by position */
-		section(grid, row++, _("By position"), 1);
-		for(int i = 0; i < c->position_count; i++, row++) {
-			const struct compare_row *r = &c->positions[i];
-			cellf(grid, 0, row, 0, "%s", positional_position_name(r->position));
-			time_cell(grid, 1, row, r);
-			value_cell(grid, 2, row, COMPARE_RATE, &r->rate);
-			value_cell(grid, 3, row, COMPARE_AMP, &r->amp);
-			value_cell(grid, 4, row, COMPARE_BE, &r->be);
+	const struct {
+		int col, span;
+		const char *title;
+	} groups[] = {
+		/* TRANSLATORS: Compare runs: heading of the columns of the time measured */
+		{COL_TIME, 2, N_("Time")},
+		/* TRANSLATORS: Compare runs: heading of the columns of the rate */
+		{COL_RATE, 3, N_("Rate (s/d)")},
+		/* TRANSLATORS: Compare runs: heading of the columns of the amplitude */
+		{COL_AMP, 3, N_("Amplitude (\xC2\xB0)")},
+		/* TRANSLATORS: Compare runs: heading of the columns of the beat error */
+		{COL_BE, 3, N_("Beat error (ms)")},
+	};
+	for(size_t i = 0; i < G_N_ELEMENTS(groups); i++) {
+		GtkWidget *l = cellf(grid, groups[i].col, 0, 0.5, "<b>%s</b>", _(groups[i].title));
+		g_object_ref(l);
+		gtk_grid_remove(GTK_GRID(grid), l);
+		gtk_grid_attach(GTK_GRID(grid), l, groups[i].col, 0, groups[i].span, 1);
+		g_object_unref(l);
+		for(int k = 0; k < groups[i].span; k++) {
+			/* TRANSLATORS: Compare runs: column headings under each quantity: the
+			 * first run, the second one and the change from the first to the second */
+			const char *sub[] = {_("Before"), _("After"), _("Change")};
+			cellf(grid, groups[i].col + k, 1, 1, "<span foreground=\"" COLOR_DIM "\">%s</span>",
+				sub[k]);
 		}
 	}
-	/* TRANSLATORS: Compare runs: heading of the table of the whole runs */
-	section(grid, row, _("Whole run"), !c->named_positions);
-	row++;
+	rule(grid, 2);
+	return 3;
+}
+
+static void section(GtkWidget *grid, int row, const char *title)
+{
+	GtkWidget *l = cellf(grid, COL_LABEL, row, 0, "<b>%s</b>", title);
+	gtk_widget_set_margin_top(l, 6);
+}
+
+/* A row: its name, its time and the three quantities */
+static void row_cells(GtkWidget *grid, int row, const char *name, const struct compare_row *r)
+{
+	cellf(grid, COL_LABEL, row, 0, "%s", name);
+	time_cells(grid, row, r);
+	value_cells(grid, COL_RATE, row, COMPARE_RATE, &r->rate);
+	value_cells(grid, COL_AMP, row, COMPARE_AMP, &r->amp);
+	value_cells(grid, COL_BE, row, COMPARE_BE, &r->be);
+}
+
+/* One table, with the positions and then the whole run under the same columns */
+static void build_table(struct compare_ui *ui, const struct run_comparison *c)
+{
+	GtkWidget *grid = gtk_grid_new();
+	gtk_grid_set_column_spacing(GTK_GRID(grid), 10);
+	gtk_grid_set_row_spacing(GTK_GRID(grid), 3);
+	int row = headings(grid);
+	if(c->named_positions) {
+		/* TRANSLATORS: Compare runs: heading of the rows of the positions */
+		section(grid, row++, _("By position"));
+		for(int i = 0; i < c->position_count; i++, row++)
+			row_cells(grid, row, positional_position_name(c->positions[i].position),
+				&c->positions[i]);
+		rule(grid, row++);
+	}
+	/* TRANSLATORS: Compare runs: heading of the rows of the whole runs */
+	section(grid, row++, _("Whole run"));
 	/* TRANSLATORS: Compare runs: all the settled readings of the run */
-	cellf(grid, 0, row, 0, "%s", _("All the readings"));
-	time_cell(grid, 1, row, &c->whole);
-	value_cell(grid, 2, row, COMPARE_RATE, &c->whole.rate);
-	value_cell(grid, 3, row, COMPARE_AMP, &c->whole.amp);
-	value_cell(grid, 4, row, COMPARE_BE, &c->whole.be);
-	row++;
+	row_cells(grid, row++, _("All the readings"), &c->whole);
 	const struct compare_value *m = &c->mean_of_positions, *l = &c->largest_difference;
 	if(m->before_ok || m->after_ok) {
 		/* TRANSLATORS: Compare runs: the average daily rate of the positions */
-		cellf(grid, 0, row, 0, "%s", _("Mean of the positions"));
-		value_cell(grid, 2, row++, COMPARE_RATE, m);
+		cellf(grid, COL_LABEL, row, 0, "%s", _("Mean of the positions"));
+		value_cells(grid, COL_RATE, row++, COMPARE_RATE, m);
 	}
 	if(l->before_ok || l->after_ok) {
 		/* TRANSLATORS: Compare runs: the largest difference of rate between positions */
-		cellf(grid, 0, row, 0, "%s", _("Largest difference between positions"));
-		value_cell(grid, 2, row++, COMPARE_SPREAD, l);
+		cellf(grid, COL_LABEL, row, 0, "%s", _("Largest difference between positions"));
+		value_cells(grid, COL_RATE, row++, COMPARE_SPREAD, l);
 	}
 	tg_box_pack(GTK_BOX(ui->content), grid, FALSE, FALSE, 0);
 	add_text(ui->content, "<small><span foreground=\"" COLOR_DIM "\">%s</span></small>",
-		_("Before \xE2\x86\x92 after (change). In green what got better: a rate closer to 0, "
-		  "a higher amplitude, a smaller beat error or difference between positions; in red "
-		  "what got worse. By position, the averages of the positional evaluation of each "
-		  "run; the whole run, all its settled readings."));
+		_("The change in green when it is better: a rate closer to 0, a higher amplitude, "
+		  "a smaller beat error or difference between positions; in red when it is worse. "
+		  "By position, the averages of the positional evaluation of each run; the whole "
+		  "run, all its settled readings."));
 }
 
 static void build_content(struct compare_ui *ui)

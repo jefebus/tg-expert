@@ -48,6 +48,10 @@
 
 ### Changed
 
+- Compare runs is a table: under the time, the rate, the amplitude and the
+  beat error, the columns Before, After and Change, with the figures aligned.
+  Only the change is coloured.
+
 - Calibration: the dashed lines of the paperstrip take the slope of the
   provisional estimate once there is one, so the reference ticks run parallel
   to them, and a line under the estimate says which way the sound card runs:

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: tg-expert 0.14.0\n"
 "Report-Msgid-Bugs-To: https://github.com/jefebus/tg-expert/issues\n"
-"POT-Creation-Date: 2026-12-10 07:57+0100\n"
+"POT-Creation-Date: 2026-12-10 12:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -588,12 +588,15 @@ msgstr ""
 msgid "No points for the selected position"
 msgstr ""
 
+#. TRANSLATORS: Compare runs: heading of the columns of the amplitude
 msgid "Amplitude (°)"
 msgstr ""
 
+#. TRANSLATORS: Compare runs: heading of the columns of the rate
 msgid "Rate (s/d)"
 msgstr ""
 
+#. TRANSLATORS: Compare runs: heading of the columns of the beat error
 msgid "Beat error (ms)"
 msgstr ""
 
@@ -890,18 +893,6 @@ msgstr ""
 msgid " (nominal %g h: %s%s, %+.0f %%)"
 msgstr ""
 
-#. TRANSLATORS: results of the power reserve test: the first readings
-msgid "Start"
-msgstr ""
-
-#. TRANSLATORS: results of the power reserve test: around 24 hours
-msgid "After 24 h"
-msgstr ""
-
-#. TRANSLATORS: results of the power reserve test: the last readings before it stopped
-msgid "End"
-msgstr ""
-
 #. TRANSLATORS: results of the power reserve test: the change from the start to
 #. * 24 h, as the isochronism of chronometer tests
 #, c-format
@@ -927,6 +918,18 @@ msgstr ""
 #. TRANSLATORS: results of the power reserve test; %d is degrees, %s a time
 #, c-format
 msgid "Amplitude below %d° after %s\n"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test: the first readings
+msgid "Start"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test: around 24 hours
+msgid "After 24 h"
+msgstr ""
+
+#. TRANSLATORS: results of the power reserve test: the last readings before it stopped
+msgid "End"
 msgstr ""
 
 msgid ""
@@ -1068,19 +1071,30 @@ msgstr ""
 msgid "%s (in progress)"
 msgstr ""
 
+#. TRANSLATORS: Compare runs: heading of the columns of the time measured
 msgid "Time"
 msgstr ""
 
-msgid "Ampl. (°)"
+#. TRANSLATORS: Compare runs: column headings under each quantity: the
+#. * first run, the second one and the change from the first to the second
+#. TRANSLATORS: Compare runs: the run measured first, as received
+#. TRANSLATORS: Export report dialog: the run measured first in the comparison
+msgid "Before"
 msgstr ""
 
-msgid "B.E. (ms)"
+#. TRANSLATORS: Compare runs: the run measured later, after the service
+#. TRANSLATORS: Export report dialog: the run measured later in the comparison
+msgid "After"
 msgstr ""
 
-#. TRANSLATORS: Compare runs: heading of the table by position
+msgid "Change"
+msgstr ""
+
+#. TRANSLATORS: Compare runs: heading of the rows of the positions
 msgid "By position"
 msgstr ""
 
+#. TRANSLATORS: Compare runs: heading of the rows of the whole runs
 #. TRANSLATORS: Compare runs: heading of the table of the whole runs
 msgid "Whole run"
 msgstr ""
@@ -1099,10 +1113,10 @@ msgid "Largest difference between positions"
 msgstr ""
 
 msgid ""
-"Before → after (change). In green what got better: a rate closer to 0, a "
-"higher amplitude, a smaller beat error or difference between positions; in "
-"red what got worse. By position, the averages of the positional evaluation "
-"of each run; the whole run, all its settled readings."
+"The change in green when it is better: a rate closer to 0, a higher "
+"amplitude, a smaller beat error or difference between positions; in red when "
+"it is worse. By position, the averages of the positional evaluation of each "
+"run; the whole run, all its settled readings."
 msgstr ""
 
 msgid "Two runs are needed: record or open a session with more than one."
@@ -1116,16 +1130,6 @@ msgstr ""
 
 #. TRANSLATORS: title of the window of Tools > Compare runs
 msgid "Compare runs"
-msgstr ""
-
-#. TRANSLATORS: Compare runs: the run measured first, as received
-#. TRANSLATORS: Export report dialog: the run measured first in the comparison
-msgid "Before"
-msgstr ""
-
-#. TRANSLATORS: Compare runs: the run measured later, after the service
-#. TRANSLATORS: Export report dialog: the run measured later in the comparison
-msgid "After"
 msgstr ""
 
 #. TRANSLATORS: first entry of the beats-per-hour list: the program detects the beat rate by itself. Short.
@@ -2428,6 +2432,12 @@ msgid ""
 "here the rates are those of the timegrapher, and the mean and greatest "
 "variation of rates, the thermal variation and the rate resumption cannot be "
 "evaluated."
+msgstr ""
+
+msgid "Ampl. (°)"
+msgstr ""
+
+msgid "B.E. (ms)"
 msgstr ""
 
 #. TRANSLATORS: positional evaluation: heading of the table of COSC criteria
