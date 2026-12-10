@@ -200,7 +200,8 @@ static void test_compare(struct main_window *w)
 	CHECK(compare_window_choice(w, &a, &b) && a == 2 && b == 3);
 	CHECK_SHOWN(window, "By position");
 	CHECK_SHOWN(window, "Dial up");
-	CHECK_SHOWN(window, "+12.0 \xE2\x86\x92 +2.0 (\xE2\x88\x92" "10.0)");
+	CHECK_SHOWN(window, "+12.0 \xE2\x86\x92 +2.0 (\xE2\x88\x92"
+			    "10.0)");
 	CHECK_SHOWN(window, "Mean of the positions");
 	CHECK_SHOWN(window, "Largest difference between positions");
 
