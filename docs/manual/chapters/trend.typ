@@ -434,8 +434,8 @@ the watch fully wound (0 h) with the watch 24 hours later:
 / Running time: from the first reading to the stop, against the nominal reserve
   if given.
 / Start, After 24 h, End: rate, amplitude and beat error averaged over 10
-  minutes, at the start, around 24 hours (if it ran that long) and before it
-  stopped.
+  minutes, at the start (after the settling time), around 24 hours (if it ran
+  that long) and before it stopped.
 / Isochronism 0–24 h: how much the rate and the amplitude changed in the first
   24 hours.
 / Mean rate: over the whole test, with the time it gained or lost.

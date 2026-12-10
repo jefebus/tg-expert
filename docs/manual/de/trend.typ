@@ -399,7 +399,8 @@ aufgezogene Uhr (0 h) mit der Uhr 24 Stunden später vergleichen:
 / Laufzeit: vom ersten Messwert bis zum Stillstand, verglichen mit der Nenngangreserve,
   wenn angegeben.
 / Start, Nach 24 h, Ende: Gang, Amplitude und Abfallfehler über 10 Minuten gemittelt,
-  am Start, um 24 Stunden (wenn sie so lange lief) und vor dem Stillstand.
+  am Start (nach der Stabilisierungszeit), um 24 Stunden (wenn sie so lange lief) und
+  vor dem Stillstand.
 / Isochronismus 0–24 h: wie stark sich Gang und Amplitude in den ersten 24 Stunden
   änderten.
 / Mittlerer Gang: über den ganzen Test, mit der gewonnenen oder verlorenen Zeit.

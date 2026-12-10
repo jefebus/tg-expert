@@ -421,7 +421,8 @@ reloj con la cuerda completa (0 h) con el reloj 24 horas después:
 / Tiempo de marcha: desde la primera lectura hasta la parada, frente a la reserva
   nominal si se indicó.
 / Inicio, A las 24 h, Final: marcha, amplitud y error de batido promediados en 10
-  minutos, al inicio, hacia las 24 horas (si funcionó tanto) y antes de pararse.
+  minutos, al inicio (tras el tiempo de estabilización), hacia las 24 horas (si
+  funcionó tanto) y antes de pararse.
 / Isocronismo 0–24 h: cuánto cambiaron la marcha y la amplitud en las primeras 24
   horas.
 / Marcha media: de toda la prueba, con el tiempo que adelantó o atrasó.
