@@ -612,6 +612,9 @@ int main(int argc, char **argv)
 	CHECK(cairo_surface_status(surface) == CAIRO_STATUS_SUCCESS);
 	cairo_t *cr = cairo_create(surface);
 	struct trend *t = synthetic_trend();
+	// Marks of events: drawn on the graphs, the last one with its averages since
+	CHECK(trend_add_mark(t, 600, TREND_MARK_ADJUST, NULL) == 0);
+	CHECK(trend_add_mark(t, 1800, TREND_MARK_NOTE, "Regulator moved two divisions") == 0);
 
 	for(int theme = 0; theme < RENDER_THEME_COUNT; theme++) {
 		const struct render_theme *th = render_theme_get(theme);

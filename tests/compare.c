@@ -88,12 +88,14 @@ int main(void)
 	// The texts: the change with a true minus, ± when it rounds to nothing, a dash for a missing side
 	char s[96];
 	compare_text(COMPARE_RATE, &du->rate, s, sizeof(s));
-	assert(!strcmp(s, "+12.0 \xE2\x86\x92 +3.0 (\xE2\x88\x92" "9.0)"));
+	assert(!strcmp(s, "+12.0 \xE2\x86\x92 +3.0 (\xE2\x88\x92"
+			  "9.0)"));
 	compare_text(COMPARE_AMP, &du->amp, s, sizeof(s));
 	assert(!strcmp(s, "250 \xE2\x86\x92 290 (+40)"));
 	v = (struct compare_value){1, 1, 0.31, 0.312};
 	compare_text(COMPARE_BE, &v, s, sizeof(s));
-	assert(!strcmp(s, "0.31 \xE2\x86\x92 0.31 (\xC2\xB1" "0.00)"));
+	assert(!strcmp(s, "0.31 \xE2\x86\x92 0.31 (\xC2\xB1"
+			  "0.00)"));
 	compare_text(COMPARE_RATE, &cd->rate, s, sizeof(s));
 	assert(!strcmp(s, "\xE2\x80\x94 \xE2\x86\x92 +2.0"));
 
