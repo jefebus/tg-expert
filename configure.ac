@@ -42,6 +42,8 @@ AC_PATH_PROG([XGETTEXT], [xgettext])
 AM_CONDITIONAL([HAVE_MSGFMT], [test x$MSGFMT != x])
 AS_IF([test x$MSGFMT = x], [AC_MSG_WARN([msgfmt not found: the program will be built without translations])])
 AM_CONDITIONAL([HAVE_TYPST], [test x$TYPST != x])
+AC_PATH_PROG([DOXYGEN], [doxygen])
+AM_CONDITIONAL([HAVE_DOXYGEN], [test x$DOXYGEN != x])
 AM_CONDITIONAL([HAVE_WINDRES], [test x$WINDRES != x])
 
 AM_CONDITIONAL([BE_WINDOWS], [test x$OS = xWindows_NT])

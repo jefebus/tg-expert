@@ -374,7 +374,27 @@ screenshots:
 endif
 .PHONY: manual pages screenshots $(SCREENSHOTS)
 
+# The documentation of the source code (Doxyfile), for the web pages: in
+# pages/api, which the Pages build of the CI publishes next to the manual.
+if HAVE_DOXYGEN
+api:
+	rm -rf pages/api
+	$(MKDIR_P) pages/api
+	TG_VERSION="$(VERSION)" TG_SRCDIR="$(abs_srcdir)" TG_OUTPUT="$(abs_builddir)/pages/api" \
+		$(DOXYGEN) $(srcdir)/Doxyfile
+else
+api:
+	@echo "Doxygen was not found when configure ran. Install it and run ./configure" >&2
+	@echo "again to build the documentation of the source code." >&2
+	@exit 1
+endif
+.PHONY: api
+
+clean-local:
+	rm -rf pages/api
+
 EXTRA_DIST = autogen.sh \
+	     Doxyfile \
 	     icons \
 	     packaging \
 	     docs/manual \

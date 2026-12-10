@@ -1,0 +1,47 @@
+# The documentation of the source code, for the web pages: make api writes it to
+# pages/api in the build tree, and the Pages build of the CI publishes it at
+# https://jefebus.github.io/tg-expert/api/. The comments it reads are the
+# /** @brief ... */ blocks of the headers (docs/CODING-STYLE.md).
+# The build passes TG_VERSION, TG_SRCDIR and TG_OUTPUT in the environment.
+
+PROJECT_NAME           = "tg-expert"
+PROJECT_NUMBER         = $(TG_VERSION)
+PROJECT_BRIEF          = "Timegrapher for mechanical watches: the source code"
+OUTPUT_DIRECTORY       = $(TG_OUTPUT)
+HTML_OUTPUT            = .
+GENERATE_HTML          = YES
+GENERATE_LATEX         = NO
+
+INPUT                  = $(TG_SRCDIR)/src $(TG_SRCDIR)/README.md $(TG_SRCDIR)/BUILDING.md \
+                         $(TG_SRCDIR)/docs/CODING-STYLE.md
+USE_MDFILE_AS_MAINPAGE = $(TG_SRCDIR)/README.md
+STRIP_FROM_PATH        = $(TG_SRCDIR)
+RECURSIVE              = YES
+FILE_PATTERNS          = *.c *.h *.md
+# Third-party single-file libraries
+EXCLUDE_PATTERNS       = */dr_*.h
+INPUT_ENCODING         = UTF-8
+
+OPTIMIZE_OUTPUT_FOR_C  = YES
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+SOURCE_BROWSER         = YES
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+JAVADOC_AUTOBRIEF      = YES
+MARKDOWN_SUPPORT       = YES
+FULL_PATH_NAMES        = YES
+
+# The code uses GLib, GTK and PortAudio types: no graphs of them
+HAVE_DOT               = NO
+CLASS_GRAPH            = NO
+
+HTML_COLORSTYLE        = TOGGLE
+GENERATE_TREEVIEW      = YES
+SEARCHENGINE           = YES
+SERVER_BASED_SEARCH    = NO
+
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_NO_PARAMDOC       = NO

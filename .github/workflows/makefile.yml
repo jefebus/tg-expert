@@ -21,7 +21,7 @@ jobs:
           sudo apt-get install -y \
             build-essential autoconf automake libtool pkg-config gettext \
             libgtk-4-dev libjack-jackd2-dev portaudio19-dev libfftw3-dev libpulse-dev \
-            xvfb xauth devscripts debhelper fakeroot
+            xvfb xauth devscripts debhelper fakeroot doxygen
       - uses: typst-community/setup-typst@v4
       - name: Build
         run: |
@@ -49,7 +49,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          make pages manual
+          make pages manual api
 
           mkdir -p _site
           rsync -a --exclude='*.typ' pages/ _site/
@@ -59,6 +59,7 @@ jobs:
              _site/
 
           test -s _site/index.html
+          test -s _site/api/index.html
           for suffix in '' -es -de; do
             test -s "_site/tg-expert-manual${suffix}.html"
             test -s "_site/tg-expert-manual${suffix}.pdf"

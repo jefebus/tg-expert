@@ -162,6 +162,15 @@ gdb -batch -ex run -ex bt --args ./tg-expert-dbg
 - `make install`: install the program, man page, desktop and MIME files.
 - `make dist`: create the source tarball.
 
+## Documentation of the source code
+
+`make api` writes the documentation of the source code to `pages/api/`, with
+Doxygen and the `Doxyfile` at the top of the repository, if `doxygen` is in the
+PATH when `configure` runs. It is made from the `/** @brief ... */` comments of
+the headers (see `docs/CODING-STYLE.md`) and includes the code itself, to be
+browsed. The CI builds it with the web pages, and it is published at
+<https://jefebus.github.io/tg-expert/api/>.
+
 ## User manual
 
 The manual is written in Typst, in `docs/manual/`, in three languages:

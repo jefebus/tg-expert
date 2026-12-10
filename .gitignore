@@ -125,3 +125,4 @@ coverage/summary.json
 coverage/summary.txt
 tests/corpus
 src/ui/resources.c
+/pages/api/
