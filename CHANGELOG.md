@@ -12,135 +12,44 @@
 
 ### Added
 
-- Audio settings: the input level shows the peaks, which a tick has far above
-  its average: a bar that falls back quickly, and a mark at the highest peak
-  that stays a moment and then descends slowly; the highest of the last 5
-  seconds; and CLIP, lit for a few seconds when a sample reaches full scale,
-  with the clipped samples of the last 5 seconds. The bar turns amber over −12 dBFS and red
-  over −6 dBFS, to leave room for louder positions.
-  
-- Audio settings: the System input level, the input volume of the microphone
-  in the sound settings of Windows (WASAPI), macOS (Core Audio) or Linux
-  (PulseAudio or PipeWire, in builds with libpulse), and Adjust, which always
-  starts at 50 % and halves the interval between the highest level under
-  −12 dBFS and the lowest over it, whatever the curve of the system, until they
-  are 2 % apart: the same watch ends at the same level. It says why when it
-  cannot.
-
-- Tools > Compare runs… puts two runs side by side, before and after a service
-  or a regulation: by position, from the positional evaluation of each, and
-  over the whole run, with the mean of the positions and the largest difference
-  between them. Each value reads before → after (change), in green when it got
-  better and in red when it got worse. The run being recorded can be compared
-  too. The report can include the comparison on its first page.
-
-- Tools > Power reserve test… records the watch, fully wound, in one position
-  until it stops, with the running time in large figures and, if the nominal
-  reserve is given, about how much is left. The stop is confirmed after 5
-  minutes without beats, so a short loss of the signal does not end the test,
-  and the test goes on by itself if the beats come again. The results give the
-  running time against the nominal reserve; rate, amplitude and beat error at
-  the start, around 24 hours and at the end; the isochronism from 0 to 24 h;
-  the mean rate and the time gained or lost; the amplitude change per hour;
-  and when the amplitude fell below 200 and 180 degrees. Finish puts them in
-  the notes of the run and marks the stop on its Trend.
-
-- Edit > Combine runs… joins two closed runs: the readings of the second go
-  right after those of the first, in a single run with its number and name, so
-  that a position measured again in a run of its own completes the evaluation
-  by positions of the rest. A mark shows where the second starts; its notes,
-  marks and snapshots go with it, and its amplitudes are recalculated if it
-  was measured with another lift angle. Runs of different beat rates cannot be
-  combined.
-
-- Marks of events on the Trend: Mark in the measurement bar, Edit > Mark an
-  event… (Ctrl+M) or the button under the graphs of the real-time Trend page marks
-  an adjustment (regulator, stud), winding or a note, with an optional text,
-  while a run is recorded or paused; the run is paused while the dialog is open,
-  so the mark and what follows it meet. The graphs show them as dotted lines, the
-  Trend page gives the averages since the last mark, and after an adjustment
-  or winding the readings settle again. They are saved in the session (older
-  versions ignore them), shown in the PDF report, exported in a new last column
-  of the data, and deleted with a range of the Trend that holds them.
-
-- The session is saved automatically every 2 minutes while it has unsaved
-  changes, or records a run before it has a file, to a recovery file in the settings folder; its own file is not
-  touched. If the program does not close normally (a crash, a power cut), the
-  next start offers to recover it, with its file and its changes unsaved.
-
-- While a run is open, also while paused, the computer does not go to sleep
-  (the display may still turn off).
-
-- Before a change of setting, or Reset, would delete a Trend of 10 minutes or
-  more of the run being recorded, the program asks: close the run first (it is
-  kept in its tab), delete the Trend, or cancel.
+- Audio settings show input peaks, the highest peak and clipping; the meter
+  turns amber above −12 dBFS and red above −6 dBFS. The system microphone
+  volume can be adjusted automatically to target a level below −12 dBFS.
+- Tools > Compare runs… compares two runs by position and overall, including
+  the run in progress. Comparisons are available in the PDF report.
+- Tools > Power reserve test… measures a fully wound watch until it stops and
+  summarizes its running time, rate, amplitude, beat error and isochronism.
+- Edit > Combine runs… joins two closed runs with the same beat rate,
+  preserving their notes, marks and snapshots and recalculating amplitudes
+  when lift angles differ.
+- Event marks can record an adjustment, winding or note. They appear in the
+  Trend and PDF report and are included in exported data.
+- Sessions with unsaved changes are backed up automatically and can be
+  recovered after an unexpected shutdown.
 
 ### Changed
 
-- Mark is beside the position in the top bar, and no longer under the graphs
-  of the Trend page. Edit > Mark an event… (Ctrl+M) stays.
+- Compare runs presents Before, After and Change in aligned columns, with a
+  “Closer to 0” value for rate. The same comparison is available in the PDF
+  report.
 
-- Compare runs is a table: under the time, the rate, the amplitude and the
-  beat error, the columns Before, After and Change, with the figures aligned.
-  The rate has one more column, Closer to 0: from +10 to −3 s/d the change is
-  −13 and the rate is 7 closer to 0. Only what says better or worse is
-  coloured: Closer to 0 for the rate, the change for the amplitude and the beat
-  error. The comparison on the first page of the PDF report has the same
-  columns but the time, which the positional evaluation already gives, with ▲
-  and ▼ for printing in grey.
+- Calibration guides follow the provisional estimate, and the display
+  explains the sign of the calibration.
 
-- Calibration: the dashed lines of the paperstrip take the slope of the
-  provisional estimate once there is one, so the reference ticks run parallel
-  to them, and a line under the estimate says which way the sound card runs:
-  a negative cal value makes the quartz ticks lean as a watch that gains. The
-  estimate reads "≈ −1.7" instead of "~-1.7", which looked like two tildes.
+- Guided measurement can save the session or export a report from its final
+  step.
 
-- The last step of the guided measurement has Save session and Export
-  report… besides Close. The first of them pressed closes the run into its
-  tab, so that it is saved and reported as a closed run, and the window stays
-  open with the evaluation until it is closed.
+- The report export dialog offers Compact, Complete and Custom reports, with
+  selectable runs and snapshots. Comparisons are kept together on one page.
 
-- The Export report dialog is reorganised. At the top, Compact (the first page
-  alone), Complete (everything) or Custom, which any change below selects.
-  Then what the first page shows: the owner, the notes of the project, the
-  table of the runs, the positional evaluation and the comparison. Then the
-  runs in the order recorded, with their length, each with Trends, Final state
-  and a menu of its snapshots. At the bottom, colour or monochrome and the
-  number of pages of the report. A run with none of its parts chosen still
-  counts on the first page. The menu of the snapshots has Check all and Uncheck all and
-  scrolls when there are many. Before and After offer only the runs checked,
-  and never the same run on both sides. The comparison of two runs is no
-  longer split between two pages.
+- Pause keeps a run open; Record resumes it after the settling time, while
+  Stop ends it. Guided measurements can also be paused and resumed.
+- The computer stays awake while a run is open. The program warns before a
+  setting change or reset deletes at least 10 minutes of the active Trend.
 
-- Pause no longer ends the run. It keeps the run open without recording
-  readings, and Record goes on with the same run and Trend after the settling
-  time; the Trend shows the pause as a gap. The new Stop button, next to
-  Record/Pause, ends the run and moves it to its tab, as Pause did before. The
-  real-time tab shows "Real time ❚❚ Run 2" while paused and "Real time ■
-  stopped" when no run is open.
-- Tools > Guided measurement… can be paused while a position settles or is
-  measured, with Pause in its window or in the measurement bar: the time of the
-  position stops and what was measured is kept. Continue, or Record, goes on
-  with the same position after its settling time. Before, the countdown went on
-  with whatever readings came during an interruption.
-- New pictures of the watch positions, which can be told apart at a glance: in
-  DU and DD the watch lies on a table, in the others it is upright. They are in
-  the manual, in the position selector and in Tools > Guided measurement….
-- The interface uses GTK 4 (4.8 or later). The Debian package depends on
-  libgtk-4-1, and the Windows installer bundles GTK 4.
-- New look of the main window: the menu bar, then a measurement bar that
-  starts with Record/Pause, Take Snapshot and Listen LIVE; the readouts and
-  the graphs in rounded black panels with their titles above them; the
-  paper strip buttons in groups with icons.
-- The tic and toc waveforms no longer jump sideways: 0 ms is the mean of the
-  falls detected so far, and the amplitude scale starts there too. The
-  measurements do not change.
-- The tables of the Trend page take less height: their lines are closer and, if
-  the window is wide enough, they are side by side. The graphs are taller.
-- Export data asks for the CSV format in the file chooser.
-- Audio settings and Import recording show one setting per row, in groups.
-- The main action of a dialog is highlighted; Discard and Delete are shown
-  in red.
+### Fixed
+
+- Tic and toc no longer swap places when the signal locks onto a harmonic.
 
 ## 0.14.0
 
