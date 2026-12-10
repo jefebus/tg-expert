@@ -61,19 +61,13 @@ bleibt, und über −6 dBFS rot, wo eine lautere Lage übersteuern kann.
 - Beim Klopfen auf das Mikrofon sollte die Anzeige ausschlagen. Tut sie das nicht, hört das
   Programm ein anderes Gerät ab.
 
-#ui[Einstellen] übernimmt das: Mit der Uhr in Ruhe auf dem Mikrofon bringt es die Spitzen
-auf −12 dBFS und nicht höher. Es beginnt immer bei 50 %, gleich wo der Pegel stand, und misst
-die Spitzen jeweils anderthalb Sekunden lang. Der Pegel des Systems ist nicht in Dezibel,
-und jedes System hat seine eigene Kurve, daher setzt es nichts über sie voraus: Jeder
-Schritt halbiert den Bereich zwischen dem höchsten Pegel unter −12 dBFS und dem niedrigsten
-darüber, und es endet, wenn beide 2 % auseinanderliegen, mit dem unteren. So landen dieselbe
-Uhr und dasselbe Mikrofon beim selben Pegel. Jeder Schritt zeigt, was er gemessen hat und
-was er als Nächstes versucht; es sind sechs oder sieben, etwa fünfzehn Sekunden. Am Ende
-meldet es das Ergebnis: eingestellt, oder dass der Pegel am Anschlag ist und das Mikrofon
-näher oder weiter weg muss. Stellen Sie in der Lage ein, in der die Ticks am lautesten
-klingen, damit die anderen darunter bleiben. #ui[Beenden] hält es
-an, wo es ist. Der Pegel ist der des Eingangs im System, also gilt er auch für andere
-Programme.
+#ui[Einstellen] findet automatisch den passenden Eingangspegel: Es beginnt bei 50 % und
+bringt die Tickspitzen auf −12 dBFS, ohne den Wert zu überschreiten. Lassen Sie die Uhr in
+ruhiger Umgebung auf dem Mikrofon ticken; das dauert etwa fünfzehn Sekunden. Ist der Pegel
+am Anschlag, bewegen Sie das Mikrofon näher heran oder weiter weg. Stellen Sie ihn in der
+Lage ein, in der die Ticks am lautesten klingen, damit die anderen darunter bleiben.
+#ui[Beenden] hält es an, wo es ist. Der Pegel ist der des Eingangs im System, also gilt er
+auch für andere Programme.
 
 Das Uhrsymbol in der Ergebnistabelle zeigt, ob das Programm einen Schlag erkennt (siehe
 @main-window).

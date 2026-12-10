@@ -63,17 +63,11 @@ roja por encima de −6 dBFS, donde una posición más fuerte puede recortar.
 - Al dar un golpecito al micrófono, el medidor debe saltar. Si no lo hace, el
   programa está escuchando otro dispositivo.
 
-#ui[Ajustar] lo hace por usted: con el reloj sonando sobre el micrófono, en silencio,
-sube los picos hasta −12 dBFS y no más. Empieza siempre en el 50 %, fuera cual fuera el
-nivel, y mide los picos durante segundo y medio cada vez. El nivel del sistema no va
-en decibelios y cada sistema tiene su curva, así que no supone nada de ella: cada paso
-parte por la mitad el intervalo entre el nivel más alto encontrado por debajo de
-−12 dBFS y el más bajo encontrado por encima, y termina cuando los dos están a un 2 %,
-quedándose con el de abajo. Así, el mismo reloj y micrófono acaban en el mismo nivel.
-Cada paso indica qué midió y qué prueba después; son seis o siete, unos quince
-segundos. Al final indica cómo ha ido: ajustado, o que el nivel está en su extremo y
-hay que acercar o alejar el micrófono. Ajuste en la posición en la que los tics suenen
-más fuerte, para que las demás queden por debajo.
+#ui[Ajustar] busca el nivel automáticamente: empieza en el 50 % y deja los picos de los
+tics en −12 dBFS, sin superarlo. Mantenga el reloj sonando sobre el micrófono, en
+silencio; tarda unos quince segundos. Si el nivel llega a un extremo, acerque o aleje
+el micrófono. Hágalo en la posición donde los tics suenen más fuerte, para que las
+demás queden por debajo.
 #ui[Detener] lo para donde esté. El nivel es el de la entrada en el sistema, así que
 también lo reciben otros programas.
 

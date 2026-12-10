@@ -61,18 +61,12 @@ left, and red over −6 dBFS, where a louder position may clip.
 - Tapping the microphone should make the meter jump. If it doesn't, the
   program is listening to a different device.
 
-#ui[Adjust] does it for you: with the watch ticking on the microphone, in
-silence, it brings the peaks up to −12 dBFS and no higher. It always starts at 50 %,
-whatever the level was, and measures the peaks for a second and a half at a time.
-The level of the system is not in decibels, and each system has its own curve, so
-it assumes nothing of it: each step halves the interval between the highest level
-found under −12 dBFS and the lowest found over it, and it ends when the two are 2 %
-apart, keeping the one under. So the same watch and microphone end at the same
-level. Each step says what it measured and what it tries next; it takes six or
-seven, about fifteen seconds. At the end it says how it went: done, or that the
-level is at its end and the microphone should be moved closer or further.
-Adjust in the position where the ticks sound loudest, so that the others stay
-under it. #ui[Stop] ends it where it is. The level is
+#ui[Adjust] finds the right level automatically: it starts at 50 % and brings the
+tick peaks to −12 dBFS without exceeding it. Keep the watch ticking on the
+microphone in silence; it takes about fifteen seconds. If the level reaches an end
+of its range, move the microphone closer or farther away. Do this in the position
+where the ticks sound loudest, so the others stay below it. #ui[Stop] ends it where
+it is. The level is
 that of the input in the system, so other programs get it too.
 
 The clock icon in the results table tells you whether the program recognizes a
