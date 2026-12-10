@@ -128,8 +128,9 @@ then a block comment saying what the file is for, then the includes.
 ```
 
 - `/* ... */` for blocks, `//` for a note at the end of a line or a short
-  one on its own. Comment the backlog ticket (`TG-43`) where a rule comes
-  from a decision.
+  one on its own. Where a rule comes from a decision, say the decision in the
+  comment. The `TG-nn` tickets already in the code are those of the former
+  backlog; new code does not add them.
 - A string that is translated and whose meaning is not obvious has a
   `/* TRANSLATORS: ... */` comment on the line before it, with nothing
   between them.

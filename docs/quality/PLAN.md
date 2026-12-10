@@ -131,7 +131,7 @@ that is wanted (today: tags and by hand).
 | Rendering (cairo, PDF) | Lives in the GUI. The CLI does not render. |
 | Main environment | Windows with MSYS2. Linux (WSL and CI) for what MSYS2 does not offer, such as Valgrind. |
 | Complexity | Threshold of 15 per function. |
-| Tracking | This document. `backlog.md` is not used. |
+| Tracking | This document. |
 | Language | Documents under `docs/quality/` and the coding guide are in English, like the rest of the repository documentation. |
 | PortAudio capture | Stays out of the lib (the CLI already works without an audio device). |
 | Lib linking | Static. |
