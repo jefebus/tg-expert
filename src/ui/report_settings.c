@@ -195,7 +195,9 @@ static void remove_logo(GtkWidget *button, struct letterhead_dialog *ld)
  * empty one removes the key */
 static void keep_text(struct main_window *w, const char *key, const char *text, glong max)
 {
-	gchar *t = g_utf8_substring(text ? text : "", 0, max);
+	if(!text) text = "";
+	// g_utf8_substring() does not stop at the end of the text: only a longer one is cut
+	gchar *t = g_utf8_strlen(text, -1) > max ? g_utf8_substring(text, 0, max) : g_strdup(text);
 	g_strstrip(t);
 	if(*t)
 		g_key_file_set_string(w->config_file, REPORT_GROUP, key, t);

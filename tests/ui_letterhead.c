@@ -78,11 +78,20 @@ static char *logo_file(void)
 	return ui_path(REPORT_LOGO_FILE_NAME);
 }
 
-/* A plain picture of that size, in the temporary folder; g_free() the path */
+/* A picture of that size, in the temporary folder; g_free() the path. Its pixels are noise:
+ * it does not compress, so a PDF with it is clearly larger than one with the program's icon
+ * in its place. */
 static char *picture(const char *name, int width, int height)
 {
 	GdkPixbuf *pb = gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8, width, height);
-	gdk_pixbuf_fill(pb, 0x1F78D6FF);
+	guchar *p = gdk_pixbuf_get_pixels(pb);
+	const int stride = gdk_pixbuf_get_rowstride(pb);
+	unsigned seed = 12345;
+	for(int y = 0; y < height; y++)
+		for(int x = 0; x < width * 4; x++) {
+			seed = seed * 1103515245u + 12345u;
+			p[y * stride + x] = x % 4 == 3 ? 255 : (guchar)(seed >> 16);
+		}
 	char *path = ui_path(name);
 	CHECK(gdk_pixbuf_save(pb, path, "png", NULL, NULL));
 	g_object_unref(pb);
@@ -344,7 +353,7 @@ static void test_report(struct main_window *w)
 	CHECK_DIALOGS_DONE();
 
 	/* Filled in: checked; the PDF with it is larger (the logo, the card) */
-	char *small = picture("small.png", 200, 80);
+	char *small = picture("logo.png", 600, 240);
 	ui_expect_do(TITLE, GTK_RESPONSE_ACCEPT, fill_on_logo, small);
 	ui_menu(w, MENU);
 	CHECK_DIALOGS_DONE();
