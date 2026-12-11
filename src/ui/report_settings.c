@@ -20,12 +20,22 @@
 
 #define REPORT_GROUP "report"
 #define ADDRESS_KEY "address"
-#define ENABLED_KEY "enabled" // the letterhead is used; its details are kept either way
-#define FIELD_MAX 200	   // characters of a one-line field
-#define ADDRESS_MAX 600	   // characters of the address
-#define LOGO_MAX_SIDE 1024 // pixels: a larger picture is scaled down when chosen
+/* The letterhead is used; its details are kept either way */
+#define ENABLED_KEY "enabled"
+/* Characters of a one-line field, and of the address */
+#define FIELD_MAX 200
+#define ADDRESS_MAX 600
+/* Pixels: a larger picture is scaled down when chosen */
+#define LOGO_MAX_SIDE 1024
 
-enum { F_COMPANY, F_WATCHMAKER, F_PHONE, F_EMAIL, F_TAX_ID, F_COUNT };
+enum {
+	F_COMPANY,
+	F_WATCHMAKER,
+	F_PHONE,
+	F_EMAIL,
+	F_TAX_ID,
+	F_COUNT
+};
 static const char *const field_keys[F_COUNT] = {
 	"company", "watchmaker", "phone", "email", "tax_id"};
 
@@ -265,6 +275,61 @@ static GtkWidget *row_entry(GtkWidget *grid, int row, const char *label, const c
 	return e;
 }
 
+/* The row of the logo: a preview, Choose… and Remove */
+static void logo_row(struct letterhead_dialog *ld, GtkWidget *grid, int row)
+{
+	/* TRANSLATORS: Settings > Report letterhead: the workshop's logo */
+	row_label(grid, row, _("Logo"));
+	GtkWidget *logo_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
+	GtkWidget *frame = gtk_frame_new(NULL);
+	ld->picture = gtk_picture_new();
+	gtk_picture_set_content_fit(GTK_PICTURE(ld->picture), GTK_CONTENT_FIT_CONTAIN);
+	gtk_picture_set_can_shrink(GTK_PICTURE(ld->picture), TRUE);
+	gtk_widget_set_size_request(ld->picture, 200, 64);
+	tg_set_margin(ld->picture, 4);
+	gtk_frame_set_child(GTK_FRAME(frame), ld->picture);
+	tg_box_pack(GTK_BOX(logo_box), frame, FALSE, FALSE, 0);
+	GtkWidget *buttons = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
+	gtk_widget_set_valign(buttons, GTK_ALIGN_CENTER);
+	/* TRANSLATORS: Settings > Report letterhead: choose the picture of the logo */
+	GtkWidget *choose = gtk_button_new_with_label(_("Choose…"));
+	gtk_widget_set_tooltip_text(choose,
+		_("A PNG, JPEG or SVG picture. A copy is kept with the settings, so the original "
+		  "may be moved or deleted."));
+	g_signal_connect(choose, "clicked", G_CALLBACK(choose_logo), ld);
+	tg_box_pack(GTK_BOX(buttons), choose, FALSE, FALSE, 0);
+	/* TRANSLATORS: Settings > Report letterhead: no logo */
+	ld->remove = gtk_button_new_with_label(_("Remove"));
+	g_signal_connect(ld->remove, "clicked", G_CALLBACK(remove_logo), ld);
+	tg_box_pack(GTK_BOX(buttons), ld->remove, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(logo_box), buttons, FALSE, FALSE, 0);
+	gtk_grid_attach(GTK_GRID(grid), logo_box, 1, row, 1, 1);
+}
+
+/* The row of the address: several lines, in a frame */
+static void address_row(struct letterhead_dialog *ld, GtkWidget *grid, int row, const char *text)
+{
+	/* TRANSLATORS: Settings > Report letterhead: postal address, several lines */
+	row_label(grid, row, _("Address"));
+	GtkWidget *view = gtk_text_view_new();
+	gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(view), GTK_WRAP_WORD_CHAR);
+	gtk_text_view_set_left_margin(GTK_TEXT_VIEW(view), 4);
+	gtk_text_view_set_right_margin(GTK_TEXT_VIEW(view), 4);
+	gtk_text_view_set_top_margin(GTK_TEXT_VIEW(view), 4);
+	gtk_text_view_set_bottom_margin(GTK_TEXT_VIEW(view), 4);
+	ld->address = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view));
+	gtk_text_buffer_set_text(ld->address, text ? text : "", -1);
+	GtkWidget *scroll = gtk_scrolled_window_new();
+	gtk_scrolled_window_set_policy(
+		GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+	gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(scroll), 64);
+	gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scroll), view);
+	GtkWidget *frame = gtk_frame_new(NULL);
+	gtk_frame_set_child(GTK_FRAME(frame), scroll);
+	gtk_widget_set_hexpand(frame, TRUE);
+	gtk_grid_attach(GTK_GRID(grid), frame, 1, row, 1, 1);
+}
+
 void report_settings_open(struct main_window *w)
 {
 	struct letterhead_dialog *ld = g_new0(struct letterhead_dialog, 1);
@@ -313,33 +378,7 @@ void report_settings_open(struct main_window *w)
 	g_signal_connect(ld->use, "toggled", G_CALLBACK(use_toggled), ld);
 	int row = 0;
 
-	// The logo: a preview, Choose… and Remove
-	/* TRANSLATORS: Settings > Report letterhead: the workshop's logo */
-	row_label(grid, row, _("Logo"));
-	GtkWidget *logo_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
-	GtkWidget *frame = gtk_frame_new(NULL);
-	ld->picture = gtk_picture_new();
-	gtk_picture_set_content_fit(GTK_PICTURE(ld->picture), GTK_CONTENT_FIT_CONTAIN);
-	gtk_picture_set_can_shrink(GTK_PICTURE(ld->picture), TRUE);
-	gtk_widget_set_size_request(ld->picture, 200, 64);
-	tg_set_margin(ld->picture, 4);
-	gtk_frame_set_child(GTK_FRAME(frame), ld->picture);
-	tg_box_pack(GTK_BOX(logo_box), frame, FALSE, FALSE, 0);
-	GtkWidget *buttons = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
-	gtk_widget_set_valign(buttons, GTK_ALIGN_CENTER);
-	/* TRANSLATORS: Settings > Report letterhead: choose the picture of the logo */
-	GtkWidget *choose = gtk_button_new_with_label(_("Choose…"));
-	gtk_widget_set_tooltip_text(choose,
-		_("A PNG, JPEG or SVG picture. A copy is kept with the settings, so the original "
-		  "may be moved or deleted."));
-	g_signal_connect(choose, "clicked", G_CALLBACK(choose_logo), ld);
-	tg_box_pack(GTK_BOX(buttons), choose, FALSE, FALSE, 0);
-	/* TRANSLATORS: Settings > Report letterhead: no logo */
-	ld->remove = gtk_button_new_with_label(_("Remove"));
-	g_signal_connect(ld->remove, "clicked", G_CALLBACK(remove_logo), ld);
-	tg_box_pack(GTK_BOX(buttons), ld->remove, FALSE, FALSE, 0);
-	tg_box_pack(GTK_BOX(logo_box), buttons, FALSE, FALSE, 0);
-	gtk_grid_attach(GTK_GRID(grid), logo_box, 1, row++, 1, 1);
+	logo_row(ld, grid, row++);
 
 	/* TRANSLATORS: Settings > Report letterhead: the name of the workshop or company */
 	ld->entries[F_COMPANY] =
@@ -348,25 +387,7 @@ void report_settings_open(struct main_window *w)
 	ld->entries[F_WATCHMAKER] = row_entry(
 		grid, row++, _("Watchmaker"), saved.watchmaker, GTK_INPUT_PURPOSE_NAME);
 
-	/* TRANSLATORS: Settings > Report letterhead: postal address, several lines */
-	row_label(grid, row, _("Address"));
-	GtkWidget *view = gtk_text_view_new();
-	gtk_text_view_set_wrap_mode(GTK_TEXT_VIEW(view), GTK_WRAP_WORD_CHAR);
-	gtk_text_view_set_left_margin(GTK_TEXT_VIEW(view), 4);
-	gtk_text_view_set_right_margin(GTK_TEXT_VIEW(view), 4);
-	gtk_text_view_set_top_margin(GTK_TEXT_VIEW(view), 4);
-	gtk_text_view_set_bottom_margin(GTK_TEXT_VIEW(view), 4);
-	ld->address = gtk_text_view_get_buffer(GTK_TEXT_VIEW(view));
-	gtk_text_buffer_set_text(ld->address, saved.address ? saved.address : "", -1);
-	GtkWidget *scroll = gtk_scrolled_window_new();
-	gtk_scrolled_window_set_policy(
-		GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
-	gtk_scrolled_window_set_min_content_height(GTK_SCROLLED_WINDOW(scroll), 64);
-	gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scroll), view);
-	GtkWidget *address_frame = gtk_frame_new(NULL);
-	gtk_frame_set_child(GTK_FRAME(address_frame), scroll);
-	gtk_widget_set_hexpand(address_frame, TRUE);
-	gtk_grid_attach(GTK_GRID(grid), address_frame, 1, row++, 1, 1);
+	address_row(ld, grid, row++, saved.address);
 
 	/* TRANSLATORS: Settings > Report letterhead */
 	ld->entries[F_PHONE] =

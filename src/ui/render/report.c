@@ -850,59 +850,83 @@ static void info_panel(struct report *r)
  * at the left; the company, the watchmaker, the address, phone, email and
  * tax ID beside it. Only what is set is shown. */
 #define CARD_LINES 6
+#define CARD_LOGO_W (45 * MM) // the largest logo of the card
+#define CARD_LOGO_H (22 * MM)
+
+/* The texts of the card, laid out one above the other */
+struct card_text {
+	PangoLayout *lines[CARD_LINES];
+	double heights[CARD_LINES];
+	int bold[CARD_LINES]; // the company
+	int n;
+	double w, h; // of them all
+};
+
+/* The size of the logo in the card, 0 x 0 without one */
+static void card_logo_size(const struct report_letterhead *lh, double *w, double *h)
+{
+	*w = *h = 0;
+	if(!lh->logo) return;
+	int iw = gdk_pixbuf_get_width(lh->logo), ih = gdk_pixbuf_get_height(lh->logo);
+	if(iw <= 0 || ih <= 0) return;
+	double k = fmin(CARD_LOGO_W / iw, CARD_LOGO_H / ih);
+	*w = iw * k;
+	*h = ih * k;
+}
+
+/* "Phone: %s" and the like, or NULL when not set; g_free() */
+static char *card_labelled(const char *format, const char *value)
+{
+	return text_set(value) ? g_strdup_printf(format, value) : NULL;
+}
+
+/* The texts that are set, max_w wide at most; unref their layouts after use */
+static void card_text_make(
+	struct report *r, const struct report_letterhead *lh, double max_w, struct card_text *t)
+{
+	/* TRANSLATORS: PDF report, in the workshop's card on the first page;
+	 * %s is a phone number */
+	char *phone = card_labelled(_("Phone: %s"), lh->phone);
+	/* TRANSLATORS: PDF report, in the workshop's card; %s is an email address */
+	char *email = card_labelled(_("Email: %s"), lh->email);
+	/* TRANSLATORS: PDF report, in the workshop's card; %s is the company's
+	 * tax identification number (VAT number, NIF, USt-IdNr.) */
+	char *tax = card_labelled(_("Tax ID: %s"), lh->tax_id);
+	const char *texts[CARD_LINES] = {lh->company, lh->watchmaker, lh->address, phone, email, tax};
+	memset(t, 0, sizeof(*t));
+	for(int i = 0; i < CARD_LINES; i++) {
+		if(!text_set(texts[i])) continue;
+		const int company = i == 0;
+		PangoLayout *l = layout_new(r, company ? 12 : SIZE_BODY, company, 0, max_w);
+		pango_layout_set_spacing(l, (int)(SIZE_BODY * 0.2 * PANGO_SCALE));
+		pango_layout_set_text(l, texts[i], -1);
+		PangoRectangle ext;
+		pango_layout_get_extents(l, NULL, &ext);
+		t->w = fmax(t->w, ext.width / (double)PANGO_SCALE);
+		t->heights[t->n] = ext.height / (double)PANGO_SCALE + (company ? 5 : 2);
+		t->h += t->heights[t->n];
+		t->bold[t->n] = company;
+		t->lines[t->n++] = l;
+	}
+	g_free(phone);
+	g_free(email);
+	g_free(tax);
+}
+
 static void letterhead_card(struct report *r)
 {
 	const struct report_letterhead *lh = &r->d->letterhead;
 	if(!report_letterhead_set(lh)) return;
 	const double pad = 10, gap = 14;
-	const double logo_max_w = 45 * MM, logo_max_h = 22 * MM;
-	double logo_w = 0, logo_h = 0;
-	if(lh->logo) {
-		int iw = gdk_pixbuf_get_width(lh->logo), ih = gdk_pixbuf_get_height(lh->logo);
-		if(iw > 0 && ih > 0) {
-			double k = fmin(logo_max_w / iw, logo_max_h / ih);
-			logo_w = iw * k;
-			logo_h = ih * k;
-		}
-	}
+	double logo_w, logo_h;
+	card_logo_size(lh, &logo_w, &logo_h);
 	const double text_x = MARGIN_X + pad + (logo_w > 0 ? logo_w + gap : 0);
-	const double text_max_w = MARGIN_X + CONTENT_W - pad - text_x;
+	struct card_text t;
+	card_text_make(r, lh, MARGIN_X + CONTENT_W - pad - text_x, &t);
 
-	/* TRANSLATORS: PDF report, in the workshop's card on the first page;
-	 * %s is a phone number */
-	char *phone = text_set(lh->phone) ? g_strdup_printf(_("Phone: %s"), lh->phone) : NULL;
-	/* TRANSLATORS: PDF report, in the workshop's card; %s is an email address */
-	char *email = text_set(lh->email) ? g_strdup_printf(_("Email: %s"), lh->email) : NULL;
-	/* TRANSLATORS: PDF report, in the workshop's card; %s is the company's
-	 * tax identification number (VAT number, NIF, USt-IdNr.) */
-	char *tax = text_set(lh->tax_id) ? g_strdup_printf(_("Tax ID: %s"), lh->tax_id) : NULL;
-	const char *texts[CARD_LINES] = {lh->company, lh->watchmaker, lh->address, phone, email, tax};
-	PangoLayout *lines[CARD_LINES];
-	double heights[CARD_LINES];
-	int bold[CARD_LINES];
-	int n = 0;
-	double text_w = 0, text_h = 0;
-	for(int i = 0; i < CARD_LINES; i++) {
-		if(!text_set(texts[i])) continue;
-		const int company = i == 0;
-		PangoLayout *l = layout_new(r, company ? 12 : SIZE_BODY, company, 0, text_max_w);
-		pango_layout_set_spacing(l, (int)(SIZE_BODY * 0.2 * PANGO_SCALE));
-		pango_layout_set_text(l, texts[i], -1);
-		PangoRectangle ext;
-		pango_layout_get_extents(l, NULL, &ext);
-		text_w = fmax(text_w, ext.width / (double)PANGO_SCALE);
-		heights[n] = ext.height / (double)PANGO_SCALE + (company ? 5 : 2);
-		text_h += heights[n];
-		bold[n] = company;
-		lines[n++] = l;
-	}
-	g_free(phone);
-	g_free(email);
-	g_free(tax);
-
-	const double inner_h = fmax(logo_h, text_h);
+	const double inner_h = fmax(logo_h, t.h);
 	const double h = inner_h + 2 * pad;
-	const double w = fmin(CONTENT_W, text_x - MARGIN_X + text_w + pad);
+	const double w = fmin(CONTENT_W, text_x - MARGIN_X + t.w + pad);
 	ensure(r, h);
 	const double top = r->y;
 	cairo_new_path(r->cr);
@@ -912,18 +936,20 @@ static void letterhead_card(struct report *r)
 	cairo_stroke(r->cr);
 	if(logo_w > 0)
 		draw_pixbuf_fit(r->cr, lh->logo, MARGIN_X + pad, top + pad + (inner_h - logo_h) / 2,
-			logo_max_w, logo_h);
-	double y = top + pad + (inner_h - text_h) / 2;
-	for(int i = 0; i < n; i++) {
-		render_set_rgb(r->cr, bold[i] ? r->st->title : r->st->ink, 1);
+			CARD_LOGO_W, logo_h);
+	double y = top + pad + (inner_h - t.h) / 2;
+	for(int i = 0; i < t.n; i++) {
+		render_set_rgb(r->cr, t.bold[i] ? r->st->title : r->st->ink, 1);
 		cairo_move_to(r->cr, text_x, y);
-		pango_cairo_show_layout(r->cr, lines[i]);
-		y += heights[i];
-		g_object_unref(lines[i]);
+		pango_cairo_show_layout(r->cr, t.lines[i]);
+		y += t.heights[i];
+		g_object_unref(t.lines[i]);
 	}
 	r->y = top + h + 10;
 }
 #undef CARD_LINES
+#undef CARD_LOGO_W
+#undef CARD_LOGO_H
 
 static void report_header(struct report *r)
 {

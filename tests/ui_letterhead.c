@@ -12,7 +12,13 @@
 #define USE "Use my workshop's letterhead"
 #define CHOOSER "Choose the logo"
 
-enum { E_COMPANY, E_WATCHMAKER, E_PHONE, E_EMAIL, E_TAX_ID };
+enum {
+	E_COMPANY,
+	E_WATCHMAKER,
+	E_PHONE,
+	E_EMAIL,
+	E_TAX_ID
+};
 
 static GtkWidget *entry(GtkWidget *dialog, int n)
 {
