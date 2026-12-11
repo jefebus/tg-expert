@@ -13,12 +13,14 @@
 #let ink = rgb("243746")
 #let muted = rgb("5A6B7E")
 #let grid-color = rgb("D6DEE7")
-#let sans = ("Inter", "DejaVu Sans") // DejaVu for the signs Inter lacks
-#let mono-font = "DejaVu Sans Mono"
+#let sans = "Inter"
+// No monospace font: labels and numbers use Inter with tabular digits (tnum).
+// To bundle an OFL mono font later, add it to fonts/ and set font: in the
+// text() calls that have features: ("tnum",).
 
 // Small capitals label, as the eyebrows of the web pages
 #let mono(size: 7.5pt, fill: teal, body) = text(
-  font: mono-font, size: size, fill: fill, weight: "bold", tracking: 0.14em, upper(body))
+  features: ("tnum",), size: size, fill: fill, weight: "bold", tracking: 0.14em, upper(body))
 
 #let eyebrow(body, fill: teal) = [
   #box(line(length: 9mm, stroke: 1.2pt + fill)) #h(2.5mm) #box(baseline: -0.5pt, mono(fill: fill, body))
@@ -83,10 +85,10 @@
     let n = counter(heading).at(it.element.location()).first()
     v(5mm, weak: true)
     link(it.element.location(), grid(columns: (11mm, 1fr, auto), align: bottom,
-      text(font: mono-font, size: 8.5pt, weight: "bold", fill: accents.at(calc.rem(n - 1, 3)),
+      text(features: ("tnum",), size: 8.5pt, weight: "bold", fill: accents.at(calc.rem(n - 1, 3)),
         chapter-label(it.element.numbering, n)),
       text(size: 11pt, weight: "bold", fill: navy, it.body()),
-      text(font: mono-font, size: 8.5pt, fill: navy, it.page()),
+      text(features: ("tnum",), size: 8.5pt, fill: navy, it.page()),
     ))
     v(1.5mm)
     line(length: 100%, stroke: 0.5pt + grid-color)
@@ -97,7 +99,7 @@
     link(it.element.location(), grid(columns: (11mm, 1fr, auto), align: bottom,
       [],
       text(size: 9pt, fill: ink, it.body()),
-      text(font: mono-font, size: 7.5pt, fill: muted, it.page()),
+      text(features: ("tnum",), size: 7.5pt, fill: muted, it.page()),
     ))
   }
   eyebrow[tg-expert · #title]
@@ -117,7 +119,7 @@
       #v(3pt)
       #text(size: 8pt, fill: muted)[tg-expert #version · #title]
       #h(1fr)
-      #text(font: mono-font, size: 7.5pt, fill: muted)[#counter(page).display("1")]
+      #text(features: ("tnum",), size: 7.5pt, fill: muted)[#counter(page).display("1")]
     ],
   )
   set text(font: sans, size: 9.5pt, fill: ink, lang: lang)
@@ -149,7 +151,7 @@
   show heading.where(level: 2): it => context {
     if target() == "html" { return it }
     block[
-      #text(font: mono-font, size: 9pt, fill: teal, counter(heading).display())
+      #text(features: ("tnum",), size: 9pt, fill: muted, counter(heading).display())
       #h(3mm)
       #it.body
     ]

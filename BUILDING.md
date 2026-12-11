@@ -9,9 +9,9 @@ backend (`cairo-pdf`) and PangoCairo (`pangocairo`). Both come with GTK 4 in
 every package list below; `configure` checks for them and stops if the PDF
 backend is missing.
 
-The report uses the DejaVu Sans font, like the manual, when it is
-installed, and the system's sans-serif font otherwise. The Windows installer
-does not include it.
+The report uses the DejaVu Sans font when it is installed, and the system's
+sans-serif font otherwise. The Windows installer does not include it. The
+manual does not need it: it uses Inter, which is in `docs/manual/fonts/`.
 
 Tools: a C99 compiler, autoconf, automake, libtool, make, pkg-config, git,
 curl and `sha256sum`.
