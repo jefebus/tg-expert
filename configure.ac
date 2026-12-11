@@ -15,7 +15,7 @@ PKG_CHECK_MODULES([PORTAUDIO], [portaudio-2.0])
 PKG_CHECK_MODULES([FFTW], [fftw3f])
 # The PDF report (TG-16) is written with Cairo's PDF backend and PangoCairo.
 # Both come with GTK 3; checked here so that a Cairo without PDF is reported.
-PKG_CHECK_MODULES([CAIRO_PDF], [cairo-pdf pangocairo])
+PKG_CHECK_MODULES([CAIRO_PDF], [cairo-pdf pangocairo fontconfig cairo-ft])
 
 # The level of the input in the operating system (src/ui/input_volume*.c): WASAPI on
 # Windows, Core Audio on macOS, and on Linux libpulse, which is optional: without it

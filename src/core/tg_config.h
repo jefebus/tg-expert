@@ -40,6 +40,11 @@
 #ifndef LOCALEDIR
 #define LOCALEDIR ""
 #endif
+/* The fonts of the PDF report (Inter), in FONTDIR (set by the build to
+ * $(pkgdatadir)/fonts), or in share/tg-expert/fonts of the installation */
+#ifndef FONTDIR
+#define FONTDIR ""
+#endif
 #define MANUAL_FILE_NAME "tg-expert-manual.pdf"
 #define MANUAL_URL "https://github.com/jefebus/tg-expert/releases/latest"
 

@@ -25,6 +25,10 @@
   trace on timegrapher paper, numbered chapters in the accent colours and the
   Inter font, included with the sources.
 
+- The PDF report uses the same colours and the Inter font as the manual. The
+  font is installed with the program, not in the system, so the report looks
+  the same on every computer.
+
 - Compare runs presents Before, After and Change in aligned columns, with a
   “Closer to 0” value for rate. The same comparison is available in the PDF
   report.

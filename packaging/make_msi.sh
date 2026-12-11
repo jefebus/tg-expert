@@ -102,6 +102,15 @@ do
 	cp "$ABSDIR/../po/$lang.gmo" "$STAGE/share/locale/$lang/LC_MESSAGES/tg-expert.mo"
 done
 
+# Inter, the font of the PDF report: share/tg-expert/fonts, next to the
+# program. It registers them with fontconfig itself; nothing goes to the
+# Windows fonts folder.
+mkdir -p "$STAGE/share/tg-expert/fonts"
+for f in Inter-Regular.otf Inter-Bold.otf Inter-Italic.otf OFL.txt
+do
+	cp "$ABSDIR/../docs/manual/fonts/$f" "$STAGE/share/tg-expert/fonts/"
+done
+
 # The program icon in the hicolor theme, where GTK looks it up by name
 # (window icon, About dialog)
 for size in 16x16 22x22 32x32 48x48 64x64 128x128 256x256

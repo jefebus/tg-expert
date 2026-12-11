@@ -64,6 +64,12 @@ for lang in es de; do
     install -m 644 "po/$lang.gmo" "$dest/tg-expert.mo"
 done
 
+# Inter, the font of the PDF report. The program registers it with fontconfig
+# itself; the launcher's XDG_DATA_DIRS makes share/tg-expert/fonts findable.
+mkdir -p "$share/tg-expert/fonts"
+install -m 644 docs/manual/fonts/Inter-Regular.otf docs/manual/fonts/Inter-Bold.otf \
+    docs/manual/fonts/Inter-Italic.otf docs/manual/fonts/OFL.txt "$share/tg-expert/fonts/"
+
 rsvg_prefix=$(brew --prefix librsvg)
 rsvg_libdir="$rsvg_prefix/lib"
 rsvg_name=librsvg-2.2.dylib

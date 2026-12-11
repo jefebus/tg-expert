@@ -15,7 +15,7 @@
  * Unicode and stays selectable. Everything is measured in PDF points on A4.
  *
  * Every page has a running header (logo, program, report title, job
- * reference and date, a teal rule) and a footer. Contents, each part only
+ * reference and date, a blue rule) and a footer. Contents, each part only
  * if it has something:
  *  - first page: a panel with the project name, job reference, watch, last
  *    service, owner (only when asked for) and report date, a note that it is
@@ -32,13 +32,15 @@
 
 #include "tg.h"
 #include <pango/pangocairo.h>
+#include <fontconfig/fontconfig.h>
+#include <cairo-ft.h>
 #ifdef CAIRO_HAS_PDF_SURFACE
 #include <cairo-pdf.h>
 #endif
 
 /* Page and type as in the user manual (docs/manual/lib.typ): A4, margins of
- * 18 mm across and 17 mm down, DejaVu Sans 9.3 pt, ink text, navy titles,
- * teal subheadings, navy table heads, grey footer under a thin line */
+ * 18 mm across and 17 mm down, Inter 9.3 pt, ink text, navy titles, blue
+ * subheadings, navy table heads, grey footer under a thin line */
 #define MM 2.834646    // points per mm
 #define PAGE_W 595.276 // A4 in points
 #define PAGE_H 841.89
@@ -52,7 +54,7 @@
 #define BODY_BOTTOM (FOOTER_LINE_Y - 10)
 #define CONTENT_W (PAGE_W - 2 * MARGIN_X)
 
-#define FONT_FAMILY "DejaVu Sans, Sans" // as the manual; any sans if it is missing
+#define FONT_FAMILY "Inter, Sans" // as the manual; any sans if it is missing
 #define SIZE_H1 16
 #define SIZE_H2 11
 #define SIZE_H3 10
@@ -64,13 +66,13 @@
 #define TREND_GRAPHS_HEIGHT 300
 
 /* Colours of the text and tables. The report's own headings are navy and
- * teal; headings written in the notes (Markdown) are black, so that the two
+ * blue; headings written in the notes (Markdown) are black, so that the two
  * are not confused. In monochrome everything is black and grey. */
 struct report_style {
 	struct render_rgb ink;	     // body text
 	struct render_rgb black;     // headings of the notes
 	struct render_rgb title;     // report title, section headings, labels (navy)
-	struct render_rgb sub;	     // subheadings (teal)
+	struct render_rgb sub;	     // subheadings (blue)
 	struct render_rgb muted;     // footer and secondary lines
 	struct render_rgb line;	     // rules and table borders
 	struct render_rgb head_fill; // table heads
@@ -82,14 +84,14 @@ struct report_style {
 static const struct report_style style_colour = {
 	.ink = {0x24 / 255., 0x37 / 255., 0x46 / 255.}, // #243746
 	.black = {0, 0, 0},
-	.title = {0x17 / 255., 0x32 / 255., 0x4D / 255.}, // #17324D
-	.sub = {0x14 / 255., 0x7D / 255., 0x83 / 255.},	  // #147D83
-	.muted = {90 / 255., 90 / 255., 90 / 255.},	  // luma(90)
-	.line = {0xC8 / 255., 0xD5 / 255., 0xDA / 255.},  // #C8D5DA
-	.head_fill = {0x17 / 255., 0x32 / 255., 0x4D / 255.},
+	.title = {0x0B / 255., 0x16 / 255., 0x22 / 255.}, // #0B1622, navy of the manual
+	.sub = {0x1F / 255., 0x78 / 255., 0xD6 / 255.},	  // #1F78D6, blue accent
+	.muted = {0x5A / 255., 0x6B / 255., 0x7E / 255.}, // #5A6B7E
+	.line = {0xD6 / 255., 0xDE / 255., 0xE7 / 255.},  // #D6DEE7
+	.head_fill = {0x0B / 255., 0x16 / 255., 0x22 / 255.},
 	.head_text = {1, 1, 1},
-	.accent = {0x5F / 255., 0xC4 / 255., 0xC9 / 255.}, // a light teal
-	.panel = {0xEA / 255., 0xF3 / 255., 0xF4 / 255.}   // #EAF3F4
+	.accent = {0xD4 / 255., 0x35 / 255., 0x9F / 255.}, // #D4359F, the pink of the cover trace
+	.panel = {0xEE / 255., 0xF5 / 255., 0xFC / 255.}   // #EEF5FC
 };
 
 static const struct report_style style_mono = {.ink = {0, 0, 0},
@@ -121,11 +123,116 @@ static int text_set(const char *s)
 	return s && *s;
 }
 
+/* ---- Fonts ----
+ * Inter is installed with the program (share/tg-expert/fonts, the same files
+ * as the manual's docs/manual/fonts) and registered with fontconfig for this
+ * program only: nothing is installed in the system. The report then uses its
+ * own FreeType font map, which sees them on every platform (on Windows, the
+ * default one would not, as it asks Windows for its fonts). If the files are
+ * not found, the default map and the system's fonts are used, as before. */
+
+static const char *const font_files[] = {"Inter-Regular.otf", "Inter-Bold.otf", "Inter-Italic.otf"};
+#define FONT_FILE_COUNT ((int)(sizeof font_files / sizeof *font_files))
+
+static PangoFontMap *report_fontmap; // NULL: the default one
+
+/* The folder of the running program, or NULL if it is not known */
+static gchar *program_dir(void)
+{
+#ifdef G_OS_WIN32
+	// The folder of the .exe, or its parent when the .exe is in bin/
+	return g_win32_get_package_installation_directory_of_module(NULL);
+#else
+	gchar *exe = g_file_read_link("/proc/self/exe", NULL); // Linux; NULL elsewhere
+	gchar *dir = exe ? g_path_get_dirname(exe) : NULL;
+	g_free(exe);
+	return dir;
+#endif
+}
+
+/* The folder that has the font files: the installed one, else the source
+ * tree's docs/manual/fonts, for a program run where it was built. NULL if
+ * there is none. */
+static gchar *fonts_dir_find(void)
+{
+	GPtrArray *dirs = g_ptr_array_new_with_free_func(g_free);
+	gchar *prog = program_dir();
+#ifdef G_OS_WIN32
+	if(prog) g_ptr_array_add(dirs, g_build_filename(prog, "share", PACKAGE, "fonts", NULL));
+#endif
+	if(FONTDIR[0]) g_ptr_array_add(dirs, g_strdup(FONTDIR));
+	for(const gchar *const *d = g_get_system_data_dirs(); *d; d++)
+		g_ptr_array_add(dirs, g_build_filename(*d, PACKAGE, "fonts", NULL));
+	// Not installed: the program in the source tree (an installed one has no docs/manual)
+	if(prog) g_ptr_array_add(dirs, g_build_filename(prog, "docs", "manual", "fonts", NULL));
+	g_ptr_array_add(dirs, g_strdup("docs/manual/fonts")); // run from the source root
+	g_free(prog);
+	gchar *found = NULL;
+	for(guint i = 0; i < dirs->len && !found; i++) {
+		gchar *path = g_build_filename(g_ptr_array_index(dirs, i), font_files[0], NULL);
+		if(g_file_test(path, G_FILE_TEST_IS_REGULAR)) found = g_strdup(g_ptr_array_index(dirs, i));
+		g_free(path);
+	}
+	g_ptr_array_free(dirs, TRUE);
+	return found;
+}
+
+/* Once: register the fonts and make the report's font map. All three files
+ * must load, otherwise the system's fonts are used. */
+static void fonts_setup(void)
+{
+	static int done;
+	if(done) return;
+	done = 1;
+	gchar *dir = fonts_dir_find();
+	if(!dir) {
+		debug("Report fonts: Inter not found, the system's fonts are used\n");
+		return;
+	}
+	FcConfig *config = FcConfigGetCurrent();
+	int loaded = 0;
+	for(int i = 0; i < FONT_FILE_COUNT; i++) {
+		gchar *path = g_build_filename(dir, font_files[i], NULL);
+		if(FcConfigAppFontAddFile(config, (const FcChar8 *)path)) loaded++;
+		g_free(path);
+	}
+	if(loaded == FONT_FILE_COUNT)
+		report_fontmap = pango_cairo_font_map_new_for_font_type(CAIRO_FONT_TYPE_FT);
+	debug("Report fonts: %d of %d loaded from %s, %s\n", loaded, FONT_FILE_COUNT, dir,
+		report_fontmap ? "Inter is used" : "the system's fonts are used");
+	g_free(dir);
+}
+
+/* The font of the text the graphs draw with Cairo's simple text: Inter if the
+ * report has it, else the system's sans-serif */
+static void graph_font_set(cairo_t *cr)
+{
+	if(report_fontmap) {
+		FcPattern *want = FcPatternCreate();
+		FcPatternAddString(want, FC_FAMILY, (const FcChar8 *)"Inter");
+		FcConfigSubstitute(NULL, want, FcMatchPattern);
+		FcDefaultSubstitute(want);
+		FcResult res;
+		FcPattern *match = FcFontMatch(NULL, want, &res);
+		FcPatternDestroy(want);
+		if(match) {
+			cairo_font_face_t *face = cairo_ft_font_face_create_for_pattern(match);
+			cairo_set_font_face(cr, face);
+			cairo_font_face_destroy(face);
+			FcPatternDestroy(match);
+			return;
+		}
+	}
+	// Inter if the system has it, else the system picks its sans-serif
+	cairo_select_font_face(cr, "Inter", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
+}
+
 /* ---- Pages ---- */
 
 static PangoLayout *layout_new(struct report *r, double size, int bold, int italic, double width)
 {
 	PangoLayout *l = pango_cairo_create_layout(r->cr);
+	if(report_fontmap) pango_context_set_font_map(pango_layout_get_context(l), report_fontmap);
 	// One unit is one point: the sizes below are point sizes
 	pango_cairo_context_set_resolution(pango_layout_get_context(l), 72);
 	pango_layout_context_changed(l);
@@ -1471,8 +1578,8 @@ static int render_report(cairo_t *cr, const struct report_data *d, int total_pag
 		.pages = total_pages,
 		.blank = 1};
 	// The text drawn by the graphs (Cairo's simple text) in the same family
-	cairo_select_font_face(
-		cr, "DejaVu Sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_NORMAL);
+	fonts_setup();
+	graph_font_set(cr);
 	header(&r);
 	report_header(&r);
 	if(d->summary && d->run_count) runs_summary(&r);

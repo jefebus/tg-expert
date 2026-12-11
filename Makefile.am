@@ -212,7 +212,7 @@ LIBS = $(GTK_LIBS) \
 SRC_INCLUDES = -I$(srcdir)/src -I$(srcdir)/src/core -I$(srcdir)/src/cli -I$(srcdir)/src/ui \
 	       -I$(srcdir)/src/ui/render
 AM_CPPFLAGS = $(SRC_INCLUDES) -DPROGRAM_NAME=\"tg-expert\" -DVERSION=\"$(PACKAGE_VERSION)\" \
-	      -DDOCDIR=\"$(docdir)\" -DLOCALEDIR=\"$(localedir)\"
+	      -DDOCDIR=\"$(docdir)\" -DLOCALEDIR=\"$(localedir)\" -DFONTDIR=\"$(fontsdir)\"
 tg_expert_dbg_CPPFLAGS = $(AM_CPPFLAGS) -DDEBUG
 
 AM_CFLAGS = $(GTK_CFLAGS) $(GTK_VERSION_DEFS) \
@@ -256,6 +256,15 @@ mimedir = $(datadir)/mime/packages
 dist_mime_DATA = icons/tg-timer.xml
 
 dist_man_MANS = docs/tg-expert.1 docs/tg-expert-cli.1
+
+# Inter, the font of the PDF report: the same files as the manual's, installed
+# in share/tg-expert/fonts and registered by the program with fontconfig
+# (src/ui/render/report.c). Nothing is installed in the system's fonts.
+fontsdir = $(pkgdatadir)/fonts
+dist_fonts_DATA = docs/manual/fonts/Inter-Regular.otf \
+		  docs/manual/fonts/Inter-Bold.otf \
+		  docs/manual/fonts/Inter-Italic.otf \
+		  docs/manual/fonts/OFL.txt
 
 # The user manual in English, Spanish and German, built with Typst when
 # configure finds it. The program looks for tg-expert-manual-<lang>.pdf in

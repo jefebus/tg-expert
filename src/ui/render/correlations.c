@@ -229,7 +229,7 @@ void render_correlation(cairo_t *cr, double width, double height, const struct t
 	correlation_ranges(&plot, t, o);
 	correlation_geometry(&plot, width, height, font);
 	// The font family is the caller's: the screen's default sans, or the
-	// report's DejaVu Sans
+	// report's
 	cairo_set_font_size(cr, font);
 	cairo_set_line_width(cr, th->line_scale);
 	for(int i = 0; i <= 4; i++) {
