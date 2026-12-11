@@ -62,6 +62,19 @@ struct report_comparison {
 	struct trend *before_trend, *after_trend; // owned copies, NULL if none
 };
 
+/* The workshop's letterhead (Settings > Report letterhead…). On every page the
+ * header shows its logo and company in place of the program's; the first page
+ * also has a card with all of it. Strings are owned, NULL or "" when not set. */
+struct report_letterhead {
+	char *company;	  // the watchmaker's company or workshop
+	char *watchmaker; // the watchmaker's own name
+	char *address;	  // may have several lines
+	char *phone;
+	char *email;
+	char *tax_id;
+	GdkPixbuf *logo; // owned, or NULL
+};
+
 struct report_data {
 	struct project_metadata project; // copy
 	int include_owner;		 // the owner is left out unless asked for
@@ -78,6 +91,7 @@ struct report_data {
 	int other_count;
 	GdkPixbuf *logo;		      // the program icon for the page header (owned), or NULL
 	struct report_comparison *comparison; // owned, NULL = none
+	struct report_letterhead letterhead;  // the workshop's (owned); empty = the program's header
 };
 
 #define REPORT_ERROR_WRITE 1  // the file could not be written (the previous one is kept)
@@ -88,6 +102,19 @@ struct report_data {
  * @param d Report data to clear.
  */
 void report_data_free(struct report_data *d);
+
+/**
+ * @brief Whether a letterhead has anything to show (a logo or any text).
+ * @param l The letterhead.
+ * @return 1 if it is used in the report, 0 if it is empty.
+ */
+int report_letterhead_set(const struct report_letterhead *l);
+
+/**
+ * @brief Release the strings and the logo of a letterhead and empty it.
+ * @param l The letterhead.
+ */
+void report_letterhead_clear(struct report_letterhead *l);
 /* Draw the report on cr, one A4 page after another (cairo_show_page). With
  * total_pages 0 the footers say "page N of N"; returns the number of pages. */
 /**

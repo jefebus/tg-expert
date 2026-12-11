@@ -230,6 +230,9 @@ Oben wird die Art des Berichts gewählt:
   Endstand und seinen Aufnahmen. So öffnet sich der Dialog.
 - #ui[Benutzerdefiniert]: wird von selbst gewählt, sobald ein Kästchen darunter geändert wird.
 
+#ui[Briefkopf der Werkstatt] bringt Ihre Werkstatt in den Bericht (siehe @letterhead). Es ist
+gewählt, wenn der Briefkopf verwendet wird, und keine Art von Bericht ändert es.
+
 Der Bereich #ui[Erste Seite] wählt, was die erste Seite zeigt:
 
 #table(columns: (34%, 66%),
@@ -262,7 +265,8 @@ und die Zahl der Seiten, die der Bericht haben wird.
 
 === Aufbau
 
-+ *Erste Seite:* die Projektangaben, die allgemeinen Notizen und die Tabelle der Abschnitte. Für jeden
++ *Erste Seite:* die Karte der Werkstatt (mit Briefkopf), die Projektangaben, die allgemeinen
+  Notizen und die Tabelle der Abschnitte. Für jeden
   Abschnitt, der lange genug in zwei oder mehr Lagen gemessen wurde, auch seine Lagenbewertung (siehe
   @positional).
 + *Jeder Abschnitt*, in der Reihenfolge der Aufzeichnung und ab einer neuen Seite: seine Angaben, seine
@@ -272,6 +276,32 @@ und die Zahl der Seiten, die der Bericht haben wird.
 Jede Messung wird mit ihrer eigenen Schlagzahl, ihrem Hebungswinkel und ihrem Wert cal gezeigt. Die
 Daten werden beim Drücken von #ui[Exportieren] übernommen; der Bericht zeigt also einen einzigen
 Moment, auch wenn die Messung weiterläuft. Der Export ändert nie die Sitzung.
+
+=== Briefkopf der Werkstatt <letterhead>
+
+#ui[Briefkopf des Berichts…] im Menü #ui[Einstellungen] legt die Angaben Ihrer Werkstatt für
+den Bericht fest:
+
+- *Auf jeder Seite* zeigt die Kopfzeile Ihr Logo und Ihre Firma statt des Symbols und des Namens
+  des Programms. Die Fußzeile nennt weiterhin tg-expert als Programm, mit dem der Bericht erstellt
+  wurde.
+- *Auf der ersten Seite* zeigt eine Karte wie eine Visitenkarte das Logo, die Firma, den Namen des
+  Uhrmachers, die Adresse, das Telefon, die E-Mail und die Steuernummer.
+
+Wählen Sie #ui[Briefkopf meiner Werkstatt verwenden], um die Angaben zu bearbeiten und zu
+verwenden. Abgewählt hat der Bericht wieder die Kopfzeile des Programms; die Angaben bleiben
+ausgegraut für das nächste Mal erhalten.
+
+#shot("report-letterhead.png", [Die Angaben der Werkstatt für den Bericht.], width: 55%)
+
+Füllen Sie nur aus, was erscheinen soll: Leere Felder werden weggelassen. Das Logo kann ein PNG-,
+JPEG- oder SVG-Bild sein, auch im Querformat. #ui[Auswählen…] speichert eine Kopie bei den
+Einstellungen, das Original kann danach also verschoben oder gelöscht werden; #ui[Entfernen]
+nimmt es heraus. Erst #ui[Anwenden] ändert etwas.
+
+Der Briefkopf gehört Ihnen, nicht einer Sitzung: Er ist in jedem Bericht derselbe und wird nicht in
+den Sitzungsdateien gespeichert. Ein Schwarzweiß-Bericht zeigt das Logo in Grautönen. Um einen
+Bericht ohne ihn zu exportieren, wählen Sie #ui[Briefkopf der Werkstatt] im Exportdialog ab.
 
 === Notizen formatieren <report-notes>
 

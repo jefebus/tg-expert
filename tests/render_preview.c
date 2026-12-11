@@ -758,6 +758,26 @@ static int report_preview(int argc, char **argv, struct trend *t, int variant)
 	else if(d.theme == RENDER_DOC_MONO) // as the export dialog does
 		gdk_pixbuf_saturate_and_pixelate(d.logo, d.logo, 0, FALSE);
 	if(variant) g_clear_object(&d.logo); // the report then draws its own logo
+	// The workshop's letterhead, in the first report; the variant has none, so
+	// that it shows the program's own header
+	if(!variant) {
+		d.letterhead.company = g_strdup("Relojer\xC3\xAD"
+						"a Ejemplo S.L.");
+		d.letterhead.watchmaker = g_strdup("Ana P\xC3\xA9rez");
+		d.letterhead.address = g_strdup("Calle Mayor 12, local 3\n28013 Madrid");
+		d.letterhead.phone = g_strdup("+34 910 000 000");
+		d.letterhead.email = g_strdup("taller@example.com");
+		d.letterhead.tax_id = g_strdup("B00000000");
+		// A wide logo: the program icon twice, side by side
+		if(d.logo) {
+			int s = gdk_pixbuf_get_width(d.logo);
+			GdkPixbuf *wide = gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8, 2 * s, s);
+			gdk_pixbuf_fill(wide, 0);
+			gdk_pixbuf_copy_area(d.logo, 0, 0, s, s, wide, 0, 0);
+			gdk_pixbuf_copy_area(d.logo, 0, 0, s, s, wide, s, 0);
+			d.letterhead.logo = wide;
+		}
+	}
 	d.summary = 1;
 	d.notes = 1;
 	d.positional = 1;

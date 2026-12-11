@@ -3601,3 +3601,123 @@ msgstr "impulso de elevación"
 #. TRANSLATORS: legend of the waveform graphs: the amplitude scale in degrees at the top. Short
 msgid "amplitude scale (deg)"
 msgstr "escala de amplitud (grados)"
+
+#. TRANSLATORS: Settings menu: the workshop's logo, company, address...
+#. * for the PDF report
+msgid "Report letterhead…"
+msgstr "Membrete del informe…"
+
+#. TRANSLATORS: title of Settings > Report letterhead: the watchmaker's
+#. * workshop (logo, company, address...) in the PDF report
+msgid "Report letterhead"
+msgstr "Membrete del informe"
+
+#. TRANSLATORS: Settings > Report letterhead, at the top
+msgid ""
+"Your workshop in the PDF report. Every page shows the logo and the company; "
+"the first page shows all the details, like a business card. Empty fields are "
+"left out. Unchecked, the report has the program's header and your details are "
+"kept."
+msgstr ""
+"Su taller en el informe PDF. Todas las páginas muestran el logotipo y la "
+"empresa; la primera página muestra todos los datos, como una tarjeta de "
+"visita. Los campos vacíos no aparecen. Si se desmarca, el informe lleva la "
+"cabecera del programa y sus datos se conservan."
+
+#. TRANSLATORS: Settings > Report letterhead: unchecked, the report has the
+#. * program's own header; the details are kept
+msgid "Use my workshop's letterhead"
+msgstr "Usar el membrete de mi taller"
+
+#. TRANSLATORS: Settings > Report letterhead: the workshop's logo
+msgid "Logo"
+msgstr "Logotipo"
+
+#. TRANSLATORS: Settings > Report letterhead: choose the picture of the logo
+msgid "Choose…"
+msgstr "Elegir…"
+
+msgid ""
+"A PNG, JPEG or SVG picture. A copy is kept with the settings, so the original "
+"may be moved or deleted."
+msgstr ""
+"Una imagen PNG, JPEG o SVG. Se guarda una copia con los ajustes, así que el "
+"original se puede mover o borrar."
+
+#. TRANSLATORS: Settings > Report letterhead: no logo
+msgid "Remove"
+msgstr "Quitar"
+
+#. TRANSLATORS: Settings > Report letterhead: the name of the workshop or company
+msgid "Company"
+msgstr "Empresa"
+
+#. TRANSLATORS: Settings > Report letterhead: the watchmaker's own name
+msgid "Watchmaker"
+msgstr "Relojero"
+
+#. TRANSLATORS: Settings > Report letterhead: postal address, several lines
+msgid "Address"
+msgstr "Dirección"
+
+#. TRANSLATORS: Settings > Report letterhead
+msgid "Phone"
+msgstr "Teléfono"
+
+#. TRANSLATORS: Settings > Report letterhead
+msgid "Email"
+msgstr "Correo electrónico"
+
+#. TRANSLATORS: Settings > Report letterhead: the company's tax
+#. * identification number (VAT number, NIF, USt-IdNr.)
+msgid "Tax ID"
+msgstr "NIF"
+
+#. TRANSLATORS: Settings > Report letterhead: title of the file chooser of the logo
+msgid "Choose the logo"
+msgstr "Elegir el logotipo"
+
+#. TRANSLATORS: Settings > Report letterhead: the files the logo can be (PNG, JPEG, SVG…)
+msgid "Pictures"
+msgstr "Imágenes"
+
+#. TRANSLATORS: Settings > Report letterhead: the logo chosen is not a
+#. * picture the program can read
+msgid "The picture could not be opened."
+msgstr "No se pudo abrir la imagen."
+
+#. TRANSLATORS: Settings > Report letterhead: the copy of the logo
+#. * could not be written or deleted
+msgid "The logo could not be saved."
+msgstr "No se pudo guardar el logotipo."
+
+#. TRANSLATORS: Settings > Report letterhead: the configuration file
+#. * could not be written
+msgid "The letterhead could not be saved."
+msgstr "No se pudo guardar el membrete."
+
+#. TRANSLATORS: Export report dialog: the workshop's logo and company on every
+#. * page, and its details on the first one
+msgid "Workshop letterhead"
+msgstr "Membrete del taller"
+
+#. TRANSLATORS: Export report dialog, when no letterhead was set
+msgid "Set the letterhead in Settings > Report letterhead…"
+msgstr "Defina el membrete en Ajustes > Membrete del informe…"
+
+#. TRANSLATORS: PDF report, in the workshop's card on the first page;
+#. * %s is a phone number
+#, c-format
+msgid "Phone: %s"
+msgstr "Tel.: %s"
+
+#. TRANSLATORS: PDF report, in the workshop's card; %s is an email address
+#, c-format
+msgid "Email: %s"
+msgstr "Correo: %s"
+
+#. TRANSLATORS: PDF report, in the workshop's card; %s is the company's
+#. * tax identification number (VAT number, NIF, USt-IdNr.)
+#, c-format
+msgid "Tax ID: %s"
+msgstr "NIF: %s"

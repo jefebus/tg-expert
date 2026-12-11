@@ -32,6 +32,7 @@ src/ui/positional_dialog.c
 src/ui/render/render.c
 src/ui/render/report.c
 src/ui/report_dialog.c
+src/ui/report_settings.c
 src/core/serializer.c
 src/core/session.c
 src/core/trend.c

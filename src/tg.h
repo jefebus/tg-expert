@@ -80,6 +80,7 @@
 #include "compare_dialog.h"
 #include "report.h"
 #include "report_dialog.h"
+#include "report_settings.h"
 #include "ui_gtk.h"
 #include "ui_style.h"
 #include "ui_dialog.h"

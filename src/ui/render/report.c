@@ -14,10 +14,12 @@
  * screen (TG-31). Text is set with PangoCairo, so that it wraps, keeps
  * Unicode and stays selectable. Everything is measured in PDF points on A4.
  *
- * Every page has a running header (logo, program, report title, job
- * reference and date, a blue rule) and a footer. Contents, each part only
- * if it has something:
- *  - first page: a panel with the project name, job reference, watch, last
+ * Every page has a running header (logo and program, or the workshop's logo
+ * and company with a letterhead; report title, job reference and date, a blue
+ * rule) and a footer. Contents, each part only if it has something:
+ *  - first page: the workshop's card (with a letterhead: logo, company,
+ *    watchmaker, address, phone, email, tax ID), a panel with the project
+ *    name, job reference, watch, last
  *    service, owner (only when asked for) and report date, a note that it is
  *    not a certificate, the general notes and a table of the runs;
  *  - each run, in the order recorded, from a new page: its period, notes,
@@ -369,34 +371,90 @@ static void draw_logo(cairo_t *cr, const struct report_style *st, double x, doub
 	cairo_restore(cr);
 }
 
-/* The running header of every page: logo and product at the left, the
- * report title with the job reference and date at the right, a teal rule */
+/* A picture scaled to fit max_w x max_h (it keeps its proportions), its left
+ * edge at x and centred on the height; returns the width drawn */
+static double draw_pixbuf_fit(
+	cairo_t *cr, GdkPixbuf *pb, double x, double y, double max_w, double max_h)
+{
+	int iw = gdk_pixbuf_get_width(pb), ih = gdk_pixbuf_get_height(pb);
+	if(iw <= 0 || ih <= 0) return 0;
+	double k = fmin(max_w / iw, max_h / ih);
+	cairo_save(cr);
+	cairo_translate(cr, x, y + (max_h - ih * k) / 2);
+	cairo_scale(cr, k, k);
+	gdk_cairo_set_source_pixbuf(cr, pb, 0, 0);
+	cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_BEST);
+	cairo_paint(cr);
+	cairo_restore(cr);
+	return iw * k;
+}
+
+int report_letterhead_set(const struct report_letterhead *l)
+{
+	return l->logo || text_set(l->company) || text_set(l->watchmaker) ||
+		text_set(l->address) || text_set(l->phone) || text_set(l->email) ||
+		text_set(l->tax_id);
+}
+
+void report_letterhead_clear(struct report_letterhead *l)
+{
+	g_free(l->company);
+	g_free(l->watchmaker);
+	g_free(l->address);
+	g_free(l->phone);
+	g_free(l->email);
+	g_free(l->tax_id);
+	if(l->logo) g_object_unref(l->logo);
+	memset(l, 0, sizeof(*l));
+}
+
+/* The widest logo of the header: three times its height */
+#define HEADER_LOGO_MAX_W (3 * HEADER_H)
+/* The right part of the header: the report title, the reference and date */
+#define HEADER_RIGHT_W (CONTENT_W * 0.55)
+
+/* The running header of every page: a logo and a name at the left (the
+ * workshop's with a letterhead, else the program's), the report title with
+ * the job reference and date at the right, a rule under them */
 static void header(struct report *r)
 {
 	const struct report_data *d = r->d;
-	if(d->logo) {
-		// The program icon, scaled into the square (it keeps its proportions)
+	const int letterhead = report_letterhead_set(&d->letterhead);
+	double tx = MARGIN_X;
+	const char *name = PROGRAM_NAME;
+	if(letterhead) {
+		// The workshop's logo, wide ones too, and its company; either may be missing
+		if(d->letterhead.logo)
+			tx += draw_pixbuf_fit(r->cr, d->letterhead.logo, MARGIN_X, HEADER_TOP,
+				      HEADER_LOGO_MAX_W, HEADER_H) +
+				9;
+		name = text_set(d->letterhead.company) ? d->letterhead.company : NULL;
+	} else if(d->logo) {
+		// The program icon, centred in the square
 		int iw = gdk_pixbuf_get_width(d->logo), ih = gdk_pixbuf_get_height(d->logo);
 		double k = HEADER_H / fmax(iw, ih);
-		cairo_save(r->cr);
-		cairo_translate(r->cr, MARGIN_X + (HEADER_H - iw * k) / 2,
-			HEADER_TOP + (HEADER_H - ih * k) / 2);
-		cairo_scale(r->cr, k, k);
-		gdk_cairo_set_source_pixbuf(r->cr, d->logo, 0, 0);
-		cairo_pattern_set_filter(cairo_get_source(r->cr), CAIRO_FILTER_BEST);
-		cairo_paint(r->cr);
-		cairo_restore(r->cr);
-	} else
+		draw_pixbuf_fit(
+			r->cr, d->logo, MARGIN_X + (HEADER_H - iw * k) / 2, HEADER_TOP, HEADER_H, HEADER_H);
+		tx += HEADER_H + 9;
+	} else {
 		draw_logo(r->cr, r->st, MARGIN_X, HEADER_TOP, HEADER_H);
+		tx += HEADER_H + 9;
+	}
 
-	const double tx = MARGIN_X + HEADER_H + 9;
-	PangoLayout *l = layout_new(r, 11, 1, 0, 0);
-	pango_layout_set_text(l, PROGRAM_NAME, -1);
-	render_set_rgb(r->cr, r->st->title, 1);
-	cairo_move_to(r->cr, tx, HEADER_TOP + 1);
-	pango_cairo_show_layout(r->cr, l);
-	g_object_unref(l);
-	l = layout_new(r, SIZE_SMALL, 0, 0, 0);
+	// At the left, up to the right part; shortened with "…" if too long
+	const double lw = MARGIN_X + CONTENT_W - HEADER_RIGHT_W - 8 - tx;
+	PangoLayout *l;
+	if(name) {
+		l = layout_new(r, 11, 1, 0, lw);
+		pango_layout_set_ellipsize(l, PANGO_ELLIPSIZE_END);
+		pango_layout_set_text(l, name, -1);
+		render_set_rgb(r->cr, r->st->title, 1);
+		cairo_move_to(r->cr, tx, HEADER_TOP + 1);
+		pango_cairo_show_layout(r->cr, l);
+		g_object_unref(l);
+	}
+	l = layout_new(r, SIZE_SMALL, 0, 0, lw);
+	pango_layout_set_ellipsize(l, PANGO_ELLIPSIZE_END);
 	/* TRANSLATORS: under the program name in the header of every page of the PDF report */
 	pango_layout_set_text(l, _("Timegrapher measurement report"), -1);
 	render_set_rgb(r->cr, r->st->sub, 1);
@@ -405,7 +463,7 @@ static void header(struct report *r)
 	g_object_unref(l);
 
 	// At the right, shortened with "…" if it is too long
-	const double rw = CONTENT_W * 0.55, rx = MARGIN_X + CONTENT_W - rw;
+	const double rw = HEADER_RIGHT_W, rx = MARGIN_X + CONTENT_W - rw;
 	l = layout_new(r, 11, 1, 0, rw);
 	pango_layout_set_alignment(l, PANGO_ALIGN_RIGHT);
 	pango_layout_set_ellipsize(l, PANGO_ELLIPSIZE_END);
@@ -788,9 +846,89 @@ static void info_panel(struct report *r)
 	r->y = top + h + 8;
 }
 
+/* The card of the workshop on the first page, like a business card: the logo
+ * at the left; the company, the watchmaker, the address, phone, email and
+ * tax ID beside it. Only what is set is shown. */
+#define CARD_LINES 6
+static void letterhead_card(struct report *r)
+{
+	const struct report_letterhead *lh = &r->d->letterhead;
+	if(!report_letterhead_set(lh)) return;
+	const double pad = 10, gap = 14;
+	const double logo_max_w = 45 * MM, logo_max_h = 22 * MM;
+	double logo_w = 0, logo_h = 0;
+	if(lh->logo) {
+		int iw = gdk_pixbuf_get_width(lh->logo), ih = gdk_pixbuf_get_height(lh->logo);
+		if(iw > 0 && ih > 0) {
+			double k = fmin(logo_max_w / iw, logo_max_h / ih);
+			logo_w = iw * k;
+			logo_h = ih * k;
+		}
+	}
+	const double text_x = MARGIN_X + pad + (logo_w > 0 ? logo_w + gap : 0);
+	const double text_max_w = MARGIN_X + CONTENT_W - pad - text_x;
+
+	/* TRANSLATORS: PDF report, in the workshop's card on the first page;
+	 * %s is a phone number */
+	char *phone = text_set(lh->phone) ? g_strdup_printf(_("Phone: %s"), lh->phone) : NULL;
+	/* TRANSLATORS: PDF report, in the workshop's card; %s is an email address */
+	char *email = text_set(lh->email) ? g_strdup_printf(_("Email: %s"), lh->email) : NULL;
+	/* TRANSLATORS: PDF report, in the workshop's card; %s is the company's
+	 * tax identification number (VAT number, NIF, USt-IdNr.) */
+	char *tax = text_set(lh->tax_id) ? g_strdup_printf(_("Tax ID: %s"), lh->tax_id) : NULL;
+	const char *texts[CARD_LINES] = {lh->company, lh->watchmaker, lh->address, phone, email, tax};
+	PangoLayout *lines[CARD_LINES];
+	double heights[CARD_LINES];
+	int bold[CARD_LINES];
+	int n = 0;
+	double text_w = 0, text_h = 0;
+	for(int i = 0; i < CARD_LINES; i++) {
+		if(!text_set(texts[i])) continue;
+		const int company = i == 0;
+		PangoLayout *l = layout_new(r, company ? 12 : SIZE_BODY, company, 0, text_max_w);
+		pango_layout_set_spacing(l, (int)(SIZE_BODY * 0.2 * PANGO_SCALE));
+		pango_layout_set_text(l, texts[i], -1);
+		PangoRectangle ext;
+		pango_layout_get_extents(l, NULL, &ext);
+		text_w = fmax(text_w, ext.width / (double)PANGO_SCALE);
+		heights[n] = ext.height / (double)PANGO_SCALE + (company ? 5 : 2);
+		text_h += heights[n];
+		bold[n] = company;
+		lines[n++] = l;
+	}
+	g_free(phone);
+	g_free(email);
+	g_free(tax);
+
+	const double inner_h = fmax(logo_h, text_h);
+	const double h = inner_h + 2 * pad;
+	const double w = fmin(CONTENT_W, text_x - MARGIN_X + text_w + pad);
+	ensure(r, h);
+	const double top = r->y;
+	cairo_new_path(r->cr);
+	rounded_rect(r->cr, MARGIN_X + .4, top + .4, w - .8, h - .8, 6);
+	cairo_set_line_width(r->cr, .8);
+	render_set_rgb(r->cr, r->st->line, 1);
+	cairo_stroke(r->cr);
+	if(logo_w > 0)
+		draw_pixbuf_fit(r->cr, lh->logo, MARGIN_X + pad, top + pad + (inner_h - logo_h) / 2,
+			logo_max_w, logo_h);
+	double y = top + pad + (inner_h - text_h) / 2;
+	for(int i = 0; i < n; i++) {
+		render_set_rgb(r->cr, bold[i] ? r->st->title : r->st->ink, 1);
+		cairo_move_to(r->cr, text_x, y);
+		pango_cairo_show_layout(r->cr, lines[i]);
+		y += heights[i];
+		g_object_unref(lines[i]);
+	}
+	r->y = top + h + 10;
+}
+#undef CARD_LINES
+
 static void report_header(struct report *r)
 {
 	const struct project_metadata *m = &r->d->project;
+	letterhead_card(r);
 	info_panel(r);
 	rule(r, 10);
 	if(r->d->notes && text_set(m->notes)) {
@@ -1644,6 +1782,7 @@ void report_data_free(struct report_data *d)
 		measurement_free(&d->others[i]);
 	g_free(d->others);
 	if(d->logo) g_object_unref(d->logo);
+	report_letterhead_clear(&d->letterhead);
 	if(d->comparison) {
 		g_free(d->comparison->before);
 		g_free(d->comparison->after);

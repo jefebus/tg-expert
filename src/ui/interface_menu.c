@@ -246,6 +246,7 @@ MENU_HANDLER(combine, handle_combine(NULL, w))
 MENU_HANDLER(lift_angle, handle_lift_angle(NULL, w))
 MENU_HANDLER(audio_settings, audio_settings_open(w))
 MENU_HANDLER(algorithm, algorithm_settings_open(w))
+MENU_HANDLER(report_letterhead, report_settings_open(w))
 MENU_HANDLER(calibration, handle_calibrate(NULL, w))
 MENU_HANDLER(guided, guided_window_open(w))
 MENU_HANDLER(reserve, reserve_window_open(w))
@@ -701,11 +702,16 @@ void init_main_window(struct main_window *w)
 	g_object_unref(notes_action);
 	g_menu_append(view_menu, _("Project and notes panel"), "win.notes-panel");
 
-	// Settings: audio system, input device and rate; algorithm parameters
+	// Settings: audio system, input device and rate; algorithm parameters; the
+	// workshop's letterhead for the PDF report
 	menu_action(w, settings_menu, "audio-settings", _("Audio settings…"),
 		G_CALLBACK(act_audio_settings));
 	w->algorithm_action = menu_action(w, settings_menu, "algorithm",
 		_("Algorithm configuration…"), G_CALLBACK(act_algorithm));
+	/* TRANSLATORS: Settings menu: the workshop's logo, company, address...
+	 * for the PDF report */
+	menu_action(w, settings_menu, "report-letterhead", _("Report letterhead…"),
+		G_CALLBACK(act_report_letterhead));
 
 	// Tools: Start / Stop calibration (the label follows the state), a preset
 	// sequence of positions measured in one run (TG-11), and the positions of

@@ -52,8 +52,9 @@ De izquierda a derecha:
     #ui[Corregir el reloj o el ángulo de alzamiento…] (consulte
     @lift-angle-correction).],
   [Ver], [#ui[Panel de proyecto y notas] (consulte @notes-panel).],
-  [Ajustes], [#ui[Ajustes de audio…] (consulte @audio-setup) y
-    #ui[Configuración del algoritmo…] (consulte @algorithm-configuration).],
+  [Ajustes], [#ui[Ajustes de audio…] (consulte @audio-setup),
+    #ui[Configuración del algoritmo…] (consulte @algorithm-configuration) y
+    #ui[Membrete del informe…] (consulte @letterhead).],
   [Herramientas], [#ui[Iniciar calibración] o #ui[Detener calibración] (consulte
     @calibration), #ui[Medición guiada…] (consulte @guided), #ui[Prueba de reserva de
     marcha…] (consulte @power-reserve), #ui[Evaluación por posiciones…] (consulte

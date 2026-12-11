@@ -9,9 +9,9 @@
 
 /* TG-16: File > Export report. At the top, the kind of report: Compact (the
  * first page alone), Complete (everything) or Custom, which any change below
- * turns into. Then what goes on the first page (the owner, the notes, the
- * table of the runs, the positional evaluation, the comparison of two runs);
- * then the runs in the order recorded, one row each, with the parts that get
+ * turns into. Then whether the workshop's letterhead (report_settings.c) is
+ * used, what goes on the first page (the owner, the notes, the table of the
+ * runs, the positional evaluation, the comparison of two runs); then the runs in the order recorded, one row each, with the parts that get
  * pages of their own (Trends, final state, and the snapshots in a menu); the
  * current state and the snapshots of older files; and colour or monochrome.
  * When Export is pressed the data is copied at once, so that the report shows
@@ -295,6 +295,7 @@ struct report_question {
 	GtkWidget **others, **other_tabs;
 	int other_count;
 	GtkWidget *summary, *notes, *positional, *mono, *owner, *current, *other_group;
+	GtkWidget *letterhead; // the workshop's, from Settings > Report letterhead
 	int current_ok;
 	GtkWidget *kinds[REPORT_KINDS]; // Compact, Complete, Custom
 	int applying;			// a kind is being applied: the changes are its own
@@ -364,6 +365,18 @@ static void report_write(struct main_window *w, struct report_data *d)
 }
 
 /* The settings of the report and of the session it shows, copied */
+/* A picture of the report as the theme has it: in greys for a monochrome
+ * one. Takes @p pb and returns the one to use (NULL stays NULL). */
+static GdkPixbuf *in_theme(GdkPixbuf *pb, enum render_theme_id theme)
+{
+	if(!pb || theme != RENDER_DOC_MONO) return pb;
+	GdkPixbuf *grey = gdk_pixbuf_copy(pb);
+	if(!grey) return pb;
+	gdk_pixbuf_saturate_and_pixelate(pb, grey, 0, FALSE);
+	g_object_unref(pb);
+	return grey;
+}
+
 static void report_copy_settings(const struct report_question *q, struct report_data *d)
 {
 	struct main_window *w = q->w;
@@ -379,15 +392,12 @@ static void report_copy_settings(const struct report_question *q, struct report_
 	d->summary = chosen(q->summary);
 	d->notes = chosen(q->notes);
 	d->positional = chosen(q->positional);
-	// The program icon for the page header, in greys for a monochrome report
-	d->logo = program_icon(256);
-	if(d->logo && d->theme == RENDER_DOC_MONO) {
-		GdkPixbuf *grey = gdk_pixbuf_copy(d->logo);
-		if(grey) {
-			gdk_pixbuf_saturate_and_pixelate(d->logo, grey, 0, FALSE);
-			g_object_unref(d->logo);
-			d->logo = grey;
-		}
+	// The program icon for the page header, and the workshop's letterhead if
+	// asked for; the pictures in greys for a monochrome report
+	d->logo = in_theme(program_icon(256), d->theme);
+	if(chosen(q->letterhead)) {
+		report_letterhead_load(w, &d->letterhead);
+		d->letterhead.logo = in_theme(d->letterhead.logo, d->theme);
 	}
 }
 
@@ -746,6 +756,19 @@ void report_dialog_open(struct main_window *w)
 	gtk_label_set_max_width_chars(GTK_LABEL(q->kind_text), 56);
 	tg_box_pack(GTK_BOX(area), q->kind_text, FALSE, FALSE, 0);
 
+	// The workshop's letterhead, on every page; checked when it is in use and
+	// has something to show
+	struct report_letterhead lh;
+	report_letterhead_load(w, &lh);
+	/* TRANSLATORS: Export report dialog: the workshop's logo and company on every
+	 * page, and its details on the first one */
+	q->letterhead = check(area, _("Workshop letterhead"), 1,
+		report_letterhead_enabled(w) && report_letterhead_set(&lh),
+		/* TRANSLATORS: Export report dialog, when no letterhead was set */
+		_("Set the letterhead in Settings > Report letterhead…"));
+	gtk_widget_set_margin_top(q->letterhead, TG_SPACE_SM);
+	report_letterhead_clear(&lh);
+
 	// The first page
 	/* TRANSLATORS: Export report dialog: what the first page of the report has */
 	GtkWidget *first = section_label(_("First page"));
@@ -882,6 +905,7 @@ void report_dialog_open(struct main_window *w)
 	for(size_t i = 0; i < G_N_ELEMENTS(parts); i++)
 		watch(q, parts[i]);
 	g_signal_connect_swapped(q->owner, "toggled", G_CALLBACK(count_later), q);
+	g_signal_connect_swapped(q->letterhead, "toggled", G_CALLBACK(count_later), q);
 	g_signal_connect_swapped(q->mono, "toggled", G_CALLBACK(count_later), q);
 	for(int k = 0; k < run_count; k++) {
 		watch(q, runs[k].check);

@@ -49,8 +49,9 @@ Von links nach rechts:
     (siehe @combine) und
     #ui[Uhr oder Hebungswinkel korrigieren…] (siehe @lift-angle-correction).],
   [Ansicht], [#ui[Projekt- und Notizbereich] (siehe @notes-panel).],
-  [Einstellungen], [#ui[Audioeinstellungen…] (siehe @audio-setup) und
-    #ui[Algorithmuskonfiguration…] (siehe @algorithm-configuration).],
+  [Einstellungen], [#ui[Audioeinstellungen…] (siehe @audio-setup),
+    #ui[Algorithmuskonfiguration…] (siehe @algorithm-configuration) und
+    #ui[Briefkopf des Berichts…] (siehe @letterhead).],
   [Werkzeuge], [#ui[Kalibrierung starten] oder #ui[Kalibrierung beenden] (siehe
     @calibration), #ui[Geführte Messung…] (siehe @guided), #ui[Gangreservetest…] (siehe
     @power-reserve), #ui[Lagenbewertung…] (siehe @positional) und

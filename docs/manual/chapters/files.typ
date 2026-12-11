@@ -229,6 +229,9 @@ At the top, choose the kind of report:
   and its snapshots. This is how the dialog opens.
 - #ui[Custom]: chosen by itself as soon as you change any box below.
 
+#ui[Workshop letterhead] puts your workshop in the report (see @letterhead). It
+is checked when the letterhead is in use, and no kind of report changes it.
+
 The #ui[First page] section chooses what the first page shows:
 
 #table(columns: (34%, 66%),
@@ -260,9 +263,10 @@ printing), and the number of pages the report will have.
 
 === Layout
 
-+ *First page:* the project details, the general notes and the table of the runs.
-  For each run measured long enough in two or more positions, also its
-  positional evaluation (see @positional).
++ *First page:* the workshop's card (with a letterhead), the project details,
+  the general notes and the table of the runs. For each run measured long
+  enough in two or more positions, also its positional evaluation (see
+  @positional).
 + *Each run*, in the order recorded, from a new page: its details, notes and
   Trends, then its final state and its snapshots, each on its own page.
 + *At the end:* the current state and the other snapshots.
@@ -270,6 +274,33 @@ printing), and the number of pages the report will have.
 Each measurement is shown with its own beat rate, lift angle and cal value. The
 data is taken when you press #ui[Export], so the report shows one moment even if
 the measurement goes on. Exporting never changes the session.
+
+=== Workshop letterhead <letterhead>
+
+#ui[Report letterhead…] in the #ui[Settings] menu sets your workshop's details for
+the report:
+
+- *On every page*, the header shows your logo and your company in place of the
+  program's icon and name. The footer still says the report was made with
+  tg-expert.
+- *On the first page*, a card like a business card shows the logo, the company,
+  the watchmaker's name, the address, the phone, the email and the tax ID.
+
+Check #ui[Use my workshop's letterhead] to edit the details and use them.
+Unchecked, the report has the program's own header again, and the details are kept,
+greyed, for the next time you check it.
+
+#shot("report-letterhead.png", [The workshop's details for the report.], width: 55%)
+
+Fill in only what you want to show: empty fields are left out. The logo can be a
+PNG, JPEG or SVG picture; a wide logo is fine. #ui[Choose…] keeps a copy of it with
+the settings, so the original may be moved or deleted afterwards, and #ui[Remove]
+takes it out. Nothing changes until #ui[Apply].
+
+The letterhead belongs to you, not to a session: it is the same for every report,
+and it is not saved in the session files. A monochrome report shows the logo in
+greys. To export a report without it, uncheck #ui[Workshop letterhead] in the
+export dialog.
 
 === Formatting the notes <report-notes>
 

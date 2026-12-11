@@ -250,8 +250,48 @@ static void test_backend(void)
 	input_volume_use_backend(NULL);
 }
 
+#ifdef _WIN32
+/* The system's own backend (input_volume_windows.c), whatever the sound devices of the
+ * computer: none, or some. It is only read, never set: the tests do not change the volume of
+ * the computer they run on. */
+static void test_windows(void)
+{
+	const struct input_volume_backend *b = input_volume_os_backend();
+	CHECK(b && !strcmp(b->name, "Windows"));
+	input_volume_use_backend(NULL); // the system's
+	CHECK(!strcmp(input_volume_backend_name(), "Windows"));
+
+	/* Nothing open: no volume to read or set, and closing does nothing */
+	double v = -1;
+	CHECK(b->get(&v) && v == -1);
+	CHECK(b->set(0.5));
+	b->close();
+
+	/* A name that no endpoint has: every active capture endpoint is looked at by its
+	 * name, none is taken, and COM is closed again */
+	CHECK(b->open("No such microphone of the tg-expert tests", 0));
+	CHECK(b->get(&v));
+	CHECK(b->open(NULL, 0)); // neither a name nor the default
+	CHECK(b->get(&v));
+
+	/* The default capture endpoint, if the computer has one: its level is read, 0 to 1 */
+	if(!b->open(NULL, 1)) {
+		CHECK(!b->get(&v) && v >= 0 && v <= 1);
+		b->close();
+		CHECK(b->get(&v)); // closed
+		CHECK(!input_volume_open(NULL, 1) && input_volume_available());
+		input_volume_close();
+	} else
+		printf("No default capture endpoint: its volume is not read\n");
+	CHECK(!input_volume_available());
+}
+#endif
+
 int main(void)
 {
+#ifdef _WIN32
+	test_windows();
+#endif
 	test_db();
 	test_meter();
 	test_adjust_steps();

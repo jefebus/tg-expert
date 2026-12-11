@@ -27,6 +27,9 @@
 #endif
 
 #define CONFIG_FILE_NAME "tg-expert.ini"
+/* The workshop's logo for the PDF report, a PNG copy next to the
+ * configuration file (Settings > Report letterhead…) */
+#define REPORT_LOGO_FILE_NAME "tg-expert-logo.png"
 /* The icon files keep the name of the original program (icons/.../tg-timer.png) */
 #define ICON_NAME "tg-timer"
 /* The user manual (PDF), in share/doc/tg-expert on every platform (DOCDIR is

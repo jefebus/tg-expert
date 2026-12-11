@@ -31,6 +31,8 @@ static const struct texts {
 	const char *run_names[2];
 	const char *snapshot_notes;
 	const char *mark; // text of a mark of an event on the Trend
+	// Settings > Report letterhead: an invented workshop
+	const char *company, *watchmaker, *address, *phone, *email, *tax_id;
 } all_texts[] = {
 	{"en", "en_US.UTF-8", "USB Microphone", "Headphones", "Webcam", "Aurora 38, regulation", "A. Example",
 		"### Before and after regulating\n\n"
@@ -40,7 +42,9 @@ static const struct texts {
 		{"As received", "Regulated"},
 		"Regulated from +14 to +4 s/d. Good amplitude and low beat error.\n\n"
 		"Measure it again in 24 hours.",
-		"microphone moved"},
+		"microphone moved",
+		"Example Watch Workshop", "A. Watchmaker", "12 Clock Lane\nLondon EC1A 1AA",
+		"+44 20 0000 0000", "workshop@example.com", "GB 000 0000 00"},
 	{"es", "es_ES.UTF-8", "Micrófono USB", "Auriculares", "Cámara web", "Aurora 38, ajuste", "A. Ejemplo",
 		"### Antes y después del ajuste\n\n"
 		"Con toda la cuerda, y medido al cabo de una hora.\n\n"
@@ -49,7 +53,9 @@ static const struct texts {
 		{"Como llegó", "Ajustado"},
 		"Ajustado de +14 a +4 s/d. Buena amplitud y poco error de batido.\n\n"
 		"Volver a medirlo dentro de 24 horas.",
-		"micrófono movido"},
+		"micrófono movido",
+		"Relojería Ejemplo", "A. Relojero", "Calle del Reloj 12\n28013 Madrid",
+		"+34 910 000 000", "taller@example.com", "B00000000"},
 	{"de", "de_DE.UTF-8", "USB-Mikrofon", "Kopfhörer", "Webcam", "Aurora 38, Regulierung", "A. Beispiel",
 		"### Vor und nach der Regulierung\n\n"
 		"Voll aufgezogen und nach einer Stunde gemessen.\n\n"
@@ -58,7 +64,9 @@ static const struct texts {
 		{"Wie erhalten", "Reguliert"},
 		"Von +14 auf +4 s/d reguliert. Gute Amplitude und geringer Abfallfehler.\n\n"
 		"In 24 Stunden erneut messen.",
-		"Mikrofon verschoben"},
+		"Mikrofon verschoben",
+		"Uhrenwerkstatt Beispiel", "A. Uhrmacher", "Uhrmacherweg 12\n10115 Berlin",
+		"+49 30 0000000", "werkstatt@example.com", "DE000000000"},
 };
 static const struct texts *texts = all_texts;
 
@@ -552,10 +560,64 @@ static void save_dialog(GtkWidget *dialog, void *name)
 	save(dialog, 0, name);
 }
 
-/* Choose everything, also the owner */
+/* Choose everything, also the owner; the letterhead is checked, since it was set */
 static void report_dialog(GtkWidget *dialog, void *name)
 {
+	CHECK(tg_toggle_get(ui_button(dialog, _("Workshop letterhead"))));
 	tg_toggle_set(ui_button(dialog, _("Include the owner")), TRUE);
+	ui_settle();
+	save(dialog, 0, name);
+}
+
+/* An invented logo, wide as many are: a navy disc with a balance wheel and a bar beside it.
+ * In the temporary folder, not in out_folder: that one's pictures go to the manual. */
+static char *workshop_logo(void)
+{
+	const int width = 720, height = 240;
+	cairo_surface_t *s = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, width, height);
+	cairo_t *cr = cairo_create(s);
+	cairo_set_source_rgb(cr, 0x0B / 255., 0x16 / 255., 0x22 / 255.);
+	cairo_arc(cr, 120, 120, 110, 0, 2 * M_PI);
+	cairo_fill(cr);
+	cairo_set_source_rgb(cr, 1, 1, 1);
+	cairo_set_line_width(cr, 14);
+	cairo_arc(cr, 120, 120, 62, 0, 2 * M_PI);
+	cairo_stroke(cr);
+	for(int i = 0; i < 3; i++) {
+		double a = i * M_PI / 3;
+		cairo_move_to(cr, 120 - 62 * cos(a), 120 - 62 * sin(a));
+		cairo_line_to(cr, 120 + 62 * cos(a), 120 + 62 * sin(a));
+	}
+	cairo_set_line_width(cr, 8);
+	cairo_stroke(cr);
+	cairo_set_source_rgb(cr, 0x1F / 255., 0x78 / 255., 0xD6 / 255.);
+	cairo_rectangle(cr, 270, 70, 420, 40);
+	cairo_fill(cr);
+	cairo_set_source_rgb(cr, 0xD4 / 255., 0x35 / 255., 0x9F / 255.);
+	cairo_rectangle(cr, 270, 135, 300, 30);
+	cairo_fill(cr);
+	cairo_destroy(cr);
+	char *path = ui_path("workshop-logo.png");
+	CHECK(cairo_surface_write_to_png(s, path) == CAIRO_STATUS_SUCCESS);
+	cairo_surface_destroy(s);
+	return path;
+}
+
+/* Settings > Report letterhead, filled in with the invented workshop, then saved as a picture */
+static void letterhead_dialog(GtkWidget *dialog, void *name)
+{
+	tg_toggle_set(ui_button(dialog, _("Use my workshop's letterhead")), TRUE);
+	const char *fields[] = {texts->company, texts->watchmaker, texts->phone, texts->email, texts->tax_id};
+	for(int i = 0; i < (int)G_N_ELEMENTS(fields); i++)
+		gtk_editable_set_text(GTK_EDITABLE(ui_nth(dialog, GTK_TYPE_ENTRY, i)), fields[i]);
+	GtkWidget *view = ui_nth(dialog, GTK_TYPE_TEXT_VIEW, 0);
+	CHECK(view);
+	gtk_text_buffer_set_text(gtk_text_view_get_buffer(GTK_TEXT_VIEW(view)), texts->address, -1);
+	char *logo = workshop_logo();
+	ui_expect_file(_("Choose the logo"), logo);
+	ui_click(ui_button(dialog, _("Choose…")));
+	g_free(logo);
+	gtk_window_set_focus(GTK_WINDOW(dialog), NULL);
 	ui_settle();
 	save(dialog, 0, name);
 }
@@ -623,6 +685,11 @@ static void session(struct main_window *w)
 	GtkWidget *compare = ui_window(_("Compare runs"));
 	CHECK(compare);
 	save(compare, 0, "compare");
+
+	// The workshop's letterhead: in the report below too
+	ui_expect_do(_("Report letterhead"), GTK_RESPONSE_ACCEPT, letterhead_dialog, "report-letterhead");
+	ui_menu(w, _("Report letterhead…"));
+	CHECK_DIALOGS_DONE();
 
 	char *pdf = g_build_filename(out_folder, "pdf-export.pdf", NULL);
 	g_remove(pdf);

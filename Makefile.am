@@ -41,6 +41,7 @@ TG_HDRS = src/tg.h \
 	  src/ui/render/render.h \
 	  src/ui/render/report.h \
 	  src/ui/report_dialog.h \
+	  src/ui/report_settings.h \
 	  src/core/serializer.h \
 	  src/core/session.h \
 	  src/core/tg_alloc.h \
@@ -97,6 +98,7 @@ APP_SOURCES = src/core/algo.c \
 		   src/ui/render/render.c \
 		   src/ui/render/report.c \
 		   src/ui/report_dialog.c \
+		   src/ui/report_settings.c \
 		   src/core/serializer.c \
 		   src/core/session.c \
 		   src/core/trend.c \
@@ -465,6 +467,7 @@ EXTRA_PROGRAMS += tests/algorithm_settings \
 		  tests/ui_recording \
 		  tests/ui_panels \
 		  tests/ui_tools \
+		  tests/ui_letterhead \
 		  tests/manual_shots
 
 # What most tests link: the real error() and the names of the positions
@@ -554,6 +557,7 @@ tests_ui_runs_SOURCES = tests/ui_runs.c $(TEST_UI)
 tests_ui_recording_SOURCES = tests/ui_recording.c $(TEST_UI)
 tests_ui_panels_SOURCES = tests/ui_panels.c $(TEST_UI)
 tests_ui_tools_SOURCES = tests/ui_tools.c $(TEST_UI)
+tests_ui_letterhead_SOURCES = tests/ui_letterhead.c $(TEST_UI)
 # Not a test: it saves the screenshots of the manual (tests/manual_shots.c)
 tests_manual_shots_SOURCES = tests/manual_shots.c $(TEST_UI)
 # The stylesheet of the window, compiled in
@@ -563,6 +567,7 @@ nodist_tests_ui_runs_SOURCES = $(RESOURCES_C)
 nodist_tests_ui_recording_SOURCES = $(RESOURCES_C)
 nodist_tests_ui_panels_SOURCES = $(RESOURCES_C)
 nodist_tests_ui_tools_SOURCES = $(RESOURCES_C)
+nodist_tests_ui_letterhead_SOURCES = $(RESOURCES_C)
 nodist_tests_manual_shots_SOURCES = $(RESOURCES_C)
 # Apart from TEST_RUN: test-valgrind leaves them out (GTK is slow there, with leaks of its own)
 TEST_RUN_UI = tests/ui_dialogs$(EXEEXT) \
@@ -570,7 +575,8 @@ TEST_RUN_UI = tests/ui_dialogs$(EXEEXT) \
 	      tests/ui_runs$(EXEEXT) \
 	      tests/ui_recording$(EXEEXT) \
 	      tests/ui_panels$(EXEEXT) \
-	      tests/ui_tools$(EXEEXT)
+	      tests/ui_tools$(EXEEXT) \
+	      tests/ui_letterhead$(EXEEXT)
 # Run without arguments; render_preview is run apart, it writes two PDFs
 TEST_RUN = tests/algorithm_settings$(EXEEXT) \
 	   tests/algorithm_trace$(EXEEXT) \

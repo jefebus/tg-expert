@@ -46,8 +46,9 @@ From left to right:
     #ui[Delete run or snapshot…] (see @delete), #ui[Combine runs…] (see @combine) and
     #ui[Correct watch or lift angle…] (see @lift-angle-correction).],
   [View], [#ui[Project and notes panel] (see @notes-panel).],
-  [Settings], [#ui[Audio settings…] (see @audio-setup) and
-    #ui[Algorithm configuration…] (see @algorithm-configuration).],
+  [Settings], [#ui[Audio settings…] (see @audio-setup),
+    #ui[Algorithm configuration…] (see @algorithm-configuration) and
+    #ui[Report letterhead…] (see @letterhead).],
   [Tools], [#ui[Start calibration] or #ui[Stop calibration] (see @calibration),
     #ui[Guided measurement…] (see @guided), #ui[Power reserve test…] (see
     @power-reserve), #ui[Positional evaluation…] (see @positional) and

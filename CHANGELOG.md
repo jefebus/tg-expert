@@ -18,6 +18,9 @@
   Trend and PDF report and are included in exported data.
 - Sessions with unsaved changes are backed up automatically and can be
   recovered after an unexpected shutdown.
+- Settings > Report letterhead… puts the workshop in the PDF report: its logo
+  and company on every page, and a business card with the watchmaker, address,
+  phone, email and tax ID on the first page.
 
 ### Changed
 
@@ -54,6 +57,11 @@
 - Windows: Help > Manual (F1) opened the browser at "c/Program%20Files/…"
   instead of the manual when Edge was the viewer of PDF files. The manual is
   now opened by the shell, as a double click in Explorer does.
+
+### Development
+
+- New window test `tests/ui_letterhead` for the report letterhead, and the
+  Windows input-volume backend is now run by `tests/input_level` (read only).
   
 ## 0.14.0
 

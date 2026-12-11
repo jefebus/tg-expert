@@ -231,6 +231,9 @@ Arriba se elige el tipo de informe:
   estado final y sus capturas. Es como se abre el diálogo.
 - #ui[Personalizado]: se elige solo en cuanto cambia cualquier casilla de abajo.
 
+#ui[Membrete del taller] pone su taller en el informe (consulte @letterhead). Está
+marcado cuando el membrete está en uso, y ningún tipo de informe lo cambia.
+
 La sección #ui[Primera página] elige lo que muestra la primera página:
 
 #table(columns: (34%, 66%),
@@ -263,8 +266,8 @@ el número de páginas que tendrá el informe.
 
 === Estructura
 
-+ *Primera página:* los datos del proyecto, las notas generales y la tabla de los
-  tramos. Para cada tramo medido el tiempo suficiente en dos o más posiciones, también
++ *Primera página:* la tarjeta del taller (con membrete), los datos del proyecto,
+  las notas generales y la tabla de los tramos. Para cada tramo medido el tiempo suficiente en dos o más posiciones, también
   su evaluación por posiciones (consulte @positional).
 + *Cada tramo*, en el orden en que se grabó y en una página nueva: sus datos, sus notas
   y sus tendencias, y después su estado final y sus capturas, cada uno en su página.
@@ -273,6 +276,34 @@ el número de páginas que tendrá el informe.
 Cada medición se muestra con su propia frecuencia de batido, su ángulo de alzamiento y
 su valor cal. Los datos se toman al pulsar #ui[Exportar], así que el informe muestra un
 único momento aunque la medición continúe. Exportar nunca cambia la sesión.
+
+=== Membrete del taller <letterhead>
+
+#ui[Membrete del informe…], en el menú #ui[Ajustes], define los datos de su taller
+para el informe:
+
+- *En todas las páginas*, la cabecera muestra su logotipo y su empresa en lugar del
+  icono y el nombre del programa. El pie sigue indicando que el informe se hizo con
+  tg-expert.
+- *En la primera página*, una tarjeta como una tarjeta de visita muestra el
+  logotipo, la empresa, el nombre del relojero, la dirección, el teléfono, el correo
+  electrónico y el NIF.
+
+Marque #ui[Usar el membrete de mi taller] para editar los datos y usarlos. Si lo
+desmarca, el informe vuelve a llevar la cabecera del programa, y los datos se
+conservan, en gris, para la próxima vez que lo marque.
+
+#shot("report-letterhead.png", [Los datos del taller para el informe.], width: 55%)
+
+Rellene solo lo que quiera mostrar: los campos vacíos no aparecen. El logotipo puede
+ser una imagen PNG, JPEG o SVG, también apaisada. #ui[Elegir…] guarda una copia con
+los ajustes, así que después el original se puede mover o borrar, y #ui[Quitar] lo
+elimina. Nada cambia hasta pulsar #ui[Aplicar].
+
+El membrete es suyo, no de una sesión: es el mismo en todos los informes y no se
+guarda en los archivos de sesión. Un informe monocromo muestra el logotipo en grises.
+Para exportar un informe sin él, desmarque #ui[Membrete del taller] en el diálogo de
+exportación.
 
 === Formato de las notas <report-notes>
 
