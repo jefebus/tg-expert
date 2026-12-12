@@ -262,13 +262,20 @@ static void choose_logo(GtkWidget *dialog, void *data)
 	CHECK(has_logo(dialog));
 }
 
+/* The message comes once the letterhead is accepted, after the chooser: expected here, as the
+ * dialogs come in the order they are expected */
+static void choose_logo_not_saved(GtkWidget *dialog, void *data)
+{
+	choose_logo(dialog, data);
+	ui_expect("The logo could not be saved.", GTK_RESPONSE_CLOSE);
+}
+
 static void test_logo_not_saved(struct main_window *w)
 {
 	char *logo = logo_file();
 	CHECK(!g_mkdir(logo, 0700));
 	char *small = picture("small.png", 200, 80);
-	ui_expect_do(TITLE, GTK_RESPONSE_ACCEPT, choose_logo, small);
-	ui_expect("The logo could not be saved.", GTK_RESPONSE_CLOSE);
+	ui_expect_do(TITLE, GTK_RESPONSE_ACCEPT, choose_logo_not_saved, small);
 	ui_menu(w, MENU);
 	CHECK_DIALOGS_DONE();
 	GKeyFile *k = settings();
