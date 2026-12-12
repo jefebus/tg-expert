@@ -215,7 +215,11 @@ make screenshots-es     # one: -en, -es, -de or -common
 `tests/manual_shots.c` runs the real program with the sound of a synthetic watch
 and invented data, and saves what GTK draws. It takes about 15 minutes, needs a
 display (`xvfb-run` on a Linux without one) and Typst, and does not use your
-settings or your sound card. You can go on using the computer. To try one scene
+settings or your sound card. You can go on using the computer. With
+`pngquant` installed when `configure` runs (`pacman -S
+mingw-w64-ucrt-x86_64-pngquant`, `apt-get install pngquant`, `brew install
+pngquant`), the pictures are saved at about a third of the size; without it,
+they are saved as they are and `make` says so. To try one scene
 only, with the pictures in another folder:
 
 ```sh

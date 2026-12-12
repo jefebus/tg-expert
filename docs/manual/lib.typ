@@ -172,7 +172,22 @@
 
   context {
     if target() == "html" {
-      html.elem("style", "figure img, figure svg { max-width: 100%; height: auto !important; }")
+      // A column about as wide as the text of the A4 page, so that a picture given as a
+      // part of the width has the same size as in the PDF, and not of the whole window
+      html.elem("style", "
+        body { max-width: 46rem; margin: 2rem auto; padding: 0 1.25rem;
+          font-family: Inter, system-ui, sans-serif; line-height: 1.55; color: #243746; }
+        h1, h2, h3, h4 { color: #0b1622; line-height: 1.25; }
+        h2 { margin-top: 3rem; padding-bottom: 0.4rem; border-bottom: 1px solid #d6dee7; }
+        a { color: #1f78d6; }
+        code { font-size: 0.9em; }
+        table { border-collapse: collapse; }
+        th, td { padding: 0.3rem 0.6rem; border: 1px solid #d6dee7; vertical-align: top; }
+        th { background: #0b1622; color: white; text-align: left; }
+        figure { margin: 1.5rem 0; }
+        figure img, figure svg { max-width: 100%; height: auto !important; margin: 0 auto; }
+        figcaption { font-size: 0.85rem; color: #5a6b7e; text-align: center; margin-top: 0.4rem; }
+      ")
       align(center)[
         #text(size: 28pt, weight: "bold", fill: navy)[tg-expert]
         #v(0.3em)

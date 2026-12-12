@@ -35,6 +35,7 @@ AS_IF([test x$GLIB_COMPILE_RESOURCES = x], [AC_MSG_ERROR([glib-compile-resources
 
 AC_CHECK_TOOL([WINDRES], [windres])
 AC_PATH_PROG([TYPST], [typst])
+AC_PATH_PROG([PNGQUANT], [pngquant])
 AC_PATH_PROG([MSGFMT], [msgfmt])
 AC_PATH_PROG([MSGMERGE], [msgmerge])
 AC_PATH_PROG([MSGATTRIB], [msgattrib])

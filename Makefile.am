@@ -351,7 +351,9 @@ pages: $(PAGES_HTML) $(MANUAL_HTML)
 # The screenshots of the manual, made by tests/manual_shots.c. They are in the
 # repository, and no other target makes them: it takes about 15 minutes and
 # needs a display. Each language can be made alone. The pictures are copied
-# when all those of the language are done.
+# when all those of the language are done, made smaller by pngquant (to 256
+# colours, which a screenshot hardly shows): a third of the size, in the
+# repository and in the manual.
 SCREENSHOTS = screenshots-en screenshots-es screenshots-de screenshots-common
 screenshots: $(SCREENSHOTS)
 $(SCREENSHOTS): tests/manual_shots$(EXEEXT) po/stamp-locale
@@ -366,6 +368,12 @@ $(SCREENSHOTS): tests/manual_shots$(EXEEXT) po/stamp-locale
 	if test $$lang != common; then \
 		cp "$(MANUAL_DIR)/report-page.typ" $$new; \
 		$(TYPST) compile --ppi 200 $$new/report-page.typ $$new/pdf-export.png; \
+	fi; \
+	if test -n "$(PNGQUANT)"; then \
+		$(PNGQUANT) --force --skip-if-larger --quality=70-95 --strip --ext .png $$new/*.png || \
+			{ s=$$?; test $$s -eq 98 -o $$s -eq 99; }; \
+	else \
+		echo "$@: pngquant was not found: the pictures are not made smaller" >&2; \
 	fi; \
 	cp $$new/*.png "$$images"; \
 	rm -rf $$new
