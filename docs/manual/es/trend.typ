@@ -82,9 +82,16 @@ estaba en pausa, sigue en pausa. El tipo elegido se propone la vez siguiente.
 
 - Los gráficos muestran cada marca como una línea de puntos con su texto, o con su tipo
   si no lo tiene. Los códigos de las posiciones salen de las propias lecturas.
-- Bajo las estadísticas, una línea da las medias de marcha, amplitud y error de batido
-  desde la última marca: el efecto del último ajuste o de la cuerda, sin las lecturas
-  anteriores.
+- Con marcas, las líneas discontinuas de los gráficos son las medias entre una marca y la
+  siguiente, cada una con su número, en lugar de la media de todo el tramo: se ve de un
+  vistazo qué hizo cada ajuste. Un cambio de posición también las separa, para no mezclar
+  posiciones. Donde no hay sitio para el número queda solo la línea.
+- Bajo las estadísticas, una línea compara la marcha, la amplitud y el error de batido
+  antes y después de la última marca, con el cambio entre paréntesis:
+  #ui[«raqueta +2»: marcha +1.2 → +2.0 s/d (+0.8)]. El antes llega hasta la marca anterior,
+  o hasta el inicio. Con varias posiciones, los dos lados son de la actual, y se muestra su
+  código. Si no hay lecturas anteriores a la marca en esa posición, la línea da las medias
+  desde la marca.
 - Tras un ajuste o dar cuerda vuelve a empezar el tiempo de estabilización (consulte
   @settling) al cerrar el diálogo, para dejar fuera las lecturas de un reloj recién
   tocado. Una nota, o #ui[Cancelar], sigue sin él.
@@ -92,8 +99,9 @@ estaba en pausa, sigue en pausa. El tipo elegido se propone la vez siguiente.
   exportados, y se eliminan con un intervalo de la tendencia que las contenga. Si la
   tendencia vuelve a empezar, sus marcas desaparecen con ella.
 
-#note[Marque el ajuste justo después de hacerlo: así las medias desde la marca se
-comparan directamente con las de antes.]
+#note[Mida unos minutos en una posición, ajuste el reloj, marque el ajuste justo después de
+hacerlo y vuelva a medir en la misma posición. Para comparar un servicio completo en varias
+posiciones, use dos tramos (consulte @compare).]
 
 == Estadísticas desde el inicio
 
@@ -298,7 +306,7 @@ mide. Sí puede hacer capturas.
 
 En la parte inferior, tres gráficos comparten un eje de tiempo: marcha, amplitud y error
 de batido. Cada uno tiene una línea discontinua en su media cuando esta cae en el rango
-visible. Una línea vertical con el código de posición (DU, DD, ...) marca cada cambio de
+visible; con marcas de sucesos, una por cada intervalo entre ellas. Una línea vertical con el código de posición (DU, DD, ...) marca cada cambio de
 posición, y una línea de puntos cada marca de suceso (consulte @marks). Los controles
 bajo la página ajustan:
 

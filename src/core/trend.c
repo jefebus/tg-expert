@@ -128,6 +128,12 @@ double trend_stats_mean(const struct trend_stats *s)
 	return s->n ? s->sum / s->n : 0;
 }
 
+double trend_stats_shown_mean(const struct trend_stats *s, int digits)
+{
+	const double steps = pow(10, digits);
+	return round(trend_stats_mean(s) * steps) / steps + 0.0; // -0 + 0 is 0
+}
+
 double trend_stats_sd(const struct trend_stats *s)
 {
 	if(s->n < 2) return 0;
@@ -601,6 +607,67 @@ void trend_stats_since(const struct trend *t, double from_s, struct trend_stats 
 		stats_add(be, x->be);
 		if(x->amp > 0) stats_add(amp, x->amp);
 	}
+}
+
+/* A reading at the end of a zone, the first one if it is empty */
+static void zone_add(struct trend_zone *z, const struct trend_sample *x, int first)
+{
+	if(first) {
+		memset(z, 0, sizeof(*z));
+		z->t0 = x->t;
+		z->position = x->position;
+	}
+	z->t1 = x->t;
+	if(x->settling) return;
+	stats_add(&z->rate, x->rate);
+	stats_add(&z->be, x->be);
+	if(x->amp > 0) stats_add(&z->amp, x->amp);
+}
+
+int trend_zones(const struct trend *t, struct trend_zone **zones)
+{
+	*zones = NULL;
+	struct trend_zone *z = NULL;
+	int n = 0, capacity = 0, mark = 0;
+	for(int i = 0; t && i < t->count; i++) {
+		const struct trend_sample *x = &t->samples[i];
+		int first = !n || x->position != z[n - 1].position;
+		for(; mark < t->mark_count && t->marks[mark].t <= x->t; mark++)
+			first = 1;
+		if(first && n == capacity) {
+			capacity = capacity ? 2 * capacity : 16;
+			struct trend_zone *more = realloc(z, capacity * sizeof(*z));
+			if(!more) {
+				free(z);
+				return 0;
+			}
+			z = more;
+		}
+		if(first) n++;
+		zone_add(&z[n - 1], x, first);
+	}
+	*zones = z;
+	return n;
+}
+
+int trend_mark_effect(const struct trend *t, struct trend_zone *before, struct trend_zone *after)
+{
+	memset(before, 0, sizeof(*before));
+	memset(after, 0, sizeof(*after));
+	if(!t || !t->count || !t->mark_count) return 0;
+	const double at = t->marks[t->mark_count - 1].t;
+	const double from = t->mark_count > 1 ? t->marks[t->mark_count - 2].t : 0;
+	const int position = t->samples[t->count - 1].position;
+	int nb = 0, na = 0;
+	for(int i = 0; i < t->count; i++) {
+		const struct trend_sample *x = &t->samples[i];
+		if(x->t < from || x->position != position) continue;
+		if(x->t < at)
+			zone_add(before, x, !nb++);
+		else
+			zone_add(after, x, !na++);
+	}
+	return before->rate.n && after->rate.n;
 }
 
 int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int count)

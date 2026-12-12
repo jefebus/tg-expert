@@ -85,9 +85,17 @@ time.
 - The graphs show each mark as a dotted line with its text, or its kind
   without one. The codes of the positions are marked from the readings
   themselves.
-- Under the statistics, a line gives the averages of rate, amplitude and beat
-  error since the last mark: the effect of the last adjustment or winding,
-  without the readings before it.
+- With marks, the dashed lines of the graphs are the averages between one mark
+  and the next, each with its number, instead of the average of the whole run:
+  you see at a glance what each adjustment did. A change of position also
+  separates them, so that positions are not mixed. Where there is no room for
+  the number there is only the line.
+- Under the statistics, a line compares rate, amplitude and beat error before
+  and after the last mark, with the change in brackets:
+  #ui[“regulator +2”: rate +1.2 → +2.0 s/d (+0.8)]. Before goes back to the
+  previous mark, or to the start. With several positions, both sides are of the
+  current one, whose code is shown. Without readings before the mark in that
+  position, the line gives the averages since the mark.
 - After an adjustment or winding the settling time starts again (see
   @settling) when the dialog closes, so that the readings of a watch just
   touched are left out. A note, or #ui[Cancel], goes on without it.
@@ -95,8 +103,9 @@ time.
   exported data, and are deleted with a range of the Trend that holds them. If
   the Trend starts over, its marks go with it.
 
-#note[Mark the adjustment right after you make it: the averages since the
-mark then compare directly with those before it.]
+#note[Measure for a few minutes in one position, adjust the watch, mark the
+adjustment right after you make it, and measure again in the same position. To
+compare a whole service in several positions, use two runs (see @compare).]
 
 == Statistics since the start
 
@@ -311,7 +320,7 @@ lost.]
 
 At the bottom, three graphs share a time axis: rate, amplitude and beat error.
 Each has a dashed line for its average when that average is within the visible
-range. A vertical line with the position code (DU, DD, ...) marks each change of position,
+range; with marks of events, one for each stretch between them. A vertical line with the position code (DU, DD, ...) marks each change of position,
 and a dotted line each mark of an event (see @marks). The
 controls below the page set:
 
