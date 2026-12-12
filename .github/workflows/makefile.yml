@@ -149,11 +149,32 @@ jobs:
         include:
           - runner: macos-15
             arch: arm64
+          # Homebrew builds no packages (bottles) for Intel since September 2026, and
+          # compiling GTK and the rest takes hours. This commit of homebrew-core, of
+          # 2026-08-28, still has Intel bottles of everything installed below.
           - runner: macos-15-intel
             arch: x86_64
+            homebrew_core: 270745e99bcdbc7278990d8eb34a4a25c86bbcd1
     steps:
       - uses: actions/checkout@v4
+      - name: Pin Homebrew to the last Intel bottles
+        if: matrix.homebrew_core
+        run: |
+          core="$(brew --repository)/Library/Taps/homebrew/homebrew-core"
+          mkdir -p "$core"
+          git -C "$core" init -q
+          git -C "$core" remote add origin https://github.com/Homebrew/homebrew-core 2>/dev/null || true
+          git -C "$core" fetch -q --depth 1 origin "${{ matrix.homebrew_core }}"
+          git -C "$core" checkout -q --force FETCH_HEAD
+          # Formulae from that commit, and what the runner has is left as it is
+          {
+            echo HOMEBREW_NO_INSTALL_FROM_API=1
+            echo HOMEBREW_NO_AUTO_UPDATE=1
+            echo HOMEBREW_NO_INSTALL_UPGRADE=1
+            echo HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1
+          } >> "$GITHUB_ENV"
       - name: Install dependencies
+        timeout-minutes: 20 # seconds with bottles: longer means it is compiling them
         run: |
           brew install gtk4 portaudio fftw pkg-config \
             autoconf automake libtool gettext dylibbundler \
