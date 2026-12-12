@@ -80,9 +80,16 @@ vorgeschlagen.
 
 - Die Diagramme zeigen jede Marke als gepunktete Linie mit ihrem Text, oder ohne Text mit
   ihrer Art. Die Lagenkürzel ergeben sich aus den Messwerten selbst.
-- Unter der Statistik gibt eine Zeile die Mittelwerte von Gangabweichung, Amplitude und
-  Abfallfehler seit der letzten Marke an: die Wirkung der letzten Regulierung oder des
-  Aufziehens, ohne die Messwerte davor.
+- Mit Marken sind die gestrichelten Linien der Diagramme die Mittelwerte zwischen einer Marke
+  und der nächsten, jeder mit seiner Zahl, statt des Mittelwerts des ganzen Abschnitts: So
+  sehen Sie auf einen Blick, was jede Regulierung bewirkt hat. Auch ein Lagenwechsel trennt
+  sie, damit Lagen nicht vermischt werden. Wo die Zahl keinen Platz hat, bleibt nur die Linie.
+- Unter der Statistik vergleicht eine Zeile Gangabweichung, Amplitude und Abfallfehler vor
+  und nach der letzten Marke, mit der Änderung in Klammern:
+  #ui[„Rücker +2“: Gangabw. +1.2 → +2.0 s/d (+0.8)]. Davor reicht bis zur vorherigen Marke
+  oder bis zum Start zurück. Bei mehreren Lagen gelten beide Seiten für die aktuelle, deren
+  Kürzel angezeigt wird. Ohne Messwerte vor der Marke in dieser Lage gibt die Zeile die
+  Mittelwerte seit der Marke an.
 - Nach einer Regulierung oder dem Aufziehen beginnt die Stabilisierungszeit erneut (siehe
   @settling), wenn der Dialog geschlossen wird, damit die Messwerte einer gerade berührten Uhr
   wegbleiben. Eine Notiz oder #ui[Abbrechen] geht ohne sie weiter.
@@ -90,8 +97,9 @@ vorgeschlagen.
   exportierten Daten und werden mit einem Zeitraum des Verlaufs gelöscht, der sie enthält.
   Beginnt der Verlauf neu, verschwinden seine Marken mit ihm.
 
-#note[Markieren Sie die Regulierung gleich danach: Dann lassen sich die Mittelwerte seit der
-Marke direkt mit denen davor vergleichen.]
+#note[Messen Sie einige Minuten in einer Lage, regulieren Sie die Uhr, markieren Sie die
+Regulierung gleich danach und messen Sie erneut in derselben Lage. Um eine ganze Revision in
+mehreren Lagen zu vergleichen, verwenden Sie zwei Abschnitte (siehe @compare).]
 
 == Statistik seit dem Start
 
@@ -285,7 +293,8 @@ drücken, endet die geführte Messung, und die gemessenen Lagen sind verloren.]
 == Diagramme
 
 Unten teilen sich drei Diagramme eine Zeitachse: Gangabweichung, Amplitude und Abfallfehler. Jedes zeigt
-eine gestrichelte Linie für seinen Mittelwert, wenn dieser im sichtbaren Bereich liegt. Eine senkrechte
+eine gestrichelte Linie für seinen Mittelwert, wenn dieser im sichtbaren Bereich liegt; mit
+Marken von Ereignissen eine für jeden Zeitraum dazwischen. Eine senkrechte
 Linie mit dem Lagenkürzel (DU, DD, ...) markiert jeden Lagenwechsel und eine gepunktete Linie jede
 Marke eines Ereignisses (siehe @marks). Die Bedienelemente unter der Seite
 legen fest:

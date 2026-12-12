@@ -333,6 +333,97 @@ static void test_marks(void)
 	trend_free(t);
 }
 
+/* 60 readings of 2 s: dial up at 10 s/d until 40 s, crown down at 20 s/d until 60 s; then,
+ * adjusted at 60 s, dial up at 2 s/d until 100 s and crown down at 7 s/d. The first reading
+ * of each stretch is settling, far from the others. */
+static struct trend *make_adjusted(void)
+{
+	enum {
+		COUNT = 60
+	};
+	float tm[COUNT], rate[COUNT], amp[COUNT], be[COUNT];
+	int position[COUNT], settling[COUNT];
+	for(int i = 0; i < COUNT; i++) {
+		double x = 2 * i;
+		int adjusted = x >= 60, down = x >= 100 || (x >= 40 && x < 60);
+		tm[i] = x;
+		settling[i] = x == 0 || x == 40 || x == 60 || x == 100;
+		rate[i] = settling[i] ? 500 : adjusted ? (down ? 7 : 2)
+						       : (down ? 20 : 10);
+		amp[i] = down ? 250 : 290;
+		be[i] = adjusted ? 0.1 : 0.6;
+		position[i] = down ? POS_CD : POS_DU;
+	}
+	struct trend *t = trend_new();
+	CHECK(t);
+	t->bph = 28800;
+	t->la = 52;
+	t->nominal_sr = 44100;
+	CHECK(trend_set_samples(t, tm, rate, amp, be, position, settling, COUNT, 120) == 0);
+	return t;
+}
+
+/* The averages as shown: no -0, and a difference that agrees with them */
+static void test_shown_mean(void)
+{
+	struct trend_stats a = {0}, b = {0};
+	CHECK(trend_stats_shown_mean(&a, 1) == 0);
+	trend_stats_add(&a, -0.04);
+	CHECK(trend_stats_shown_mean(&a, 1) == 0 && !signbit(trend_stats_shown_mean(&a, 1)));
+	CHECK(fabs(trend_stats_shown_mean(&a, 2) + 0.04) < 1e-9);
+	// 1.16 and 2.04: shown as 1.2 and 2.0, 0.8 apart and not 0.9
+	struct trend_stats c = {0};
+	trend_stats_add(&b, 1.16);
+	trend_stats_add(&c, 2.04);
+	CHECK(fabs(trend_stats_shown_mean(&c, 1) - trend_stats_shown_mean(&b, 1) - 0.8) < 1e-9);
+}
+
+/* The readings between marks, and before and after the last one */
+static void test_zones(void)
+{
+	struct trend_zone *z, before, after;
+	CHECK(trend_zones(NULL, &z) == 0 && !z);
+	struct trend *t = trend_new();
+	CHECK(t && trend_zones(t, &z) == 0 && !z && !trend_mark_effect(t, &before, &after));
+	trend_free(t);
+
+	// Without marks, one for each position in turn; nothing to compare
+	t = make_adjusted();
+	CHECK(trend_zones(t, &z) == 4 && z[0].position == POS_DU && z[1].position == POS_CD);
+	free(z);
+	CHECK(!trend_mark_effect(t, &before, &after));
+
+	// A mark in the middle of a position splits it; one where it changes adds none
+	CHECK(trend_add_mark(t, 60, TREND_MARK_ADJUST, "regulator -1") == 0);
+	CHECK(trend_zones(t, &z) == 4);
+	free(z);
+	CHECK(trend_add_mark(t, 21, TREND_MARK_NOTE, NULL) == 0);
+	CHECK(trend_zones(t, &z) == 5);
+	CHECK(z[0].t0 == 0 && z[0].t1 == 20 && z[1].t0 == 22 && z[1].t1 == 38);
+	CHECK(z[0].rate.n == 10 && fabs(trend_stats_mean(&z[0].rate) - 10) < 1e-6); // not the settling one
+	CHECK(z[4].t0 == 100 && z[4].rate.n == 9 && fabs(trend_stats_mean(&z[4].rate) - 7) < 1e-6);
+	CHECK(z[4].amp.n == 9 && trend_stats_mean(&z[4].amp) == 250);
+	free(z);
+
+	// The effect of the last mark, in the position of the latest reading: crown down
+	CHECK(trend_mark_effect(t, &before, &after));
+	CHECK(before.position == POS_CD && after.position == POS_CD);
+	CHECK(fabs(trend_stats_mean(&before.rate) - 20) < 1e-6);
+	CHECK(fabs(trend_stats_mean(&after.rate) - 7) < 1e-6);
+	CHECK(fabs(trend_stats_mean(&before.be) - 0.6) < 1e-6);
+	CHECK(fabs(trend_stats_mean(&after.be) - 0.1) < 1e-6);
+
+	// Before goes back to the previous mark only, which leaves no readings crown down
+	CHECK(trend_add_mark(t, 59, TREND_MARK_NOTE, NULL) == 0);
+	CHECK(!trend_mark_effect(t, &before, &after) && !before.rate.n && after.rate.n == 9);
+	// A mark just placed has no readings after it
+	CHECK(trend_add_mark(t, 119, TREND_MARK_WIND, NULL) == 0);
+	CHECK(!trend_mark_effect(t, &before, &after) && !after.rate.n);
+	CHECK(trend_zones(t, &z) == 5);
+	free(z);
+	trend_free(t);
+}
+
 /* Combining runs: the readings and marks of b right after a */
 static void test_append(void)
 {
@@ -385,6 +476,8 @@ int main(void)
 	test_file();
 	test_csv();
 	test_marks();
+	test_zones();
+	test_shown_mean();
 	test_append();
 	return 0;
 }

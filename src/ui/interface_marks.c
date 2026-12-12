@@ -164,7 +164,7 @@ void handle_mark(GtkButton *b, struct main_window *w)
 	tg_box_pack(GTK_BOX(content),
 		tg_help_label_new(_("The run is paused until this closes. After an adjustment or "
 				    "winding the readings settle again, and the Trend page shows "
-				    "the averages since the last mark.")),
+				    "the averages before and after the mark.")),
 		FALSE, FALSE, 0);
 	gtk_widget_grab_focus(md->entry);
 	tg_dialog_open(dialog, mark_answered, md, g_free);

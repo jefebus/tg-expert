@@ -283,6 +283,34 @@ const struct trend_mark *trend_last_mark(const struct trend *t);
  */
 void trend_stats_since(const struct trend *t, double from_s, struct trend_stats *rate,
 	struct trend_stats *amp, struct trend_stats *be);
+
+/* The readings between two marks, in one position: a change of position ends a zone
+ * too, so that its averages never mix positions */
+struct trend_zone {
+	double t0, t1;			  // times of its first and last readings (s), settling ones included
+	int position;			  // enum watch_position
+	struct trend_stats rate, amp, be; // of the settled readings: none if n is 0
+};
+/**
+ * @brief Split the readings at the marks and at the changes of position.
+ * @param t Trend to inspect.
+ * @param zones Receives the zones in order of time, to release with free(); NULL without any.
+ * @return Number of zones; 0 without readings or if memory is short.
+ */
+int trend_zones(const struct trend *t, struct trend_zone **zones);
+/**
+ * @brief Compare the readings before and after the last mark.
+ *
+ * Both sides are of the position of the latest reading, so that a change of position
+ * is not taken for the effect of an adjustment. Before goes back to the previous mark,
+ * or to the start.
+ * @param t Trend to inspect.
+ * @param before Receives the readings before the mark.
+ * @param after Receives the readings from the mark on.
+ * @return Nonzero if there are settled readings on both sides to compare.
+ */
+int trend_mark_effect(
+	const struct trend *t, struct trend_zone *before, struct trend_zone *after);
 /**
  * @brief Add a value to a statistics accumulator.
  * @param s Accumulator.
@@ -295,6 +323,16 @@ void trend_stats_add(struct trend_stats *s, double v);
  * @return Mean, or zero without samples.
  */
 double trend_stats_mean(const struct trend_stats *s);
+/**
+ * @brief Calculate the mean rounded as it is shown.
+ *
+ * The difference of two of them agrees with the two numbers beside it, and a small
+ * negative mean gives 0, not -0.
+ * @param s Statistics to inspect.
+ * @param digits Decimals shown.
+ * @return Rounded mean, or zero without samples.
+ */
+double trend_stats_shown_mean(const struct trend_stats *s, int digits);
 /**
  * @brief Calculate the population standard deviation of an accumulator.
  * @param s Statistics to inspect.

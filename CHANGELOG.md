@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- With marks of events, the Trend graphs show the average between one mark and
+  the next, as a dashed line with its number, so that the effect of each
+  adjustment is seen at a glance. Changes of position separate them too. Also
+  in the PDF report.
+
 ### Changed
 
 - Analysis is faster, with the same readings: recordings at maximum speed and
@@ -12,6 +19,10 @@
   long runs are smaller and faster to write.
 
 - The curves of the Trend are drawn faster, above all in long runs.
+
+- The line of the last mark on the Trend page and in the PDF report compares
+  rate, amplitude and beat error before and after it, in the same position,
+  instead of giving only the averages since the mark.
 
 ## 0.15.0
 
