@@ -76,7 +76,8 @@ In Echtzeit gibt #ui[LIVE abhören] die Audiodatei über das Ausgabegerät wiede
 Mit #ui[Max. Tempo] ist die Analyse meist um ein Vielfaches schneller als in Echtzeit, und es gibt kein Abhören. Die
 Messwerte des Verlaufs sind dieselben wie in Echtzeit, einer je 2 s der Audiodatei, und dieselben wie die von
 `tg-expert-cli`. Auch der Bildschirm wird alle 2 s der Audiodatei aktualisiert, daher springen Gangdiagramm und
-Messwerte.
+Messwerte. Die Dauer hängt von der Länge der Audiodatei, ihrer Abtastrate und dem Computer ab; andere
+aktive Programme verlangsamen die Analyse. Der leichte Modus ist schneller, aber weniger stabil (siehe @modes).
 
 Um von der Kommandozeile mit maximalem Tempo zu importieren, fügen Sie `--max-speed` hinzu:
 `tg-expert --max-speed uhr.flac`. Läuft das Programm bereits, wird die Datei dort mit dem dort gewählten Tempo
