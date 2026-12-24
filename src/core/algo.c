@@ -208,6 +208,22 @@ static void trace_set_tic(struct processing_buffers *p)
 		trace->tic_valid = 1;
 	}
 }
+/* How many lags of the autocorrelation are used: two thirds of the samples, for
+ * compute_period(), or all of them in a short window, where estimate_period() goes further */
+static int correlation_lags(const struct processing_buffers *b)
+{
+	return b->sample_count % 3 || b->sample_count < 3 * b->sample_rate
+		? b->sample_count
+		: b->sample_count / 3 * 2;
+}
+
+/* The length of the FFT of the autocorrelation: the zeros after the samples keep the lags
+ * used free from circular wraparound. The other lags would need more, and are not valid. */
+static int correlation_length(const struct processing_buffers *b)
+{
+	return b->sample_count + correlation_lags(b);
+}
+
 /**
  * @brief Allocate the signal-processing buffers and FFTW plans.
  *
@@ -218,6 +234,7 @@ static void trace_set_tic(struct processing_buffers *p)
  */
 void setup_buffers(struct processing_buffers *b)
 {
+	const int length = correlation_length(b);
 	b->samples = fftwf_malloc(2 * b->sample_count * sizeof(float));
 	b->samples_sc = tg_malloc(2 * b->sample_count * sizeof(float));
 	b->waveform = tg_malloc(2 * b->sample_rate * sizeof(float));
@@ -225,22 +242,23 @@ void setup_buffers(struct processing_buffers *b)
 	b->smooth_count = 0;
 	b->waveform_sc = tg_malloc(2 * b->sample_rate * sizeof(float));
 	b->fft = fftwf_malloc((b->sample_count + 1) * sizeof(fftwf_complex));
-	b->sc_fft = fftwf_malloc((b->sample_count + 1) * sizeof(fftwf_complex));
+	b->sc_fft = fftwf_malloc((b->sample_rate + 1) * sizeof(fftwf_complex));
 	b->tic_wf = fftwf_malloc(b->sample_rate * sizeof(float));
 	b->slice_wf = fftwf_malloc(b->sample_rate * sizeof(float));
 	b->tic_fft = fftwf_malloc((b->sample_rate / 2 + 1) * sizeof(fftwf_complex));
+	b->toc_fft = fftwf_malloc((b->sample_rate / 2 + 1) * sizeof(fftwf_complex));
 	b->slice_fft = fftwf_malloc((b->sample_rate / 2 + 1) * sizeof(fftwf_complex));
+	b->match_fft = fftwf_malloc((b->sample_rate / 2 + 1) * sizeof(fftwf_complex));
 	b->tic_c = tg_malloc(2 * b->sample_count * sizeof(float));
-	b->plan_a = fftwf_plan_dft_r2c_1d(2 * b->sample_count, b->samples, b->fft, FFTW_ESTIMATE);
-	b->plan_b =
-		fftwf_plan_dft_c2r_1d(2 * b->sample_count, b->sc_fft, b->samples_sc, FFTW_ESTIMATE);
+	b->plan_a = fftwf_plan_dft_r2c_1d(length, b->samples, b->fft, FFTW_ESTIMATE);
+	b->plan_b = fftwf_plan_dft_c2r_1d(length, b->fft, b->samples_sc, FFTW_ESTIMATE);
 	b->plan_c =
 		fftwf_plan_dft_r2c_1d(2 * b->sample_rate, b->waveform, b->sc_fft, FFTW_ESTIMATE);
 	b->plan_d =
 		fftwf_plan_dft_c2r_1d(2 * b->sample_rate, b->sc_fft, b->waveform_sc, FFTW_ESTIMATE);
 	b->plan_e = fftwf_plan_dft_r2c_1d(b->sample_rate, b->tic_wf, b->tic_fft, FFTW_ESTIMATE);
 	b->plan_f = fftwf_plan_dft_r2c_1d(b->sample_rate, b->slice_wf, b->slice_fft, FFTW_ESTIMATE);
-	b->plan_g = fftwf_plan_dft_c2r_1d(b->sample_rate, b->slice_fft, b->slice_wf, FFTW_ESTIMATE);
+	b->plan_g = fftwf_plan_dft_c2r_1d(b->sample_rate, b->match_fft, b->slice_wf, FFTW_ESTIMATE);
 	b->hpf = tg_malloc(sizeof(struct filter));
 	make_hp(b->hpf, algorithm_parameters[ALG_FILTER] / b->sample_rate);
 	b->lpf = tg_malloc(sizeof(struct filter));
@@ -276,7 +294,9 @@ void pb_destroy(struct processing_buffers *b)
 	fftwf_free(b->tic_wf);
 	fftwf_free(b->slice_wf);
 	fftwf_free(b->tic_fft);
+	fftwf_free(b->toc_fft);
 	fftwf_free(b->slice_fft);
+	fftwf_free(b->match_fft);
 	free(b->tic_c);
 	fftwf_destroy_plan(b->plan_a);
 	fftwf_destroy_plan(b->plan_b);
@@ -557,13 +577,15 @@ static void noise_suppressor(struct processing_buffers *p)
 	float k = a[j / 2];
 	const double limit = algorithm_parameters[ALG_NOISE_THRESHOLD] * k;
 
-	for(i = 0; i < p->sample_count; i++) {
-		int j = i - window / 2;
-		j = j < 0 ? 0 : j > p->sample_count - window ? p->sample_count - window
-							     : j;
-		/* Remove samples exceeding the configured multiple of the reference level. */
-		if(b[j] > limit) p->samples[i] = 0;
-	}
+	/* Remove samples exceeding the configured multiple of the reference level. The first
+	 * and last ones take the level of the nearest whole window. */
+	const int before = window / 2, last = p->sample_count - window;
+	for(i = 0; i < before; i++)
+		if(b[0] > limit) p->samples[i] = 0;
+	for(i = 0; i <= last; i++)
+		p->samples[i + before] = b[i] > limit ? 0 : p->samples[i + before];
+	for(i = last + before + 1; i < p->sample_count; i++)
+		if(b[last] > limit) p->samples[i] = 0;
 }
 
 /**
@@ -595,8 +617,12 @@ static void prepare_envelope(struct processing_buffers *b, int run_noise_suppres
 	run_filter(b->lpf, b->samples, b->sample_count);
 	trace_samples(b, TRACE_ENVELOPE);
 
-	double average = 0;
-	for(i = 0; i < b->sample_count; i++)
+	double sums[4] = {0}; // side by side: each addition would wait for the one before
+	for(i = 0; i + 4 <= b->sample_count; i += 4)
+		for(int lane = 0; lane < 4; lane++)
+			sums[lane] += b->samples[i + lane];
+	double average = sums[0] + sums[1] + sums[2] + sums[3];
+	for(; i < b->sample_count; i++)
 		average += b->samples[i];
 	/* Remove the envelope DC level before autocorrelation. */
 	average /= b->sample_count;
@@ -624,15 +650,19 @@ static void prepare_data(struct processing_buffers *b, int run_noise_suppressor)
 {
 	prepare_envelope(b, run_noise_suppressor);
 	/* Zero-padding prevents circular wraparound from contaminating the autocorrelation. */
+	const int length = correlation_length(b);
 	memset(b->samples + b->sample_count, 0, b->sample_count * sizeof(float));
 	fftwf_execute(b->plan_a);
-	for(int i = 0; i < b->sample_count + 1; i++)
+	for(int i = 0; i < length / 2 + 1; i++)
 		/* The power spectrum transforms back into the linear autocorrelation sequence. */
-		b->sc_fft[i] = crealf(b->fft[i]) * crealf(b->fft[i]) +
+		b->fft[i] = crealf(b->fft[i]) * crealf(b->fft[i]) +
 			cimagf(b->fft[i]) * cimagf(b->fft[i]);
 	fftwf_execute(b->plan_b);
 
-	if(b->trace && b->debug) memcpy(b->debug, b->samples_sc, b->sample_count * sizeof(float));
+	if(b->trace && b->debug) {
+		b->debug_size = correlation_lags(b);
+		memcpy(b->debug, b->samples_sc, b->debug_size * sizeof(float));
+	}
 }
 
 /**
@@ -923,10 +953,43 @@ static float tmean(float *x, int n)
 
 #define TMEAN_LANES 8 // phase positions averaged at once
 
+#define TMEAN_TAKEN 4 // highest values taken out in each pass
+
+/* Leave the highest value of each lane in high and the other one in low. Two loops over
+ * arrays of their own: compilers turn them into vector instructions, not so a swap. */
+static inline void sort_lanes(float *high, float *low)
+{
+	float highest[TMEAN_LANES];
+	for(int lane = 0; lane < TMEAN_LANES; lane++)
+		highest[lane] = high[lane] > low[lane] ? high[lane] : low[lane];
+	for(int lane = 0; lane < TMEAN_LANES; lane++)
+		low[lane] = high[lane] > low[lane] ? low[lane] : high[lane];
+	memcpy(high, highest, sizeof(highest));
+}
+
+/* Take the TMEAN_TAKEN highest values of every lane out of the first n: they go to the end,
+ * and the others move together. */
+static void take_highest(float (*x)[TMEAN_LANES], int n)
+{
+	float top[TMEAN_TAKEN][TMEAN_LANES];
+	for(int k = 0; k < TMEAN_TAKEN; k++)
+		for(int lane = 0; lane < TMEAN_LANES; lane++)
+			top[k][lane] = -INFINITY;
+	for(int i = 0; i < n; i++) {
+		float rest[TMEAN_LANES];
+		memcpy(rest, x[i], sizeof(rest));
+		for(int k = 0; k < TMEAN_TAKEN; k++)
+			sort_lanes(top[k], rest);
+		if(i >= TMEAN_TAKEN) memcpy(x[i - TMEAN_TAKEN], rest, sizeof(rest));
+	}
+	for(int k = 0; k < TMEAN_TAKEN; k++)
+		memcpy(x[n - 1 - k], top[k], sizeof(top[k]));
+}
+
 /**
  * @brief Trimmed means, as tmean(), of several phase positions at once.
  *
- * Each pass takes the highest value left in every lane to the end of the list. The
+ * Each pass takes the highest values left in every lane to the end of the list. The
  * same few operations for all the lanes, without branches, let the compiler use
  * vector instructions: it is much faster than one selection after another.
  *
@@ -938,7 +1001,10 @@ static void tmean_lanes(float (*x)[TMEAN_LANES], int n, float *out)
 {
 	int excluded = (n * (int)algorithm_parameters[ALG_TRIM] + 99) / 100;
 	if(excluded >= n) excluded = n - 1;
-	for(int last = n - 1; last >= n - excluded; last--) {
+	int last = n - 1;
+	for(; last + 1 - TMEAN_TAKEN >= n - excluded && last >= TMEAN_TAKEN; last -= TMEAN_TAKEN)
+		take_highest(x, last + 1);
+	for(; last >= n - excluded; last--) {
 		float highest[TMEAN_LANES];
 		memcpy(highest, x[0], sizeof(highest));
 		for(int i = 1; i <= last; i++)
@@ -970,18 +1036,28 @@ static void compute_phase(struct processing_buffers *p, double period)
 {
 	int i;
 	double x = 0, y = 0;
-	for(i = 0; i < period; i++) {
-		int j;
-		/* Start one phase bin of the folded periodic waveform. */
-		p->waveform[i] = 0;
-		for(j = 0;; j++) {
-			int n = round_index(i + j * period);
-			if(n >= p->sample_count) break;
-			/* Average samples occupying the same phase in successive periods. */
-			p->waveform[i] += p->samples[n];
-		}
-		p->waveform[i] /= j;
+	const int size = (int)ceil(period);
+	int whole = 0;
+	float *partial = p->waveform_sc; // how many of the last periods, cut short, have each phase
+	memset(p->waveform, 0, size * sizeof(float));
+	memset(partial, 0, size * sizeof(float));
+	/* Average samples occupying the same phase in successive periods: one period after
+	 * another, in the order of the memory. */
+	for(int j = 0;; j++) {
+		const int start = round_index(j * period);
+		const int count = MIN(size, p->sample_count - start);
+		if(count <= 0) break;
+		const float *samples = p->samples + start;
+		for(i = 0; i < count; i++)
+			p->waveform[i] += samples[i];
+		if(count == size)
+			whole++;
+		else
+			for(i = 0; i < count; i++)
+				partial[i]++;
 	}
+	for(i = 0; i < size; i++)
+		p->waveform[i] /= whole + partial[i];
 	for(i = 0; i < period; i++) {
 		double a = i * 2 * M_PI / period;
 		x += p->waveform[i] * cos(a);
@@ -989,6 +1065,23 @@ static void compute_phase(struct processing_buffers *p, double period)
 	}
 	/* Convert the fundamental Fourier vector into the folding offset. */
 	p->phase = period * (M_PI + atan2(y, x)) / (2 * M_PI);
+}
+
+/* The trimmed means of TMEAN_LANES phase positions from first on, all of them before the
+ * end of the period: neighbours in the phase are neighbours in every period. Returns 0 if
+ * the samples end between them, and then some have one value more than others. */
+static int fold_neighbours(const struct processing_buffers *p, double period, double first,
+	float (*bins)[TMEAN_LANES], float *means)
+{
+	int count, n;
+	for(count = 0;; count++) {
+		n = round_index(first + count * period);
+		if(n + TMEAN_LANES > p->sample_count) break;
+		memcpy(bins[count], p->samples + n, sizeof(bins[count]));
+	}
+	if(n < p->sample_count || count < 2) return 0;
+	tmean_lanes(bins, count, means);
+	return 1;
 }
 
 /**
@@ -1010,32 +1103,21 @@ static void compute_waveform(struct processing_buffers *p, double period)
 	const int most = (int)ceil(1.0 + p->sample_count / period);
 	float bin[most], bins[most][TMEAN_LANES];
 	for(i = 0; i < wf_size;) {
-		/* Collect all samples occupying one phase position across repeated beats. */
-		int counts[TMEAN_LANES] = {0};
-		const int lanes = MIN(TMEAN_LANES, wf_size - i);
-		int even = lanes == TMEAN_LANES;
-		for(int lane = 0; lane < lanes; lane++) {
-			double k = fmod(i + lane + p->phase, period);
-			int j;
-			for(j = 0;; j++) {
-				int n = round_index(k + j * period);
-				if(n >= p->sample_count) break;
-				bins[j][lane] = p->samples[n];
-			}
-			counts[lane] = j;
-			even = even && j == counts[0];
+		/* Collect all samples occupying one phase position across repeated beats. The
+		 * lower-four-quintile mean rejects occasional non-repeating impacts. */
+		const double k = fmod(i + p->phase, period);
+		if(i + TMEAN_LANES <= wf_size && k + TMEAN_LANES <= period &&
+			fold_neighbours(p, period, k, bins, p->waveform + i)) {
+			i += TMEAN_LANES;
+			continue;
 		}
-		/* Use the lower-four-quintile mean to reject occasional non-repeating impacts. */
-		if(even && counts[0] > 1) {
-			tmean_lanes(bins, counts[0], p->waveform + i);
-		} else {
-			for(int lane = 0; lane < lanes; lane++) {
-				for(int j = 0; j < counts[lane]; j++)
-					bin[j] = bins[j][lane];
-				p->waveform[i + lane] = tmean(bin, counts[lane]);
-			}
+		int j;
+		for(j = 0;; j++) {
+			int n = round_index(k + j * period);
+			if(n >= p->sample_count) break;
+			bin[j] = p->samples[n];
 		}
-		i += lanes;
+		p->waveform[i++] = tmean(bin, j);
 	}
 
 	int step = ceil(wf_size / 100);
@@ -1263,57 +1345,73 @@ static int compute_parameters(struct processing_buffers *p)
 	return 0;
 }
 
+/* What do_locate_events() looks for: the sounds of one polarity */
+struct event_template {
+	const float *waveform; // tic or toc template
+	fftwf_complex *fft;    // its transform
+	float *matches;	       // receives the correlation with the samples
+	int last;	       // predicted position of the latest event
+	int offset;	       // template timing correction
+	unsigned char tictoc;  // polarity label stored with each event
+};
+
 /**
- * @brief Locate repeated events of one tic/toc polarity by template correlation.
+ * @brief Locate repeated events of both polarities by template correlation.
  *
- * A half-cycle template is correlated against successive audio slices, and each predicted
- * event is searched within a narrow window around the period estimate.
+ * The half-cycle templates are correlated against successive audio slices, transformed
+ * only once for both, and each predicted event is searched within a narrow window around
+ * the period estimate.
  *
- * @param events Output event candidates.
+ * @param events Output event candidates: count of the first polarity, then of the second.
  * @param p Processing context.
- * @param waveform Tic or toc template.
- * @param last Predicted position of the latest event.
- * @param offset Template timing correction.
- * @param count Number of events to locate.
- * @param tictoc Polarity label stored with each event.
+ * @param templates The two polarities.
+ * @param count Number of events to locate of each.
  */
 static void do_locate_events(struct detected_event *events, struct processing_buffers *p,
-	float *waveform, int last, int offset, int count, unsigned char tictoc)
+	const struct event_template templates[2], int count)
 {
 	int i;
-	double tolerance = p->sample_rate * algorithm_parameters[ALG_EVENT_SEARCH] / 1000;
-	/* Zero-pad the selected half-cycle template to one second. */
-	memset(p->tic_wf, 0, p->sample_rate * sizeof(float));
-	for(i = 0; i < floor(p->period) / 2; i++)
-		p->tic_wf[i] = waveform[i];
-	fftwf_execute(p->plan_e);
-
-	int s;
-	memset(p->tic_c, 0, p->sample_count * sizeof(float));
-	for(s = p->sample_count - p->sample_rate / 2; s >= 0; s -= p->sample_rate / 2) {
-		for(i = 0; i < p->sample_rate; i++)
-			p->slice_wf[i] = p->samples[i + s];
-		fftwf_execute(p->plan_f);
-		for(i = 0; i < p->sample_rate / 2 + 1; i++)
-			/* Form FFT cross-correlation between the template and each audio slice. */
-			p->slice_fft[i] = times_conj(p->slice_fft[i], p->tic_fft[i]);
-		fftwf_execute(p->plan_g);
-		for(i = 0; i < p->sample_rate / 2; i++)
-			p->tic_c[i + s] = p->slice_wf[i];
-		/* Search each predicted event within the configured tolerance. */
-		if(s < last - offset - (count - 1) * p->period - tolerance) break;
+	const double tolerance = p->sample_rate * algorithm_parameters[ALG_EVENT_SEARCH] / 1000;
+	for(int k = 0; k < 2; k++) {
+		/* Zero-pad the selected half-cycle template to one second. */
+		memset(p->tic_wf, 0, p->sample_rate * sizeof(float));
+		for(i = 0; i < floor(p->period) / 2; i++)
+			p->tic_wf[i] = templates[k].waveform[i];
+		fftwf_execute_dft_r2c(p->plan_e, p->tic_wf, templates[k].fft);
+		memset(templates[k].matches, 0, p->sample_count * sizeof(float));
 	}
 
-	for(i = 0; i < count; i++) {
-		int a = round(last - offset - i * p->period - tolerance);
-		int b = round(last - offset - i * p->period + tolerance);
-		/* Attach the tic/toc polarity to the located event. */
-		events[i].tictoc = tictoc;
-		if(a < 0 || b >= p->sample_count - p->period / 2)
-			events[i].pos = -1;
-		else {
-			int peak = peak_detector(p->tic_c, a, b);
-			events[i].pos = peak >= 0 ? offset + peak : -1;
+	int done[2] = {0};
+	for(int s = p->sample_count - p->sample_rate / 2; s >= 0 && !(done[0] && done[1]);
+		s -= p->sample_rate / 2) {
+		memcpy(p->slice_wf, p->samples + s, p->sample_rate * sizeof(float));
+		fftwf_execute(p->plan_f);
+		for(int k = 0; k < 2; k++) {
+			const struct event_template *t = &templates[k];
+			if(done[k]) continue;
+			for(i = 0; i < p->sample_rate / 2 + 1; i++)
+				/* Form FFT cross-correlation between the template and each audio slice. */
+				p->match_fft[i] = times_conj(p->slice_fft[i], t->fft[i]);
+			fftwf_execute(p->plan_g);
+			memcpy(t->matches + s, p->slice_wf, p->sample_rate / 2 * sizeof(float));
+			/* Search each predicted event within the configured tolerance. */
+			done[k] = s < t->last - t->offset - (count - 1) * p->period - tolerance;
+		}
+	}
+
+	for(int k = 0; k < 2; k++) {
+		const struct event_template *t = &templates[k];
+		for(i = 0; i < count; i++, events++) {
+			int a = round(t->last - t->offset - i * p->period - tolerance);
+			int b = round(t->last - t->offset - i * p->period + tolerance);
+			/* Attach the tic/toc polarity to the located event. */
+			events->tictoc = t->tictoc;
+			if(a < 0 || b >= p->sample_count - p->period / 2)
+				events->pos = -1;
+			else {
+				int peak = peak_detector(t->matches, a, b);
+				events->pos = peak >= 0 ? t->offset + peak : -1;
+			}
 		}
 	}
 }
@@ -1338,13 +1436,20 @@ static void locate_events(struct processing_buffers *p)
 	struct detected_event events[2 * count];
 	int half = p->tic < p->period / 2 ? 0 : round(p->period / 2);
 	/* Correct the template phase for unequal tic and toc lift times. */
-	int offset = p->tic - half - (p->tic_pulse - p->toc_pulse) / 2;
-	do_locate_events(events, p, p->waveform + half,
-		(int)(p->last_tic + p->sample_count - p->timestamp), offset, count, 1);
+	const struct event_template tic = {.waveform = p->waveform + half,
+		.fft = p->tic_fft,
+		.matches = p->tic_c,
+		.last = (int)(p->last_tic + p->sample_count - p->timestamp),
+		.offset = p->tic - half - (p->tic_pulse - p->toc_pulse) / 2,
+		.tictoc = 1};
 	half = p->toc < p->period / 2 ? 0 : round(p->period / 2);
-	offset = p->toc - half - (p->toc_pulse - p->tic_pulse) / 2;
-	do_locate_events(events + count, p, p->waveform + half,
-		(int)(p->last_toc + p->sample_count - p->timestamp), offset, count, 0);
+	const struct event_template toc = {.waveform = p->waveform + half,
+		.fft = p->toc_fft,
+		.matches = p->tic_c + p->sample_count,
+		.last = (int)(p->last_toc + p->sample_count - p->timestamp),
+		.offset = p->toc - half - (p->toc_pulse - p->tic_pulse) / 2,
+		.tictoc = 0};
+	do_locate_events(events, p, (const struct event_template[2]){tic, toc}, count);
 	/* Merge both pallet directions into chronological order. */
 	qsort(events, 2 * count, sizeof(struct detected_event), detected_event_cmp);
 
@@ -1964,7 +2069,7 @@ static void compute_cal(struct calibration_data *cd)
  * @param la Lift angle in degrees.
  * @param light Nonzero to skip sustained-noise suppression.
  */
-void process(struct processing_buffers *p, int bph, double la, int light)
+void process_period(struct processing_buffers *p, int bph, int light)
 {
 	/* Clear any alternative period candidate from the previous processing block. */
 	p->candidate_period = 0;
@@ -2014,10 +2119,21 @@ void process(struct processing_buffers *p, int bph, double la, int light)
 		return;
 	}
 	trace_set_tic(p);
+}
+
+void process_beats(struct processing_buffers *p, double la)
+{
+	if(!p->ready) return;
 	/* Measure acoustic lift times and infer balance amplitude from the configured lift angle. */
 	compute_amplitude(p, la);
 	/* Locate individual tic and toc occurrences for the trace. */
 	locate_events(p);
+}
+
+void process(struct processing_buffers *p, int bph, double la, int light)
+{
+	process_period(p, bph, light);
+	process_beats(p, la);
 }
 
 /* The latest beat at or before now of those one period apart, one of them at last */

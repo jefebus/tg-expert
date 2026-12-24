@@ -74,14 +74,13 @@ static void fill_buffers(struct processing_buffers *ps, int count, int light, ui
 struct step_job {
 	struct processing_buffers *p;
 	int bph;
-	double la;
 	int light;
 };
 
 static void *step_thread(void *data)
 {
 	struct step_job *job = data;
-	process(job->p, job->bph, job->la, job->light);
+	process_period(job->p, job->bph, job->light);
 	return NULL;
 }
 
@@ -89,13 +88,13 @@ static void *step_thread(void *data)
  * and the others in threads of their own. The steps of a cycle do not depend
  * on each other: they share only their inputs, set before. Returns 1 if the
  * threads could not be started (nothing has been processed then). */
-static int process_steps_parallel(struct processing_buffers *p, int bph, double la, int light)
+static int process_steps_parallel(struct processing_buffers *p, int bph, int light)
 {
 	pthread_t threads[NSTEPS - 1];
 	struct step_job jobs[NSTEPS - 1];
 	int started = 0;
 	for(int i = 0; i < NSTEPS - 1; i++) {
-		jobs[i] = (struct step_job){.p = &p[i], .bph = bph, .la = la, .light = light};
+		jobs[i] = (struct step_job){.p = &p[i], .bph = bph, .light = light};
 		if(pthread_create(&threads[i], NULL, step_thread, &jobs[i])) break;
 		started++;
 	}
@@ -105,7 +104,7 @@ static int process_steps_parallel(struct processing_buffers *p, int bph, double 
 		// The steps already done are processed again, in order, by the caller
 		return 1;
 	}
-	process(&p[NSTEPS - 1], bph, la, light);
+	process_period(&p[NSTEPS - 1], bph, light);
 	for(int i = 0; i < NSTEPS - 1; i++)
 		pthread_join(threads[i], NULL);
 	return 0;
@@ -146,13 +145,13 @@ int analyze_pa_data(
 	int parallel = 0; // in order, so that the debug messages of a step stay together
 #else
 	int parallel =
-		!algorithm_trace_enabled() && !process_steps_parallel(p, bph, la, pd->is_light);
+		!algorithm_trace_enabled() && !process_steps_parallel(p, bph, pd->is_light);
 #endif
 	for(i = 0; i < NSTEPS; i++) {
 		if(!parallel) {
 			debug("-- step %d: %.0f s window\n", i,
 				(double)p[i].sample_count / p[i].sample_rate);
-			process(&p[i], bph, la, pd->is_light);
+			process_period(&p[i], bph, pd->is_light);
 		}
 		if(!p[i].period_ready) break;
 		debug("step %d : %f +- %f\n", i, p[i].period / p[i].sample_rate,
@@ -166,6 +165,8 @@ int analyze_pa_data(
 	reject_inconsistent_periods(p, reference_period);
 	int selected = select_best_ready_buffer(p);
 	if(selected >= 0) {
+		// The other steps were only needed to choose this one
+		process_beats(&p[selected], la);
 		*last_tic = p[selected].last_tic;
 		*last_toc = p[selected].last_toc;
 		*last_period = p[selected].period;

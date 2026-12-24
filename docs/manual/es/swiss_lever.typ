@@ -113,7 +113,9 @@ Esta transformación hace más robusta la detección, pero también significa qu
 
 === Marcha y período
 
-El programa calcula la autocorrelación de la envolvente. Una señal periódica se parece a sí misma cuando se desplaza un número de muestras igual a su período, así que la autocorrelación contiene picos repetidos.
+El programa calcula la autocorrelación de la envolvente. Una señal periódica se parece a sí misma cuando se desplaza un número de muestras igual a su período, así que la autocorrelación contiene picos repetidos. Los desplazamientos examinados llegan a dos tercios del sonido analizado, de modo que cada uno compara al menos un tercio de él.
+
+En cada ciclo, el período y el batido se buscan a la vez en cuatro duraciones de sonido. Se elige la más larga que tenga un período estable, y la amplitud y los batidos individuales se obtienen solo de ella.
 
 Cuando se selecciona la frecuencia de batido, el algoritmo busca alrededor del período esperado. Un reloj de 28800 bph hace ocho batidos por segundo:
 
