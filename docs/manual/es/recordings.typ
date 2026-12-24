@@ -89,7 +89,9 @@ Con #ui[Velocidad máx.], el análisis suele ser muchas veces más rápido que e
 y no hay escucha. Las lecturas de la tendencia son las mismas que en tiempo real, una por
 cada 2 s del archivo, y las mismas que las de `tg-expert-cli`. La pantalla también se
 actualiza cada 2 s del archivo, así que el diagrama de marcha y las lecturas avanzan a
-saltos.
+saltos. Lo que tarda depende de la duración del archivo, de su frecuencia de muestreo y
+del ordenador; otros programas en uso lo retrasan. El modo ligero es más rápido, pero
+menos estable (consulte @modes).
 
 Para importar a velocidad máxima desde la línea de comandos, añada `--max-speed`:
 `tg-expert --max-speed reloj.flac`. Si el programa ya está abierto, el archivo se importa

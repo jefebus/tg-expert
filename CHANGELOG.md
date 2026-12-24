@@ -54,6 +54,9 @@
   drawn again only with new readings, and readings on the same spot once. PDF
   reports of long runs are smaller and faster to write.
 
+- Recordings are analyzed in about 30% less time at maximum speed and with
+  `tg-expert-cli`, with the same readings.
+
 ### Fixed
 
 - Tic and toc no longer swap places when the signal locks onto a harmonic.

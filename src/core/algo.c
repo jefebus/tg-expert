@@ -404,28 +404,56 @@ static float vmax(float *v, int a, int b, int *i_max)
 	return max;
 }
 
-/* Choose pivot: use median of first, last, middle elements */
+/* a times the conjugate of b, without the checks for infinities that the compiler adds
+ * to the product of two complex numbers */
+static inline float complex times_conj(float complex a, float complex b)
+{
+	const float ar = crealf(a), ai = cimagf(a), br = crealf(b), bi = cimagf(b);
+	return (ar * br + ai * bi) + (ai * br - ar * bi) * I;
+}
+
+/* Lists shorter than this take their pivot from the first, middle and last values */
+#define PIVOT_SCATTER_MIN 64
+
+/* round() for x >= 0, without a call for each sample of the folding loops */
+static inline int round_index(double x)
+{
+	const int n = (int)x;
+	return n + (x - n >= .5);
+}
+
 /**
  * @brief Select a median-of-three pivot for quickselect.
  *
- * The pivot strategy avoids poor partitions for ordered or nearly ordered signal-level
- * samples.
+ * In a long list the three are taken at scattered positions. The correlation peaks are
+ * smooth hills: with the first, middle and last values of one, nearly every partition
+ * discarded a few samples only, and a selection took 25 times longer than it should.
  *
  * @param x Input values.
  * @param l Left index.
  * @param r Right index.
+ * @param seed State of the scattered positions, changed by each call.
  * @return Index of the selected pivot.
  */
-static int pivot(const float *x, int l, int r)
+static int pivot(const float *x, int l, int r, uint32_t *seed)
 {
-	const int m = (l + r) / 2;
-	if(x[l] < x[r]) {
-		if(x[m] <= x[l]) return l;
-		if(x[m] >= x[r]) return r;
+	int a = l, m = (l + r) / 2, b = r;
+	if(r - l >= PIVOT_SCATTER_MIN) {
+		const uint32_t n = (uint32_t)(r - l + 1);
+		*seed = *seed * 1664525u + 1013904223u;
+		a = l + (int)(((uint64_t)*seed * n) >> 32);
+		*seed = *seed * 1664525u + 1013904223u;
+		m = l + (int)(((uint64_t)*seed * n) >> 32);
+		*seed = *seed * 1664525u + 1013904223u;
+		b = l + (int)(((uint64_t)*seed * n) >> 32);
+	}
+	if(x[a] < x[b]) {
+		if(x[m] <= x[a]) return a;
+		if(x[m] >= x[b]) return b;
 		return m;
 	} else {
-		if(x[m] <= x[r]) return r;
-		if(x[m] >= x[l]) return l;
+		if(x[m] <= x[b]) return b;
+		if(x[m] >= x[a]) return a;
 		return m;
 	}
 }
@@ -439,8 +467,7 @@ static int pivot(const float *x, int l, int r)
  * same as, a quicksort.  If we avoid worst case behavior in choice of pivots,
  * it's O(n) rather than O(n log n) like quicksort.
  *
- * This uses the "median of three" pivot strategy.  I also tried simpler ones,
- * like always use the last element, but this benchmarked faster.
+ * This uses the "median of three" pivot strategy, see pivot().
  *
  * @param[in,out] x The values to partition.
  * @param[in] n The number of values.
@@ -450,6 +477,7 @@ static int pivot(const float *x, int l, int r)
 static void quickselect(float *x, int n, int k)
 {
 	int l = 0, r = n - 1;
+	uint32_t seed = 1; // always the same: the results do not depend on the run
 	while(1) {
 		if(l == r) return;
 		if(r - l == 1) {
@@ -462,19 +490,20 @@ static void quickselect(float *x, int n, int k)
 			return;
 		}
 
-		int p = pivot(x, l, r);
+		int p = pivot(x, l, r, &seed);
 		const float pv = x[p];
 		x[p] = x[r];
 		p = l;
 		/* Partition:  Everything greater than pv at start, then pv at
-		 * position p, then everything smaller.  */
+		 * position p, then everything smaller.  Without a branch: half of
+		 * them would be mispredicted, which took most of the time.  */
 		int i;
 		for(i = l; i < r; i++) {
-			if(x[i] > pv) {
-				float t = x[i];
-				x[i] = x[p];
-				x[p++] = t;
-			}
+			const float t = x[i], first = x[p];
+			const int greater = t > pv;
+			x[i] = greater ? first : t;
+			x[p] = greater ? t : first;
+			p += greater;
 		}
 		/* Swap pivot value into position p */
 		x[r] = x[p];
@@ -526,13 +555,14 @@ static void noise_suppressor(struct processing_buffers *p)
 	/* Use the median section maximum as a robust background reference. */
 	quickselect(a, j, j / 2);
 	float k = a[j / 2];
+	const double limit = algorithm_parameters[ALG_NOISE_THRESHOLD] * k;
 
 	for(i = 0; i < p->sample_count; i++) {
 		int j = i - window / 2;
 		j = j < 0 ? 0 : j > p->sample_count - window ? p->sample_count - window
 							     : j;
 		/* Remove samples exceeding the configured multiple of the reference level. */
-		if(b[j] > algorithm_parameters[ALG_NOISE_THRESHOLD] * k) p->samples[i] = 0;
+		if(b[j] > limit) p->samples[i] = 0;
 	}
 }
 
@@ -589,7 +619,8 @@ static void prepare_data(struct processing_buffers *b, int run_noise_suppressor)
 	fftwf_execute(b->plan_a);
 	for(i = 0; i < b->sample_count + 1; i++)
 		/* The power spectrum transforms back into the linear autocorrelation sequence. */
-		b->sc_fft[i] = b->fft[i] * conj(b->fft[i]);
+		b->sc_fft[i] = crealf(b->fft[i]) * crealf(b->fft[i]) +
+			cimagf(b->fft[i]) * cimagf(b->fft[i]);
 	fftwf_execute(b->plan_b);
 
 	if(b->trace && b->debug) memcpy(b->debug, b->samples_sc, b->sample_count * sizeof(float));
@@ -881,6 +912,42 @@ static float tmean(float *x, int n)
 	}
 }
 
+#define TMEAN_LANES 8 // phase positions averaged at once
+
+/**
+ * @brief Trimmed means, as tmean(), of several phase positions at once.
+ *
+ * Each pass takes the highest value left in every lane to the end of the list. The
+ * same few operations for all the lanes, without branches, let the compiler use
+ * vector instructions: it is much faster than one selection after another.
+ *
+ * @param x Lists of n values, side by side; reordered.
+ * @param n Number of values of each list.
+ * @param out Receives the means.
+ */
+static void tmean_lanes(float (*x)[TMEAN_LANES], int n, float *out)
+{
+	int excluded = (n * (int)algorithm_parameters[ALG_TRIM] + 99) / 100;
+	if(excluded >= n) excluded = n - 1;
+	for(int last = n - 1; last >= n - excluded; last--) {
+		float highest[TMEAN_LANES];
+		memcpy(highest, x[0], sizeof(highest));
+		for(int i = 1; i <= last; i++)
+			for(int lane = 0; lane < TMEAN_LANES; lane++) {
+				const float a = highest[lane], b = x[i][lane];
+				x[i - 1][lane] = a < b ? a : b;
+				highest[lane] = a > b ? a : b;
+			}
+		memcpy(x[last], highest, sizeof(highest));
+	}
+	double sum[TMEAN_LANES] = {0};
+	for(int i = 0; i < n - excluded; i++)
+		for(int lane = 0; lane < TMEAN_LANES; lane++)
+			sum[lane] += x[i][lane];
+	for(int lane = 0; lane < TMEAN_LANES; lane++)
+		out[lane] = sum[lane] / (n - excluded);
+}
+
 /**
  * @brief Determine the folding phase of the periodic signal.
  *
@@ -899,7 +966,7 @@ static void compute_phase(struct processing_buffers *p, double period)
 		/* Start one phase bin of the folded periodic waveform. */
 		p->waveform[i] = 0;
 		for(j = 0;; j++) {
-			int n = round(i + j * period);
+			int n = round_index(i + j * period);
 			if(n >= p->sample_count) break;
 			/* Average samples occupying the same phase in successive periods. */
 			p->waveform[i] += p->samples[n];
@@ -931,18 +998,35 @@ static void compute_waveform(struct processing_buffers *p, double period)
 	int i;
 	for(i = 0; i < 2 * p->sample_rate; i++)
 		p->waveform[i] = 0;
-	for(i = 0; i < wf_size; i++) {
+	const int most = (int)ceil(1.0 + p->sample_count / period);
+	float bin[most], bins[most][TMEAN_LANES];
+	for(i = 0; i < wf_size;) {
 		/* Collect all samples occupying one phase position across repeated beats. */
-		float bin[(int)ceil(1.0 + p->sample_count / period)];
-		int j;
-		double k = fmod(i + p->phase, period);
-		for(j = 0;; j++) {
-			int n = round(k + j * period);
-			if(n >= p->sample_count) break;
-			bin[j] = p->samples[n];
+		int counts[TMEAN_LANES] = {0};
+		const int lanes = MIN(TMEAN_LANES, wf_size - i);
+		int even = lanes == TMEAN_LANES;
+		for(int lane = 0; lane < lanes; lane++) {
+			double k = fmod(i + lane + p->phase, period);
+			int j;
+			for(j = 0;; j++) {
+				int n = round_index(k + j * period);
+				if(n >= p->sample_count) break;
+				bins[j][lane] = p->samples[n];
+			}
+			counts[lane] = j;
+			even = even && j == counts[0];
 		}
 		/* Use the lower-four-quintile mean to reject occasional non-repeating impacts. */
-		p->waveform[i] = tmean(bin, j);
+		if(even && counts[0] > 1) {
+			tmean_lanes(bins, counts[0], p->waveform + i);
+		} else {
+			for(int lane = 0; lane < lanes; lane++) {
+				for(int j = 0; j < counts[lane]; j++)
+					bin[j] = bins[j][lane];
+				p->waveform[i + lane] = tmean(bin, counts[lane]);
+			}
+		}
+		i += lanes;
 	}
 
 	int step = ceil(wf_size / 100);
@@ -1196,14 +1280,14 @@ static void do_locate_events(struct detected_event *events, struct processing_bu
 	fftwf_execute(p->plan_e);
 
 	int s;
-	memset(p->tic_c, 0, 2 * p->sample_count * sizeof(float));
+	memset(p->tic_c, 0, p->sample_count * sizeof(float));
 	for(s = p->sample_count - p->sample_rate / 2; s >= 0; s -= p->sample_rate / 2) {
 		for(i = 0; i < p->sample_rate; i++)
 			p->slice_wf[i] = p->samples[i + s];
 		fftwf_execute(p->plan_f);
 		for(i = 0; i < p->sample_rate / 2 + 1; i++)
 			/* Form FFT cross-correlation between the template and each audio slice. */
-			p->slice_fft[i] *= conj(p->tic_fft[i]);
+			p->slice_fft[i] = times_conj(p->slice_fft[i], p->tic_fft[i]);
 		fftwf_execute(p->plan_g);
 		for(i = 0; i < p->sample_rate / 2; i++)
 			p->tic_c[i + s] = p->slice_wf[i];

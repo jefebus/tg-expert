@@ -88,7 +88,9 @@ With #ui[Max speed] the analysis is usually many times faster than real time,
 and there is no listening. The Trend readings are the same as in real time, one
 for every 2 s of the recording, and the same as those of `tg-expert-cli`. The
 screen is also updated every 2 s of the recording, so the paperstrip and the
-readings jump.
+readings jump. How long it takes depends on the length of the recording, its
+sample rate and the computer; other busy programs make it slower. Light mode is
+faster, but less stable (see @modes).
 
 To import at maximum speed from the command line, add `--max-speed`:
 `tg-expert --max-speed watch.flac`. If the program is already running, the file

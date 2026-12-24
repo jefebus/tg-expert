@@ -41,16 +41,40 @@ static void take_sound(
 	}
 }
 
-/* The correlation of two sounds, from -1 to 1 */
-static double match(const float *a, const float *b, int count)
+#define MATCH_LANES 8 // places compared at once
+
+/* The correlations, from -1 to 1, of a sound with the ones of b that start at each of
+ * its first places values. Several are added up side by side, which lets the compiler
+ * use vector instructions: one after another they took a fifth of a whole analysis. */
+static void match_places(const float *a, const float *b, int count, double *matches, int places)
 {
-	double ab = 0, aa = 0, bb = 0;
-	for(int i = 0; i < count; i++) {
-		ab += (double)a[i] * b[i];
+	double aa = 0;
+	for(int i = 0; i < count; i++)
 		aa += (double)a[i] * a[i];
-		bb += (double)b[i] * b[i];
+	for(int first = 0; first < places; first += MATCH_LANES) {
+		const int lanes = MIN(MATCH_LANES, places - first);
+		double ab[MATCH_LANES] = {0}, bb[MATCH_LANES] = {0};
+		const float *from = b + first;
+		if(lanes == MATCH_LANES) {
+			for(int i = 0; i < count; i++)
+				for(int lane = 0; lane < MATCH_LANES; lane++) {
+					const double x = from[i + lane];
+					ab[lane] += a[i] * x;
+					bb[lane] += x * x;
+				}
+		} else {
+			for(int i = 0; i < count; i++)
+				for(int lane = 0; lane < lanes; lane++) {
+					const double x = from[i + lane];
+					ab[lane] += a[i] * x;
+					bb[lane] += x * x;
+				}
+		}
+		for(int lane = 0; lane < lanes; lane++)
+			matches[first + lane] = aa > 0 && bb[lane] > 0
+				? ab[lane] / sqrt(aa * bb[lane])
+				: 0;
 	}
-	return aa > 0 && bb > 0 ? ab / sqrt(aa * bb) : 0;
 }
 
 /* How much later than in the mean the sound is, in bins from the reference of the
@@ -65,8 +89,8 @@ static double find_lag(const struct beat_mean *m, const struct processing_buffer
 	double matches[2 * BEAT_ZERO_LAG + 1] = {0};
 	take_sound(p, reference - (radius + lags) * step, sound, count + 2 * lags);
 	int at = 0;
+	match_places(m->sound, sound, count, matches, 2 * lags + 1);
 	for(int i = 0; i <= 2 * lags; i++) {
-		matches[i] = match(m->sound, sound + i, count);
 		if(matches[i] > matches[at]) at = i;
 	}
 	*best = matches[at];
