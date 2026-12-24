@@ -1,3 +1,14 @@
+tg-expert (1.0.0-1) unstable; urgency=medium
+
+  * Analyse recordings in less than half the time and use much less processor
+    time while measuring live, with the same readings.
+  * Show the average between event marks on the Trend, and compare before and
+    after the last mark in the same position.
+  * Keep Correlations and the Trend responsive in runs of many hours.
+    See CHANGELOG.md for details.
+
+ -- jefebus <jefebus@users.noreply.github.com>  Thu, 24 Dec 2026 12:15:00 +0100
+
 tg-expert (0.15.0-1) unstable; urgency=medium
 
   * Add audio input level and system volume controls, including automatic
