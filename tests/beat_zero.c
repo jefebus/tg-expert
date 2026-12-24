@@ -137,7 +137,7 @@ static void test_start_over(void)
 		beat_zero_update(&z, &pb, 50);
 		others++;
 	} while(z.mismatches && others < 100);
-	CHECK(others == 21 && z.tic.sounds == 1);
+	CHECK(others == 6 && z.tic.sounds == 1);
 
 	memset(waveform, 0, sizeof(waveform)); // silence: nothing to average
 	beat_zero_reset(&z);

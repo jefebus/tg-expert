@@ -43,6 +43,12 @@ El modo completo analiza los últimos 2, 4, 8 y 16 segundos de sonido; el modo l
 últimos 1, 2, 4 y 8. Los resultados se eligen por su estabilidad. Después de cambiar
 ajustes, espere a que esas ventanas se llenen de nuevo.
 
+Durante la medición en vivo, el sonido completo se analiza dos veces por segundo y en
+cada lectura de Tendencia, y los valores en pantalla cambian a ese ritmo. Entre un
+análisis y otro solo se localizan los batidos nuevos, y el diagrama de marcha sigue avanzando
+diez veces por segundo. Las lecturas de Tendencia no cambian: son siempre análisis completos, uno
+cada 2 s.
+
 === Formas de onda y error de batido
 
 Las formas de onda reúnen muchos ciclos en una sola imagen. Antes de promediar se

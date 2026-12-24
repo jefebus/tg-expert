@@ -150,6 +150,15 @@ struct computer {
 	uint64_t next_reading; // analysis timestamp of the next one
 	int next_reading_set;
 	uint64_t events_end; // timestamp of the latest cycle that gave paperstrip events
+
+	/* The last analysis of all the steps, which the live cycles in between go on from
+	 * (computer.c, analysis_due) */
+	int analysed;	      // 0 = none to go on from
+	int analysed_step;    // the step shown, -1 = no beats
+	uint64_t analysed_ts; // where its audio ends
+	int analysed_bph;     // with these settings
+	double analysed_la;
+	uint64_t cycle_ts; // input timestamp of the last cycle
 };
 
 /**

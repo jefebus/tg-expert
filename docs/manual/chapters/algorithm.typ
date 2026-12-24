@@ -46,6 +46,11 @@ Full mode analyzes the last 2, 4, 8 and 16 seconds of sound; Light mode the last
 Results are selected for stability. After changing settings, wait until
 these windows have filled again.
 
+While measuring live, the whole sound is analyzed twice a second and for each Trend
+reading, so the values on screen change at that pace. In between, only the new
+beats are located, and the paperstrip keeps moving ten times a second. The Trend
+readings are not affected: they are always complete analyses, one every 2 s.
+
 === Waveforms and beat error
 
 The waveforms bring many cycles together in one image. The highest values
