@@ -56,9 +56,55 @@ static float *watch_signal(long n)
 	return x;
 }
 
+/* The beats on the paperstrip after an analysis, oldest first */
+#define MAX_BEATS 512
+struct beats {
+	uint64_t at[MAX_BEATS];
+	int tic[MAX_BEATS];
+	int count;
+};
+
+static void keep_beats(const struct snapshot *s, struct beats *b)
+{
+	CHECK(s && s->events_count <= MAX_BEATS); // a clone holds only the beats there are
+	b->count = s->events_count;
+	for(int i = 0; i < b->count; i++) {
+		b->at[i] = s->events[i];
+		b->tic[i] = s->events_tictoc[i];
+	}
+}
+
+/* One cycle: asked for by its number, as a recording at maximum speed does, which is
+ * always an analysis, or as the timer of the window does with a live input */
+static void cycle(struct computer *c, int live)
+{
+	lock_computer(c);
+	c->bph = BPH;
+	c->la = LA;
+	c->recompute = 1;
+	if(live) {
+		if(c->curr) snapshot_destroy(c->curr);
+		c->curr = NULL;
+	}
+	uint64_t asked = live ? 0 : ++c->cycles_requested;
+	unlock_computer(c);
+	if(!live) {
+		CHECK(computer_wait_cycle(c, asked, 60000));
+		return;
+	}
+	for(int done = 0, i = 0; !done; i++) {
+		CHECK(i < 60000);
+		g_usleep(1000);
+		lock_computer(c);
+		done = c->curr != NULL;
+		unlock_computer(c);
+	}
+}
+
 /* Analyse x in pieces of the sizes in pace[] (in frames, used in turn), one cycle
- * after each piece, and keep the readings */
-static int analyse(const float *x, long n, const long *pace, int paces, struct reading *out)
+ * after each piece, and keep the readings and, if beats is not NULL, the paperstrip */
+static int analyse(const float *x, long n, const long *pace, int paces, int live,
+	struct reading *out, struct beats *beats)
 {
 	CHECK(!start_audio_file_input(RATE));
 	audio_clock_use_file(RATE);
@@ -76,13 +122,7 @@ static int analyse(const float *x, long n, const long *pace, int paces, struct r
 			audio_push_frames(x + given + i, (unsigned long)m, 0);
 		}
 		given += piece;
-		lock_computer(c);
-		c->bph = BPH;
-		c->la = LA;
-		c->recompute = 1;
-		uint64_t cycle = ++c->cycles_requested;
-		unlock_computer(c);
-		CHECK(computer_wait_cycle(c, cycle, 60000));
+		cycle(c, live);
 		struct snapshot *s;
 		for(;;) {
 			lock_computer(c);
@@ -110,6 +150,7 @@ static int analyse(const float *x, long n, const long *pace, int paces, struct r
 		}
 	}
 	lock_computer(c);
+	if(beats) keep_beats(c->curr, beats);
 	c->recompute = -1;
 	unlock_computer(c);
 	computer_destroy(c);
@@ -147,6 +188,30 @@ static void same(const struct reading *a, int na, const struct reading *b, int n
 	fflush(stdout);
 }
 
+/* Live, most cycles only locate the new beats: the paperstrip has the same ones as when
+ * every cycle is an analysis, at the same place within what cannot be seen on it */
+static void same_beats(const struct beats *a, const struct beats *b)
+{
+	CHECK(a->count > (SECONDS - 6) * BPH / 3600);
+	CHECK(abs(a->count - b->count) <= 1);
+	int missing = 0;
+	double worst = 0;
+	for(int i = 0, j = 0; i < a->count; i++) {
+		while(j < b->count && b->at[j] + RATE / 100 < a->at[i])
+			j++;
+		if(j == b->count || b->at[j] > a->at[i] + RATE / 100) {
+			missing++;
+			continue;
+		}
+		CHECK(a->tic[i] == b->tic[j]);
+		worst = fmax(worst, fabs((double)a->at[i] - (double)b->at[j]) * 1000 / RATE);
+	}
+	printf("paperstrip: %d and %d beats, %d missing, at most %.3f ms apart\n", a->count,
+		b->count, missing, worst);
+	CHECK(missing <= 1);
+	CHECK(worst < 0.1);
+}
+
 int main(void)
 {
 	struct main_window window = {0};
@@ -161,7 +226,7 @@ int main(void)
 
 	// One cycle per Trend interval: as at maximum speed
 	const long interval[] = {TREND_INTERVAL_S * RATE};
-	int count = analyse(x, n, interval, 1, reference);
+	int count = analyse(x, n, interval, 1, 0, reference, NULL);
 	for(int i = 0; i < count; i++)
 		printf("reading %2d at %5.1f s: old %d rate %+.2f amp %.0f be %.2f\n", i,
 			2 + reference[i].t / 1e6, reference[i].is_old, reference[i].rate,
@@ -179,18 +244,21 @@ int main(void)
 
 	// Every 100 ms: as live
 	const long live[] = {RATE / 10};
-	same(reference, count, other, analyse(x, n, live, 1, other), "100 ms");
+	static struct beats analysed, tracked;
+	same(reference, count, other, analyse(x, n, live, 1, 0, other, &analysed), "100 ms");
+	same(reference, count, other, analyse(x, n, live, 1, 1, other, &tracked), "live");
+	same_beats(&analysed, &tracked);
 
 	// An irregular pace, with pieces shorter and longer than the interval
 	const long irregular[] = {RATE * 37 / 100, RATE * 3 / 1000, RATE * 23 / 10, RATE / 7};
-	same(reference, count, other, analyse(x, n, irregular, 4, other), "irregular");
+	same(reference, count, other, analyse(x, n, irregular, 4, 1, other, NULL), "irregular");
 
 	/* Falling behind: after a first cycle at the start, as the program does, 7 s at a
 	 * time, so that several readings are due in one cycle. (The readings start at the
 	 * first cycle of an analysis: one first asked for at 7 s would start at 8 s.) */
 	const long behind[] = {
 		RATE / 2, RATE * 7, RATE * 7, RATE * 7, RATE * 7, RATE * 7, RATE * 7};
-	same(reference, count, other, analyse(x, n, behind, 7, other), "7 s");
+	same(reference, count, other, analyse(x, n, behind, 7, 0, other, NULL), "7 s");
 
 	free(x);
 	return 0;

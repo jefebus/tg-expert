@@ -36,6 +36,11 @@
   “Closer to 0” value for rate. The same comparison is available in the PDF
   report.
 
+- Live measurement uses about a quarter of the processor time: the sound is
+  fully analysed twice a second and for each Trend reading, and in between
+  only the new beats are located for the paperstrip. The Trend readings are
+  the same as before.
+
 - Calibration guides follow the provisional estimate, and the display
   explains the sign of the calibration.
 
