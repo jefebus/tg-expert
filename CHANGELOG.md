@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Analysis is faster, with the same readings: recordings at maximum speed and
+  with `tg-expert-cli` take less than half the time, and live measurement uses
+  much less processor time.
+
+- Correlations stays responsive in recordings of many hours, and PDF reports of
+  long runs are smaller and faster to write.
+
+- The curves of the Trend are drawn faster, above all in long runs.
+
 ## 0.15.0
 
 ### Added
@@ -36,11 +49,6 @@
   “Closer to 0” value for rate. The same comparison is available in the PDF
   report.
 
-- Live measurement uses about a quarter of the processor time: the sound is
-  fully analysed twice a second and for each Trend reading, and in between
-  only the new beats are located for the paperstrip. The Trend readings are
-  the same as before.
-
 - Calibration guides follow the provisional estimate, and the display
   explains the sign of the calibration.
 
@@ -54,15 +62,6 @@
   Stop ends it. Guided measurements can also be paused and resumed.
 - The computer stays awake while a run is open. The program warns before a
   setting change or reset deletes at least 10 minutes of the active Trend.
-
-- Correlations stays responsive in recordings of many hours: the graphs are
-  drawn again only with new readings, and readings on the same spot once. PDF
-  reports of long runs are smaller and faster to write.
-
-- Recordings are analyzed in about half the time at maximum speed and with
-  `tg-expert-cli`, with the same readings. The live analysis is lighter too.
-
-- The curves of the Trend are drawn faster, above all in long runs.
 
 ### Fixed
 

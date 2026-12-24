@@ -327,9 +327,8 @@ nicht verbunden, und ein Zusammenhang beweist keine Ursache. Die Lagenauswahl ze
 Reihen oder eine einzelne Lage. Farben und Symbole sind in allen Diagrammen gleich. #ui[(nicht gesetzt)] ist
 eine unbekannte Lage, keine weitere physische.
 
-Die Diagramme werden mit jedem neuen Messwert aktualisiert, alle 2 s. In einer langen Aufzeichnung fallen
-viele Messwerte einer Lage auf denselben Punkt: Ihr Symbol wird nur einmal gezeichnet, das neueste oben. So
-bleibt die Seite auch nach Stunden der Messung flüssig.
+Die Diagramme werden mit jedem neuen Messwert aktualisiert, alle 2 s. Wo sich Messwerte überdecken, liegt
+der neueste oben.
 
 #shot("correlations.png", [Die Seite Korrelationen mit ihren drei Streudiagrammen und dem Lagenfilter.])
 

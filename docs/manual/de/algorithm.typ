@@ -39,10 +39,8 @@ Der Vollmodus analysiert die letzten 2, 4, 8 und 16 Sekunden Ton, der leichte Mo
 Die Ergebnisse werden nach Stabilität ausgewählt. Warten Sie nach geänderten Einstellungen, bis sich diese
 Fenster wieder gefüllt haben.
 
-Bei der Live-Messung wird der gesamte Ton zweimal pro Sekunde und für jeden Messwert des Verlaufs analysiert;
-in diesem Takt ändern sich die angezeigten Werte. Dazwischen werden nur die neuen Schläge gesucht, und das
-Gangdiagramm läuft weiter zehnmal pro Sekunde. Die Messwerte des Verlaufs sind davon nicht betroffen: Sie
-sind immer vollständige Analysen, eine alle 2 s.
+Bei der Live-Messung werden die angezeigten Werte zweimal pro Sekunde aktualisiert, das Gangdiagramm
+zehnmal pro Sekunde. Die Messwerte des Verlaufs sind vollständige Analysen, eine alle 2 s.
 
 === Signalformen und Abfallfehler
 

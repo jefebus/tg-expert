@@ -355,9 +355,8 @@ position selector shows all positions as separate series or one position at
 a time. Colors and symbols remain consistent across the plots. #ui[(not set)]
 is an unknown position, not an additional physical position.
 
-The plots are updated with each new reading, every 2 s. In a long recording many
-readings of a position fall on the same spot: its symbol is drawn once, with the
-newest on top, so the page stays responsive after hours of measurement.
+The plots are updated with each new reading, every 2 s. Where readings overlap,
+the newest is on top.
 
 #shot("correlations.png", [The Correlations page with its three scatter plots
 and position filter.])

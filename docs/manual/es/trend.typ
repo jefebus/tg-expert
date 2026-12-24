@@ -342,9 +342,8 @@ posición muestra todas las posiciones como series separadas o una sola. Los col
 los símbolos son los mismos en todos los gráficos. #ui[(sin definir)] es una posición
 desconocida, no una posición física más.
 
-Los gráficos se actualizan con cada lectura nueva, cada 2 s. En una grabación larga,
-muchas lecturas de una posición caen en el mismo punto: su símbolo se dibuja una sola vez,
-con la más reciente encima, y así la página sigue siendo ágil tras horas de medición.
+Los gráficos se actualizan con cada lectura nueva, cada 2 s. Donde las lecturas se
+superponen, la más reciente queda encima.
 
 #shot("correlations.png", [La página Correlaciones, con sus tres gráficos de dispersión
 y el filtro de posición.])
