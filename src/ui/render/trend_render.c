@@ -99,6 +99,8 @@ static int trend_columns(const struct trend *t, double t0, double t1, double gx,
 	return n;
 }
 
+#define TREND_STROKE_POINTS 16 // points of a line drawn at once on screen
+
 /* A series between y_top (v_max) and y_bottom (v_min): the spread of each
  * column faint, its mean as a line. A mean beyond the scale is not drawn on
  * the border as if read there: the line breaks, and the readings are counted
@@ -110,20 +112,31 @@ static int trend_draw_series(cairo_t *c, const struct trend_column *cols, int n,
 #define VY(v) (y_bottom - ((v) - v_min) / (v_max - v_min) * (y_bottom - y_top))
 #define MEAN(i) (cols[i].sum / cols[i].n)
 #define INSIDE(i) (MEAN(i) >= v_min && MEAN(i) <= v_max)
+	const int screen = th->id == RENDER_SCREEN;
 	int off = 0;
 	cairo_save(c);
 	cairo_rectangle(c, gx - 2, y_top - 2, gw + 4, y_bottom - y_top + 4);
 	cairo_clip(c);
 	cairo_set_line_width(c, th->line_scale);
+	render_set_rgb(c, col, 0.35);
 	for(int i = 0; i < n; i++) {
 		if(cols[i].n < 2) continue;
-		cairo_move_to(c, cols[i].x, VY(cols[i].min));
-		cairo_line_to(c, cols[i].x, VY(cols[i].max));
+		if(screen) {
+			// The same pixels as the line, a column at a time: much faster than
+			// a path with all of them
+			double top = VY(cols[i].max);
+			cairo_rectangle(c, cols[i].x - .5, top, 1, VY(cols[i].min) - top);
+			cairo_fill(c);
+		} else {
+			cairo_move_to(c, cols[i].x, VY(cols[i].min));
+			cairo_line_to(c, cols[i].x, VY(cols[i].max));
+		}
 	}
-	render_set_rgb(c, col, 0.35);
-	cairo_stroke(c);
+	if(!screen) cairo_stroke(c);
 
 	cairo_set_line_width(c, 1.5 * th->line_scale);
+	render_set_rgb(c, col, 1);
+	int points = 0; // of the path so far
 	for(int i = 0; i < n; i++) {
 		if(!INSIDE(i)) {
 			off += cols[i].n;
@@ -140,8 +153,15 @@ static int trend_draw_series(cairo_t *c, const struct trend_column *cols, int n,
 			cairo_move_to(c, cols[i].x, y);
 		else
 			cairo_line_to(c, cols[i].x, y);
+		// The time of a stroke grows faster than its length. The next piece starts with
+		// the last segment of this one, so that their joint does not show.
+		if(screen && !starts && !ends && ++points >= TREND_STROKE_POINTS) {
+			cairo_stroke(c);
+			cairo_move_to(c, cols[i - 1].x, VY(MEAN(i - 1)));
+			cairo_line_to(c, cols[i].x, y);
+			points = 0;
+		}
 	}
-	render_set_rgb(c, col, 1);
 	cairo_stroke(c);
 	cairo_restore(c);
 	return off;

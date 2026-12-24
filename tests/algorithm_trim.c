@@ -76,11 +76,81 @@ static void test_round_index(void)
 	assert(round_index(705599.4999) == 705599);
 }
 
+/* The autocorrelation is right in all the lags used, although its FFT has fewer zeros than
+ * samples in the longer windows */
+static void test_autocorrelation(int seconds, int lags)
+{
+	struct processing_buffers b = {.sample_rate = 600, .sample_count = 600 * seconds};
+	algorithm_parameters[ALG_FILTER] = 100;
+	algorithm_parameters[ALG_TAPER] = 1;
+	setup_buffers(&b);
+	assert(correlation_lags(&b) == lags);
+	unsigned seed = 1;
+	for(int i = 0; i < b.sample_count; i++) {
+		seed = seed * 1103515245u + 12345u;
+		b.samples[i] = (seed >> 16 & 0xff) / 256.f + (i % 100 < 10);
+	}
+	prepare_data(&b, 0);
+	const double scale = correlation_length(&b);
+	double zero = 0;
+	for(int i = 0; i < b.sample_count; i++)
+		zero += b.samples[i] * b.samples[i];
+	for(int lag = 0; lag<lags; lag += lag> lags - 20 ? 1 : 7) {
+		double sum = 0;
+		for(int i = 0; i + lag < b.sample_count; i++)
+			sum += b.samples[i] * b.samples[i + lag];
+		assert(fabs(b.samples_sc[lag] / scale - sum) < 1e-5 * zero);
+	}
+	pb_destroy(&b);
+}
+
+/* The folded waveform: the trimmed mean of the samples of each phase, computed here one
+ * by one, whatever the rounding of the period and the last period cut short */
+static void test_folding(double period)
+{
+	struct processing_buffers p = {.sample_rate = 600, .sample_count = 2400};
+	algorithm_parameters[ALG_TRIM] = 20;
+	setup_buffers(&p);
+	unsigned seed = 1;
+	for(int i = 0; i < p.sample_count; i++) {
+		seed = seed * 1103515245u + 12345u;
+		p.samples[i] = (seed >> 16 & 0xff) / 256.f;
+	}
+	compute_phase(&p, period);
+	for(int i = 0; i < period; i++) {
+		float sum = 0;
+		int j = 0;
+		for(; round(i + j * period) < p.sample_count; j++)
+			sum += p.samples[(int)round(i + j * period)];
+		assert(fabsf(p.waveform[i] - sum / j) < 1e-6);
+	}
+	compute_waveform(&p, period);
+	double base = 0;
+	for(int i = 0; i < period; i++) {
+		const double k = fmod(i + p.phase, period);
+		float bin[100];
+		int j = 0;
+		for(; round(k + j * period) < p.sample_count; j++)
+			bin[j] = p.samples[(int)round(k + j * period)];
+		const double mean = tmean(bin, j);
+		if(!i) base = mean - p.waveform[0]; // the median level taken from all of them
+		assert(fabs(p.waveform[i] + base - mean) < 1e-6);
+	}
+	pb_destroy(&p);
+}
+
 int main(void)
 {
 	test_quickselect();
 	test_lanes();
 	test_round_index();
+	test_autocorrelation(2, 1200);
+	test_autocorrelation(3, 1200);
+	test_autocorrelation(4, 1600);
+	test_folding(150);
+	test_folding(150.3);
+	test_folding(151.5);
+	test_folding(137.77);
 
 	algorithm_parameters[ALG_TRIM] = 30;
 	float one[] = {7};

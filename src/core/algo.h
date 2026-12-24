@@ -136,7 +136,7 @@ struct processing_buffers {
 	float *samples, *samples_sc, *waveform, *waveform_sc, *tic_wf, *slice_wf, *tic_c;
 	float *smooth_waveform;
 	int smooth_count;
-	fftwf_complex *fft, *sc_fft, *tic_fft, *slice_fft;
+	fftwf_complex *fft, *sc_fft, *tic_fft, *toc_fft, *slice_fft, *match_fft;
 	fftwf_plan plan_a, plan_b, plan_c, plan_d, plan_e, plan_f, plan_g;
 	struct filter *hpf, *lpf;
 	double period, sigma, be, waveform_max, phase, tic_pulse, toc_pulse, amp;
@@ -212,6 +212,23 @@ void pb_destroy_clone(struct processing_buffers *p);
  * @param light Nonzero for the light algorithm.
  */
 void process(struct processing_buffers *p, int bph, double la, int light);
+/**
+ * @brief The first part of process(): the period, the waveform, and tic and toc in it.
+ *
+ * All that is needed to choose the best of several windows; p->ready is nonzero on success.
+ * @param p Processing buffers containing the input samples and results.
+ * @param bph Expected beats per hour, or zero to guess.
+ * @param light Nonzero for the light algorithm.
+ */
+void process_period(struct processing_buffers *p, int bph, int light);
+/**
+ * @brief The second part of process(): the amplitude and the time of each beat.
+ *
+ * Does nothing if process_period() did not succeed.
+ * @param p Processing buffers after process_period().
+ * @param la Lift angle in degrees.
+ */
+void process_beats(struct processing_buffers *p, double la);
 /**
  * @brief Locate the latest beats with the results of an analysis just before.
  *

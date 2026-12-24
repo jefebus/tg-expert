@@ -113,7 +113,9 @@ This transformation improves robustness, but it also means that tg-expert does n
 
 === Rate and period
 
-The program calculates the autocorrelation of the envelope. A periodic signal resembles itself when shifted by a number of samples equal to its period, so the autocorrelation contains repeated peaks.
+The program calculates the autocorrelation of the envelope. A periodic signal resembles itself when shifted by a number of samples equal to its period, so the autocorrelation contains repeated peaks. The shifts examined reach two thirds of the sound analyzed, so that every one of them compares at least a third of it.
+
+In each cycle the period and the beat are looked for in four lengths of sound at once. The longest one with a stable period is chosen, and the amplitude and the individual beats are obtained from that one only.
 
 When you select the beat rate, the algorithm searches around the expected period. A watch running at 28800 bph makes eight beats per second:
 

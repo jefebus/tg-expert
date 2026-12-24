@@ -113,7 +113,9 @@ Diese Umwandlung macht die Erkennung robuster, bedeutet aber auch, dass tg-exper
 
 === Gangabweichung und Periode
 
-Das Programm berechnet die Autokorrelation der Hüllkurve. Ein periodisches Signal ähnelt sich selbst, wenn es um eine Zahl von Samples verschoben wird, die seiner Periode entspricht; die Autokorrelation enthält daher wiederkehrende Maxima.
+Das Programm berechnet die Autokorrelation der Hüllkurve. Ein periodisches Signal ähnelt sich selbst, wenn es um eine Zahl von Samples verschoben wird, die seiner Periode entspricht; die Autokorrelation enthält daher wiederkehrende Maxima. Die untersuchten Verschiebungen reichen bis zu zwei Dritteln des analysierten Tons, sodass jede mindestens ein Drittel davon vergleicht.
+
+In jedem Zyklus werden Periode und Schlag gleichzeitig in vier Tonlängen gesucht. Gewählt wird die längste mit stabiler Periode, und die Amplitude und die einzelnen Schläge werden nur aus ihr gewonnen.
 
 Ist die Schlagzahl gewählt, sucht der Algorithmus um die erwartete Periode. Eine Uhr mit 28800 bph macht acht Schläge pro Sekunde:
 

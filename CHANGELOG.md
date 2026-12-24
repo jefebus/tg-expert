@@ -59,8 +59,10 @@
   drawn again only with new readings, and readings on the same spot once. PDF
   reports of long runs are smaller and faster to write.
 
-- Recordings are analyzed in about 30% less time at maximum speed and with
-  `tg-expert-cli`, with the same readings.
+- Recordings are analyzed in about half the time at maximum speed and with
+  `tg-expert-cli`, with the same readings. The live analysis is lighter too.
+
+- The curves of the Trend are drawn faster, above all in long runs.
 
 ### Fixed
 
