@@ -1675,7 +1675,7 @@ void op_set_snapshot(struct output_panel *op, struct snapshot *snst)
 	gtk_widget_set_sensitive(op->paperstrip_tick_spin, !snst->calibrate);
 	gtk_widget_set_sensitive(op->paperstrip_window_spin, !snst->calibrate);
 	update_right_side(op);
-	correlations_queue_draw(op);
+	correlations_update(op);
 	// New readings may fall in the range chosen on the Trend
 	update_trend_selection_controls(op);
 	if(op->algorithm_diagnostics) debug_redraw(op);
@@ -1749,6 +1749,7 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	op->correlation_be_combo = NULL;
 	memset(op->correlation_areas, 0, sizeof(op->correlation_areas));
 	op->correlation_position = -1;
+	memset(&op->correlation_shown, 0, sizeof(op->correlation_shown));
 	op->settling_spin = NULL;
 	op->settling_status = NULL;
 	op->detection_status_label = NULL;

@@ -2,6 +2,81 @@
 
 #include "../src/ui/render/correlations.c"
 
+#define PLOT_SIZE 200
+#define PLOT_REPEATS 500
+
+static cairo_surface_t *plot_of(struct trend_sample *samples, int count)
+{
+	struct trend t = {0};
+	t.samples = samples;
+	t.count = count;
+	struct correlation_options o = {
+		.kind = CORRELATION_BE_RATE, .position = -1, .t0 = 0, .t1 = 1e6, .font = 10};
+	cairo_surface_t *surface =
+		cairo_image_surface_create(CAIRO_FORMAT_ARGB32, PLOT_SIZE, PLOT_SIZE);
+	cairo_t *cr = cairo_create(surface);
+	render_correlation(cr, PLOT_SIZE, PLOT_SIZE, &t, &o, render_theme_get(RENDER_SCREEN));
+	cairo_destroy(cr);
+	cairo_surface_flush(surface);
+	return surface;
+}
+
+/* Readings on the same spot are drawn once, with the newest on top: the graph is the
+ * same as with only the last reading of each position */
+static void repeated_points(void)
+{
+	static struct trend_sample many[3 * PLOT_REPEATS];
+	const struct trend_sample spots[3] = {{.rate = 1, .amp = 250, .be = .50f, .position = POS_DU},
+		{.rate = 1, .amp = 250, .be = .51f, .position = POS_DD},
+		{.rate = -1, .amp = 250, .be = .2f, .position = POS_CR}};
+	for(int i = 0; i < 3 * PLOT_REPEATS; i++) {
+		many[i] = spots[i % 3];
+		many[i].t = 2 * i;
+	}
+	cairo_surface_t *all = plot_of(many, 3 * PLOT_REPEATS);
+	cairo_surface_t *last = plot_of(many + 3 * PLOT_REPEATS - 3, 3);
+	cairo_surface_t *first_two = plot_of(many, 2);
+	size_t bytes = (size_t)cairo_image_surface_get_stride(all) * PLOT_SIZE;
+	assert(!memcmp(cairo_image_surface_get_data(all), cairo_image_surface_get_data(last), bytes));
+	assert(memcmp(cairo_image_surface_get_data(all), cairo_image_surface_get_data(first_two),
+		bytes));
+	cairo_surface_destroy(all);
+	cairo_surface_destroy(last);
+	cairo_surface_destroy(first_two);
+}
+
+/* The page is drawn again with a new reading, not with every analysis cycle */
+static void redraw_on_change(void)
+{
+	struct trend_sample samples[3] = {{.t = 0}, {.t = 2}, {.t = 4}};
+	struct trend t = {0};
+	t.samples = samples;
+	t.count = 2;
+	t.frozen = 1;
+	t.end_us = 2500000;
+	static struct output_panel op;
+	op.trend = &t;
+	assert(correlations_changed(&op));
+	assert(!correlations_changed(&op));
+	t.count = 3;
+	assert(correlations_changed(&op));
+	assert(!correlations_changed(&op));
+	// Time goes by without readings: only a span moves
+	t.end_us = 8500000;
+	assert(!correlations_changed(&op));
+	op.trend_span_s = 60;
+	assert(correlations_changed(&op));
+	assert(!correlations_changed(&op));
+	t.end_us = 10500000;
+	assert(correlations_changed(&op));
+	// Started over
+	t.start_us = 1;
+	assert(correlations_changed(&op));
+	op.trend = NULL;
+	assert(correlations_changed(&op));
+	assert(!correlations_changed(&op));
+}
+
 int main(void)
 {
 	static const double rate_ranges[] = {2, 5, 10, 20, 50, 100, 200, 500, 1000};
@@ -158,5 +233,8 @@ int main(void)
 	correlation_measure(&plot, legacy, CORRELATION_AMP_RATE, POS_NONE, 0, 2);
 	assert(plot.valid == 0);
 	trend_free(legacy);
+
+	repeated_points();
+	redraw_on_change();
 	return 0;
 }
