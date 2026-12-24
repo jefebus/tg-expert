@@ -50,6 +50,10 @@
 - The computer stays awake while a run is open. The program warns before a
   setting change or reset deletes at least 10 minutes of the active Trend.
 
+- Correlations stays responsive in recordings of many hours: the graphs are
+  drawn again only with new readings, and readings on the same spot once. PDF
+  reports of long runs are smaller and faster to write.
+
 ### Fixed
 
 - Tic and toc no longer swap places when the signal locks onto a harmonic.

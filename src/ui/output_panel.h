@@ -61,6 +61,11 @@ struct output_panel {
 	GtkWidget *correlation_be_combo;
 	GtkWidget *correlation_areas[3];
 	int correlation_position; // -1 = all positions
+	struct correlation_shown {
+		const struct trend *trend;
+		int count;
+		gint64 start_us, last_us, tick;
+	} correlation_shown; // what the graphs were last drawn for (correlations_update)
 	GtkWidget *settling_spin;
 	GtkWidget *settling_status;
 	GtkWidget *detection_status_label;
@@ -246,5 +251,12 @@ GtkWidget *correlations_create_page(struct output_panel *op);
  * @param op Output panel.
  */
 void correlations_queue_draw(struct output_panel *op);
+/**
+ * @brief Queue the Correlations graphs for redraw if the readings they show have changed.
+ *
+ * Called after every analysis cycle, many times for each new reading.
+ * @param op Output panel.
+ */
+void correlations_update(struct output_panel *op);
 
 #endif

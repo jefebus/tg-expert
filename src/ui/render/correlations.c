@@ -195,6 +195,66 @@ static enum correlation_kind widget_kind(GtkWidget *widget)
 		GPOINTER_TO_INT(g_object_get_data(G_OBJECT(widget), "correlation-kind")) - 1);
 }
 
+/* A reading of the plot: 1 with its position in px and py, 0 if it is not one of
+ * those shown, -1 if it is shown but beyond the scales */
+static int reading_point(const struct correlation_plot *plot, const struct trend_sample *sample,
+	const struct correlation_options *o, double *px, double *py)
+{
+	double x, y;
+	if(!in_time_range(sample, o->t0, o->t1) ||
+		(o->position >= 0 && o->position != sample_position(sample)) ||
+		!correlation_values(sample, o->kind, &x, &y))
+		return 0;
+	return correlation_point(plot, x, y, px, py) ? 1 : -1;
+}
+
+/* The cells of a plot, a pixel on screen and less in a document, where the symbols are
+ * smaller: symbols of the same position in the same cell look like one */
+struct point_cells {
+	double size;
+	int columns, rows;
+	int *last; // the last reading of each cell and position, plus 1; 0 = none
+};
+
+static int *cell_of(const struct point_cells *cells, const struct correlation_plot *plot,
+	int position, double px, double py)
+{
+	int column = CLAMP((int)((px - plot->left) / cells->size), 0, cells->columns - 1);
+	int row = CLAMP((int)((py - plot->top) / cells->size), 0, cells->rows - 1);
+	return &cells->last[((size_t)position * cells->rows + row) * cells->columns + column];
+}
+
+/* The symbols of the readings, oldest first. A long recording has many readings on the
+ * same spot: only the last one of each cell is drawn, so that the time to draw depends
+ * on the spots and not on the hours recorded, and the newest stay on top. Returns how
+ * many readings are beyond the scales. */
+static int draw_points(cairo_t *cr, const struct correlation_plot *plot, const struct trend *t,
+	const struct correlation_options *o, const struct render_theme *th)
+{
+	const double k = o->font / 10;
+	struct point_cells cells = {.size = k * th->symbol_scale};
+	cells.columns = (int)ceil(plot->width / cells.size) + 1;
+	cells.rows = (int)ceil(plot->height / cells.size) + 1;
+	cells.last = calloc((size_t)POS_COUNT * cells.rows * cells.columns, sizeof(*cells.last));
+	double px, py;
+	int outside = 0;
+	for(int i = 0; i < t->count; i++) {
+		int shown = reading_point(plot, &t->samples[i], o, &px, &py);
+		if(shown < 0) outside++;
+		if(shown > 0 && cells.last)
+			*cell_of(&cells, plot, sample_position(&t->samples[i]), px, py) = i + 1;
+	}
+	for(int i = 0; i < t->count; i++) {
+		if(reading_point(plot, &t->samples[i], o, &px, &py) <= 0) continue;
+		int position = sample_position(&t->samples[i]);
+		// Without memory for the cells, all of them are drawn
+		if(cells.last && *cell_of(&cells, plot, position, px, py) != i + 1) continue;
+		render_position_symbol(cr, th, position, px, py, 3.5 * k);
+	}
+	free(cells.last);
+	return outside;
+}
+
 void render_correlation(cairo_t *cr, double width, double height, const struct trend *t,
 	const struct correlation_options *o, const struct render_theme *th)
 {
@@ -263,24 +323,10 @@ void render_correlation(cairo_t *cr, double width, double height, const struct t
 	render_text(cr, plot.left + plot.width / 2, plot.top + plot.height + 38 * k, .5,
 		o->kind == CORRELATION_AMP_RATE ? _("Amplitude (°)") : _("Beat error (ms)"));
 
-	int outside = 0;
 	cairo_save(cr);
 	cairo_rectangle(cr, plot.left, plot.top, plot.width, plot.height);
 	cairo_clip(cr);
-	for(int i = 0; i < t->count; i++) {
-		const struct trend_sample *sample = &t->samples[i];
-		int position = sample_position(sample);
-		double x, y, px, py;
-		if(!in_time_range(sample, o->t0, o->t1) ||
-			(o->position >= 0 && o->position != position) ||
-			!correlation_values(sample, o->kind, &x, &y))
-			continue;
-		if(!correlation_point(&plot, x, y, &px, &py)) {
-			outside++;
-			continue;
-		}
-		render_position_symbol(cr, th, position, px, py, 3.5 * k);
-	}
+	int outside = draw_points(cr, &plot, t, o, th);
 	cairo_restore(cr);
 	// Readings beyond a fixed scale are counted, not drawn on the border
 	if(outside) {
@@ -381,6 +427,32 @@ void correlations_queue_draw(struct output_panel *op)
 		if(op->correlation_areas[i]) gtk_widget_queue_draw(op->correlation_areas[i]);
 }
 
+/* What the graphs of the live Trend show: they are drawn again only when it changes */
+static int correlations_changed(struct output_panel *op)
+{
+	const struct trend *t = op->trend;
+	struct correlation_shown now = {.trend = t};
+	if(t) {
+		now.count = t->count;
+		now.start_us = t->start_us;
+		now.last_us = t->last_us;
+		// With a span, old readings also leave the graphs while no new ones come
+		if(op->trend_span_s > 0 && t->count)
+			now.tick = (gint64)(trend_elapsed(t) / TREND_INTERVAL_S);
+	}
+	const struct correlation_shown *old = &op->correlation_shown;
+	int same = old->trend == now.trend && old->count == now.count &&
+		old->start_us == now.start_us && old->last_us == now.last_us &&
+		old->tick == now.tick;
+	op->correlation_shown = now;
+	return !same;
+}
+
+void correlations_update(struct output_panel *op)
+{
+	if(correlations_changed(op)) correlations_queue_draw(op);
+}
+
 static void correlation_position_changed(GtkComboBox *combo, struct output_panel *op)
 {
 	op->correlation_position = gtk_combo_box_get_active(combo) - 1;
@@ -456,6 +528,7 @@ GtkWidget *correlations_create_page(struct output_panel *op)
 		gtk_widget_set_size_request(area, 240, 200);
 		g_object_set_data(G_OBJECT(area), "correlation-kind", GINT_TO_POINTER(i + 1));
 		gtk_widget_set_has_tooltip(area, TRUE);
+		tg_draw_on_change(area); // correlations_update()
 		tg_set_draw_func(area, correlation_draw, op);
 		g_signal_connect(area, "query-tooltip", G_CALLBACK(correlation_tooltip), op);
 		tg_box_pack(GTK_BOX(graph), area, TRUE, TRUE, 0);

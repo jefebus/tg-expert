@@ -64,6 +64,30 @@ static inline void tg_queue_draw_tree(GtkWidget *widget)
 }
 
 /**
+ * @brief Leave a widget out of tg_queue_draw_live(): who draws it queues it
+ * itself, when what it shows changes.
+ * @param widget The widget.
+ */
+static inline void tg_draw_on_change(GtkWidget *widget)
+{
+	g_object_set_data(G_OBJECT(widget), "tg-draw-on-change", GINT_TO_POINTER(1));
+}
+
+/**
+ * @brief Draw the visible widgets again after an analysis cycle, but not those
+ * of tg_draw_on_change(): GTK shows these as they were drawn last.
+ * @param widget The top of the tree of widgets.
+ */
+static inline void tg_queue_draw_live(GtkWidget *widget)
+{
+	if(!gtk_widget_get_mapped(widget)) return;
+	if(g_object_get_data(G_OBJECT(widget), "tg-draw-on-change")) return;
+	gtk_widget_queue_draw(widget);
+	for(GtkWidget *c = gtk_widget_get_first_child(widget); c; c = gtk_widget_get_next_sibling(c))
+		tg_queue_draw_live(c);
+}
+
+/**
  * @brief Show a widget. Its children are visible from the start, except
  * those made with tg_keep_hidden().
  * @param widget The widget.

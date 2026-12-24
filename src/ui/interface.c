@@ -1011,7 +1011,7 @@ guint refresh(struct main_window *w)
 	int photogenic = 0;
 	if(!g_object_get_data(G_OBJECT(panel), "op-pointer")) {
 		photogenic = !w->active_snapshot->calibrate && w->active_snapshot->pb;
-		tg_queue_draw_tree(w->notebook);
+		tg_queue_draw_live(w->notebook);
 	}
 	// A snapshot belongs to a run: none while paused or stopped
 	gtk_widget_set_sensitive(
