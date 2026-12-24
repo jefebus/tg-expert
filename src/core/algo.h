@@ -213,6 +213,17 @@ void pb_destroy_clone(struct processing_buffers *p);
  */
 void process(struct processing_buffers *p, int bph, double la, int light);
 /**
+ * @brief Locate the latest beats with the results of an analysis just before.
+ *
+ * Much cheaper than process(): the period and the sound of the beats are those of p,
+ * and only the events are looked for, in the audio of t.
+ * @param t Buffers with the input samples, timestamp and events_from set, of the sample
+ * rate of p; receives events, events_tictoc and period.
+ * @param p Buffers processed a moment before, ready.
+ * @param light Nonzero for the light algorithm.
+ */
+void track_beats(struct processing_buffers *t, const struct processing_buffers *p, int light);
+/**
  * @brief Put back as not ready the buffers whose period disagrees with the
  * reference (the beat rate of the cycles before), if another ready buffer
  * agrees with it. A long window can lock on a harmonic (each beat taken as a

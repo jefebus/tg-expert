@@ -146,6 +146,11 @@ static void compute_update(struct computer *c, uint64_t end)
 	struct processing_buffers *p = c->pdata->buffers;
 	c->actv->candidate_bph = 0;
 	int i = select_best_ready_buffer(p);
+	c->analysed = 1;
+	c->analysed_step = i;
+	c->analysed_ts = p[0].timestamp;
+	c->analysed_bph = c->actv->bph;
+	c->analysed_la = c->actv->la;
 	if(i >= 0) {
 		if(c->actv->pb) pb_destroy_clone(c->actv->pb);
 		c->actv->pb = pb_clone(&p[i]);
@@ -208,27 +213,33 @@ static void compute_events_cal(struct computer *c)
 	s->events_from = get_timestamp(s->is_light);
 }
 
+/* The beats located in p that are new, for the paperstrip. The next cycle looks for
+ * them again from a period before the end of p, where the last ones may be missing. */
+static void add_events(struct snapshot *s, const struct processing_buffers *p)
+{
+	uint64_t last = s->events[s->events_wp];
+	int i;
+	for(i = 0; i < EVENTS_MAX && p->events[i]; i++)
+		if(p->events[i] > last + floor(p->period / 4)) {
+			if(++s->events_wp == s->events_count) s->events_wp = 0;
+			s->events[s->events_wp] = p->events[i];
+			s->events_tictoc[s->events_wp] = p->events_tictoc ? p->events_tictoc[i] : 0;
+			debug("event at %llu\n", s->events[s->events_wp]);
+		}
+	s->events_from = p->timestamp - ceil(p->period);
+}
+
 static void compute_events(struct computer *c)
 {
 	struct snapshot *s = c->actv;
 	struct processing_buffers *p = c->actv->pb;
 	if(p && !s->is_old && !s->rate_only) {
-		uint64_t last = s->events[s->events_wp];
-		int i;
-		for(i = 0; i < EVENTS_MAX && p->events[i]; i++)
-			if(p->events[i] > last + floor(p->period / 4)) {
-				if(++s->events_wp == s->events_count) s->events_wp = 0;
-				s->events[s->events_wp] = p->events[i];
-				s->events_tictoc[s->events_wp] =
-					p->events_tictoc ? p->events_tictoc[i] : 0;
-				debug("event at %llu\n", s->events[s->events_wp]);
-			}
+		add_events(s, p);
 		if(s->amps_count && p->amp > 0) {
 			if(++s->amps_wp == s->amps_count) s->amps_wp = 0;
 			s->amps[s->amps_wp] = p->amp;
 			s->amps_time[s->amps_wp] = p->timestamp;
 		}
-		s->events_from = p->timestamp - ceil(p->period);
 	} else {
 		s->events_from = get_timestamp(s->is_light);
 	}
@@ -249,12 +260,43 @@ static void compute_cycle(struct computer *c, uint64_t end, uint64_t ts)
 	}
 }
 
+/* Seconds of new audio between two analyses of the live input. The longest step holds
+ * 16 s: analysing it in every cycle, ten times a second, would do nearly the same work
+ * again and keep more than one processor core busy. */
+#define LIVE_ANALYSIS_S 0.5
+
+/* Whether a live cycle analyses all the steps, or goes on from the last analysis */
+static int analysis_due(const struct computer *c, uint64_t ts, int asked)
+{
+	if(!c->analysed || asked || algorithm_trace_enabled()) return 1;
+	if(c->actv->bph != c->analysed_bph || c->actv->la != c->analysed_la) return 1;
+	if(ts < c->analysed_ts) return 1; // the input started over
+	if(ts - c->analysed_ts >= LIVE_ANALYSIS_S * c->pdata->buffers[0].sample_rate) return 1;
+	// The input stopped (a recording paused or at its end): the results include it all
+	return ts == c->cycle_ts && ts > c->analysed_ts;
+}
+
+/* A live cycle between two analyses: only the new beats, for the paperstrip */
+static void track_cycle(struct computer *c, uint64_t ts)
+{
+	if(ts <= c->analysed_ts) return; // nothing new
+	if(c->analysed_step < 0) {
+		c->actv->events_from = ts;
+	} else {
+		track_pa_data(c->pdata, c->analysed_step, c->actv->events_from);
+		add_events(c->actv, &c->pdata->tracker);
+	}
+	if(ts > c->events_end) c->events_end = ts;
+}
+
 /* The cycles asked for by one request. Every instant of the input that is a multiple
  * of TREND_INTERVAL_S gets exactly one cycle, a Trend reading, analysing the audio
  * that ends there, whenever it is computed: the readings do not depend on the pace of
  * the cycles (100 ms live, one per reading at maximum speed) nor on the load of the
- * computer. Without a reading due, the cycle analyses the latest audio, for the screen. */
-static void compute_cycles(struct computer *c)
+ * computer. Without a reading due, the cycle is for the screen: the latest audio is
+ * analysed, or, up to LIVE_ANALYSIS_S after an analysis, only its beats are located.
+ * asked is set for a cycle that somebody waits for: it is always an analysis. */
+static void compute_cycles(struct computer *c, int asked)
 {
 	gint64 clock_us;
 	uint64_t ts = get_timestamp_clock(c->actv->is_light, &clock_us);
@@ -310,7 +352,13 @@ static void compute_cycles(struct computer *c)
 		c->next_reading += grid;
 		readings++;
 	}
-	if(!readings) compute_cycle(c, 0, ts);
+	if(!readings) {
+		if(analysis_due(c, ts, asked))
+			compute_cycle(c, 0, ts);
+		else
+			track_cycle(c, ts);
+	}
+	c->cycle_ts = ts;
 }
 
 struct snapshot *computer_take_reading(struct computer *c)
@@ -359,7 +407,10 @@ void computer_clear_zero(struct computer *c)
 /* With the computer locked, before a cycle: the mean is only used by its thread */
 static void take_clear_zero(struct computer *c)
 {
-	if(c->clear_zero) beat_zero_reset(&c->zero);
+	if(c->clear_zero) {
+		beat_zero_reset(&c->zero);
+		c->analysed = 0;
+	}
 	c->clear_zero = 0;
 }
 
@@ -372,6 +423,7 @@ static void *computing_thread(void *void_computer)
 			pthread_cond_wait(&c->cond, &c->mutex);
 		if(c->recompute > 0) c->recompute = 0;
 		uint64_t serving = c->cycles_requested;
+		int asked = serving != c->cycles_done;
 		int calibrate = c->calibrate;
 		c->actv->bph = c->bph;
 		c->actv->la = c->la;
@@ -408,8 +460,9 @@ static void *computing_thread(void *void_computer)
 		if(c->actv->calibrate) {
 			compute_update_cal(c);
 			compute_events_cal(c);
+			c->analysed = 0; // the steps hold the calibration signal
 		} else {
-			compute_cycles(c);
+			compute_cycles(c, asked);
 		}
 
 		pthread_mutex_lock(&c->mutex);
@@ -454,6 +507,7 @@ void computer_destroy(struct computer *c)
 	int i;
 	for(i = 0; i < NSTEPS; i++)
 		pb_destroy(&c->pdata->buffers[i]);
+	pb_destroy(&c->pdata->tracker);
 	free(c->pdata->buffers);
 	free(c->pdata);
 	cal_data_destroy(c->cdata);
@@ -506,6 +560,10 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	pd->reading_last_toc = 0;
 	pd->reading_last_period = 0;
 	pd->is_light = light;
+	// Room for a period of the slowest beat and what comes after it
+	pd->tracker.sample_rate = nominal_sr;
+	pd->tracker.sample_count = 2 * nominal_sr;
+	setup_buffers(&pd->tracker);
 
 	cd = malloc(sizeof(struct calibration_data));
 	if(!cd) goto error;
@@ -593,6 +651,12 @@ struct computer *start_computer(int nominal_sr, int bph, double la, int cal, int
 	c->next_reading = 0;
 	c->next_reading_set = 0;
 	c->events_end = 0;
+	c->analysed = 0;
+	c->analysed_step = -1;
+	c->analysed_ts = 0;
+	c->analysed_bph = 0;
+	c->analysed_la = 0;
+	c->cycle_ts = 0;
 	beat_zero_reset(&c->zero);
 
 	if(pthread_mutex_init(&c->mutex, NULL)) goto thread_init_error;
@@ -630,7 +694,10 @@ error:
 		free(cd);
 	}
 
-	if(pd) free(pd);
+	if(pd) {
+		pb_destroy(&pd->tracker);
+		free(pd);
+	}
 
 	if(p) {
 		for(i = 0; i < initialized_buffers; i++)

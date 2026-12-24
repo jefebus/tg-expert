@@ -29,7 +29,8 @@
 
 struct processing_data {
 	struct processing_buffers *buffers;
-	uint64_t last_tic; // last tic of the latest cycle that found one
+	struct processing_buffers tracker; // the latest audio, between two analyses (track_pa_data)
+	uint64_t last_tic;		   // last tic of the latest cycle that found one
 	uint64_t last_toc;
 	double last_period;
 	uint64_t reading_last_tic; // the same, of the Trend readings only (computer.c)
@@ -255,6 +256,15 @@ uint64_t get_timestamp_clock(int light, gint64 *clock_us);
  */
 int analyze_pa_data(
 	struct processing_data *pd, int bph, double la, uint64_t events_from, uint64_t end);
+/**
+ * @brief Locate the beats of the latest audio with the results of the last analysis.
+ *
+ * The beats are left in the tracker of pd.
+ * @param pd Processing state, analysed a moment before.
+ * @param step Analysis step whose results are used; it must be ready.
+ * @param events_from Earliest event timestamp to retain.
+ */
+void track_pa_data(struct processing_data *pd, int step, uint64_t events_from);
 /**
  * @brief Analyse buffered audio as a calibration signal.
  * @param pd Processing state.

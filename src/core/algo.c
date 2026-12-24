@@ -537,22 +537,19 @@ static void noise_suppressor(struct processing_buffers *p)
 }
 
 /**
- * @brief Convert raw audio into an autocorrelated acoustic envelope.
+ * @brief Convert raw audio into the acoustic envelope the beats are looked for in.
  *
  * The chain applies high-pass filtering, optional interference suppression, full-wave
- * rectification, low-pass envelope extraction, DC removal, edge tapering, and FFT
- * autocorrelation.
+ * rectification, low-pass envelope extraction, DC removal and edge tapering.
  *
  * @param b Processing context.
  * @param run_noise_suppressor Nonzero to suppress sustained interference.
  */
-static void prepare_data(struct processing_buffers *b, int run_noise_suppressor)
+static void prepare_envelope(struct processing_buffers *b, int run_noise_suppressor)
 {
 	int i;
 
 	trace_samples(b, TRACE_RAW);
-	/* Zero-padding prevents circular wraparound from contaminating the autocorrelation. */
-	memset(b->samples + b->sample_count, 0, b->sample_count * sizeof(float));
 	/* Retain short escapement impacts while rejecting slow mechanical movement. */
 	run_filter(b->hpf, b->samples, b->sample_count);
 	trace_samples(b, TRACE_HIGHPASS);
@@ -585,9 +582,21 @@ static void prepare_data(struct processing_buffers *b, int run_noise_suppressor)
 		b->samples[b->sample_count - i - 1] *= k;
 	}
 	trace_samples(b, TRACE_TAPER);
+}
 
+/**
+ * @brief Convert raw audio into an autocorrelated acoustic envelope.
+ *
+ * @param b Processing context.
+ * @param run_noise_suppressor Nonzero to suppress sustained interference.
+ */
+static void prepare_data(struct processing_buffers *b, int run_noise_suppressor)
+{
+	prepare_envelope(b, run_noise_suppressor);
+	/* Zero-padding prevents circular wraparound from contaminating the autocorrelation. */
+	memset(b->samples + b->sample_count, 0, b->sample_count * sizeof(float));
 	fftwf_execute(b->plan_a);
-	for(i = 0; i < b->sample_count + 1; i++)
+	for(int i = 0; i < b->sample_count + 1; i++)
 		/* The power spectrum transforms back into the linear autocorrelation sequence. */
 		b->sc_fft[i] = b->fft[i] * conj(b->fft[i]);
 	fftwf_execute(b->plan_b);
@@ -1925,6 +1934,31 @@ void process(struct processing_buffers *p, int bph, double la, int light)
 	compute_amplitude(p, la);
 	/* Locate individual tic and toc occurrences for the trace. */
 	locate_events(p);
+}
+
+/* The latest beat at or before now of those one period apart, one of them at last */
+static uint64_t latest_beat(uint64_t last, uint64_t now, double period)
+{
+	if(now <= last) return last;
+	return last + (uint64_t)round(floor((now - last) / period) * period);
+}
+
+/* See algo.h */
+void track_beats(struct processing_buffers *t, const struct processing_buffers *p, int light)
+{
+	t->events[0] = 0;
+	t->period = p->period;
+	if(t->timestamp <= t->events_from) return;
+	/* The representative beat of p, and where its tic and toc are in it */
+	memcpy(t->waveform, p->waveform, 2 * p->sample_rate * sizeof(float));
+	t->tic = p->tic;
+	t->toc = p->toc;
+	t->tic_pulse = p->tic_pulse;
+	t->toc_pulse = p->toc_pulse;
+	t->last_tic = latest_beat(p->last_tic, t->timestamp, p->period);
+	t->last_toc = latest_beat(p->last_toc, t->timestamp, p->period);
+	prepare_envelope(t, !light);
+	locate_events(t);
 }
 
 /**

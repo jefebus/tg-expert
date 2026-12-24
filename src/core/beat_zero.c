@@ -17,7 +17,7 @@
 #include "beat_zero.h"
 
 #define MATCH_MIN 0.7	   // correlation of two sounds of the same beat
-#define MISMATCHES_MAX 20  // analyses in a row (about 2 s) before starting over
+#define MISMATCHES_MAX 5   // analyses in a row (about 2 s, live) before starting over
 #define PERIOD_CHANGE 0.01 // relative, another watch or beat rate
 #define LOST_S 5	   // without a beat; more than the 2 s between Trend readings
 

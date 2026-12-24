@@ -41,10 +41,10 @@ uint64_t get_timestamp_clock(int light, gint64 *clock_us)
 	return ts;
 }
 
-/* Copy into each step the audio that ends at the analysis timestamp end, or the
- * latest audio if end is 0 or not reached yet. The caller makes sure that the audio
- * from end back to the longest step is still in the buffer. */
-static void fill_buffers(struct processing_buffers *ps, int light, uint64_t end)
+/* Copy into each of the count buffers the audio that ends at the analysis timestamp
+ * end, or the latest audio if end is 0 or not reached yet. The caller makes sure that
+ * the audio from end back to the longest buffer is still in the input buffer. */
+static void fill_buffers(struct processing_buffers *ps, int count, int light, uint64_t end)
 {
 	pthread_mutex_lock(&audio_mutex);
 	uint64_t ts = timestamp;
@@ -56,7 +56,7 @@ static void fill_buffers(struct processing_buffers *ps, int light, uint64_t end)
 	ts -= back;
 
 	int i;
-	for(i = 0; i < NSTEPS; i++) {
+	for(i = 0; i < count; i++) {
 		ps[i].timestamp = ts;
 
 		long start = (long)wp - (long)back - ps[i].sample_count;
@@ -115,7 +115,7 @@ int analyze_pa_data(
 	struct processing_data *pd, int bph, double la, uint64_t events_from, uint64_t end)
 {
 	struct processing_buffers *p = pd->buffers;
-	fill_buffers(p, pd->is_light, end);
+	fill_buffers(p, NSTEPS, pd->is_light, end);
 	/* Trend readings keep their own reference, independent of the live cadence.
 	 * Live cycles follow that reference once available: a transient harmonic in
 	 * between readings must not establish a competing tic/toc polarity. */
@@ -177,10 +177,17 @@ int analyze_pa_data(
 	return i;
 }
 
+void track_pa_data(struct processing_data *pd, int step, uint64_t events_from)
+{
+	fill_buffers(&pd->tracker, 1, pd->is_light, 0);
+	pd->tracker.events_from = events_from;
+	track_beats(&pd->tracker, &pd->buffers[step], pd->is_light);
+}
+
 int analyze_pa_data_cal(struct processing_data *pd, struct calibration_data *cd)
 {
 	struct processing_buffers *p = pd->buffers;
-	fill_buffers(p, pd->is_light, 0);
+	fill_buffers(p, NSTEPS, pd->is_light, 0);
 
 	int i, j;
 	int failed_signal = NSTEPS - 1;
