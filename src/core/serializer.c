@@ -80,36 +80,39 @@ static int parse_hex_digit(char c)
 	return -1;
 }
 
+/* The digits after the point, each worth 1/16 of the one before, up to the exponent or the
+ * end. place is the worth of the digit before them. NULL if one is not a digit. */
+static const char *parse_hex_fraction(const char *t, double place, double *d)
+{
+	while(*++t && *t != 'p' && *t != 'P') {
+		place /= 16;
+		int n = parse_hex_digit(*t);
+		if(n < 0) return NULL;
+		*d += place * n;
+	}
+	return t;
+}
+
+/* A number as printf("%a") writes it: a sign, 0x, one digit, a fraction and an exponent */
 static int parse_hex_double(FILE *f, double *d)
 {
-	char s[64], *t = s;
+	char s[64];
+	const char *t = s;
 	if(1 != fscanf(f, "%63[0-9a-fA-F.xXpP+-]", s)) return 1;
-	double place = 1;
-	if(*t == '+')
-		t++;
-	else if(*t == '-') {
-		place = -1;
-		t++;
-	}
-	if(*t != '0') return 1;
-	if(*++t != 'x' && *t != 'X') return 1;
-	int n = parse_hex_digit(*++t);
+	double place = *t == '-' ? -1 : 1;
+	if(*t == '+' || *t == '-') t++;
+	if(t[0] != '0' || (t[1] != 'x' && t[1] != 'X')) return 1;
+	t += 2;
+	int n = parse_hex_digit(*t);
 	if(n < 0) return 1;
 	*d = place * n;
 	if(!*++t) return 0;
-	if(*t != '.') goto exponent;
-	while(*++t && *t != 'p' && *t != 'P') {
-		place /= 16;
-		n = parse_hex_digit(*t);
-		if(n < 0) return 1;
-		*d += place * n;
-	}
-exponent:
-	if(*t) {
-		long int radix = strtol(t + 1, &t, 10);
-		if(*t) return 1;
-		*d *= pow(2, radix);
-	}
+	if(*t == '.' && !(t = parse_hex_fraction(t, place, d))) return 1;
+	if(!*t) return 0;
+	char *end;
+	long int radix = strtol(t + 1, &end, 10);
+	if(*end) return 1;
+	*d *= pow(2, radix);
 	return 0;
 }
 #endif
