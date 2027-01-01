@@ -1342,6 +1342,23 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 /* The most snapshots a file may declare (a session holds a few hundred at most) */
 #define SNAPSHOT_LIST_MAX (1 << 20)
 
+static void free_snapshot_list(
+	struct snapshot ***s, char ***names, struct trend ***trends, uint64_t *cnt)
+{
+	for(uint64_t i = 0; i < *cnt; i++) {
+		snapshot_destroy((*s)[i]);
+		free((*names)[i]);
+		trend_free((*trends)[i]);
+	}
+	free(*s);
+	free(*names);
+	free(*trends);
+	*s = NULL;
+	*names = NULL;
+	*trends = NULL;
+	*cnt = 0;
+}
+
 static int scan_snapshot_list(
 	FILE *f, struct snapshot ***s, char ***names, struct trend ***trends, uint64_t *cnt)
 {
@@ -1384,18 +1401,7 @@ static int scan_snapshot_list(
 	return 0;
 error:
 	debug("serializer: error in snapshot list\n");
-	for(; (*cnt)--;) {
-		snapshot_destroy((*s)[*cnt]);
-		free((*names)[*cnt]);
-		trend_free((*trends)[*cnt]);
-	}
-	free(*s);
-	free(*names);
-	free(*trends);
-	*s = NULL;
-	*names = NULL;
-	*trends = NULL;
-	*cnt = 0;
+	free_snapshot_list(s, names, trends, cnt);
 	return 1;
 }
 
@@ -1553,14 +1559,53 @@ int write_trend_csv(FILE *f, const struct trend *t, char separator, char decimal
 	return ferror(f) ? 1 : 0;
 }
 
+/* The version of the program that wrote the file, and the start of its data */
+static int scan_file_header(FILE *f)
+{
+	char lbl[LABEL_SIZE + 1];
+	char *l = lbl;
+	int n = 0;
+	if(scan_label(f, l) || strcmp("tg-timer-version", l)) return 1;
+	if(scan_string(f, &l, LABEL_SIZE, NULL)) return 1;
+	debug("serializer: read version %s\n", l);
+	if(scan_label(f, l) || strcmp("data", l)) return 1;
+	debug("serializer: found data structure\n");
+	return 0 != fscanf(f, " T;%n", &n) || !n;
+}
+
+/* Nothing but spaces is left */
+static int scan_end_of_file(FILE *f)
+{
+	char c;
+	if(1 != fscanf(f, " %c", &c)) return 0;
+	debug("serializer: stray char %c (%d) after end\n", c, c);
+	return 1;
+}
+
+/* The contents of "data"; a file without a list of snapshots is not valid */
+static int scan_file_data(FILE *f, struct snapshot ***s, char ***names, struct trend ***trends,
+	uint64_t *cnt, struct project_metadata *m)
+{
+	char l[LABEL_SIZE + 1];
+	int found_snapshot_list = 0;
+	int found_metadata = 0;
+	for(;;) {
+		if(scan_label(f, l)) return 1;
+		if(!strcmp("__end__", l)) return !found_snapshot_list;
+		if(!strcmp("snapshot-list", l)) {
+			if(*s || scan_snapshot_list(f, s, names, trends, cnt)) return 1;
+			found_snapshot_list = 1;
+		} else if(!strcmp("project-metadata", l)) {
+			if(found_metadata++ || scan_project_metadata(f, m)) return 1;
+		} else if(eat_object(f))
+			return 1;
+	}
+}
+
 int read_file(FILE *f, struct snapshot ***s, char ***names, struct trend ***trends, uint64_t *cnt,
 	struct project_metadata *meta)
 {
 	debug("serializer: reading file\n");
-	char lbl[LABEL_SIZE + 1];
-	char *l = lbl;
-	int found_snapshot_list = 0;
-	int found_metadata = 0;
 	struct project_metadata local;
 	struct project_metadata *m = meta ? meta : &local;
 	project_metadata_init(m);
@@ -1568,55 +1613,14 @@ int read_file(FILE *f, struct snapshot ***s, char ***names, struct trend ***tren
 	*s = NULL;
 	*names = NULL;
 	*trends = NULL;
-	if(scan_label(f, l) || strcmp("tg-timer-version", l)) return 1;
-	if(scan_string(f, &l, LABEL_SIZE, NULL)) return 1;
-	debug("serializer: read version %s\n", l);
-	if(scan_label(f, l) || strcmp("data", l)) return 1;
-	debug("serializer: found data structure\n", l);
-	int n = 0;
-	if(0 != fscanf(f, " T;%n", &n) || !n) return 1;
-	for(;;) {
-		if(scan_label(f, l)) goto error;
-		if(!strcmp("__end__", l)) break;
-		if(!strcmp("snapshot-list", l)) {
-			if(*s || scan_snapshot_list(f, s, names, trends, cnt)) goto error;
-			found_snapshot_list = 1;
-			continue;
-		}
-		if(!strcmp("project-metadata", l)) {
-			if(found_metadata || scan_project_metadata(f, m)) goto error;
-			found_metadata = 1;
-			continue;
-		}
-		if(eat_object(f)) goto error;
+	if(scan_file_header(f)) return 1;
+	if(scan_file_data(f, s, names, trends, cnt, m) || scan_end_of_file(f)) {
+		debug("serializer: read error\n");
+		project_metadata_free(m);
+		free_snapshot_list(s, names, trends, cnt);
+		return 1;
 	}
-	if(!found_snapshot_list) goto error;
-	debug("serializer: end of data structure\n", l);
-	char c;
-	if(1 != fscanf(f, " %c", &c)) {
-		if(!meta) project_metadata_free(&local);
-		return 0;
-	}
-#ifdef DEBUG
-	debug("serializer: stray char %c (%d) after end\n", c, c);
-#endif
-error:
-	debug("serializer: read error\n");
-	project_metadata_free(m);
-	if(*s) {
-		uint64_t i;
-		for(i = 0; i < *cnt; i++) {
-			snapshot_destroy((*s)[i]);
-			free((*names)[i]);
-			trend_free((*trends)[i]);
-		}
-		free(*s);
-		free(*names);
-		free(*trends);
-	}
-	*s = NULL;
-	*names = NULL;
-	*trends = NULL;
-	*cnt = 0;
-	return 1;
+	debug("serializer: end of data structure\n");
+	if(!meta) project_metadata_free(&local);
+	return 0;
 }
