@@ -10,12 +10,12 @@ Comments = lines with any comment (includes trailing ones); ratio = comments / c
 
 | component | files | code | comments | blank | ratio | functions | CC mean | CC max | CC > 15 |
 |---|---|---|---|---|---|---|---|---|---|
-| core | 38 | 7892 | 3315 | 1022 | 42 % | 529 | 4.8 | 15 | 0 |
+| core | 38 | 7893 | 3317 | 1023 | 42 % | 530 | 4.8 | 15 | 0 |
 | render | 12 | 4442 | 1045 | 443 | 24 % | 253 | 4.2 | 15 | 0 |
 | ui | 52 | 14060 | 3874 | 1730 | 28 % | 920 | 3.4 | 15 | 0 |
 | cli | 1 | 721 | 136 | 67 | 19 % | 42 | 4.9 | 15 | 0 |
 | shared | 1 | 56 | 24 | 10 | 43 % | 0 | - | - | 0 |
-| **total** | 104 | 27171 | 8394 | 3272 | 31 % | 1744 | 4.0 | 15 | 0 |
+| **total** | 104 | 27172 | 8396 | 3273 | 31 % | 1745 | 4.0 | 15 | 0 |
 
 Tests: 38 files, 11584 lines of code, 1397 of comments.
 
@@ -26,7 +26,7 @@ Tests: 38 files, 11584 lines of code, 1397 of comments.
 | `src/ui/output_panel.c` | ui | 1908 | 193 | 10 % | 129 | 15 |
 | `src/ui/render/report.c` | render | 1662 | 265 | 16 % | 90 | 14 |
 | `src/core/algo.c` | core | 1635 | 618 | 38 % | 93 | 14 |
-| `src/core/serializer.c` | core | 1392 | 117 | 8 % | 125 | 14 |
+| `src/core/serializer.c` | core | 1393 | 119 | 9 % | 126 | 14 |
 | `src/ui/interface.c` | ui | 1134 | 148 | 13 % | 96 | 10 |
 | `src/ui/interface_session.c` | ui | 926 | 124 | 13 % | 67 | 13 |
 | `src/ui/render/trend_render.c` | render | 882 | 147 | 17 % | 54 | 15 |
@@ -128,7 +128,7 @@ Tests: 38 files, 11584 lines of code, 1397 of comments.
 | `src/core/format.h` | core | 5 | 23 | 460 % | 0 | - |
 | `src/ui/report_dialog.h` | ui | 5 | 20 | 400 % | 0 | - |
 
-## Functions over some threshold (0 of 1744)
+## Functions over some threshold (0 of 1745)
 
 | function | location | CC | lines | params | callers | callees |
 |---|---|---|---|---|---|---|
@@ -187,17 +187,17 @@ Tests: 38 files, 11584 lines of code, 1397 of comments.
 
 | function | location |
 |---|---|
-| `scan_snapshot_name` | `src/core/serializer.c:1079` |
-| `scan_snapshot_run_name` | `src/core/serializer.c:1085` |
-| `scan_snapshot_notes` | `src/core/serializer.c:1090` |
-| `scan_snapshot_role` | `src/core/serializer.c:1097` |
-| `scan_snapshot_waveform` | `src/core/serializer.c:1108` |
-| `scan_snapshot_smooth_waveform` | `src/core/serializer.c:1117` |
-| `scan_snapshot_events` | `src/core/serializer.c:1126` |
-| `scan_snapshot_events_tictoc` | `src/core/serializer.c:1135` |
-| `scan_snapshot_amps` | `src/core/serializer.c:1142` |
-| `scan_snapshot_amps_time` | `src/core/serializer.c:1151` |
-| `scan_snapshot_trend` | `src/core/serializer.c:1158` |
+| `scan_snapshot_name` | `src/core/serializer.c:1085` |
+| `scan_snapshot_run_name` | `src/core/serializer.c:1091` |
+| `scan_snapshot_notes` | `src/core/serializer.c:1096` |
+| `scan_snapshot_role` | `src/core/serializer.c:1103` |
+| `scan_snapshot_waveform` | `src/core/serializer.c:1114` |
+| `scan_snapshot_smooth_waveform` | `src/core/serializer.c:1123` |
+| `scan_snapshot_events` | `src/core/serializer.c:1132` |
+| `scan_snapshot_events_tictoc` | `src/core/serializer.c:1141` |
+| `scan_snapshot_amps` | `src/core/serializer.c:1148` |
+| `scan_snapshot_amps_time` | `src/core/serializer.c:1157` |
+| `scan_snapshot_trend` | `src/core/serializer.c:1164` |
 | `mac_open` | `src/ui/input_volume_macos.c:110` |
 | `mac_get` | `src/ui/input_volume_macos.c:128` |
 | `mac_set` | `src/ui/input_volume_macos.c:139` |

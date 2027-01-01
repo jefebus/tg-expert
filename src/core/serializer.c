@@ -196,6 +196,14 @@ static int serialize_string(FILE *f, const char *s)
 	return 0 > fprintf(f, "%s;\n", s);
 }
 
+/* The mark that opens a structure. fscanf() gives no count, as %n is not one: EOF if there is
+ * nothing left, and n is not set if it is anything else. */
+static int scan_struct_start(FILE *f)
+{
+	int n = 0;
+	return fscanf(f, " T;%n", &n) == EOF || !n;
+}
+
 /* The most bytes of a string read by scan_string() when its caller gives no limit: the
  * names of tabs and runs are a few words */
 #define SCAN_STRING_MAX (1 << 16)
@@ -610,10 +618,9 @@ static int scan_schema_version(FILE *f)
 static int scan_project_metadata(FILE *f, struct project_metadata *m)
 {
 	char l[LABEL_SIZE + 1];
-	int n = 0;
 	int seen[PROJECT_FIELD_COUNT] = {0};
 	int have_version = 0;
-	if(0 != fscanf(f, " T;%n", &n) || !n) return 1;
+	if(scan_struct_start(f)) return 1;
 	for(;;) {
 		if(scan_label(f, l)) return 1;
 		if(!strcmp("__end__", l)) break;
@@ -663,9 +670,9 @@ static int scan_mark_field(FILE *f, const char *l, struct trend_mark *m, int *ha
 static int scan_mark(FILE *f, struct trend_mark *m)
 {
 	char l[LABEL_SIZE + 1];
-	int n = 0, have_t = 0;
+	int have_t = 0;
 	memset(m, 0, sizeof(*m));
-	if(0 != fscanf(f, " T;%n", &n) || !n) return 1;
+	if(scan_struct_start(f)) return 1;
 	for(;;) {
 		if(scan_label(f, l)) return 1;
 		if(!strcmp("__end__", l)) break;
@@ -862,9 +869,8 @@ static int trend_scan_apply(const struct trend_scan *scan)
 static int scan_trend(FILE *f, struct trend **trend)
 {
 	char l[LABEL_SIZE + 1];
-	int n = 0;
 	*trend = NULL;
-	if(0 != fscanf(f, " T;%n", &n) || !n) return 1;
+	if(scan_struct_start(f)) return 1;
 	struct trend_scan scan = {.trend = trend_new()};
 	if(!scan.trend) return 1;
 	int failed = 0;
@@ -1195,8 +1201,7 @@ static int scan_snapshot_item(FILE *f, const char *label, struct snapshot_scan *
 static int scan_snapshot_struct(FILE *f, struct snapshot_scan *scan)
 {
 	char l[LABEL_SIZE + 1];
-	int n = 0;
-	if(0 != fscanf(f, " T;%n", &n) || !n) return 1;
+	if(scan_struct_start(f)) return 1;
 	for(;;) {
 		if(scan_label(f, l)) return 1;
 		if(!strcmp("__end__", l)) return 0;
@@ -1588,13 +1593,12 @@ static int scan_file_header(FILE *f)
 {
 	char lbl[LABEL_SIZE + 1];
 	char *l = lbl;
-	int n = 0;
 	if(scan_label(f, l) || strcmp("tg-timer-version", l)) return 1;
 	if(scan_string(f, &l, LABEL_SIZE, NULL)) return 1;
 	debug("serializer: read version %s\n", l);
 	if(scan_label(f, l) || strcmp("data", l)) return 1;
 	debug("serializer: found data structure\n");
-	return 0 != fscanf(f, " T;%n", &n) || !n;
+	return scan_struct_start(f);
 }
 
 /* Nothing but spaces is left */
