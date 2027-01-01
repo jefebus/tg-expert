@@ -450,39 +450,62 @@ static int scan_label(FILE *f, char *l)
 	return 1 != fscanf(f, " L%" LABEL_SIZE_STR "[^;];%n", l, &n) || !n;
 }
 
+static int eat_object(FILE *f);
+
+static int eat_semicolon(FILE *f)
+{
+	char c;
+	return 1 != fscanf(f, "%c", &c) || c != ';';
+}
+
+static int eat_string(FILE *f)
+{
+	uint64_t l;
+	int n = 0;
+	if(1 != fscanf(f, "%" SCNu64 ";%n", &l, &n) || !n) return 1;
+	if(fseek(f, l, SEEK_CUR)) return 1;
+	return eat_semicolon(f);
+}
+
+static int eat_array(FILE *f)
+{
+	uint64_t l;
+	int n = 0;
+	if(1 != fscanf(f, "%" SCNu64 ";%n", &l, &n) || !n) return 1;
+	for(; l; l--)
+		if(eat_object(f)) return 1;
+	return 0;
+}
+
+static int eat_struct(FILE *f)
+{
+	char l[LABEL_SIZE + 1];
+	if(eat_semicolon(f)) return 1;
+	for(;;) {
+		if(scan_label(f, l)) return 1;
+		if(!strcmp("__end__", l)) return 0;
+		if(eat_object(f)) return 1;
+	}
+}
+
+static int eat_union(FILE *f)
+{
+	char l[LABEL_SIZE + 1];
+	return eat_semicolon(f) || scan_label(f, l) || eat_object(f);
+}
+
+/* Skips a value of any type: what a newer version wrote and this one does not know */
 static int eat_object(FILE *f)
 {
 	char c;
 	if(1 != fscanf(f, " %c", &c)) return 1;
-	uint64_t l;
 	int n = 0;
 	switch(c) {
 	case 'I': return 0 != fscanf(f, "%*[^;];%n", &n) || !n;
-	case 'S':
-		if(1 != fscanf(f, "%" SCNu64 ";%n", &l, &n) || !n) return 1;
-		if(fseek(f, l, SEEK_CUR)) return 1;
-		return 1 != fscanf(f, "%c", &c) || c != ';';
-	case 'A':
-		if(1 != fscanf(f, "%" SCNu64 ";%n", &l, &n) || !n) return 1;
-		for(; l; l--)
-			if(eat_object(f)) return 1;
-		return 0;
-	case 'T':
-		if(1 != fscanf(f, "%c", &c)) return 1;
-		if(c != ';') return 1;
-		for(;;) {
-			char b[LABEL_SIZE + 1];
-			if(scan_label(f, b)) return 1;
-			if(!strcmp("__end__", b)) return 0;
-			if(eat_object(f)) return 1;
-		}
-	case 'U':
-		if(1 != fscanf(f, "%c", &c)) return 1;
-		if(c != ';') return 1;
-		char b[LABEL_SIZE + 1];
-		if(scan_label(f, b)) return 1;
-		if(eat_object(f)) return 1;
-		return 0;
+	case 'S': return eat_string(f);
+	case 'A': return eat_array(f);
+	case 'T': return eat_struct(f);
+	case 'U': return eat_union(f);
 	default: return 1;
 	}
 }
@@ -531,6 +554,20 @@ static int serialize_project_metadata(FILE *f, const struct project_metadata *m)
 	return serialize_struct_end(f);
 }
 
+/* The index in project_fields of a label, or -1 if it is not one of them */
+static int project_field_index(const char *label)
+{
+	for(int i = 0; i < PROJECT_FIELD_COUNT; i++)
+		if(!strcmp(project_fields[i].label, label)) return i;
+	return -1;
+}
+
+static int scan_schema_version(FILE *f)
+{
+	int v;
+	return scan_int(f, &v) || v < 1;
+}
+
 /* Reads the struct after the "project-metadata" label. Unknown labels (written by a
  * newer version) are skipped. On failure *m may hold partial data: the caller frees it. */
 static int scan_project_metadata(FILE *f, struct project_metadata *m)
@@ -544,21 +581,16 @@ static int scan_project_metadata(FILE *f, struct project_metadata *m)
 		if(scan_label(f, l)) return 1;
 		if(!strcmp("__end__", l)) break;
 		if(!strcmp("schema-version", l)) {
-			int v;
-			if(have_version || scan_int(f, &v) || v < 1) return 1;
-			have_version = 1;
+			if(have_version++ || scan_schema_version(f)) return 1;
 			continue;
 		}
-		int i;
-		for(i = 0; i < PROJECT_FIELD_COUNT; i++)
-			if(!strcmp(project_fields[i].label, l)) break;
-		if(i < PROJECT_FIELD_COUNT) {
-			if(seen[i]) return 1;
-			seen[i] = 1;
-			if(scan_text(f, project_field(m, i), project_fields[i].max_bytes)) return 1;
+		int i = project_field_index(l);
+		if(i < 0) {
+			if(eat_object(f)) return 1;
 			continue;
 		}
-		if(eat_object(f)) return 1;
+		if(seen[i]++) return 1;
+		if(scan_text(f, project_field(m, i), project_fields[i].max_bytes)) return 1;
 	}
 	return !project_date_valid(m->last_service_date);
 }
