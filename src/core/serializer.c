@@ -526,6 +526,46 @@ static int serialize_union_begin(FILE *f, char *s)
 	return make_label(f, s);
 }
 
+/* A number of a structure, by its label in the file: written and read from tables */
+enum field_type {
+	FIELD_INT,
+	FIELD_INT64,
+	FIELD_UINT64,
+	FIELD_DOUBLE
+};
+
+struct field {
+	const char *label;
+	enum field_type type;
+	size_t offset; // in the structure it belongs to
+};
+
+static int serialize_field(FILE *f, const struct field *field, const void *structure)
+{
+	const void *value = (const char *)structure + field->offset;
+	if(make_label(f, field->label)) return 1;
+	switch(field->type) {
+	case FIELD_INT: return serialize_int(f, *(const int *)value);
+	case FIELD_INT64: return serialize_int64_t(f, *(const int64_t *)value);
+	case FIELD_UINT64: return serialize_uint64_t(f, *(const uint64_t *)value);
+	case FIELD_DOUBLE: return serialize_double(f, *(const double *)value);
+	}
+	return 1;
+}
+
+static int scan_field(FILE *f, const struct field *field, void *structure)
+{
+	void *value = (char *)structure + field->offset;
+	debug("serializer: scanning %s\n", field->label);
+	switch(field->type) {
+	case FIELD_INT: return scan_int(f, value);
+	case FIELD_INT64: return scan_int64_t(f, value);
+	case FIELD_UINT64: return scan_uint64_t(f, value);
+	case FIELD_DOUBLE: return scan_double(f, value);
+	}
+	return 1;
+}
+
 #define SERIALIZE(T, A)                              \
 	{                                            \
 		if(make_label(f, #A)) return 1;      \
@@ -639,40 +679,182 @@ static int scan_mark(FILE *f, struct trend_mark *m)
 	return 0;
 }
 
+#define TREND_FIELD(TYPE, A) {#A, TYPE, offsetof(struct trend, A)}
+/* The settings a Trend was recorded with */
+static const struct field trend_fields[] = {
+	TREND_FIELD(FIELD_INT, bph),
+	TREND_FIELD(FIELD_DOUBLE, la),
+	TREND_FIELD(FIELD_INT, cal),
+	TREND_FIELD(FIELD_INT, nominal_sr),
+	TREND_FIELD(FIELD_INT, is_light),
+	TREND_FIELD(FIELD_INT, algorithm_custom),
+	TREND_FIELD(FIELD_INT, full)};
+#undef TREND_FIELD
+
+/* The arrays of a Trend, one per value of its readings */
+enum trend_array {
+	TREND_ARRAY_T,
+	TREND_ARRAY_RATE,
+	TREND_ARRAY_AMP,
+	TREND_ARRAY_BE,
+	TREND_ARRAY_POSITION,
+	TREND_ARRAY_SETTLING,
+	// Since 0.13.0; older versions skip unknown labels
+	TREND_ARRAY_TIC_AMP,
+	TREND_ARRAY_TOC_AMP,
+	TREND_ARRAY_COUNT
+};
+
+static const char *const trend_array_labels[TREND_ARRAY_COUNT] = {
+	"t", "rate", "amp", "be", "position", "settling", "tic_amp", "toc_amp"};
+
+static int trend_array_is_int(enum trend_array a)
+{
+	return a == TREND_ARRAY_POSITION || a == TREND_ARRAY_SETTLING;
+}
+
+static int serialize_trend_value(FILE *f, const struct trend_sample *x, enum trend_array a)
+{
+	switch(a) {
+	case TREND_ARRAY_T: return serialize_float(f, x->t);
+	case TREND_ARRAY_RATE: return serialize_float(f, x->rate);
+	case TREND_ARRAY_AMP: return serialize_float(f, x->amp);
+	case TREND_ARRAY_BE: return serialize_float(f, x->be);
+	case TREND_ARRAY_POSITION: return serialize_int(f, x->position);
+	case TREND_ARRAY_SETTLING: return serialize_int(f, x->settling);
+	case TREND_ARRAY_TIC_AMP: return serialize_float(f, x->tic_amp);
+	case TREND_ARRAY_TOC_AMP: return serialize_float(f, x->toc_amp);
+	default: return 1;
+	}
+}
+
+static int serialize_trend_array(FILE *f, const struct trend *t, enum trend_array a)
+{
+	if(make_label(f, trend_array_labels[a])) return 1;
+	if(0 > fprintf(f, "A%d;\n", t->count)) return 1;
+	for(int i = 0; i < t->count; i++)
+		if(serialize_trend_value(f, &t->samples[i], a)) return 1;
+	return 0;
+}
+
 /* Long-term trend: the settings, the elapsed time and one array per value.
  * The statistics are not stored, they are computed again on loading. */
-static int serialize_trend(FILE *f, const struct trend *s)
+static int serialize_trend(FILE *f, const struct trend *t)
 {
-	int i;
 	if(serialize_struct_begin(f)) return 1;
-	SERIALIZE(int, bph);
-	SERIALIZE(double, la);
-	SERIALIZE(int, cal);
-	SERIALIZE(int, nominal_sr);
-	SERIALIZE(int, is_light);
-	SERIALIZE(int, algorithm_custom);
-	SERIALIZE(int, full);
+	for(size_t i = 0; i < G_N_ELEMENTS(trend_fields); i++)
+		if(serialize_field(f, &trend_fields[i], t)) return 1;
 	if(make_label(f, "elapsed")) return 1;
-	if(serialize_double(f, trend_elapsed(s))) return 1;
-#define TREND_ARRAY(LABEL, FIELD, TYPE)                  \
-	if(make_label(f, LABEL)) return 1;               \
-	if(0 > fprintf(f, "A%d;\n", s->count)) return 1; \
-	for(i = 0; i < s->count; i++)                    \
-		if(serialize_##TYPE(f, s->samples[i].FIELD)) return 1;
-	TREND_ARRAY("t", t, float);
-	TREND_ARRAY("rate", rate, float);
-	TREND_ARRAY("amp", amp, float);
-	TREND_ARRAY("be", be, float);
-	TREND_ARRAY("position", position, int);
-	TREND_ARRAY("settling", settling, int);
-	// Since 0.13.0; older versions skip unknown labels
-	TREND_ARRAY("tic_amp", tic_amp, float);
-	TREND_ARRAY("toc_amp", toc_amp, float);
-#undef TREND_ARRAY
+	if(serialize_double(f, trend_elapsed(t))) return 1;
+	for(int a = 0; a < TREND_ARRAY_COUNT; a++)
+		if(serialize_trend_array(f, t, a)) return 1;
 	// Since 0.15.0, one entry per mark; older versions skip unknown labels
-	for(i = 0; i < s->mark_count; i++)
-		if(make_label(f, "mark") || serialize_mark(f, &s->marks[i])) return 1;
+	for(int i = 0; i < t->mark_count; i++)
+		if(make_label(f, "mark") || serialize_mark(f, &t->marks[i])) return 1;
 	return serialize_struct_end(f);
+}
+
+/* What is read of a Trend before it is known to be usable */
+struct trend_scan {
+	struct trend *trend; // its settings only
+	double elapsed;
+	void *values[TREND_ARRAY_COUNT]; // of float or int, NULL if not in the file
+	uint64_t count[TREND_ARRAY_COUNT];
+	struct trend_mark *marks;
+	int mark_count;
+};
+
+static void trend_scan_free(struct trend_scan *scan)
+{
+	for(int a = 0; a < TREND_ARRAY_COUNT; a++)
+		free(scan->values[a]);
+	free(scan->marks);
+}
+
+static int scan_trend_array(FILE *f, struct trend_scan *scan, enum trend_array a)
+{
+	if(scan->values[a]) return 1; // twice in the file
+	int failed;
+	if(trend_array_is_int(a)) {
+		int *values = NULL;
+		failed = scan_int_array(f, &values, TREND_MAX_SAMPLES, &scan->count[a]);
+		scan->values[a] = values;
+	} else {
+		float *values = NULL;
+		failed = scan_float_array(f, &values, TREND_MAX_SAMPLES, &scan->count[a]);
+		scan->values[a] = values;
+	}
+	return failed;
+}
+
+static int scan_trend_mark(FILE *f, struct trend_scan *scan)
+{
+	struct trend_mark m;
+	if(scan_mark(f, &m)) return 1;
+	if(m.kind < 0 || scan->mark_count >= TREND_MAX_MARKS) return 0; // left out
+	if(!scan->marks) {
+		scan->marks = malloc(TREND_MAX_MARKS * sizeof(*scan->marks));
+		if(!scan->marks) return 1;
+	}
+	scan->marks[scan->mark_count++] = m;
+	return 0;
+}
+
+/* The value after a label of a Trend; unknown ones are skipped */
+static int scan_trend_item(FILE *f, const char *label, struct trend_scan *scan)
+{
+	if(!strcmp("mark", label)) return scan_trend_mark(f, scan);
+	if(!strcmp("elapsed", label)) return scan_double(f, &scan->elapsed);
+	for(int a = 0; a < TREND_ARRAY_COUNT; a++)
+		if(!strcmp(trend_array_labels[a], label)) return scan_trend_array(f, scan, a);
+	for(size_t i = 0; i < G_N_ELEMENTS(trend_fields); i++)
+		if(!strcmp(trend_fields[i].label, label))
+			return scan_field(f, &trend_fields[i], scan->trend);
+	return eat_object(f);
+}
+
+static int trend_scan_has(const struct trend_scan *scan, enum trend_array a)
+{
+	return scan->values[a] && scan->count[a] == scan->count[TREND_ARRAY_T];
+}
+
+/* Older histories may omit amplitudes, positions and settling markers */
+static int trend_scan_complete(const struct trend_scan *scan)
+{
+	static const enum trend_array required[] = {
+		TREND_ARRAY_T, TREND_ARRAY_RATE, TREND_ARRAY_BE};
+	static const enum trend_array optional[] = {
+		TREND_ARRAY_AMP, TREND_ARRAY_POSITION, TREND_ARRAY_SETTLING};
+	for(size_t i = 0; i < G_N_ELEMENTS(required); i++)
+		if(!trend_scan_has(scan, required[i])) return 0;
+	for(size_t i = 0; i < G_N_ELEMENTS(optional); i++)
+		if(scan->values[optional[i]] && !trend_scan_has(scan, optional[i])) return 0;
+	return 1;
+}
+
+/* Puts the readings and the marks in the Trend; 1 if they are not usable */
+static int trend_scan_apply(const struct trend_scan *scan)
+{
+	struct trend *t = scan->trend;
+	void *const *v = scan->values;
+	const int count = (int)scan->count[TREND_ARRAY_T];
+	if(!trend_scan_complete(scan)) return 1;
+	if(trend_set_samples(t, v[TREND_ARRAY_T], v[TREND_ARRAY_RATE], v[TREND_ARRAY_AMP],
+		   v[TREND_ARRAY_BE], v[TREND_ARRAY_POSITION], v[TREND_ARRAY_SETTLING], count,
+		   scan->elapsed))
+		return 1;
+	/* The tic and toc amplitudes are optional (files of older versions have none);
+	 * if they do not fit the readings they are left out, not the Trend */
+	if(trend_scan_has(scan, TREND_ARRAY_TIC_AMP) && trend_scan_has(scan, TREND_ARRAY_TOC_AMP) &&
+		trend_set_tic_toc(t, v[TREND_ARRAY_TIC_AMP], v[TREND_ARRAY_TOC_AMP], count))
+		debug("serializer: unusable tic/toc amplitudes, ignored\n");
+	// The marks are optional too, and one outside the recording is left out
+	for(int i = 0; i < scan->mark_count; i++) {
+		const struct trend_mark *m = &scan->marks[i];
+		if(m->t > trend_elapsed(t) || trend_add_mark(t, m->t, m->kind, m->text))
+			debug("serializer: unusable mark, ignored\n");
+	}
+	return 0;
 }
 
 /* Returns 1 on a format error. *trend is NULL if the data is not usable. */
@@ -682,104 +864,19 @@ static int scan_trend(FILE *f, struct trend **trend)
 	int n = 0;
 	*trend = NULL;
 	if(0 != fscanf(f, " T;%n", &n) || !n) return 1;
-	struct trend *t = trend_new();
-	if(!t) return 1;
-	float *tm = NULL, *rate = NULL, *amp = NULL, *be = NULL, *tic = NULL, *toc = NULL;
-	int *position = NULL, *settling = NULL;
-	uint64_t n_t = 0, n_rate = 0, n_amp = 0, n_be = 0, n_position = 0, n_settling = 0;
-	uint64_t n_tic = 0, n_toc = 0;
-	double elapsed = 0;
-	int ok = 1;
-	struct trend_mark *marks = NULL;
-	int n_marks = 0;
-	for(;;) {
-		if(scan_label(f, l)) goto error;
-		if(!strcmp("__end__", l)) break;
-		if(!strcmp("mark", l)) {
-			struct trend_mark m;
-			if(scan_mark(f, &m)) goto error;
-			if(m.kind < 0 || n_marks >= TREND_MAX_MARKS) continue; // left out
-			if(!marks && !(marks = malloc(TREND_MAX_MARKS * sizeof(*marks)))) goto error;
-			marks[n_marks++] = m;
-			continue;
-		}
-#define TREND_SCAN(LABEL, ARRAY, COUNT, TYPE)                                                      \
-	if(!strcmp(LABEL, l)) {                                                                    \
-		if(ARRAY || scan_##TYPE##_array(f, &ARRAY, TREND_MAX_SAMPLES, &COUNT)) goto error; \
-		continue;                                                                          \
+	struct trend_scan scan = {.trend = trend_new()};
+	if(!scan.trend) return 1;
+	int failed = 0;
+	while(!(failed = scan_label(f, l)) && strcmp("__end__", l))
+		if((failed = scan_trend_item(f, l, &scan))) break;
+	if(!failed && !trend_scan_apply(&scan)) {
+		*trend = scan.trend;
+	} else {
+		if(!failed) debug("serializer: unusable trend, ignored\n");
+		trend_free(scan.trend);
 	}
-		TREND_SCAN("t", tm, n_t, float);
-		TREND_SCAN("rate", rate, n_rate, float);
-		TREND_SCAN("amp", amp, n_amp, float);
-		TREND_SCAN("be", be, n_be, float);
-		TREND_SCAN("position", position, n_position, int);
-		TREND_SCAN("settling", settling, n_settling, int);
-		TREND_SCAN("tic_amp", tic, n_tic, float);
-		TREND_SCAN("toc_amp", toc, n_toc, float);
-#undef TREND_SCAN
-#define TREND_FIELD(A, TYPE)                          \
-	if(!strcmp(#A, l)) {                          \
-		if(scan_##TYPE(f, &t->A)) goto error; \
-		continue;                             \
-	}
-		TREND_FIELD(bph, int);
-		TREND_FIELD(la, double);
-		TREND_FIELD(cal, int);
-		TREND_FIELD(nominal_sr, int);
-		TREND_FIELD(is_light, int);
-		TREND_FIELD(algorithm_custom, int);
-		TREND_FIELD(full, int);
-#undef TREND_FIELD
-		if(!strcmp("elapsed", l)) {
-			if(scan_double(f, &elapsed)) goto error;
-			continue;
-		}
-		if(eat_object(f)) goto error;
-	}
-	// Older histories may omit amplitudes, positions and settling markers.
-	if(!tm || !rate || !be || n_rate != n_t || n_be != n_t || (amp && n_amp != n_t) ||
-		(position && n_position != n_t) || (settling && n_settling != n_t))
-		ok = 0;
-	if(ok && trend_set_samples(t, tm, rate, amp, be, position, settling, (int)n_t, elapsed))
-		ok = 0;
-	/* The tic and toc amplitudes are optional (files of older versions have none);
-	 * if they do not fit the readings they are left out, not the Trend */
-	if(ok && tic && toc && n_tic == n_t && n_toc == n_t &&
-		trend_set_tic_toc(t, tic, toc, (int)n_t))
-		debug("serializer: unusable tic/toc amplitudes, ignored\n");
-	// The marks are optional too, and one outside the recording is left out
-	for(int i = 0; ok && i < n_marks; i++)
-		if(marks[i].t > trend_elapsed(t) ||
-			trend_add_mark(t, marks[i].t, marks[i].kind, marks[i].text))
-			debug("serializer: unusable mark, ignored\n");
-	if(!ok) {
-		debug("serializer: unusable trend, ignored\n");
-		trend_free(t);
-		t = NULL;
-	}
-	free(tm);
-	free(rate);
-	free(amp);
-	free(be);
-	free(position);
-	free(settling);
-	free(tic);
-	free(toc);
-	free(marks);
-	*trend = t;
-	return 0;
-error:
-	free(marks);
-	free(tm);
-	free(rate);
-	free(amp);
-	free(be);
-	free(position);
-	free(settling);
-	free(tic);
-	free(toc);
-	trend_free(t);
-	return 1;
+	trend_scan_free(&scan);
+	return failed;
 }
 
 static int serialize_snapshot(FILE *f, struct snapshot *s, char *name, const struct trend *trend)
