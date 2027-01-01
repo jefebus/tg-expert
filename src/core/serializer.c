@@ -1071,6 +1071,7 @@ struct snapshot_scan {
 	char *name;
 	char *run_name; // the name a user gave a run
 	struct trend *trend;
+	uint64_t events_tictoc_count, amps_time_count; // as the file says
 	int have_notes;
 	int have_role;
 };
@@ -1134,7 +1135,8 @@ static int scan_snapshot_events(FILE *f, struct snapshot_scan *scan)
 static int scan_snapshot_events_tictoc(FILE *f, struct snapshot_scan *scan)
 {
 	struct snapshot *s = scan->s;
-	return s->events_tictoc || scan_bool_array(f, &s->events_tictoc, INT_MAX, NULL);
+	return s->events_tictoc ||
+		scan_bool_array(f, &s->events_tictoc, INT_MAX, &scan->events_tictoc_count);
 }
 
 static int scan_snapshot_amps(FILE *f, struct snapshot_scan *scan)
@@ -1149,7 +1151,8 @@ static int scan_snapshot_amps(FILE *f, struct snapshot_scan *scan)
 static int scan_snapshot_amps_time(FILE *f, struct snapshot_scan *scan)
 {
 	struct snapshot *s = scan->s;
-	return s->amps_time || scan_uint64_t_array(f, &s->amps_time, INT_MAX, NULL);
+	return s->amps_time ||
+		scan_uint64_t_array(f, &s->amps_time, INT_MAX, &scan->amps_time_count);
 }
 
 static int scan_snapshot_trend(FILE *f, struct snapshot_scan *scan)
@@ -1203,7 +1206,7 @@ static int scan_snapshot_struct(FILE *f, struct snapshot_scan *scan)
 
 static int snapshot_waveform_usable(const struct processing_buffers *p)
 {
-	if(p->period <= 0 || p->sample_count < ceil(p->period)) return 0;
+	if(!(p->period > 0) || p->sample_count < ceil(p->period)) return 0;
 	return !p->smooth_waveform || p->smooth_count == (int)ceil(p->period);
 }
 
@@ -1237,22 +1240,32 @@ static int snapshot_status_usable(const struct snapshot *s)
 	return s->audio_status >= AUDIO_STATUS_UNAVAILABLE && s->audio_status <= AUDIO_STATUS_OK;
 }
 
-/* The events fit together; older files have no events_tictoc, which is made up */
-static int snapshot_events_usable(struct snapshot *s)
+static int index_valid(int i, int count)
 {
+	return i >= 0 && i < count;
+}
+
+/* The events fit together; older files have no events_tictoc, which is made up */
+static int snapshot_events_usable(const struct snapshot_scan *scan)
+{
+	struct snapshot *s = scan->s;
 	if(!s->events_count) return 1;
-	if(s->events_wp >= s->events_count || !s->events) return 0;
-	if(!s->events_tictoc) s->events_tictoc = calloc(s->events_count, sizeof(*s->events_tictoc));
+	if(!index_valid(s->events_wp, s->events_count) || !s->events) return 0;
+	if(s->events_tictoc) return scan->events_tictoc_count == (uint64_t)s->events_count;
+	s->events_tictoc = calloc(s->events_count, sizeof(*s->events_tictoc));
 	return s->events_tictoc != NULL;
 }
 
-static int snapshot_amplitudes_usable(struct snapshot *s)
+static int snapshot_amplitudes_usable(const struct snapshot_scan *scan)
 {
+	struct snapshot *s = scan->s;
 	if(!s->amps) {
 		s->amps_count = 0;
 		s->amps_wp = 0;
 	}
-	return !s->amps_count || (s->amps_time && s->amps_wp < s->amps_count);
+	if(!s->amps_count) return 1;
+	return index_valid(s->amps_wp, s->amps_count) && s->amps_time &&
+		scan->amps_time_count == (uint64_t)s->amps_count;
 }
 
 static int64_t possible_date(int64_t t)
@@ -1299,7 +1312,7 @@ static int finish_snapshot(struct snapshot_scan *scan)
 	struct snapshot *s = scan->s;
 	if(!snapshot_waveform_usable(s->pb) || !snapshot_settings_usable(s) ||
 		!snapshot_results_usable(s) || !snapshot_status_usable(s) ||
-		!snapshot_events_usable(s) || !snapshot_amplitudes_usable(s)) {
+		!snapshot_events_usable(scan) || !snapshot_amplitudes_usable(scan)) {
 		debug("serializer: unusable snapshot\n");
 		return 0;
 	}

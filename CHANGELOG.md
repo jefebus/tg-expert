@@ -7,6 +7,9 @@
 - The statistics of the Trend page and of the PDF report show the beat error
   also when there are no separate amplitudes of tic and toc, as in files of
   older versions. An empty row for the tic was in its place.
+- A damaged session file whose lists of beats or amplitudes do not agree in
+  length is refused, as other damaged files, instead of reading memory that
+  does not belong to it.
 
 ## 1.0.0
 
