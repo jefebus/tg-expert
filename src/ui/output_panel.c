@@ -972,12 +972,7 @@ static void handle_clear_trace(GtkButton *b, struct output_panel *op)
 	if(op->computer) {
 		lock_computer(op->computer);
 		if(!op->snst->calibrate) {
-			memset(op->snst->events, 0, op->snst->events_count * sizeof(uint64_t));
-			memset(op->snst->events_tictoc, 0,
-				op->snst->events_count * sizeof(unsigned char));
-			memset(op->snst->amps, 0, op->snst->amps_count * sizeof(*op->snst->amps));
-			memset(op->snst->amps_time, 0,
-				op->snst->amps_count * sizeof(*op->snst->amps_time));
+			snapshot_clear_trace(op->snst);
 			op->snst->trace_zoom = 1.0;
 			op->computer->clear_trace = 1;
 			op->computer->clear_zero = 1;

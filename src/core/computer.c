@@ -88,6 +88,14 @@ void snapshot_destroy(struct snapshot *s)
 	free(s);
 }
 
+void snapshot_clear_trace(struct snapshot *s)
+{
+	memset(s->events, 0, s->events_count * sizeof(*s->events));
+	memset(s->events_tictoc, 0, s->events_count * sizeof(*s->events_tictoc));
+	memset(s->amps, 0, s->amps_count * sizeof(*s->amps));
+	memset(s->amps_time, 0, s->amps_count * sizeof(*s->amps_time));
+}
+
 static int guess_bph(double period)
 {
 	double bph = 7200 / period;
