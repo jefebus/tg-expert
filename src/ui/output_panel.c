@@ -186,67 +186,73 @@ static enum audio_input_status get_input_status(struct snapshot *snst)
 	return snst->bph ? AUDIO_STATUS_BPH_UNCONFIRMED : AUDIO_STATUS_BPH_UNKNOWN;
 }
 
+/* What is shown for each status; the release build tells only what is missing */
 static const char *detection_status_message(enum detection_status status)
 {
-	switch(status) {
-	case DETECTION_STATUS_OK: return NULL;
+	static const char *const messages[] = {
+		[DETECTION_STATUS_OK] = NULL,
 #ifdef DEBUG
-	case DETECTION_STATUS_NO_WAVEFORM:
-		return _("No watch detected: no valid beat period found.");
-	case DETECTION_STATUS_PERIOD_TOO_LONG:
-		return _("No watch detected: the detected period is too long.");
-	case DETECTION_STATUS_NO_BEAT:
-		return _("No watch detected: tic and toc could not be separated.");
-	case DETECTION_STATUS_UNSTABLE:
-		return _("No watch detected: the beat period is too unstable.");
-	case DETECTION_STATUS_RATE_ONLY:
-		return _(
-			"Rate only: tic and toc could not be separated; beat error and amplitude are unavailable.");
-	case DETECTION_STATUS_AMPLITUDE_NOT_FOUND:
-		return _("Amplitude unavailable: lift pulses could not be measured.");
-	case DETECTION_STATUS_AMPLITUDE_TOO_LOW:
-		return _("Amplitude unavailable: the measured amplitude is too low.");
-	case DETECTION_STATUS_AMPLITUDE_TOO_HIGH:
-		return _("Amplitude unavailable: the measured amplitude is too high.");
-	case DETECTION_STATUS_AMPLITUDE_INCONSISTENT:
-		return _("Amplitude unavailable: tic and toc amplitudes differ too much.");
+		[DETECTION_STATUS_NO_WAVEFORM] =
+			N_("No watch detected: no valid beat period found."),
+		[DETECTION_STATUS_PERIOD_TOO_LONG] =
+			N_("No watch detected: the detected period is too long."),
+		[DETECTION_STATUS_NO_BEAT] =
+			N_("No watch detected: tic and toc could not be separated."),
+		[DETECTION_STATUS_UNSTABLE] =
+			N_("No watch detected: the beat period is too unstable."),
+		[DETECTION_STATUS_RATE_ONLY] = N_(
+			"Rate only: tic and toc could not be separated; beat error and amplitude are unavailable."),
+		[DETECTION_STATUS_AMPLITUDE_NOT_FOUND] =
+			N_("Amplitude unavailable: lift pulses could not be measured."),
+		[DETECTION_STATUS_AMPLITUDE_TOO_LOW] =
+			N_("Amplitude unavailable: the measured amplitude is too low."),
+		[DETECTION_STATUS_AMPLITUDE_TOO_HIGH] =
+			N_("Amplitude unavailable: the measured amplitude is too high."),
+		[DETECTION_STATUS_AMPLITUDE_INCONSISTENT] =
+			N_("Amplitude unavailable: tic and toc amplitudes differ too much."),
 #else
-	case DETECTION_STATUS_NO_WAVEFORM:
+		[DETECTION_STATUS_NO_WAVEFORM] = N_("No watch detected."),
+		[DETECTION_STATUS_PERIOD_TOO_LONG] = N_("No watch detected."),
+		[DETECTION_STATUS_NO_BEAT] = N_("No watch detected."),
+		[DETECTION_STATUS_UNSTABLE] = N_("No watch detected."),
+		[DETECTION_STATUS_RATE_ONLY] =
+			N_("Rate only: beat error and amplitude unavailable."),
+		[DETECTION_STATUS_AMPLITUDE_NOT_FOUND] = N_("Amplitude unavailable."),
+		[DETECTION_STATUS_AMPLITUDE_TOO_LOW] = N_("Amplitude unavailable."),
+		[DETECTION_STATUS_AMPLITUDE_TOO_HIGH] = N_("Amplitude unavailable."),
+		[DETECTION_STATUS_AMPLITUDE_INCONSISTENT] = N_("Amplitude unavailable."),
+#endif
+	};
+	if((size_t)status >= G_N_ELEMENTS(messages)) {
+		g_warning("Unknown detection status: %d", status);
+		return _("No watch detected.");
+	}
+	return messages[status] ? _(messages[status]) : NULL;
+}
+
+/* The same status for all those with the same message, so that it is not
+ * shown again when one of them follows another */
+static enum detection_status detection_status_shown(enum detection_status status)
+{
+#ifndef DEBUG
+	switch(status) {
 	case DETECTION_STATUS_PERIOD_TOO_LONG:
 	case DETECTION_STATUS_NO_BEAT:
-	case DETECTION_STATUS_UNSTABLE: return _("No watch detected.");
-	case DETECTION_STATUS_RATE_ONLY:
-		return _("Rate only: beat error and amplitude unavailable.");
-	case DETECTION_STATUS_AMPLITUDE_NOT_FOUND:
+	case DETECTION_STATUS_UNSTABLE: return DETECTION_STATUS_NO_WAVEFORM;
 	case DETECTION_STATUS_AMPLITUDE_TOO_LOW:
 	case DETECTION_STATUS_AMPLITUDE_TOO_HIGH:
-	case DETECTION_STATUS_AMPLITUDE_INCONSISTENT: return _("Amplitude unavailable.");
-#endif
+	case DETECTION_STATUS_AMPLITUDE_INCONSISTENT: return DETECTION_STATUS_AMPLITUDE_NOT_FOUND;
+	default: break;
 	}
-	g_warning("Unknown detection status: %d", status);
-	return _("No watch detected.");
+#endif
+	return status;
 }
 
 static void update_detection_status(struct output_panel *op)
 {
 	if(!op->detection_status_label || !op->snst) return;
 
-	enum detection_status status = op->snst->detection_status;
-#ifndef DEBUG
-	switch(status) {
-	case DETECTION_STATUS_NO_WAVEFORM:
-	case DETECTION_STATUS_PERIOD_TOO_LONG:
-	case DETECTION_STATUS_NO_BEAT:
-	case DETECTION_STATUS_UNSTABLE: status = DETECTION_STATUS_NO_WAVEFORM; break;
-	case DETECTION_STATUS_AMPLITUDE_NOT_FOUND:
-	case DETECTION_STATUS_AMPLITUDE_TOO_LOW:
-	case DETECTION_STATUS_AMPLITUDE_TOO_HIGH:
-	case DETECTION_STATUS_AMPLITUDE_INCONSISTENT:
-		status = DETECTION_STATUS_AMPLITUDE_NOT_FOUND;
-		break;
-	default: break;
-	}
-#endif
+	enum detection_status status = detection_status_shown(op->snst->detection_status);
 	gint64 now = g_get_monotonic_time();
 	if(status == op->shown_detection_status ||
 		(op->detection_status_until && now < op->detection_status_until))
@@ -341,135 +347,276 @@ static double print_number(cairo_t *c, double x, double y, char *s)
 #define RESULT_LINE 0.44
 #define RESULT_VALUE_ROW 0.72
 
-static void draw_results_table(cairo_t *c, double x0, double width, double height,
-	struct snapshot *snst, struct processing_buffers *p, int show_candidate_bph)
-{
-	static const char *titles[RESULT_COLUMNS] = {"RATE", "AMP.", "B.E.", "L.A.", "BEAT"};
-	char num[RESULT_COLUMNS][20]; /* col 1 (amp) may hold "305° (323/287)" = 16 bytes */
+#define RESULT_AMP_COLUMN 1
+
+struct results_table {
+	double x0, width, height;
+	/* Digits and unit are kept apart: digits go in fixed-width cells so that
+	 * the values do not jitter, the unit follows them. The amplitude may be
+	 * "305° (323/287)" = 16 bytes, written as plain text. */
+	char num[RESULT_COLUMNS][20];
 	const char *unit[RESULT_COLUMNS];
-	cairo_text_extents_t e;
-	int i;
+	double font; // of the values
+	double cell; // width of a digit
+};
 
-	if(width <= 0) return;
-
-	// Digits and unit are kept apart: digits go in fixed-width cells so that
-	// the values do not jitter, the unit follows them.
-	if(p) {
-		int rate = round(snst->rate);
-		snprintf(num[0], sizeof(num[0]), "%s%d",
-			rate > 0	   ? "+"
-				: rate < 0 ? "-"
-					   : "",
-			abs(rate));
-		unit[0] = "s/d";
-		if(!snst->rate_only && snst->amp > 0) {
-			snapshot_amp_string(num[1], sizeof(num[1]), snst);
-			unit[1] = "";
-		} else {
-			strcpy(num[1], "---");
-			unit[1] = "";
-		}
-		if(snst->rate_only) {
-			strcpy(num[2], "---");
-			unit[2] = "";
-		} else {
-			snprintf(num[2], sizeof(num[2]), "%.2f", snst->be);
-			unit[2] = "ms";
-		}
-	} else {
-		for(i = 0; i < 3; i++) {
-			strcpy(num[i], "---");
-			unit[i] = "";
-		}
+/* The rate, amplitude and beat error, or --- for what is not measured */
+static void format_measurements(struct results_table *t, const struct snapshot *snst)
+{
+	for(int i = 0; i < 3; i++) {
+		strcpy(t->num[i], "---");
+		t->unit[i] = "";
 	}
-	snprintf(num[3], sizeof(num[3]), "%.0f", snst->la); // whole degrees only
-	unit[3] = "\xC2\xB0";
-	if(show_candidate_bph && snst->candidate_bph && snst->bph && snst->is_old)
-		snprintf(num[4], sizeof(num[4]), "~%d", snst->candidate_bph);
-	else
-		snprintf(num[4], sizeof(num[4]), "%d", snst->guessed_bph);
-	unit[4] = "";
+	if(!snst->pb) return;
+	int rate = round(snst->rate);
+	snprintf(t->num[0], sizeof(t->num[0]), "%s%d",
+		rate > 0	   ? "+"
+			: rate < 0 ? "-"
+				   : "",
+		abs(rate));
+	t->unit[0] = "s/d";
+	if(snst->rate_only) return;
+	if(snst->amp > 0)
+		snapshot_amp_string(
+			t->num[RESULT_AMP_COLUMN], sizeof(t->num[RESULT_AMP_COLUMN]), snst);
+	snprintf(t->num[2], sizeof(t->num[2]), "%.2f", snst->be);
+	t->unit[2] = "ms";
+}
 
-	// One font size for all values, reduced when the window is too narrow
-	double col_w = width / RESULT_COLUMNS;
-	double fv = OUTPUT_FONT * 0.85;
-	double cell, widest = 0;
-	cairo_set_font_size(c, fv);
+static void format_watch(struct results_table *t, const struct snapshot *snst)
+{
+	snprintf(t->num[3], sizeof(t->num[3]), "%.0f", snst->la); // whole degrees only
+	t->unit[3] = "\xC2\xB0";
+	int show_candidate_bph = snst->audio_status == AUDIO_STATUS_BPH_UNCONFIRMED;
+	if(show_candidate_bph && snst->candidate_bph && snst->bph && snst->is_old)
+		snprintf(t->num[4], sizeof(t->num[4]), "~%d", snst->candidate_bph);
+	else
+		snprintf(t->num[4], sizeof(t->num[4]), "%d", snst->guessed_bph);
+	t->unit[4] = "";
+}
+
+/* Width of the value of column i, with its unit, at the current font size */
+static double result_width(cairo_t *c, const struct results_table *t, int i)
+{
+	cairo_text_extents_t e;
+	if(i == RESULT_AMP_COLUMN) {
+		cairo_text_extents(c, t->num[i], &e);
+		return e.x_advance;
+	}
+	cairo_text_extents(c, t->unit[i], &e);
+	return t->cell * strlen(t->num[i]) + e.x_advance;
+}
+
+static void set_results_font(cairo_t *c, struct results_table *t, double font)
+{
+	cairo_text_extents_t e;
+	t->font = font;
+	cairo_set_font_size(c, font);
 	cairo_text_extents(c, "0", &e);
-	cell = e.x_advance;
-	for(i = 0; i < RESULT_COLUMNS; i++) {
-		double wd;
-		if(i == 1) {
-			/* amp column: full string including tic/toc suffix, not digit-cell * count */
-			cairo_text_extents(c, num[1], &e);
-			wd = e.x_advance;
-		} else {
-			cairo_text_extents(c, unit[i], &e);
-			wd = cell * strlen(num[i]) + e.x_advance;
-		}
+	t->cell = e.x_advance;
+}
+
+/* One font size for all values, reduced when the window is too narrow */
+static void fit_results_font(cairo_t *c, struct results_table *t)
+{
+	double col_w = t->width / RESULT_COLUMNS;
+	double widest = 0;
+	set_results_font(c, t, OUTPUT_FONT * 0.85);
+	for(int i = 0; i < RESULT_COLUMNS; i++) {
+		double wd = result_width(c, t, i);
 		if(wd > widest) widest = wd;
 	}
-	if(widest > col_w * 0.92) {
-		fv *= col_w * 0.92 / widest;
-		cairo_set_font_size(c, fv);
-		cairo_text_extents(c, "0", &e);
-		cell = e.x_advance;
-	}
+	if(widest > col_w * 0.92) set_results_font(c, t, t->font * (col_w * 0.92 / widest));
+}
 
-	// Column titles
+/* The column titles, and the line between them and the values */
+static void draw_result_titles(cairo_t *c, const struct results_table *t)
+{
+	static const char *titles[RESULT_COLUMNS] = {"RATE", "AMP.", "B.E.", "L.A.", "BEAT"};
+	double col_w = t->width / RESULT_COLUMNS;
+	cairo_text_extents_t e;
 	cairo_save(c);
 	cairo_select_font_face(c, "sans", CAIRO_FONT_SLANT_NORMAL, CAIRO_FONT_WEIGHT_BOLD);
-	cairo_set_font_size(c, fv * 0.5);
+	cairo_set_font_size(c, t->font * 0.5);
 	cairo_text_extents(c, "RATE", &e);
-	double y_title = RESULT_TITLE_ROW * height - e.y_bearing - e.height / 2;
+	double y_title = RESULT_TITLE_ROW * t->height - e.y_bearing - e.height / 2;
 	cairo_set_source(c, white);
-	for(i = 0; i < RESULT_COLUMNS; i++) {
+	for(int i = 0; i < RESULT_COLUMNS; i++) {
 		cairo_text_extents(c, titles[i], &e);
-		cairo_move_to(c, x0 + col_w * (i + 0.5) - e.x_advance / 2, y_title);
+		cairo_move_to(c, t->x0 + col_w * (i + 0.5) - e.x_advance / 2, y_title);
 		cairo_show_text(c, titles[i]);
 	}
 	cairo_restore(c);
 
-	// Line between titles and values
 	set_color(c, COL_DIVIDER, 1);
 	cairo_set_line_width(c, 1);
-	cairo_move_to(c, x0, round(RESULT_LINE * height) + .5);
-	cairo_line_to(c, x0 + width, round(RESULT_LINE * height) + .5);
+	cairo_move_to(c, t->x0, round(RESULT_LINE * t->height) + .5);
+	cairo_line_to(c, t->x0 + t->width, round(RESULT_LINE * t->height) + .5);
 	cairo_stroke(c);
+}
 
-	// Values: rate in the rate colour, amplitude in the amplitude colour, the
-	// rest white. Measured values are faded while the reading is stale.
-	cairo_set_font_size(c, fv);
+/* Rate in the rate colour, amplitude in the amplitude colour, the rest
+ * white. Measured values are faded while the reading is stale. */
+static void set_result_color(cairo_t *c, const struct snapshot *snst, int i)
+{
+	if(i >= 3)
+		set_color(c, COL_AXIS, 1);
+	else if(!snst->pb)
+		set_color(c, COL_AXIS, ALPHA_STALE);
+	else if(i == 0)
+		set_signal_color(c, COL_RATE, snst->is_old);
+	else if(i == RESULT_AMP_COLUMN)
+		set_signal_color(c, COL_AMP, snst->is_old);
+	else
+		set_signal_color(c, COL_BE, snst->is_old);
+}
+
+static void draw_result_values(
+	cairo_t *c, struct results_table *t, const struct snapshot *snst)
+{
+	double col_w = t->width / RESULT_COLUMNS;
+	cairo_text_extents_t e;
+	cairo_set_font_size(c, t->font);
 	cairo_text_extents(c, "0", &e);
-	double y_value = RESULT_VALUE_ROW * height - e.y_bearing - e.height / 2;
-	for(i = 0; i < RESULT_COLUMNS; i++) {
-		if(i < 3 && !p)
-			set_color(c, COL_AXIS, ALPHA_STALE);
-		else if(i == 0)
-			set_signal_color(c, COL_RATE, snst->is_old);
-		else if(i == 1)
-			set_signal_color(c, COL_AMP, snst->is_old);
-		else if(i == 2)
-			set_signal_color(c, COL_BE, snst->is_old);
-		else
-			set_color(c, COL_AXIS, 1);
-		cairo_text_extents(c, unit[i], &e);
-		double digits = cell * strlen(num[i]);
-		double x;
-		if(i == 1) {
-			/* amp: treat the whole string (including tic/toc suffix) as a plain string */
-			cairo_text_extents(c, num[1], &e);
-			x = x0 + col_w * (i + 0.5) - e.x_advance / 2;
-			print_s(c, x, y_value, num[1]);
+	double y_value = RESULT_VALUE_ROW * t->height - e.y_bearing - e.height / 2;
+	for(int i = 0; i < RESULT_COLUMNS; i++) {
+		set_result_color(c, snst, i);
+		double x = t->x0 + col_w * (i + 0.5) - result_width(c, t, i) / 2;
+		if(i == RESULT_AMP_COLUMN) {
+			print_s(c, x, y_value, t->num[i]);
 		} else {
-			cairo_text_extents(c, unit[i], &e);
-			digits = cell * strlen(num[i]);
-			x = x0 + col_w * (i + 0.5) - (digits + e.x_advance) / 2;
-			x = print_number(c, x, y_value, num[i]);
-			print_s(c, x, y_value, (char *)unit[i]);
+			x = print_number(c, x, y_value, t->num[i]);
+			print_s(c, x, y_value, (char *)t->unit[i]);
 		}
 	}
 }
+
+static void draw_results_table(
+	cairo_t *c, double x0, double width, double height, const struct snapshot *snst)
+{
+	if(width <= 0) return;
+	struct results_table t = {.x0 = x0, .width = width, .height = height};
+	format_measurements(&t, snst);
+	format_watch(&t, snst);
+	fit_results_font(c, &t);
+	draw_result_titles(c, &t);
+	draw_result_values(c, &t, snst);
+}
+
+/* The status of the audio input next to the watch icon, with its tooltip:
+ * the live one, or the one kept by a snapshot. Returns where it ends. */
+static double draw_audio_status(cairo_t *c, double x, struct output_panel *op, GtkWidget *widget)
+{
+	static const char *const message[] = {/* TRANSLATORS: status tooltip. Keep the leading "0:" */
+		N_("0: no audio input. The four squares by the clock show analysis windows with a valid period."),
+		/* TRANSLATORS: status tooltip. Keep the leading "?:" */
+		N_("?: audio is present, but no beat rate has been recognized yet. The four squares show analysis windows with a valid period."),
+		/* TRANSLATORS: status tooltip. Keep the leading "!:" and the column name BEAT, it is not translated */
+		N_("!: no valid rhythm at the selected beat rate. A free estimate, when available, is marked with ~ in the BEAT column. The four squares show analysis windows with a valid period."),
+		/* TRANSLATORS: status tooltip */
+		N_("Audio input and a valid beat period are detected. The four squares show analysis windows with a valid period.")};
+	struct snapshot *snst = op->snst;
+	if(op->computer) {
+		if(snst->calibrate) return x;
+		update_audio_presence(op);
+		snst->audio_status =
+			op->audio_meter_active ? get_input_status(snst) : AUDIO_STATUS_NO_INPUT;
+	} else if(snst->audio_status < AUDIO_STATUS_NO_INPUT ||
+		snst->audio_status > AUDIO_STATUS_OK) {
+		return x;
+	}
+	enum audio_input_status status = snst->audio_status;
+	if(op->audio_status != status) {
+		gtk_widget_set_tooltip_text(widget, _(message[status]));
+		op->audio_status = status;
+	}
+	return draw_input_status(c, x + 3, status);
+}
+
+static double widest_text(cairo_t *c, const char *const *texts, int count)
+{
+	double widest = 0;
+	for(int i = 0; i < count; i++) {
+		cairo_text_extents_t e;
+		cairo_text_extents(c, texts[i], &e);
+		if(widest < e.x_advance) widest = e.x_advance;
+	}
+	return widest;
+}
+
+/* "cal (done)": the state, in the space of the widest one. Returns where it ends. */
+static double draw_calibration_state(
+	cairo_t *c, double x, double y, const struct snapshot *snst)
+{
+	static const char *const states[] = {"wait", "acq.", "done", "fail"};
+	cairo_set_source(c, white);
+	x = print_s(c, x, y, "cal");
+	cairo_set_font_size(c, OUTPUT_FONT * 2 / 3);
+	x = print_s(c, x, y, " (");
+	cairo_move_to(c, x, y);
+	x += widest_text(c, states, G_N_ELEMENTS(states));
+	switch(snst->cal_state) {
+	case 1:
+		cairo_set_source(c, green);
+		cairo_show_text(c, "done");
+		break;
+	case 0:
+		if(snst->signal == NSTEPS)
+			cairo_set_source(c, white);
+		else
+			set_color(c, COL_AXIS, ALPHA_STALE);
+		cairo_show_text(c, snst->signal == NSTEPS ? "acq." : "wait");
+		break;
+	case -1:
+		cairo_set_source(c, red);
+		cairo_show_text(c, "fail");
+		break;
+	}
+	cairo_set_source(c, white);
+	return print_s(c, x, y, ")");
+}
+
+/* The state of the calibration, and its result or progress */
+static void draw_calibration(cairo_t *c, double x, const struct snapshot *snst)
+{
+	cairo_text_extents_t extents;
+	cairo_set_font_size(c, OUTPUT_FONT);
+	cairo_text_extents(c, "0", &extents);
+	double y = (double)OUTPUT_WINDOW_HEIGHT / 2 - extents.y_bearing - extents.height / 2;
+
+	x = draw_calibration_state(c, x, y, snst);
+	cairo_set_font_size(c, OUTPUT_FONT);
+	char s[20];
+	if(snst->cal_state == 1) {
+		sprintf(s, " %s%d.%d", snst->cal_result < 0 ? "-" : "+",
+			abs(snst->cal_result) / 10, abs(snst->cal_result) % 10);
+		x = print_s(c, x, y, s);
+		cairo_set_font_size(c, OUTPUT_FONT * 2 / 3);
+		print_s(c, x, y, " s/d");
+	} else if(snst->cal_state == 0) {
+		sprintf(s, " %d", snst->cal_percent);
+		x = print_number(c, x, y, s);
+		print_s(c, x, y, " %");
+	}
+}
+
+#ifdef DEBUG
+/* Frame rate, small and out of the way in the top right corner */
+static void draw_frame_rate(cairo_t *c, int width)
+{
+	static GTimer *timer = NULL;
+	if(!timer) {
+		timer = g_timer_new();
+		return;
+	}
+	char s[100];
+	sprintf(s, "%.2f fps", 1. / g_timer_elapsed(timer, NULL));
+	cairo_set_source(c, white);
+	cairo_set_font_size(c, 12);
+	print_s(c, width - 90, 14, s);
+	g_timer_reset(timer);
+}
+#endif
 
 static void output_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
 {
@@ -480,115 +627,18 @@ static void output_draw_event(GtkDrawingArea *drawing_area, cairo_t *c, int area
 	cairo_init(c);
 
 	struct snapshot *snst = op->snst;
-	struct processing_buffers *p = snst->pb;
 	int width = gtk_widget_get_allocated_width(widget);
 	int height = gtk_widget_get_allocated_height(widget);
 
 	double x = draw_watch_icon(c, snst->signal,
 		snst->calibrate ? snst->signal == NSTEPS : snst->signal, snst->is_light);
-	int show_audio_status = 0;
-	enum audio_input_status status = AUDIO_STATUS_UNAVAILABLE;
-	if(op->computer && !snst->calibrate) {
-		update_audio_presence(op);
-		status = op->audio_meter_active ? get_input_status(snst) : AUDIO_STATUS_NO_INPUT;
-		snst->audio_status = status;
-		show_audio_status = 1;
-	} else if(!op->computer && snst->audio_status >= AUDIO_STATUS_NO_INPUT &&
-		snst->audio_status <= AUDIO_STATUS_OK) {
-		status = snst->audio_status;
-		show_audio_status = 1;
-	}
-	if(show_audio_status) {
-		const char *message[] = {/* TRANSLATORS: status tooltip. Keep the leading "0:" */
-			N_("0: no audio input. The four squares by the clock show analysis windows with a valid period."),
-			/* TRANSLATORS: status tooltip. Keep the leading "?:" */
-			N_("?: audio is present, but no beat rate has been recognized yet. The four squares show analysis windows with a valid period."),
-			/* TRANSLATORS: status tooltip. Keep the leading "!:" and the column name BEAT, it is not translated */
-			N_("!: no valid rhythm at the selected beat rate. A free estimate, when available, is marked with ~ in the BEAT column. The four squares show analysis windows with a valid period."),
-			/* TRANSLATORS: status tooltip */
-			N_("Audio input and a valid beat period are detected. The four squares show analysis windows with a valid period.")};
-		x = draw_input_status(c, x + 3, status);
-		if(op->audio_status != status) {
-			gtk_widget_set_tooltip_text(widget, _(message[status]));
-			op->audio_status = status;
-		}
-	}
-
-	cairo_text_extents_t extents;
-
-	cairo_set_font_size(c, OUTPUT_FONT);
-	cairo_text_extents(c, "0", &extents);
-	double y = (double)OUTPUT_WINDOW_HEIGHT / 2 - extents.y_bearing - extents.height / 2;
-
-	if(snst->calibrate) {
-		cairo_set_source(c, white);
-		x = print_s(c, x, y, "cal");
-		cairo_set_font_size(c, OUTPUT_FONT * 2 / 3);
-		x = print_s(c, x, y, " (");
-		cairo_move_to(c, x, y);
-		{
-			double a = 0;
-			char *s[] = {"wait", "acq.", "done", "fail", NULL}, **t = s;
-			for(; *t; t++) {
-				cairo_text_extents(c, *t, &extents);
-				if(a < extents.x_advance) a = extents.x_advance;
-			}
-			x += a;
-		}
-		switch(snst->cal_state) {
-		case 1:
-			cairo_set_source(c, green);
-			cairo_show_text(c, "done");
-			break;
-		case 0:
-			if(snst->signal == NSTEPS)
-				cairo_set_source(c, white);
-			else
-				set_color(c, COL_AXIS, ALPHA_STALE);
-			cairo_show_text(c, snst->signal == NSTEPS ? "acq." : "wait");
-			break;
-		case -1:
-			cairo_set_source(c, red);
-			cairo_show_text(c, "fail");
-			break;
-		}
-		cairo_set_source(c, white);
-		x = print_s(c, x, y, ")");
-		cairo_set_font_size(c, OUTPUT_FONT);
-		char s[20];
-		switch(snst->cal_state) {
-		case 1:
-			sprintf(s, " %s%d.%d", snst->cal_result < 0 ? "-" : "+",
-				abs(snst->cal_result) / 10, abs(snst->cal_result) % 10);
-			x = print_s(c, x, y, s);
-			cairo_set_font_size(c, OUTPUT_FONT * 2 / 3);
-			x = print_s(c, x, y, " s/d");
-			break;
-		case 0:
-			sprintf(s, " %d", snst->cal_percent);
-			x = print_number(c, x, y, s);
-			x = print_s(c, x, y, " %");
-			break;
-		}
-	} else {
-		draw_results_table(c, x + 10, width - x - 20, height, snst, p,
-			snst->audio_status == AUDIO_STATUS_BPH_UNCONFIRMED);
-	}
+	x = draw_audio_status(c, x, op, widget);
+	if(snst->calibrate)
+		draw_calibration(c, x, snst);
+	else
+		draw_results_table(c, x + 10, width - x - 20, height, snst);
 #ifdef DEBUG
-	{
-		// Frame rate, small and out of the way in the top right corner
-		static GTimer *timer = NULL;
-		if(!timer)
-			timer = g_timer_new();
-		else {
-			char s[100];
-			sprintf(s, "%.2f fps", 1. / g_timer_elapsed(timer, NULL));
-			cairo_set_source(c, white);
-			cairo_set_font_size(c, 12);
-			print_s(c, width - 90, 14, s);
-			g_timer_reset(timer);
-		}
-	}
+	draw_frame_rate(c, width);
 #endif
 }
 
@@ -739,11 +789,110 @@ static void debug_layer_changed(GtkWidget *widget, struct output_panel *op)
 	debug_redraw(op);
 }
 
+/* The part of the diagnostic capture shown */
+struct debug_view {
+	const struct algorithm_trace *trace;
+	double width, height; // of the drawing area
+	int start, count;     // samples
+	int reference;	      // the sample of time 0
+};
+
+/* The span and the position chosen in the panel; around the tic, if there is one */
+static struct debug_view debug_view_chosen(
+	struct output_panel *op, const struct algorithm_trace *trace, double width, double height)
+{
+	const char *span_id = gtk_combo_box_get_active_id(GTK_COMBO_BOX(op->debug_span));
+	double ms = span_id ? g_ascii_strtod(span_id, NULL) : 200;
+	int count = MIN(trace->count, MAX(1, (int)round(ms * trace->sample_rate / 1000)));
+	double position = gtk_range_get_value(GTK_RANGE(op->debug_position)) / 100;
+	int reference = trace->tic_valid ? trace->tic_index : trace->count;
+	int start = trace->tic_valid
+		? reference - (int)round(count * .75) + (int)round((position - .5) * count)
+		: (int)round((trace->count - count) * position);
+	return (struct debug_view){trace, width, height, start, count, reference};
+}
+
+/* The horizontal axis, and a dashed line at the tic */
+static void draw_debug_grid(cairo_t *c, const struct debug_view *v)
+{
+	set_color(c, COL_DEBUG_GRID, 1);
+	cairo_move_to(c, 0, v->height / 2);
+	cairo_line_to(c, v->width, v->height / 2);
+	cairo_stroke(c);
+	if(!v->trace->tic_valid || v->reference < v->start || v->reference >= v->start + v->count)
+		return;
+	double x = (v->reference - v->start) * v->width / v->count;
+	double dash[] = {4, 3};
+	cairo_set_dash(c, dash, 2, 0);
+	cairo_move_to(c, x, 0);
+	cairo_line_to(c, x, v->height);
+	cairo_stroke(c);
+	cairo_set_dash(c, NULL, 0, 0);
+}
+
+/* One stage of the signal: from the lowest to the highest sample of each pixel */
+static void draw_debug_stage(cairo_t *c, const struct debug_view *v, int stage)
+{
+	const struct algorithm_trace *trace = v->trace;
+	const float *samples = trace->data + (size_t)stage * trace->count;
+	double peak = trace->peak;
+	for(int x = 0; x < (int)v->width; x++) {
+		int from = v->start + (int)((double)x * v->count / v->width);
+		int to = v->start + (int)((double)(x + 1) * v->count / v->width);
+		if(to <= from) to = from + 1;
+		if(to <= 0 || from >= trace->count) continue;
+		from = MAX(0, from);
+		to = MIN(trace->count, to);
+		float lo = samples[from], hi = samples[from];
+		for(int j = from + 1; j < to; j++) {
+			if(samples[j] < lo) lo = samples[j];
+			if(samples[j] > hi) hi = samples[j];
+		}
+		if(!isfinite(lo) || !isfinite(hi)) continue;
+		double y0 = v->height / 2 - lo * .42 * v->height / peak;
+		double y1 = v->height / 2 - hi * .42 * v->height / peak;
+		cairo_move_to(c, x + .5, y0);
+		cairo_line_to(c, x + .5, y1 == y0 ? y1 + 1 : y1);
+	}
+	cairo_stroke(c);
+}
+
+/* The stages chosen in the panel; without noise suppression there is no such stage */
+static void draw_debug_stages(cairo_t *c, struct output_panel *op, const struct debug_view *v)
+{
+	for(int stage = 0; stage < TRACE_STAGE_COUNT; stage++) {
+		if(!tg_toggle_get(GTK_WIDGET(op->debug_layers[stage])) ||
+			(stage == TRACE_NOISE && !v->trace->noise_applied))
+			continue;
+		set_color(c, trace_colors[stage], op->snst->is_old ? ALPHA_STALE : 1);
+		draw_debug_stage(c, v, stage);
+	}
+}
+
+static void draw_debug_captions(cairo_t *c, const struct debug_view *v)
+{
+	const struct algorithm_trace *trace = v->trace;
+	char axis[128];
+	snprintf(axis, sizeof(axis), "%.0f ... %.0f ms",
+		1000.0 * (v->start - v->reference) / trace->sample_rate,
+		1000.0 * (v->start + v->count - v->reference) / trace->sample_rate);
+	set_color(c, COL_DEBUG_TEXT, 1);
+	cairo_move_to(c, 8, v->height - 6);
+	cairo_show_text(c, axis);
+	cairo_move_to(c, 8, 18);
+	cairo_show_text(c,
+		trace->tic_valid ? _("Time relative to tic")
+				 : _("Tic reference unavailable; time from block end"));
+	if(!trace->noise_applied) {
+		cairo_move_to(c, 8, 34);
+		cairo_show_text(c, _("Noise suppression is inactive in Light mode."));
+	}
+}
+
 static void debug_signal_draw(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
 {
 	UNUSED(drawing_area);
 	struct output_panel *op = data;
-	double width = area_width, height = area_height;
 	set_color(c, COL_DEBUG_BG, 1);
 	cairo_paint(c);
 	const struct processing_buffers *p = op->snst ? op->snst->pb : NULL;
@@ -757,71 +906,10 @@ static void debug_signal_draw(GtkDrawingArea *drawing_area, cairo_t *c, int area
 		return;
 	}
 
-	const char *span_id = gtk_combo_box_get_active_id(GTK_COMBO_BOX(op->debug_span));
-	double ms = span_id ? g_ascii_strtod(span_id, NULL) : 200;
-	int count = MIN(trace->count, MAX(1, (int)round(ms * trace->sample_rate / 1000)));
-	double position = gtk_range_get_value(GTK_RANGE(op->debug_position)) / 100;
-	int reference = trace->tic_valid ? trace->tic_index : trace->count;
-	int start = trace->tic_valid
-		? reference - (int)round(count * .75) + (int)round((position - .5) * count)
-		: (int)round((trace->count - count) * position);
-	double peak = trace->peak;
-	set_color(c, COL_DEBUG_GRID, 1);
-	cairo_move_to(c, 0, height / 2);
-	cairo_line_to(c, width, height / 2);
-	cairo_stroke(c);
-	if(trace->tic_valid && reference >= start && reference < start + count) {
-		double x = (reference - start) * width / count;
-		double dash[] = {4, 3};
-		cairo_set_dash(c, dash, 2, 0);
-		cairo_move_to(c, x, 0);
-		cairo_line_to(c, x, height);
-		cairo_stroke(c);
-		cairo_set_dash(c, NULL, 0, 0);
-	}
-	if(peak > 0 && width > 0 && height > 0) {
-		for(int stage = 0; stage < TRACE_STAGE_COUNT; stage++) {
-			if(!tg_toggle_get(GTK_WIDGET(op->debug_layers[stage])) ||
-				(stage == TRACE_NOISE && !trace->noise_applied))
-				continue;
-			const float *samples = trace->data + (size_t)stage * trace->count;
-			set_color(c, trace_colors[stage], op->snst->is_old ? ALPHA_STALE : 1);
-			for(int x = 0; x < (int)width; x++) {
-				int from = start + (int)((double)x * count / width);
-				int to = start + (int)((double)(x + 1) * count / width);
-				if(to <= from) to = from + 1;
-				if(to <= 0 || from >= trace->count) continue;
-				from = MAX(0, from);
-				to = MIN(trace->count, to);
-				float lo = samples[from], hi = samples[from];
-				for(int j = from + 1; j < to; j++) {
-					if(samples[j] < lo) lo = samples[j];
-					if(samples[j] > hi) hi = samples[j];
-				}
-				if(!isfinite(lo) || !isfinite(hi)) continue;
-				double y0 = height / 2 - lo * .42 * height / peak;
-				double y1 = height / 2 - hi * .42 * height / peak;
-				cairo_move_to(c, x + .5, y0);
-				cairo_line_to(c, x + .5, y1 == y0 ? y1 + 1 : y1);
-			}
-			cairo_stroke(c);
-		}
-	}
-	char axis[128];
-	snprintf(axis, sizeof(axis), "%.0f ... %.0f ms",
-		1000.0 * (start - reference) / trace->sample_rate,
-		1000.0 * (start + count - reference) / trace->sample_rate);
-	set_color(c, COL_DEBUG_TEXT, 1);
-	cairo_move_to(c, 8, height - 6);
-	cairo_show_text(c, axis);
-	cairo_move_to(c, 8, 18);
-	cairo_show_text(c,
-		trace->tic_valid ? _("Time relative to tic")
-				 : _("Tic reference unavailable; time from block end"));
-	if(!trace->noise_applied) {
-		cairo_move_to(c, 8, 34);
-		cairo_show_text(c, _("Noise suppression is inactive in Light mode."));
-	}
+	const struct debug_view v = debug_view_chosen(op, trace, area_width, area_height);
+	draw_debug_grid(c, &v);
+	if(trace->peak > 0 && area_width > 0 && area_height > 0) draw_debug_stages(c, op, &v);
+	draw_debug_captions(c, &v);
 }
 
 static void debug_fold_draw(GtkDrawingArea *drawing_area, cairo_t *c, int area_width, int area_height, void *data)
@@ -899,23 +987,35 @@ static void handle_clear_trace(GtkButton *b, struct output_panel *op)
 	}
 }
 
+/* One turn of the strip, in samples: a beat period, or a second while
+ * calibrating; 0 if it is not known */
+static double trace_sweep(const struct snapshot *snst)
+{
+	double sweep = 0;
+	if(snst->calibrate)
+		sweep = (double)snst->nominal_sr;
+	else if(snst->sample_rate > 0 && snst->guessed_bph > 0)
+		sweep = snst->sample_rate * 3600. / snst->guessed_bph;
+	return isfinite(sweep) && sweep > 0 ? sweep : 0;
+}
+
+/* The newest beat on the strip, 0 if there is none */
+static uint64_t newest_event(const struct snapshot *snst)
+{
+	if(!snst || !snst->events || snst->events_count <= 0) return 0;
+	if(snst->events_wp < 0 || snst->events_wp >= snst->events_count) return 0;
+	return snst->events[snst->events_wp];
+}
+
 /* Put the newest beat in the centre of the strip. Returns 0 if there is no beat yet. */
 static int center_trace(struct output_panel *op)
 {
 	struct snapshot *snst = op->snst;
-	if(!snst || !snst->events || snst->events_count <= 0) return 0;
-	if(snst->events_wp < 0 || snst->events_wp >= snst->events_count) return 0;
-	uint64_t last_ev = snst->events[snst->events_wp];
+	uint64_t last_ev = newest_event(snst);
 	if(!last_ev) return 0;
-	double sweep;
 	double time = snst->timestamp ? snst->timestamp : get_timestamp(snst->is_light);
-	if(snst->calibrate) {
-		sweep = (double)snst->nominal_sr;
-	} else {
-		if(snst->sample_rate <= 0 || snst->guessed_bph <= 0) return 0;
-		sweep = snst->sample_rate * 3600. / snst->guessed_bph;
-	}
-	if(!isfinite(sweep) || sweep <= 0) return 0;
+	double sweep = trace_sweep(snst);
+	if(sweep <= 0) return 0;
 	double now = sweep * ceil(time / sweep);
 	if(!isfinite(now)) return 0;
 	// The drawing puts the beat at fmod(age + trace_centering, sweep); the centre is sweep / 2
@@ -1713,67 +1813,27 @@ void op_destroy(struct output_panel *op)
 	free(op);
 }
 
-struct output_panel *init_output_panel(struct computer *comp, struct snapshot *snst, int border)
+/* A new panel: everything not named here starts as 0 or NULL */
+static void init_panel_state(
+	struct output_panel *op, struct computer *comp, struct snapshot *snst)
 {
-	struct output_panel *op = tg_malloc(sizeof(struct output_panel));
+	*op = (struct output_panel){
+		.computer = comp,
+		.snst = snst,
+		.audio_status = -1,
+		.paperstrip_tick_seconds = 10.0,
+		.paperstrip_window_seconds = 60.0,
+		// Only the live panel records; a snapshot tab gets a frozen copy, if any
+		.trend = comp ? trend_new() : NULL,
+		.correlation_position = -1,
+		.shown_detection_status = DETECTION_STATUS_OK,
+		.trend_editing = 1,
+	};
+}
 
-	op->computer = comp;
-	op->algorithm_diagnostics = 0;
-	op->previous_right_page = NULL;
-	op->snst = snst;
-	op->guide_rate = 0;
-	op->guide_time = 0;
-	op->audio_meter_level = 0;
-	op->audio_meter_time = 0;
-	op->audio_meter_active = 0;
-	op->audio_meter_transition_count = 0;
-	op->audio_status = -1;
-	op->paperstrip_tick_seconds = 10.0;
-	op->paperstrip_window_seconds = 60.0;
-	op->updating_paperstrip_settings = 0;
-	op->paperstrip_settings_changed = NULL;
-	op->paperstrip_settings_data = NULL;
-	op->trace_centered = 0;
-	op->calibration_stop_button = NULL;
-	// Only the live panel records; a snapshot tab gets a frozen copy, if any
-	op->trend = comp ? trend_new() : NULL;
-	op->trend_rate_range = 0;
-	op->trend_be_range = 0;
-	op->trend_span_s = 0;
-	op->trend_span_combo = NULL;
-	op->trend_page = NULL;
-	op->correlations_page = NULL;
-	op->paused = 0;
-	op->correlation_span_combo = NULL;
-	op->trend_be_combo = NULL;
-	op->correlation_be_combo = NULL;
-	memset(op->correlation_areas, 0, sizeof(op->correlation_areas));
-	op->correlation_position = -1;
-	memset(&op->correlation_shown, 0, sizeof(op->correlation_shown));
-	op->settling_spin = NULL;
-	op->settling_status = NULL;
-	op->detection_status_label = NULL;
-	op->shown_detection_status = DETECTION_STATUS_OK;
-	op->detection_status_until = 0;
-	op->settling_setting_changed = NULL;
-	op->settling_setting_data = NULL;
-	op->trend_dragging = 0;
-	op->trend_selection = 0;
-	op->trend_sel_from = op->trend_sel_to = 0;
-	op->trend_press_x = 0;
-	op->trend_sel_origin = 0;
-	op->trend_editing = 1;
-	op->trend_selection_label = NULL;
-	op->trend_delete_button = NULL;
-	op->trend_changed = NULL;
-	op->trend_changed_data = NULL;
-	op->trend_reset_request = NULL;
-	op->trend_reset_data = NULL;
-
-	op->panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_MD);
-	tg_set_margin(op->panel, border);
-
-	// The readouts, in a black rounded panel
+/* The readouts, in a black rounded panel */
+static void add_readouts(struct output_panel *op)
+{
 	GtkWidget *readouts =
 		tg_add_class(gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), TG_CLASS_INSTRUMENT);
 	tg_box_pack(GTK_BOX(op->panel), readouts, FALSE, TRUE, 0);
@@ -1781,27 +1841,18 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_widget_set_size_request(op->output_drawing_area, 0, OUTPUT_WINDOW_HEIGHT);
 	tg_box_pack(GTK_BOX(readouts), op->output_drawing_area, TRUE, TRUE, 0);
 	tg_set_draw_func(op->output_drawing_area, output_draw_event, op);
+}
 
-	GtkWidget *hbox2 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
-	tg_box_pack(GTK_BOX(op->panel), hbox2, TRUE, TRUE, 0);
+/* A group of linked buttons of the paperstrip */
+static GtkWidget *strip_button_group(void)
+{
+	return tg_add_class(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), TG_CLASS_LINKED);
+}
 
-	GtkWidget *vbox2 = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
-	tg_box_pack(GTK_BOX(hbox2), vbox2, FALSE, TRUE, 0);
-
-	// Paperstrip
-	op->paperstrip_drawing_area = gtk_drawing_area_new();
-	gtk_widget_set_size_request(op->paperstrip_drawing_area, 300, 0);
-	op->paperstrip_frame = titled_frame(op->paperstrip_drawing_area, _(TITLE_PAPERSTRIP));
-	tg_box_pack(GTK_BOX(vbox2), op->paperstrip_frame, TRUE, TRUE, 0);
-	tg_set_draw_func(op->paperstrip_drawing_area, paperstrip_draw_event, op);
-
-	// Paperstrip buttons: move the trace, center and clear it, and zoom,
-	// in three groups
-	GtkWidget *hbox3 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
-	tg_box_pack(GTK_BOX(vbox2), hbox3, FALSE, TRUE, 0);
-	GtkWidget *move_box =
-		tg_add_class(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), TG_CLASS_LINKED);
-	tg_box_pack(GTK_BOX(hbox3), move_box, FALSE, FALSE, 0);
+static void add_strip_move_buttons(struct output_panel *op, GtkWidget *row)
+{
+	GtkWidget *move_box = strip_button_group();
+	tg_box_pack(GTK_BOX(row), move_box, FALSE, FALSE, 0);
 
 	GtkWidget *left_button = strip_button("pan-start-symbolic", NULL,
 		/* TRANSLATORS: tooltip of the paperstrip button with a left arrow */
@@ -1814,23 +1865,12 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		_("Move the trace to the right"));
 	tg_box_pack(GTK_BOX(move_box), right_button, FALSE, FALSE, 0);
 	g_signal_connect(right_button, "clicked", G_CALLBACK(handle_right), op);
+}
 
-	/* TRANSLATORS: paperstrip button: center the trace. Short, shown in a narrow button */
-	GtkWidget *center_button = gtk_button_new_with_label(_("Center"));
-	tg_box_pack(GTK_BOX(hbox3), center_button, TRUE, TRUE, 0);
-	g_signal_connect(center_button, "clicked", G_CALLBACK(handle_center_trace), op);
-
-	if(comp) {
-		/* TRANSLATORS: paperstrip button: erase the trace. Short, shown in a narrow button */
-		op->clear_button = gtk_button_new_with_label(_("Clear"));
-		tg_box_pack(GTK_BOX(hbox3), op->clear_button, TRUE, TRUE, 0);
-		g_signal_connect(op->clear_button, "clicked", G_CALLBACK(handle_clear_trace), op);
-		gtk_widget_set_sensitive(op->clear_button, !snst->calibrate);
-	}
-
-	GtkWidget *zoom_box =
-		tg_add_class(gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0), TG_CLASS_LINKED);
-	tg_box_pack_end(GTK_BOX(hbox3), zoom_box, FALSE, FALSE, 0);
+static void add_strip_zoom_buttons(struct output_panel *op, GtkWidget *row)
+{
+	GtkWidget *zoom_box = strip_button_group();
+	tg_box_pack_end(GTK_BOX(row), zoom_box, FALSE, FALSE, 0);
 
 	GtkWidget *zoom_out_button = strip_button("value-decrease-symbolic", NULL,
 		/* TRANSLATORS: tooltip of the paperstrip zoom button with a minus sign */
@@ -1849,9 +1889,36 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		_("Zoom in"));
 	tg_box_pack(GTK_BOX(zoom_box), zoom_in_button, FALSE, FALSE, 0);
 	g_signal_connect(zoom_in_button, "clicked", G_CALLBACK(handle_zoom_in), op);
+}
 
+/* Move the trace, center and clear it, and zoom, in three groups */
+static void add_strip_buttons(struct output_panel *op, GtkWidget *column)
+{
+	GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
+	tg_box_pack(GTK_BOX(column), row, FALSE, TRUE, 0);
+	add_strip_move_buttons(op, row);
+
+	/* TRANSLATORS: paperstrip button: center the trace. Short, shown in a narrow button */
+	GtkWidget *center_button = gtk_button_new_with_label(_("Center"));
+	tg_box_pack(GTK_BOX(row), center_button, TRUE, TRUE, 0);
+	g_signal_connect(center_button, "clicked", G_CALLBACK(handle_center_trace), op);
+
+	if(op->computer) {
+		/* TRANSLATORS: paperstrip button: erase the trace. Short, shown in a narrow button */
+		op->clear_button = gtk_button_new_with_label(_("Clear"));
+		tg_box_pack(GTK_BOX(row), op->clear_button, TRUE, TRUE, 0);
+		g_signal_connect(op->clear_button, "clicked", G_CALLBACK(handle_clear_trace), op);
+		gtk_widget_set_sensitive(op->clear_button, !op->snst->calibrate);
+	}
+
+	add_strip_zoom_buttons(op, row);
+}
+
+/* The time marks and the time span of the paperstrip */
+static void add_strip_settings(struct output_panel *op, GtkWidget *column)
+{
 	GtkWidget *settings_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
-	tg_box_pack(GTK_BOX(vbox2), settings_box, FALSE, TRUE, 0);
+	tg_box_pack(GTK_BOX(column), settings_box, FALSE, TRUE, 0);
 	/* TRANSLATORS: paperstrip setting: time between marks on the vertical (Y) axis. Short */
 	GtkWidget *tick_label = tg_add_class(gtk_label_new(_("Y mark (s)")), TG_CLASS_DIM);
 	tg_box_pack(GTK_BOX(settings_box), tick_label, FALSE, FALSE, 0);
@@ -1878,11 +1945,28 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	tg_box_pack(GTK_BOX(settings_box), op->paperstrip_window_spin, FALSE, FALSE, 0);
 	g_signal_connect(op->paperstrip_window_spin, "value_changed",
 		G_CALLBACK(handle_paperstrip_setting_change), op);
+}
 
-	// Right side: waveform panels or the long-term trend, chosen with the
-	// switcher above them; calibration instructions while calibrating
+/* Left side: the paperstrip with its controls */
+static void add_paperstrip(struct output_panel *op, GtkWidget *row)
+{
+	GtkWidget *column = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
+	tg_box_pack(GTK_BOX(row), column, FALSE, TRUE, 0);
+	op->paperstrip_drawing_area = gtk_drawing_area_new();
+	gtk_widget_set_size_request(op->paperstrip_drawing_area, 300, 0);
+	op->paperstrip_frame = titled_frame(op->paperstrip_drawing_area, _(TITLE_PAPERSTRIP));
+	tg_box_pack(GTK_BOX(column), op->paperstrip_frame, TRUE, TRUE, 0);
+	tg_set_draw_func(op->paperstrip_drawing_area, paperstrip_draw_event, op);
+	add_strip_buttons(op, column);
+	add_strip_settings(op, column);
+}
+
+/* Right side: waveform panels or the long-term trend, chosen with the
+ * switcher above them; calibration instructions while calibrating */
+static void add_right_stack(struct output_panel *op, GtkWidget *row)
+{
 	GtkWidget *right_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
-	tg_box_pack(GTK_BOX(hbox2), right_box, TRUE, TRUE, 0);
+	tg_box_pack(GTK_BOX(row), right_box, TRUE, TRUE, 0);
 	op->right_stack = gtk_stack_new();
 	op->right_switcher = gtk_stack_switcher_new();
 	tg_keep_hidden(op->right_switcher);
@@ -1891,13 +1975,11 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_widget_set_halign(op->right_switcher, GTK_ALIGN_START);
 	tg_box_pack(GTK_BOX(right_box), op->right_switcher, FALSE, FALSE, 0);
 	tg_box_pack(GTK_BOX(right_box), op->right_stack, TRUE, TRUE, 0);
+}
 
-	GtkWidget *vbox3 = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
-	gtk_stack_add_titled(GTK_STACK(op->right_stack), vbox3, "panels", _("Waveforms"));
-
-	// Trend page: statistics and graphs since the start, controls below
-	GtkWidget *trend_page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
-	gtk_stack_add_titled(GTK_STACK(op->right_stack), trend_page, "trend", _("Trend"));
+/* The statistics and the graphs, where a range can be chosen */
+static void add_trend_graphs(struct output_panel *op, GtkWidget *trend_page)
+{
 	op->trend_drawing_area = gtk_drawing_area_new();
 	gtk_widget_set_size_request(op->trend_drawing_area, 300, 0);
 	/* When the statistics and the graphs do not fit (many positions, a small
@@ -1921,7 +2003,11 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	GtkEventController *keys = gtk_event_controller_key_new();
 	g_signal_connect(keys, "key-pressed", G_CALLBACK(trend_key_pressed), op);
 	gtk_widget_add_controller(op->trend_drawing_area, keys);
+}
 
+/* The range chosen on the graphs, and the button that deletes it */
+static void add_trend_selection(struct output_panel *op, GtkWidget *trend_page)
+{
 	GtkWidget *select_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
 	tg_box_pack(GTK_BOX(trend_page), select_box, FALSE, TRUE, 0);
 	op->trend_selection_label = gtk_label_new("");
@@ -1941,21 +2027,10 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	tg_box_pack_end(GTK_BOX(select_box), op->trend_delete_button, FALSE, FALSE, 0);
 	g_signal_connect(
 		op->trend_delete_button, "clicked", G_CALLBACK(handle_trend_delete), op);
+}
 
-	GtkWidget *trend_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-	tg_box_pack(GTK_BOX(trend_page), trend_box, FALSE, TRUE, 0);
-	if(comp) {
-		/* TRANSLATORS: Trend page button: start the statistics over. Short, shown in a narrow button */
-		GtkWidget *reset = gtk_button_new_with_label(_("Reset"));
-		gtk_widget_set_tooltip_text(reset,
-			_("Start the statistics over.\n"
-			  "They also start over when bph, lift angle,\n"
-			  "cal or the audio input change."));
-		tg_box_pack(GTK_BOX(trend_box), reset, FALSE, FALSE, 0);
-		g_signal_connect(reset, "clicked", G_CALLBACK(handle_trend_reset), op);
-	}
-	/* TRANSLATORS: Trend page: label of the rate range selector (Auto, +-10 s/d, +-50 s/d). Short */
-	tg_box_pack(GTK_BOX(trend_box), gtk_label_new(_("Rate")), FALSE, FALSE, 0);
+static GtkWidget *create_trend_rate_combo(struct output_panel *op)
+{
 	GtkWidget *range_combo = gtk_combo_box_text_new();
 	/* TRANSLATORS: Trend page rate range: chosen automatically. Short, shown in a narrow combo box */
 	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(range_combo), "0", _("Auto"));
@@ -1968,8 +2043,42 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 		_("\xC2\xB1"
 		  "50 s/d"));
 	gtk_combo_box_set_active_id(GTK_COMBO_BOX(range_combo), "0");
-	tg_box_pack(GTK_BOX(trend_box), range_combo, FALSE, FALSE, 0);
 	g_signal_connect(range_combo, "changed", G_CALLBACK(handle_trend_rate_range), op);
+	return range_combo;
+}
+
+static void add_settling_controls(struct output_panel *op, GtkWidget *trend_box)
+{
+	tg_box_pack(
+		GTK_BOX(trend_box), gtk_label_new(_("Settling time (s)")), FALSE, FALSE, 0);
+	op->settling_spin = gtk_spin_button_new_with_range(0, TREND_MAX_SETTLING_S, 1);
+	gtk_widget_set_tooltip_text(op->settling_spin,
+		_("Seconds to wait at startup and after a position change; 0 disables settling."));
+	tg_box_pack(GTK_BOX(trend_box), op->settling_spin, FALSE, FALSE, 0);
+	g_signal_connect(op->settling_spin, "value_changed",
+		G_CALLBACK(handle_settling_setting), op);
+	op->settling_status = gtk_label_new("");
+	tg_box_pack(GTK_BOX(trend_box), op->settling_status, FALSE, FALSE, 0);
+}
+
+/* The controls of the Trend page, below it */
+static void add_trend_controls(struct output_panel *op, GtkWidget *trend_page)
+{
+	GtkWidget *trend_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+	tg_box_pack(GTK_BOX(trend_page), trend_box, FALSE, TRUE, 0);
+	if(op->computer) {
+		/* TRANSLATORS: Trend page button: start the statistics over. Short, shown in a narrow button */
+		GtkWidget *reset = gtk_button_new_with_label(_("Reset"));
+		gtk_widget_set_tooltip_text(reset,
+			_("Start the statistics over.\n"
+			  "They also start over when bph, lift angle,\n"
+			  "cal or the audio input change."));
+		tg_box_pack(GTK_BOX(trend_box), reset, FALSE, FALSE, 0);
+		g_signal_connect(reset, "clicked", G_CALLBACK(handle_trend_reset), op);
+	}
+	/* TRANSLATORS: Trend page: label of the rate range selector (Auto, +-10 s/d, +-50 s/d). Short */
+	tg_box_pack(GTK_BOX(trend_box), gtk_label_new(_("Rate")), FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(trend_box), create_trend_rate_combo(op), FALSE, FALSE, 0);
 	tg_box_pack(GTK_BOX(trend_box), gtk_label_new(_("B.E.")), FALSE, FALSE, 0);
 	op->trend_be_combo = op_create_trend_be_combo(op);
 	tg_box_pack(GTK_BOX(trend_box), op->trend_be_combo, FALSE, FALSE, 0);
@@ -1978,44 +2087,42 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	op->trend_span_combo = op_create_trend_span_combo(op);
 	tg_box_pack(GTK_BOX(trend_box), op->trend_span_combo, FALSE, FALSE, 0);
 
-	if(comp) {
-		tg_box_pack(
-			GTK_BOX(trend_box), gtk_label_new(_("Settling time (s)")), FALSE, FALSE, 0);
-		op->settling_spin = gtk_spin_button_new_with_range(0, TREND_MAX_SETTLING_S, 1);
-		gtk_widget_set_tooltip_text(op->settling_spin,
-			_("Seconds to wait at startup and after a position change; 0 disables settling."));
-		tg_box_pack(GTK_BOX(trend_box), op->settling_spin, FALSE, FALSE, 0);
-		g_signal_connect(op->settling_spin, "value_changed",
-			G_CALLBACK(handle_settling_setting), op);
-		op->settling_status = gtk_label_new("");
-		tg_box_pack(GTK_BOX(trend_box), op->settling_status, FALSE, FALSE, 0);
-	}
-	GtkWidget *correlations_page = correlations_create_page(op);
-	gtk_stack_add_titled(
-		GTK_STACK(op->right_stack), correlations_page, "correlations", _("Correlations"));
-	op->trend_page = trend_page;
-	op->correlations_page = correlations_page;
-	GtkWidget *cal_info = titled_panel(
-		make_calibration_instructions(op), _("Calibration instructions"), TG_CLASS_CARD);
-	gtk_stack_add_named(GTK_STACK(op->right_stack), cal_info, "calibration");
+	if(op->computer) add_settling_controls(op, trend_box);
+}
+
+/* Trend page: statistics and graphs since the start, controls below */
+static void add_trend_page(struct output_panel *op)
+{
+	op->trend_page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+	gtk_stack_add_titled(GTK_STACK(op->right_stack), op->trend_page, "trend", _("Trend"));
+	add_trend_graphs(op, op->trend_page);
+	add_trend_selection(op, op->trend_page);
+	add_trend_controls(op, op->trend_page);
+}
+
+/* The waveforms of the tic, the toc and the period, and why there are none */
+static GtkWidget *add_waveforms_page(struct output_panel *op)
+{
+	GtkWidget *waveforms = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
+	gtk_stack_add_titled(GTK_STACK(op->right_stack), waveforms, "panels", _("Waveforms"));
 
 	// Tic waveform area
 	op->tic_drawing_area = gtk_drawing_area_new();
-	tg_box_pack(GTK_BOX(vbox3),
+	tg_box_pack(GTK_BOX(waveforms),
 		titled_frame(op->tic_drawing_area, _("Tic: averaged sound of the first beat")),
 		TRUE, TRUE, 0);
 	tg_set_draw_func(op->tic_drawing_area, tic_draw_event, op);
 
 	// Toc waveform area
 	op->toc_drawing_area = gtk_drawing_area_new();
-	tg_box_pack(GTK_BOX(vbox3),
+	tg_box_pack(GTK_BOX(waveforms),
 		titled_frame(op->toc_drawing_area, _("Toc: averaged sound of the second beat")),
 		TRUE, TRUE, 0);
 	tg_set_draw_func(op->toc_drawing_area, toc_draw_event, op);
 
 	// Period waveform area
 	op->period_drawing_area = gtk_drawing_area_new();
-	tg_box_pack(GTK_BOX(vbox3),
+	tg_box_pack(GTK_BOX(waveforms),
 		titled_frame(op->period_drawing_area, _("Full period: tic and toc (highlighted)")),
 		TRUE, TRUE, 0);
 	tg_set_draw_func(op->period_drawing_area, period_draw_event, op);
@@ -2024,29 +2131,17 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	gtk_label_set_xalign(GTK_LABEL(op->detection_status_label), 0);
 	gtk_label_set_single_line_mode(GTK_LABEL(op->detection_status_label), TRUE);
 	gtk_label_set_ellipsize(GTK_LABEL(op->detection_status_label), PANGO_ELLIPSIZE_END);
-	tg_box_pack(GTK_BOX(vbox3), op->detection_status_label, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(waveforms), op->detection_status_label, FALSE, FALSE, 0);
+	return waveforms;
+}
 
+/* The layers that the diagnostic graphs can show */
+static void add_debug_layers(struct output_panel *op, GtkWidget *options_box)
+{
 	static const char *layer_names[] = {N_("Raw audio"), N_("High-pass"),
 		N_("Noise suppression"), N_("Rectified"), N_("Envelope low-pass"), N_("DC removed"),
 		N_("FFT taper"), N_("Folded waveform"), N_("Amplitude smoothing"),
 		N_("Detection threshold"), N_("Lift interval"), N_("Autocorrelation")};
-	GtkWidget *debug_scroll = gtk_scrolled_window_new();
-	gtk_scrolled_window_set_policy(
-		GTK_SCROLLED_WINDOW(debug_scroll), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
-	GtkWidget *debug_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-	tg_set_margin(debug_box, 6);
-	tg_container_add(debug_scroll, debug_box);
-	gtk_stack_add_named(GTK_STACK(op->right_stack), debug_scroll, "algorithm-debug");
-	GtkWidget *navigation = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
-	tg_box_pack(GTK_BOX(debug_box), navigation, FALSE, FALSE, 0);
-	GtkWidget *options = gtk_menu_button_new();
-	gtk_menu_button_set_label(GTK_MENU_BUTTON(options), _("Display options"));
-	tg_box_pack(GTK_BOX(navigation), options, FALSE, FALSE, 0);
-	GtkWidget *popover = gtk_popover_new();
-	GtkWidget *options_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-	tg_set_margin(options_box, 8);
-	tg_container_add(popover, options_box);
-	gtk_menu_button_set_popover(GTK_MENU_BUTTON(options), popover);
 	GtkWidget *grid = gtk_grid_new();
 	gtk_grid_set_column_spacing(GTK_GRID(grid), 10);
 	tg_box_pack(GTK_BOX(options_box), grid, FALSE, FALSE, 0);
@@ -2068,6 +2163,22 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	}
 	gtk_widget_set_tooltip_text(op->debug_layers[TRACE_STAGE_COUNT + 2],
 		_("The last tested threshold is shown, even if the amplitude was rejected."));
+}
+
+/* The layers, and the part of the capture shown */
+static void add_debug_navigation(struct output_panel *op, GtkWidget *debug_box)
+{
+	GtkWidget *navigation = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+	tg_box_pack(GTK_BOX(debug_box), navigation, FALSE, FALSE, 0);
+	GtkWidget *options = gtk_menu_button_new();
+	gtk_menu_button_set_label(GTK_MENU_BUTTON(options), _("Display options"));
+	tg_box_pack(GTK_BOX(navigation), options, FALSE, FALSE, 0);
+	GtkWidget *popover = gtk_popover_new();
+	GtkWidget *options_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+	tg_set_margin(options_box, 8);
+	tg_container_add(popover, options_box);
+	gtk_menu_button_set_popover(GTK_MENU_BUTTON(options), popover);
+	add_debug_layers(op, options_box);
 	tg_show_all(options_box);
 	tg_box_pack(GTK_BOX(navigation), gtk_label_new(_("Time window")), FALSE, FALSE, 0);
 	op->debug_span = gtk_combo_box_text_new();
@@ -2085,6 +2196,10 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	tg_box_pack(GTK_BOX(navigation), op->debug_position, TRUE, TRUE, 0);
 	g_signal_connect(op->debug_span, "changed", G_CALLBACK(debug_layer_changed), op);
 	g_signal_connect(op->debug_position, "value-changed", G_CALLBACK(debug_layer_changed), op);
+}
+
+static void add_debug_graphs(struct output_panel *op, GtkWidget *debug_box)
+{
 	op->debug_signal_area = gtk_drawing_area_new();
 	gtk_widget_set_size_request(op->debug_signal_area, 300, 180);
 	tg_box_pack(GTK_BOX(debug_box),
@@ -2106,14 +2221,53 @@ struct output_panel *init_output_panel(struct computer *comp, struct snapshot *s
 	tg_box_pack(GTK_BOX(debug_box),
 		titled_frame(op->debug_drawing_area, _("Autocorrelation (lag)")), FALSE, TRUE, 0);
 	tg_set_draw_func(op->debug_drawing_area, debug_draw_event, op);
+}
+
+/* The signal at each stage of the algorithm, for the algorithm dialog */
+static void add_debug_page(struct output_panel *op)
+{
+	GtkWidget *debug_scroll = gtk_scrolled_window_new();
+	gtk_scrolled_window_set_policy(
+		GTK_SCROLLED_WINDOW(debug_scroll), GTK_POLICY_AUTOMATIC, GTK_POLICY_AUTOMATIC);
+	GtkWidget *debug_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+	tg_set_margin(debug_box, 6);
+	tg_container_add(debug_scroll, debug_box);
+	gtk_stack_add_named(GTK_STACK(op->right_stack), debug_scroll, "algorithm-debug");
+	add_debug_navigation(op, debug_box);
+	add_debug_graphs(op, debug_box);
 	tg_show_all(debug_scroll);
 	gtk_widget_hide(debug_scroll);
 	tg_keep_hidden(debug_scroll);
+}
+
+struct output_panel *init_output_panel(struct computer *comp, struct snapshot *snst, int border)
+{
+	struct output_panel *op = tg_malloc(sizeof(struct output_panel));
+	init_panel_state(op, comp, snst);
+
+	op->panel = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_MD);
+	tg_set_margin(op->panel, border);
+	add_readouts(op);
+
+	GtkWidget *row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_MD);
+	tg_box_pack(GTK_BOX(op->panel), row, TRUE, TRUE, 0);
+	add_paperstrip(op, row);
+	add_right_stack(op, row);
+
+	GtkWidget *waveforms = add_waveforms_page(op);
+	add_trend_page(op);
+	op->correlations_page = correlations_create_page(op);
+	gtk_stack_add_titled(GTK_STACK(op->right_stack), op->correlations_page, "correlations",
+		_("Correlations"));
+	GtkWidget *cal_info = titled_panel(
+		make_calibration_instructions(op), _("Calibration instructions"), TG_CLASS_CARD);
+	gtk_stack_add_named(GTK_STACK(op->right_stack), cal_info, "calibration");
+	add_debug_page(op);
 
 	// GtkStack only switches to visible children
-	tg_show_all(vbox3);
-	tg_show_all(trend_page);
-	tg_show_all(correlations_page);
+	tg_show_all(waveforms);
+	tg_show_all(op->trend_page);
+	tg_show_all(op->correlations_page);
 	tg_show_all(cal_info);
 	tg_keep_hidden(cal_info);
 	update_right_side(op);
