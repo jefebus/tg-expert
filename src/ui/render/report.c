@@ -513,8 +513,7 @@ static void ensure(struct report *r, double h)
 
 /* The lines of a layout from r->y, going to a new page between lines when
  * needed, so that long text continues on the next page */
-static void show_lines(
-	struct report *r, PangoLayout *l, double x, struct render_rgb col, double alpha)
+static void show_lines(struct report *r, PangoLayout *l, double x, struct render_rgb col)
 {
 	int n = pango_layout_get_line_count(l);
 	// Lines are placed one by one, so the layout's spacing is added here
@@ -526,57 +525,72 @@ static void show_lines(
 		double h = logical.height / (double)PANGO_SCALE;
 		double base = -logical.y / (double)PANGO_SCALE;
 		ensure(r, h);
-		render_set_rgb(r->cr, col, alpha); // the footer of a new page changed it
+		render_set_rgb(r->cr, col, 1); // the footer of a new page changed it
 		cairo_move_to(r->cr, x + logical.x / (double)PANGO_SCALE, r->y + base);
 		pango_cairo_show_layout_line(r->cr, line);
 		r->y += h + (i + 1 < n ? spacing : 0);
 	}
 }
 
-static void text_block_col(struct report *r, const char *markup, const char *raw, double size,
-	int bold, int italic, double indent, struct render_rgb col, double alpha, double after)
-{
-	PangoLayout *l = layout_new(r, size, bold, italic, CONTENT_W - indent);
-	// The manual's line spacing (leading 1.1 em)
-	pango_layout_set_spacing(l, (int)(size * 0.25 * PANGO_SCALE));
-	layout_set(l, markup, raw);
-	show_lines(r, l, MARGIN_X + indent, col, alpha);
-	g_object_unref(l);
-	r->y += after;
-}
+/* How a paragraph is set, and the space after it */
+struct text_format {
+	double size;
+	int italic;
+	struct render_rgb col;
+	double after;
+};
 
-static void text_block(struct report *r, const char *markup, const char *raw, double size, int bold,
-	int italic, double indent, double alpha, double after)
+/* markup (NULL: none) is Pango markup, and raw the same text without it */
+static void text_block(
+	struct report *r, const char *markup, const char *raw, const struct text_format *f)
 {
-	text_block_col(r, markup, raw, size, bold, italic, indent, r->st->ink, alpha, after);
+	PangoLayout *l = layout_new(r, f->size, 0, f->italic, CONTENT_W);
+	// The manual's line spacing (leading 1.1 em)
+	pango_layout_set_spacing(l, (int)(f->size * 0.25 * PANGO_SCALE));
+	layout_set(l, markup, raw);
+	show_lines(r, l, MARGIN_X, f->col);
+	g_object_unref(l);
+	r->y += f->after;
 }
 
 /* Secondary lines (source, position, notices): grey as in the manual's captions */
 static void muted(struct report *r, const char *text, int italic, double after)
 {
-	text_block_col(r, NULL, text, SIZE_SMALL, 0, italic, 0, r->st->muted, 1, after);
+	const struct text_format f = {
+		.size = SIZE_SMALL, .italic = italic, .col = r->st->muted, .after = after};
+	text_block(r, NULL, text, &f);
 }
 
-/* A heading kept on the same page as the first keep points after it */
-static void heading_markup(struct report *r, const char *markup, const char *raw, double size,
-	struct render_rgb col, double before, double keep)
+/* How a heading is set; it is kept on the same page as the first keep points after it */
+struct heading_format {
+	double size;
+	struct render_rgb col;
+	double before;
+	double keep;
+};
+
+static void heading_markup(
+	struct report *r, const char *markup, const char *raw, const struct heading_format *f)
 {
-	if(!r->blank) r->y += before;
-	PangoLayout *l = layout_new(r, size, 1, 0, CONTENT_W);
+	if(!r->blank) r->y += f->before;
+	PangoLayout *l = layout_new(r, f->size, 1, 0, CONTENT_W);
 	layout_set(l, markup, raw);
 	int w, h;
 	pango_layout_get_size(l, &w, &h);
-	ensure(r, h / (double)PANGO_SCALE + keep);
-	show_lines(r, l, MARGIN_X, col, 1);
+	ensure(r, h / (double)PANGO_SCALE + f->keep);
+	show_lines(r, l, MARGIN_X, f->col);
 	g_object_unref(l);
-	r->y += size * 0.4;
+	r->y += f->size * 0.4;
 }
 
 /* The report's own headings: level 1 navy, the others teal */
 static void heading(struct report *r, const char *text, double size, double before, double keep)
 {
-	heading_markup(
-		r, NULL, text, size, size >= SIZE_H1 ? r->st->title : r->st->sub, before, keep);
+	const struct heading_format f = {.size = size,
+		.col = size >= SIZE_H1 ? r->st->title : r->st->sub,
+		.before = before,
+		.keep = keep};
+	heading_markup(r, NULL, text, &f);
 }
 
 static void rule(struct report *r, double after)
@@ -606,24 +620,42 @@ static int word_byte(unsigned char c)
 	return c >= 0x80 || g_ascii_isalnum(c);
 }
 
-/* Where the marker opened at s[open] (mlen characters c) closes, or 0. The
- * content must not be empty nor start or end with a space; _ only opens and
- * closes at word boundaries, so that names like snake_case stay as written. */
-static size_t md_close(const char *s, size_t n, size_t open, size_t mlen, char c)
+static int md_space(char c)
+{
+	return c == ' ' || c == '\n' || c == '\t';
+}
+
+/* Whether the marker at s[open] (mlen characters c) can open a part: the
+ * content does not start with a space, and _ only opens at a word boundary,
+ * so that names like snake_case stay as written. */
+static int md_opens(const char *s, size_t n, size_t open, size_t mlen, char c)
 {
 	size_t first = open + mlen;
-	if(first >= n || s[first] == ' ' || s[first] == '\n' || s[first] == '\t') return 0;
-	if(c == '_' && open > 0 && word_byte((unsigned char)s[open - 1])) return 0;
-	for(size_t j = first + 1; j + mlen <= n; j++) {
+	if(first >= n || md_space(s[first])) return 0;
+	return c != '_' || open == 0 || !word_byte((unsigned char)s[open - 1]);
+}
+
+/* Whether a part opened with mlen characters c can close at s[j], which is one
+ * of them: the content does not end with a space, and _ only closes at a word
+ * boundary */
+static int md_closes(const char *s, size_t n, size_t j, size_t mlen, char c)
+{
+	if(mlen == 2 && s[j + 1] != c) return 0;
+	if(md_space(s[j - 1])) return 0;
+	return c != '_' || j + 1 >= n || !word_byte((unsigned char)s[j + 1]);
+}
+
+/* Where the marker opened at s[open] (mlen characters c) closes, or 0. The
+ * content must not be empty. */
+static size_t md_close(const char *s, size_t n, size_t open, size_t mlen, char c)
+{
+	if(!md_opens(s, n, open, mlen, c)) return 0;
+	for(size_t j = open + mlen + 1; j + mlen <= n; j++) {
 		if(s[j] != c) continue;
-		if(mlen == 1 && c == '*' && j + 1 < n && s[j + 1] == '*') {
+		if(mlen == 1 && c == '*' && j + 1 < n && s[j + 1] == '*')
 			j++; // a ** inside *...* belongs to a bold part
-			continue;
-		}
-		if(mlen == 2 && s[j + 1] != c) continue;
-		if(s[j - 1] == ' ' || s[j - 1] == '\n' || s[j - 1] == '\t') continue;
-		if(c == '_' && j + 1 < n && word_byte((unsigned char)s[j + 1])) continue;
-		return j;
+		else if(md_closes(s, n, j, mlen, c))
+			return j;
 	}
 	return 0;
 }
@@ -667,40 +699,55 @@ enum md_block {
 	MD_ITEM
 };
 
-static void md_flush(struct report *r, GString *text, enum md_block *kind, const char *marker)
+#define MD_MARKER_SIZE 16
+
+/* Notes being written: the block read so far, until the line that ends it */
+struct md_writer {
+	struct report *r;
+	GString *text;
+	enum md_block kind;
+	char marker[MD_MARKER_SIZE]; // of a list item
+};
+
+/* A list item: the marker in the hanging indent, on the first line */
+static void md_write_item(struct md_writer *w, const char *markup)
 {
-	if(*kind == MD_NONE || !text->len) {
-		*kind = MD_NONE;
-		g_string_truncate(text, 0);
-		return;
+	struct report *r = w->r;
+	const double indent = 18;
+	PangoLayout *l = layout_new(r, SIZE_BODY, 0, 0, CONTENT_W - indent);
+	layout_set(l, markup, w->text->str);
+	PangoLayoutLine *first = pango_layout_get_line_readonly(l, 0);
+	if(first) {
+		PangoRectangle logical;
+		pango_layout_line_get_extents(first, NULL, &logical);
+		ensure(r, logical.height / (double)PANGO_SCALE);
+		PangoLayout *m = layout_new(r, SIZE_BODY, 0, 0, 0);
+		pango_layout_set_text(m, w->marker, -1);
+		render_set_rgb(r->cr, r->st->ink, 1);
+		cairo_move_to(r->cr, MARGIN_X + 5, r->y);
+		pango_cairo_show_layout(r->cr, m);
+		g_object_unref(m);
 	}
-	char *markup = md_markup(text->str);
-	if(*kind == MD_PARAGRAPH) {
-		text_block(r, markup, text->str, SIZE_BODY, 0, 0, 0, 1, 4);
-	} else {
-		// A list item: the marker in the hanging indent, on the first line
-		const double indent = 18;
-		PangoLayout *l = layout_new(r, SIZE_BODY, 0, 0, CONTENT_W - indent);
-		layout_set(l, markup, text->str);
-		PangoLayoutLine *first = pango_layout_get_line_readonly(l, 0);
-		if(first) {
-			PangoRectangle logical;
-			pango_layout_line_get_extents(first, NULL, &logical);
-			ensure(r, logical.height / (double)PANGO_SCALE);
-			PangoLayout *m = layout_new(r, SIZE_BODY, 0, 0, 0);
-			pango_layout_set_text(m, marker, -1);
-			render_set_rgb(r->cr, r->st->ink, 1);
-			cairo_move_to(r->cr, MARGIN_X + 5, r->y);
-			pango_cairo_show_layout(r->cr, m);
-			g_object_unref(m);
-		}
-		show_lines(r, l, MARGIN_X + indent, r->st->ink, 1);
-		g_object_unref(l);
-		r->y += 2;
+	show_lines(r, l, MARGIN_X + indent, r->st->ink);
+	g_object_unref(l);
+	r->y += 2;
+}
+
+/* Write the block read so far, if any, and start with none */
+static void md_flush(struct md_writer *w)
+{
+	if(w->kind != MD_NONE && w->text->len) {
+		char *markup = md_markup(w->text->str);
+		if(w->kind == MD_PARAGRAPH) {
+			const struct text_format f = {
+				.size = SIZE_BODY, .col = w->r->st->ink, .after = 4};
+			text_block(w->r, markup, w->text->str, &f);
+		} else
+			md_write_item(w, markup);
+		g_free(markup);
 	}
-	g_free(markup);
-	*kind = MD_NONE;
-	g_string_truncate(text, 0);
+	w->kind = MD_NONE;
+	g_string_truncate(w->text, 0);
 }
 
 /* A list item marker at p: "-", "*" or "+" then a space, or a number then
@@ -723,62 +770,73 @@ static const char *md_item(const char *p, char *marker, size_t size)
 	return *p ? p : NULL;
 }
 
+/* A heading: #, ## or ### and a space. 0 if the line p is not one. */
+static int md_heading(struct md_writer *w, const char *p)
+{
+	// In black: the report's own headings are navy and teal
+	static const double sizes[] = {SIZE_H2, SIZE_H3, SIZE_BODY + .5};
+	int hashes = 0;
+	while(p[hashes] == '#')
+		hashes++;
+	if(hashes < 1 || hashes > 3 || p[hashes] != ' ') return 0;
+	const char *h = p + hashes;
+	while(*h == ' ')
+		h++;
+	if(!*h) return 0;
+	md_flush(w);
+	char *markup = md_markup(h);
+	const struct heading_format f = {.size = sizes[hashes - 1],
+		.col = w->r->st->black,
+		.before = 6,
+		.keep = 2 * SIZE_BODY};
+	heading_markup(w->r, markup, h, &f);
+	g_free(markup);
+	return 1;
+}
+
+/* The first line of a list item. 0 if the line p is not one. */
+static int md_start_item(struct md_writer *w, const char *p)
+{
+	char marker[MD_MARKER_SIZE];
+	const char *item = md_item(p, marker, sizeof(marker));
+	if(!item) return 0;
+	md_flush(w); // the block before, with its own marker
+	w->kind = MD_ITEM;
+	memcpy(w->marker, marker, sizeof(marker));
+	g_string_assign(w->text, item);
+	return 1;
+}
+
+static void md_line(struct md_writer *w, char *line)
+{
+	size_t len = strlen(line);
+	if(len && line[len - 1] == '\r') line[--len] = 0;
+	const char *p = line;
+	while(*p == ' ' || *p == '\t')
+		p++;
+	if(!*p) { // a blank line ends the block
+		md_flush(w);
+		return;
+	}
+	// A heading is indented by 3 spaces at most
+	if(p - line <= 3 && md_heading(w, p)) return;
+	if(md_start_item(w, p)) return;
+	// Another line of the same paragraph or item: the line break is kept
+	if(w->kind == MD_NONE)
+		w->kind = MD_PARAGRAPH;
+	else
+		g_string_append_c(w->text, '\n');
+	g_string_append(w->text, p);
+}
+
 static void markdown(struct report *r, const char *text)
 {
+	struct md_writer w = {.r = r, .text = g_string_new(NULL), .kind = MD_NONE};
 	gchar **lines = g_strsplit(text, "\n", -1);
-	GString *block = g_string_new(NULL);
-	enum md_block kind = MD_NONE;
-	char marker[16] = "";
-	for(int i = 0; lines[i]; i++) {
-		char *line = lines[i];
-		size_t len = strlen(line);
-		if(len && line[len - 1] == '\r') line[--len] = 0;
-		const char *p = line;
-		while(*p == ' ' || *p == '\t')
-			p++;
-		if(!*p) { // a blank line ends the block
-			md_flush(r, block, &kind, marker);
-			continue;
-		}
-		// Headings: #, ## or ### and a space, indented by 3 spaces at most
-		int hashes = 0;
-		while(p[hashes] == '#')
-			hashes++;
-		if(hashes >= 1 && hashes <= 3 && p[hashes] == ' ' && p - line <= 3) {
-			const char *h = p + hashes;
-			while(*h == ' ')
-				h++;
-			if(*h) {
-				md_flush(r, block, &kind, marker);
-				char *markup = md_markup(h);
-				// In black: the report's own headings are navy and teal
-				heading_markup(r, markup, h,
-					hashes == 1	      ? SIZE_H2
-						: hashes == 2 ? SIZE_H3
-							      : SIZE_BODY + .5,
-					r->st->black, 6, 2 * SIZE_BODY);
-				g_free(markup);
-				continue;
-			}
-		}
-		char item_marker[16];
-		const char *item = md_item(p, item_marker, sizeof(item_marker));
-		if(item) {
-			md_flush(r, block, &kind, marker);
-			kind = MD_ITEM;
-			snprintf(marker, sizeof(marker), "%s", item_marker);
-			g_string_assign(block, item);
-			continue;
-		}
-		// Another line of the same paragraph or item: the line break is kept
-		if(kind == MD_NONE)
-			kind = MD_PARAGRAPH;
-		else
-			g_string_append_c(block, '\n');
-		g_string_append(block, p);
-	}
-	md_flush(r, block, &kind, marker);
-	g_string_free(block, TRUE);
+	for(int i = 0; lines[i]; i++)
+		md_line(&w, lines[i]);
+	md_flush(&w);
+	g_string_free(w.text, TRUE);
 	g_strfreev(lines);
 	r->y += 4;
 }
