@@ -566,12 +566,6 @@ static int scan_field(FILE *f, const struct field *field, void *structure)
 	return 1;
 }
 
-#define SERIALIZE(T, A)                              \
-	{                                            \
-		if(make_label(f, #A)) return 1;      \
-		if(serialize_##T(f, s->A)) return 1; \
-	}
-
 static int serialize_project_metadata(FILE *f, const struct project_metadata *m)
 {
 	if(project_metadata_is_empty(m)) return 0; // absent equals empty
@@ -879,112 +873,447 @@ static int scan_trend(FILE *f, struct trend **trend)
 	return failed;
 }
 
+/* When a number of a snapshot is written. Older versions skip the labels they do not
+ * know, so what is optional is only left out to keep the files small. */
+enum snapshot_field_use {
+	WRITE_ALWAYS,
+	WRITE_IF_NONZERO,  // a double
+	WRITE_IF_ZERO_SET, // the 0 ms of the graphs is known
+	WRITE_IF_DATED,	   // the time of the snapshot is known
+	WRITE_APART	   // by serialize_snapshot_identity()
+};
+
+struct snapshot_field {
+	struct field field;
+	int in_pb; // in the processing_buffers of the snapshot
+	enum snapshot_field_use use;
+};
+
+#define SNAPSHOT_FIELD(TYPE, A, USE) {{#A, TYPE, offsetof(struct snapshot, A)}, 0, USE}
+#define PB_FIELD(TYPE, A, USE) {{"pb->" #A, TYPE, offsetof(struct processing_buffers, A)}, 1, USE}
+/* In the order they are written */
+static const struct snapshot_field snapshot_fields[] = {
+	PB_FIELD(FIELD_INT, sample_rate, WRITE_ALWAYS),
+	PB_FIELD(FIELD_DOUBLE, period, WRITE_ALWAYS),
+	PB_FIELD(FIELD_DOUBLE, waveform_max, WRITE_ALWAYS),
+	PB_FIELD(FIELD_INT, tic, WRITE_ALWAYS),
+	PB_FIELD(FIELD_INT, toc, WRITE_ALWAYS),
+	PB_FIELD(FIELD_DOUBLE, tic_pulse, WRITE_ALWAYS),
+	PB_FIELD(FIELD_DOUBLE, toc_pulse, WRITE_ALWAYS),
+	PB_FIELD(FIELD_DOUBLE, tic_fall_offset, WRITE_IF_NONZERO),
+	PB_FIELD(FIELD_DOUBLE, toc_fall_offset, WRITE_IF_NONZERO),
+	PB_FIELD(FIELD_INT, zero_set, WRITE_IF_ZERO_SET),
+	PB_FIELD(FIELD_DOUBLE, tic_zero, WRITE_IF_ZERO_SET),
+	PB_FIELD(FIELD_DOUBLE, toc_zero, WRITE_IF_ZERO_SET),
+	SNAPSHOT_FIELD(FIELD_INT, is_old, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_INT, rate_only, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_UINT64, timestamp, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_INT64, wall_time, WRITE_IF_DATED),
+	SNAPSHOT_FIELD(FIELD_INT, nominal_sr, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_INT, bph, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_DOUBLE, la, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_INT, cal, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_INT, events_wp, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_INT, amps_wp, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_INT, signal, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_INT, audio_status, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_DOUBLE, sample_rate, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_INT, guessed_bph, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_INT, candidate_bph, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_DOUBLE, rate, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_DOUBLE, be, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_DOUBLE, amp, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_DOUBLE, trace_centering, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_DOUBLE, trace_zoom, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_INT, is_light, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_INT, position, WRITE_ALWAYS),
+	SNAPSHOT_FIELD(FIELD_INT, run, WRITE_APART),
+	SNAPSHOT_FIELD(FIELD_INT64, run_start, WRITE_APART),
+	SNAPSHOT_FIELD(FIELD_INT, snap, WRITE_APART)};
+#undef SNAPSHOT_FIELD
+#undef PB_FIELD
+
+/* The structure of the snapshot where a field is */
+static void *snapshot_field_owner(struct snapshot *s, const struct snapshot_field *sf)
+{
+	return sf->in_pb ? (void *)s->pb : (void *)s;
+}
+
+static int snapshot_field_written(struct snapshot *s, const struct snapshot_field *sf)
+{
+	const char *owner = snapshot_field_owner(s, sf);
+	switch(sf->use) {
+	case WRITE_ALWAYS: return 1;
+	case WRITE_IF_NONZERO: return *(const double *)(owner + sf->field.offset) != 0;
+	case WRITE_IF_ZERO_SET: return s->pb->zero_set;
+	case WRITE_IF_DATED: return s->wall_time > 0;
+	case WRITE_APART: return 0;
+	}
+	return 0;
+}
+
+static int serialize_snapshot_fields(FILE *f, struct snapshot *s)
+{
+	for(size_t i = 0; i < G_N_ELEMENTS(snapshot_fields); i++) {
+		const struct snapshot_field *sf = &snapshot_fields[i];
+		if(snapshot_field_written(s, sf) &&
+			serialize_field(f, &sf->field, snapshot_field_owner(s, sf)))
+			return 1;
+	}
+	return 0;
+}
+
+static int serialize_labelled_string(FILE *f, const char *label, const char *s)
+{
+	return make_label(f, label) || serialize_string(f, s);
+}
+
+/* A run is titled by its number, and the name given by the user (if any) goes in the
+ * optional "run_name". "name" holds the whole title ("Run 2 name"), shown by older
+ * programs and ignored when reading. */
+static int serialize_run_name(FILE *f, int run, const char *name)
+{
+	char *title = run > 0 ? g_strdup_printf(_("Run %d"), run) : g_strdup(_("Run"));
+	if(name) {
+		char *t = g_strdup_printf("%s %s", title, name);
+		g_free(title);
+		title = t;
+	}
+	int failed = serialize_labelled_string(f, "name", title);
+	g_free(title);
+	if(failed) return 1;
+	return name && serialize_labelled_string(f, "run_name", name);
+}
+
+/* An optional number: nothing is written if it is not known */
+static int serialize_if_known(FILE *f, const char *label, int64_t value)
+{
+	if(value <= 0) return 0;
+	return make_label(f, label) || serialize_int64_t(f, value);
+}
+
+/* What the snapshot or run is: its name, role, numbers and notes */
+static int serialize_snapshot_identity(FILE *f, const struct snapshot *s, const char *name)
+{
+	if(s->saved_state) {
+		if(serialize_run_name(f, s->run, name)) return 1;
+		// Optional, older versions skip it and show a snapshot
+		if(serialize_labelled_string(f, "role", "run")) return 1;
+	} else if(name && serialize_labelled_string(f, "name", name))
+		return 1;
+	// The run, or the run a snapshot was taken in
+	if(serialize_if_known(f, "run", s->run)) return 1;
+	// When the run started, or the M of snapshot "N.M"
+	if(s->saved_state ? serialize_if_known(f, "run_start", s->run_start)
+			  : serialize_if_known(f, "snap", s->snap))
+		return 1;
+	if(!s->notes || !*s->notes) return 0;
+	return !project_text_valid(s->notes, PROJECT_NOTES_MAX) ||
+		serialize_labelled_string(f, "notes", s->notes);
+}
+
+static int serialize_labelled_floats(FILE *f, const char *label, float *a, int count)
+{
+	return make_label(f, label) || serialize_float_array(f, a, count);
+}
+
+static int serialize_snapshot_waveforms(FILE *f, const struct processing_buffers *p)
+{
+	if(serialize_labelled_floats(f, "pb->waveform", p->waveform, p->sample_count)) return 1;
+	if(!p->smooth_waveform || p->smooth_count <= 0) return 0;
+	return serialize_labelled_floats(
+		f, "pb->smooth_waveform", p->smooth_waveform, p->smooth_count);
+}
+
+static int serialize_snapshot_events(FILE *f, const struct snapshot *s)
+{
+	if(make_label(f, "events")) return 1;
+	if(serialize_uint64_t_array(f, s->events, s->events_count)) return 1;
+	if(make_label(f, "events_tictoc")) return 1;
+	return serialize_bool_array(f, s->events_tictoc, s->events_count);
+}
+
+static int serialize_snapshot_amplitudes(FILE *f, const struct snapshot *s)
+{
+	if(serialize_labelled_floats(f, "amps", s->amps, s->amps_count)) return 1;
+	if(make_label(f, "amps_time")) return 1;
+	return serialize_uint64_t_array(f, s->amps_time, s->amps_count);
+}
+
 static int serialize_snapshot(FILE *f, struct snapshot *s, char *name, const struct trend *trend)
 {
 	if(serialize_union_begin(f, "realtime-snapshot")) return 1;
 	if(serialize_struct_begin(f)) return 1;
-	if(s->saved_state) {
-		/* A run is titled by its number, and the name given by the user (if
-		 * any) goes in the optional "run_name". "name" holds the whole title
-		 * ("Run 2 name"), shown by older programs and ignored when reading. */
-		char *title =
-			s->run > 0 ? g_strdup_printf(_("Run %d"), s->run) : g_strdup(_("Run"));
-		if(name) {
-			char *t = g_strdup_printf("%s %s", title, name);
-			g_free(title);
-			title = t;
-		}
-		int failed = make_label(f, "name") || serialize_string(f, title);
-		g_free(title);
-		if(failed) return 1;
-		if(name) {
-			if(make_label(f, "run_name")) return 1;
-			if(serialize_string(f, name)) return 1;
-		}
-	} else if(name) {
-		if(make_label(f, "name")) return 1;
-		if(serialize_string(f, name)) return 1;
-	}
-	if(s->saved_state) { // optional, older versions skip it and show a snapshot
-		if(make_label(f, "role")) return 1;
-		if(serialize_string(f, "run")) return 1;
-	}
-	if(s->run > 0) // optional: the run, or the run a snapshot was taken in
-		SERIALIZE(int, run);
-	if(s->saved_state && s->run_start > 0) SERIALIZE(int64_t, run_start);
-	if(!s->saved_state && s->snap > 0) // optional: the M of snapshot "N.M"
-		SERIALIZE(int, snap);
-	if(s->notes && *s->notes) { // optional, older versions skip it
-		if(!project_text_valid(s->notes, PROJECT_NOTES_MAX)) return 1;
-		if(make_label(f, "notes")) return 1;
-		if(serialize_string(f, s->notes)) return 1;
-	}
-	if(make_label(f, "pb->waveform")) return 1;
-	if(serialize_float_array(f, s->pb->waveform, s->pb->sample_count)) return 1;
-	if(s->pb->smooth_waveform && s->pb->smooth_count > 0) {
-		if(make_label(f, "pb->smooth_waveform")) return 1;
-		if(serialize_float_array(f, s->pb->smooth_waveform, s->pb->smooth_count)) return 1;
-	}
-	if(make_label(f, "events")) return 1;
-	if(serialize_uint64_t_array(f, s->events, s->events_count)) return 1;
-	if(make_label(f, "events_tictoc")) return 1;
-	if(serialize_bool_array(f, s->events_tictoc, s->events_count)) return 1;
-	SERIALIZE(int, pb->sample_rate);
-	SERIALIZE(double, pb->period);
-	SERIALIZE(double, pb->waveform_max);
-	SERIALIZE(int, pb->tic);
-	SERIALIZE(int, pb->toc);
-	SERIALIZE(double, pb->tic_pulse);
-	SERIALIZE(double, pb->toc_pulse);
-	if(s->pb->tic_fall_offset != 0) SERIALIZE(double, pb->tic_fall_offset);
-	if(s->pb->toc_fall_offset != 0) SERIALIZE(double, pb->toc_fall_offset);
-	if(s->pb->zero_set) { // optional, older versions skip them
-		SERIALIZE(int, pb->zero_set);
-		SERIALIZE(double, pb->tic_zero);
-		SERIALIZE(double, pb->toc_zero);
-	}
-	SERIALIZE(int, is_old);
-	SERIALIZE(int, rate_only);
-	SERIALIZE(uint64_t, timestamp);
-	if(s->wall_time > 0) // optional, older versions skip it
-		SERIALIZE(int64_t, wall_time);
-	SERIALIZE(int, nominal_sr);
-	SERIALIZE(int, bph);
-	SERIALIZE(double, la);
-	SERIALIZE(int, cal);
-	SERIALIZE(int, events_wp);
-	SERIALIZE(int, amps_wp);
-	SERIALIZE(int, signal);
-	SERIALIZE(int, audio_status);
-	SERIALIZE(double, sample_rate);
-	SERIALIZE(int, guessed_bph);
-	SERIALIZE(int, candidate_bph);
-	SERIALIZE(double, rate);
-	SERIALIZE(double, be);
-	SERIALIZE(double, amp);
-	SERIALIZE(double, trace_centering);
-	SERIALIZE(double, trace_zoom);
-	SERIALIZE(int, is_light);
-	SERIALIZE(int, position); // older versions skip unknown labels
-	if(make_label(f, "amps")) return 1;
-	if(serialize_float_array(f, s->amps, s->amps_count)) return 1;
-	if(make_label(f, "amps_time")) return 1;
-	if(serialize_uint64_t_array(f, s->amps_time, s->amps_count)) return 1;
-	if(trend) { // older versions skip unknown labels
-		if(make_label(f, "trend")) return 1;
-		if(serialize_trend(f, trend)) return 1;
-	}
+	if(serialize_snapshot_identity(f, s, name)) return 1;
+	if(serialize_snapshot_waveforms(f, s->pb)) return 1;
+	if(serialize_snapshot_events(f, s)) return 1;
+	if(serialize_snapshot_fields(f, s)) return 1;
+	if(serialize_snapshot_amplitudes(f, s)) return 1;
+	// Older versions skip unknown labels
+	if(trend && (make_label(f, "trend") || serialize_trend(f, trend))) return 1;
 	return serialize_struct_end(f);
 }
 
-#define SCAN(T, A)                                              \
-	{                                                       \
-		if(!strcmp(#A, l)) {                            \
-			debug("serializer: scanning " #A "\n"); \
-			if(scan_##T(f, &((*s)->A))) goto error; \
-			continue;                               \
-		}                                               \
+/* A snapshot while it is read */
+struct snapshot_scan {
+	struct snapshot *s;
+	char *name;
+	char *run_name; // the name a user gave a run
+	struct trend *trend;
+	int have_notes;
+	int have_role;
+};
+
+static int scan_snapshot_name(FILE *f, struct snapshot_scan *scan)
+{
+	/* A second "name" would be read into the buffer of the first */
+	return scan->name || scan_string(f, &scan->name, 0, NULL);
+}
+
+static int scan_snapshot_run_name(FILE *f, struct snapshot_scan *scan)
+{
+	return scan->run_name || scan_string(f, &scan->run_name, 0, NULL);
+}
+
+static int scan_snapshot_notes(FILE *f, struct snapshot_scan *scan)
+{
+	if(scan->have_notes++) return 1;
+	return scan_text(f, &scan->s->notes, PROJECT_NOTES_MAX);
+}
+
+/* Unknown roles (from newer versions) load as plain snapshots */
+static int scan_snapshot_role(FILE *f, struct snapshot_scan *scan)
+{
+	char *role = NULL;
+	if(scan->have_role++) return 1;
+	if(scan_text(f, &role, LABEL_SIZE)) return 1;
+	// "saved-state": written before runs existed, it is a run too
+	scan->s->saved_state = role && (!strcmp(role, "run") || !strcmp(role, "saved-state"));
+	free(role);
+	return 0;
+}
+
+static int scan_snapshot_waveform(FILE *f, struct snapshot_scan *scan)
+{
+	struct processing_buffers *p = scan->s->pb;
+	uint64_t x;
+	if(p->waveform || scan_float_array(f, &p->waveform, INT_MAX, &x)) return 1;
+	p->sample_count = x;
+	return 0;
+}
+
+static int scan_snapshot_smooth_waveform(FILE *f, struct snapshot_scan *scan)
+{
+	struct processing_buffers *p = scan->s->pb;
+	uint64_t x;
+	if(p->smooth_waveform || scan_float_array(f, &p->smooth_waveform, INT_MAX, &x)) return 1;
+	p->smooth_count = x;
+	return 0;
+}
+
+static int scan_snapshot_events(FILE *f, struct snapshot_scan *scan)
+{
+	struct snapshot *s = scan->s;
+	uint64_t x;
+	if(s->events || scan_uint64_t_array(f, &s->events, INT_MAX, &x)) return 1;
+	s->events_count = x;
+	return 0;
+}
+
+static int scan_snapshot_events_tictoc(FILE *f, struct snapshot_scan *scan)
+{
+	struct snapshot *s = scan->s;
+	return s->events_tictoc || scan_bool_array(f, &s->events_tictoc, INT_MAX, NULL);
+}
+
+static int scan_snapshot_amps(FILE *f, struct snapshot_scan *scan)
+{
+	struct snapshot *s = scan->s;
+	uint64_t x;
+	if(s->amps || scan_float_array(f, &s->amps, INT_MAX, &x)) return 1;
+	s->amps_count = x;
+	return 0;
+}
+
+static int scan_snapshot_amps_time(FILE *f, struct snapshot_scan *scan)
+{
+	struct snapshot *s = scan->s;
+	return s->amps_time || scan_uint64_t_array(f, &s->amps_time, INT_MAX, NULL);
+}
+
+static int scan_snapshot_trend(FILE *f, struct snapshot_scan *scan)
+{
+	return scan->trend || scan_trend(f, &scan->trend);
+}
+
+/* What a snapshot holds besides its numbers (snapshot_fields) */
+static const struct {
+	const char *label;
+	int (*scan)(FILE *f, struct snapshot_scan *scan);
+} snapshot_items[] = {
+	{"name", scan_snapshot_name},
+	{"run_name", scan_snapshot_run_name},
+	{"notes", scan_snapshot_notes},
+	{"role", scan_snapshot_role},
+	{"pb->waveform", scan_snapshot_waveform},
+	{"pb->smooth_waveform", scan_snapshot_smooth_waveform},
+	{"events", scan_snapshot_events},
+	{"events_tictoc", scan_snapshot_events_tictoc},
+	{"amps", scan_snapshot_amps},
+	{"amps_time", scan_snapshot_amps_time},
+	{"trend", scan_snapshot_trend}};
+
+/* The value after a label of a snapshot; unknown ones are skipped */
+static int scan_snapshot_item(FILE *f, const char *label, struct snapshot_scan *scan)
+{
+	for(size_t i = 0; i < G_N_ELEMENTS(snapshot_items); i++)
+		if(!strcmp(snapshot_items[i].label, label)) {
+			debug("serializer: scanning %s\n", label);
+			return snapshot_items[i].scan(f, scan);
+		}
+	for(size_t i = 0; i < G_N_ELEMENTS(snapshot_fields); i++)
+		if(!strcmp(snapshot_fields[i].field.label, label))
+			return scan_field(f, &snapshot_fields[i].field,
+				snapshot_field_owner(scan->s, &snapshot_fields[i]));
+	return eat_object(f);
+}
+
+static int scan_snapshot_struct(FILE *f, struct snapshot_scan *scan)
+{
+	char l[LABEL_SIZE + 1];
+	int n = 0;
+	if(0 != fscanf(f, " T;%n", &n) || !n) return 1;
+	for(;;) {
+		if(scan_label(f, l)) return 1;
+		if(!strcmp("__end__", l)) return 0;
+		if(scan_snapshot_item(f, l, scan)) return 1;
 	}
+}
+
+static int snapshot_waveform_usable(const struct processing_buffers *p)
+{
+	if(p->period <= 0 || p->sample_count < ceil(p->period)) return 0;
+	return !p->smooth_waveform || p->smooth_count == (int)ceil(p->period);
+}
+
+static int optional_bph_valid(int bph)
+{
+	return !bph || (bph >= MIN_BPH && bph <= MAX_BPH);
+}
+
+/* The settings the snapshot was measured with */
+static int snapshot_settings_usable(const struct snapshot *s)
+{
+	if(!s->timestamp || !s->nominal_sr) return 0;
+	if(!optional_bph_valid(s->bph)) return 0;
+	if(s->la < MIN_LA || s->la > MAX_LA) return 0;
+	return s->cal >= MIN_CAL && s->cal <= MAX_CAL;
+}
+
+static int snapshot_results_usable(const struct snapshot *s)
+{
+	if(s->sample_rate <= 0) return 0;
+	if(s->guessed_bph < MIN_BPH || s->guessed_bph > MAX_BPH) return 0;
+	if(!optional_bph_valid(s->candidate_bph)) return 0;
+	if(s->rate < -9999 || s->rate > 9999) return 0;
+	if(s->be < 0 || s->be > 99.9) return 0;
+	return !(s->amp < 0 || s->amp > 360);
+}
+
+static int snapshot_status_usable(const struct snapshot *s)
+{
+	if(s->rate_only != 0 && s->rate_only != 1) return 0;
+	return s->audio_status >= AUDIO_STATUS_UNAVAILABLE && s->audio_status <= AUDIO_STATUS_OK;
+}
+
+/* The events fit together; older files have no events_tictoc, which is made up */
+static int snapshot_events_usable(struct snapshot *s)
+{
+	if(!s->events_count) return 1;
+	if(s->events_wp >= s->events_count || !s->events) return 0;
+	if(!s->events_tictoc) s->events_tictoc = calloc(s->events_count, sizeof(*s->events_tictoc));
+	return s->events_tictoc != NULL;
+}
+
+static int snapshot_amplitudes_usable(struct snapshot *s)
+{
+	if(!s->amps) {
+		s->amps_count = 0;
+		s->amps_wp = 0;
+	}
+	return !s->amps_count || (s->amps_time && s->amps_wp < s->amps_count);
+}
+
+static int64_t possible_date(int64_t t)
+{
+	return t < 0 || t > (int64_t)253402300799 ? 0 : t; // 9999-12-31
+}
+
+/* Values that cannot be real but are not needed: dropped or put right, and the snapshot
+ * is kept */
+static void snapshot_drop_impossible(struct snapshot *s)
+{
+	struct processing_buffers *p = s->pb;
+	// The graphs are drawn as without the zeros
+	if(!(fabs(p->tic_zero) < p->period) || !(fabs(p->toc_zero) < p->period)) p->zero_set = 0;
+	s->wall_time = possible_date(s->wall_time);
+	s->run_start = possible_date(s->run_start);
+	if(s->run < 0) s->run = 0;
+	if(s->snap < 0 || s->saved_state) s->snap = 0;
+	if(s->signal > NSTEPS) s->signal = NSTEPS;
+	if(s->trace_zoom <= 0) s->trace_zoom = 1.0;
+	// Files without a position (or with an unknown one) load as "not set"
+	if(s->position < POS_NONE || s->position >= POS_COUNT) s->position = POS_NONE;
+}
+
+/* A run's name is the one its user gave it, without the "Run 2" that "name" holds for
+ * older programs; runs without one have no name */
+static void choose_snapshot_name(struct snapshot_scan *scan)
+{
+	if(scan->s->saved_state) {
+		free(scan->name);
+		scan->name = scan->run_name;
+		if(scan->name && !*scan->name) {
+			free(scan->name);
+			scan->name = NULL;
+		}
+	} else
+		free(scan->run_name);
+	scan->run_name = NULL;
+}
+
+/* Checks what was read and completes it; 0 if the snapshot cannot be used */
+static int finish_snapshot(struct snapshot_scan *scan)
+{
+	struct snapshot *s = scan->s;
+	if(!snapshot_waveform_usable(s->pb) || !snapshot_settings_usable(s) ||
+		!snapshot_results_usable(s) || !snapshot_status_usable(s) ||
+		!snapshot_events_usable(s) || !snapshot_amplitudes_usable(s)) {
+		debug("serializer: unusable snapshot\n");
+		return 0;
+	}
+	snapshot_drop_impossible(s);
+	choose_snapshot_name(scan);
+	if(s->rate_only && !s->is_old) s->detection_status = DETECTION_STATUS_RATE_ONLY;
+	return 1;
+}
+
+static void snapshot_scan_free(struct snapshot_scan *scan)
+{
+	struct snapshot *s = scan->s;
+	trend_free(scan->trend);
+	free(scan->run_name);
+	free(scan->name);
+	free(s->notes);
+	free(s->pb->waveform);
+	g_free(s->pb->smooth_waveform);
+	free(s->pb);
+	free(s->amps_time);
+	free(s->amps);
+	free(s->events_tictoc);
+	free(s->events);
+	free(s);
+}
 
 static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend **trend)
 {
@@ -997,234 +1326,17 @@ static int scan_snapshot(FILE *f, struct snapshot **s, char **name, struct trend
 	if(scan_label(f, l)) return 1;
 	if(strcmp("realtime-snapshot", l)) return eat_object(f);
 
-	*s = tg_malloc(sizeof(struct snapshot));
-	memset(*s, 0, sizeof(struct snapshot));
-	(*s)->audio_status = AUDIO_STATUS_UNAVAILABLE;
-	(*s)->pb = tg_malloc(sizeof(struct processing_buffers));
-	memset((*s)->pb, 0, sizeof(struct processing_buffers));
-	*name = NULL;
-	char *run_name = NULL; // the name a user gave a run
-	int have_notes = 0;
-	int have_role = 0;
-
-	n = 0;
-	if(0 != fscanf(f, " T;%n", &n) || !n) goto error;
-	for(;;) {
-		if(scan_label(f, l)) goto error;
-		if(!strcmp("__end__", l)) break;
-
-		if(!strcmp("name", l)) {
-			debug("serializer: scanning name\n");
-			/* A second "name" would be read into the buffer of the first */
-			if(*name || scan_string(f, name, 0, NULL)) goto error;
-			continue;
-		}
-		if(!strcmp("run_name", l)) {
-			if(run_name || scan_string(f, &run_name, 0, NULL)) goto error;
-			continue;
-		}
-		if(!strcmp("notes", l)) {
-			debug("serializer: scanning notes\n");
-			if(have_notes) goto error;
-			have_notes = 1;
-			if(scan_text(f, &((*s)->notes), PROJECT_NOTES_MAX)) goto error;
-			continue;
-		}
-		if(!strcmp("role", l)) {
-			// Unknown roles (from newer versions) load as plain snapshots
-			char *role = NULL;
-			if(have_role) goto error;
-			have_role = 1;
-			if(scan_text(f, &role, LABEL_SIZE)) goto error;
-			// "saved-state": written before runs existed, it is a run too
-			(*s)->saved_state =
-				role && (!strcmp(role, "run") || !strcmp(role, "saved-state"));
-			free(role);
-			continue;
-		}
-		if(!strcmp("pb->waveform", l)) {
-			debug("serializer: scanning pb->waveform\n");
-			uint64_t x;
-			if((*s)->pb->waveform ||
-				scan_float_array(f, &((*s)->pb->waveform), INT_MAX, &x))
-				goto error;
-			(*s)->pb->sample_count = x;
-			continue;
-		}
-		if(!strcmp("pb->smooth_waveform", l)) {
-			uint64_t x;
-			if((*s)->pb->smooth_waveform ||
-				scan_float_array(f, &((*s)->pb->smooth_waveform), INT_MAX, &x))
-				goto error;
-			(*s)->pb->smooth_count = x;
-			continue;
-		}
-		if(!strcmp("events", l)) {
-			debug("serializer: scanning events\n");
-			uint64_t x;
-			if((*s)->events || scan_uint64_t_array(f, &((*s)->events), INT_MAX, &x))
-				goto error;
-			(*s)->events_count = x;
-			continue;
-		}
-		if(!strcmp("events_tictoc", l)) {
-			debug("serializer: scanning events_tictoc\n");
-			uint64_t x;
-			if((*s)->events_tictoc ||
-				scan_bool_array(f, &((*s)->events_tictoc), INT_MAX, &x))
-				goto error;
-			continue;
-		}
-		if(!strcmp("amps", l)) {
-			debug("serializer: scanning amps\n");
-			uint64_t x;
-			if((*s)->amps || scan_float_array(f, &((*s)->amps), INT_MAX, &x))
-				goto error;
-			(*s)->amps_count = x;
-			continue;
-		}
-		if(!strcmp("amps_time", l)) {
-			debug("serializer: scanning amps_time\n");
-			uint64_t x;
-			if((*s)->amps_time ||
-				scan_uint64_t_array(f, &((*s)->amps_time), INT_MAX, &x))
-				goto error;
-			continue;
-		}
-		if(!strcmp("trend", l)) {
-			debug("serializer: scanning trend\n");
-			if(*trend || scan_trend(f, trend)) goto error;
-			continue;
-		}
-		SCAN(int, pb->sample_rate);
-		SCAN(double, pb->period);
-		SCAN(double, pb->waveform_max);
-		SCAN(int, pb->tic);
-		SCAN(int, pb->toc);
-		SCAN(double, pb->tic_pulse);
-		SCAN(double, pb->toc_pulse);
-		SCAN(double, pb->tic_fall_offset);
-		SCAN(double, pb->toc_fall_offset);
-		SCAN(int, pb->zero_set);
-		SCAN(double, pb->tic_zero);
-		SCAN(double, pb->toc_zero);
-		SCAN(int, is_old);
-		SCAN(int, rate_only);
-		SCAN(uint64_t, timestamp);
-		SCAN(int64_t, wall_time);
-		SCAN(int, run);
-		SCAN(int64_t, run_start);
-		SCAN(int, snap);
-		SCAN(int, nominal_sr);
-		SCAN(int, bph);
-		SCAN(double, la);
-		SCAN(int, cal);
-		SCAN(int, events_wp);
-		SCAN(int, amps_wp);
-		SCAN(int, signal);
-		SCAN(int, audio_status);
-		SCAN(double, sample_rate);
-		SCAN(int, guessed_bph);
-		SCAN(int, candidate_bph);
-		SCAN(double, rate);
-		SCAN(double, be);
-		SCAN(double, amp);
-		SCAN(double, trace_centering);
-		SCAN(double, trace_zoom);
-		SCAN(int, is_light);
-		SCAN(int, position);
-
-		if(eat_object(f)) goto error;
+	struct snapshot_scan scan = {.s = tg_calloc(1, sizeof(struct snapshot))};
+	scan.s->audio_status = AUDIO_STATUS_UNAVAILABLE;
+	scan.s->pb = tg_calloc(1, sizeof(struct processing_buffers));
+	if(scan_snapshot_struct(f, &scan) || !finish_snapshot(&scan)) {
+		snapshot_scan_free(&scan);
+		return 1;
 	}
-	debug("serializer: checking period\n");
-	if((*s)->pb->period <= 0 || (*s)->pb->sample_count < ceil((*s)->pb->period)) goto error;
-	if((*s)->pb->smooth_waveform && (*s)->pb->smooth_count != (int)ceil((*s)->pb->period))
-		goto error;
-	// Zeros that cannot be real are dropped: the graphs are drawn as without them
-	if(!(fabs((*s)->pb->tic_zero) < (*s)->pb->period) ||
-		!(fabs((*s)->pb->toc_zero) < (*s)->pb->period))
-		(*s)->pb->zero_set = 0;
-	debug("serializer: checking timestamp\n");
-	if(!(*s)->timestamp) goto error;
-	// A wall-clock time that cannot be real is dropped, the snapshot is kept
-	if((*s)->wall_time < 0 || (*s)->wall_time > (int64_t)253402300799) // 9999-12-31
-		(*s)->wall_time = 0;
-	if((*s)->run_start < 0 || (*s)->run_start > (int64_t)253402300799) (*s)->run_start = 0;
-	if((*s)->run < 0) (*s)->run = 0;
-	if((*s)->snap < 0 || (*s)->saved_state) (*s)->snap = 0;
-	// A run's name is the one its user gave it, without the "Run 2" that
-	// "name" holds for older programs; runs without one have no name
-	if((*s)->saved_state) {
-		free(*name);
-		*name = run_name && *run_name ? run_name : NULL;
-		if(!*name) free(run_name);
-	} else
-		free(run_name);
-	run_name = NULL;
-	debug("serializer: checking nominal_sr\n");
-	if(!(*s)->nominal_sr) goto error;
-	debug("serializer: checking bph\n");
-	if((*s)->bph && ((*s)->bph < MIN_BPH || (*s)->bph > MAX_BPH)) goto error;
-	debug("serializer: checking la\n");
-	if((*s)->la < MIN_LA || (*s)->la > MAX_LA) goto error;
-	debug("serializer: checking cal\n");
-	if((*s)->cal < MIN_CAL || (*s)->cal > MAX_CAL) goto error;
-	debug("serializer: checking events\n");
-	if((*s)->events_count && (*s)->events_wp >= (*s)->events_count) goto error;
-	if((*s)->signal > NSTEPS) (*s)->signal = NSTEPS;
-	if((*s)->rate_only != 0 && (*s)->rate_only != 1) goto error;
-	if((*s)->rate_only && !(*s)->is_old) (*s)->detection_status = DETECTION_STATUS_RATE_ONLY;
-	if((*s)->audio_status < AUDIO_STATUS_UNAVAILABLE || (*s)->audio_status > AUDIO_STATUS_OK)
-		goto error;
-	if((*s)->candidate_bph && ((*s)->candidate_bph < MIN_BPH || (*s)->candidate_bph > MAX_BPH))
-		goto error;
-	debug("serializer: checking events_tictoc\n");
-	if((*s)->events_tictoc && (*s)->events_count && !(*s)->events) goto error;
-	if(!(*s)->events_tictoc && (*s)->events_count) {
-		(*s)->events_tictoc = calloc((*s)->events_count, sizeof(*(*s)->events_tictoc));
-		if(!(*s)->events_tictoc) goto error;
-	}
-	debug("serializer: checking sample_rate\n");
-	if((*s)->sample_rate <= 0) goto error;
-	debug("serializer: checking guessed_bph\n");
-	if((*s)->guessed_bph < MIN_BPH || (*s)->guessed_bph > MAX_BPH) goto error;
-	debug("serializer: checking rate\n");
-	if((*s)->rate < -9999 || (*s)->rate > 9999) goto error;
-	debug("serializer: checking beat error\n");
-	if((*s)->be < 0 || (*s)->be > 99.9) goto error;
-	debug("serializer: checking amplitude\n");
-	if((*s)->amp < 0 || (*s)->amp > 360) goto error;
-	if((*s)->trace_zoom <= 0) (*s)->trace_zoom = 1.0;
-	// Files without a position (or with an unknown one) load as "not set"
-	if((*s)->position < POS_NONE || (*s)->position >= POS_COUNT) (*s)->position = POS_NONE;
-	debug("serializer: checking amplitudes\n");
-	if((*s)->amps && (*s)->amps_count && !(*s)->amps_time) goto error;
-	if(!(*s)->amps) {
-		(*s)->amps_count = 0;
-		(*s)->amps_wp = 0;
-	}
-	if((*s)->amps_count && (*s)->amps_wp >= (*s)->amps_count) goto error;
-	(*s)->pb->events = NULL;
-	(*s)->pb->debug = NULL;
+	*s = scan.s;
+	*name = scan.name;
+	*trend = scan.trend;
 	return 0;
-
-error:
-	trend_free(*trend);
-	*trend = NULL;
-	free(run_name);
-	free(*name);
-	free((*s)->notes);
-	free((*s)->pb->waveform);
-	g_free((*s)->pb->smooth_waveform);
-	free((*s)->pb);
-	free((*s)->amps_time);
-	free((*s)->amps);
-	free((*s)->events_tictoc);
-	free((*s)->events);
-	free(*s);
-	*s = NULL;
-	*name = NULL;
-	return 1;
 }
 
 /* The most snapshots a file may declare (a session holds a few hundred at most) */
