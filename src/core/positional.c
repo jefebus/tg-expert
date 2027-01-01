@@ -125,6 +125,77 @@ static void set_criterion(struct positional_eval *e, int i, double value)
 	c->pass = shown >= c->low && shown <= c->high;
 }
 
+/* The measurements of position p of the Trend, and whether it counts */
+static void evaluate_position(struct positional_eval *e, const struct trend *t, int p)
+{
+	struct positional_position *x = &e->pos[p];
+	const struct trend_stats *r = &t->pos_rate[p];
+	x->readings = r->n;
+	if(!r->n) return;
+	x->seconds = (double)r->n * TREND_INTERVAL_S;
+	x->rate = trend_stats_mean(r);
+	x->rate_sd = trend_stats_sd(r);
+	x->amp = t->pos_amp[p].n ? trend_stats_mean(&t->pos_amp[p]) : 0;
+	x->tic_amp = t->pos_tic_amp[p].n ? trend_stats_mean(&t->pos_tic_amp[p]) : 0;
+	x->toc_amp = t->pos_toc_amp[p].n ? trend_stats_mean(&t->pos_toc_amp[p]) : 0;
+	x->be = trend_stats_mean(&t->pos_be[p]);
+	x->short_time = x->seconds < POSITIONAL_MIN_S;
+	x->unsteady = x->rate_sd > POSITIONAL_SD_WARN;
+	x->used = p != POS_NONE && !x->short_time;
+}
+
+/* One position, or the readings of the whole Trend: only the mean rate */
+static void evaluate_single(struct positional_eval *e, const struct trend *t)
+{
+	if(e->used != 1) {
+		e->seconds = (double)t->rate.n * TREND_INTERVAL_S;
+		set_criterion(e, POSITIONAL_MEAN_RATE, trend_stats_mean(&t->rate));
+		return;
+	}
+	for(int p = POS_NONE + 1; p < POS_COUNT; p++)
+		if(e->pos[p].used) e->source = p;
+	e->seconds = e->pos[e->source].seconds;
+	set_criterion(e, POSITIONAL_MEAN_RATE, e->pos[e->source].rate);
+}
+
+/* Sums of the horizontal or of the vertical positions */
+struct position_group {
+	int count, amps;
+	double rate, amp;
+};
+
+/* The differences between the positions measured */
+static void evaluate_multi(struct positional_eval *e)
+{
+	struct position_group horizontal = {0}, vertical = {0};
+	double sum = 0, lo = INFINITY, hi = -INFINITY;
+	for(int p = POS_NONE + 1; p < POS_COUNT; p++) {
+		const struct positional_position *x = &e->pos[p];
+		if(!x->used) continue;
+		sum += x->rate;
+		if(x->rate < lo) lo = x->rate;
+		if(x->rate > hi) hi = x->rate;
+		if(!e->be_max_available || x->be > e->be_max) e->be_max = x->be;
+		e->be_max_available = 1;
+		struct position_group *g = positional_horizontal(p) ? &horizontal : &vertical;
+		g->count++;
+		g->rate += x->rate;
+		if(x->amp > 0) {
+			g->amp += x->amp;
+			g->amps++;
+		}
+	}
+	set_criterion(e, POSITIONAL_MEAN_RATE, sum / e->used);
+	set_criterion(e, POSITIONAL_LARGEST, hi - lo);
+	if(horizontal.count && vertical.count)
+		set_criterion(e, POSITIONAL_H_V,
+			horizontal.rate / horizontal.count - vertical.rate / vertical.count);
+	if(horizontal.amps && vertical.amps) {
+		e->amp_drop_available = 1;
+		e->amp_drop = horizontal.amp / horizontal.amps - vertical.amp / vertical.amps;
+	}
+}
+
 int positional_evaluate(const struct trend *t, struct positional_eval *e)
 {
 	memset(e, 0, sizeof(*e));
@@ -135,78 +206,19 @@ int positional_evaluate(const struct trend *t, struct positional_eval *e)
 	}
 	if(!t || !t->rate.n) return 0;
 
-	int single = -1;
 	for(int p = POS_NONE; p < POS_COUNT; p++) {
-		struct positional_position *x = &e->pos[p];
-		const struct trend_stats *r = &t->pos_rate[p];
-		x->readings = r->n;
-		if(!r->n) continue;
-		x->seconds = (double)r->n * TREND_INTERVAL_S;
-		x->rate = trend_stats_mean(r);
-		x->rate_sd = trend_stats_sd(r);
-		x->amp = t->pos_amp[p].n ? trend_stats_mean(&t->pos_amp[p]) : 0;
-		x->tic_amp = t->pos_tic_amp[p].n ? trend_stats_mean(&t->pos_tic_amp[p]) : 0;
-		x->toc_amp = t->pos_toc_amp[p].n ? trend_stats_mean(&t->pos_toc_amp[p]) : 0;
-		x->be = trend_stats_mean(&t->pos_be[p]);
-		x->short_time = x->seconds < POSITIONAL_MIN_S;
-		x->unsteady = x->rate_sd > POSITIONAL_SD_WARN;
-		if(p != POS_NONE && !x->short_time) {
-			x->used = 1;
-			e->used++;
-			if(positional_horizontal(p))
-				e->horizontal++;
-			else
-				e->vertical++;
-			single = p;
-		}
+		evaluate_position(e, t, p);
+		if(!e->pos[p].used) continue;
+		e->used++;
+		if(positional_horizontal(p))
+			e->horizontal++;
+		else
+			e->vertical++;
 	}
 	e->multi = e->used >= 2;
-
-	if(!e->multi) {
-		// One position, or the readings of the whole Trend
-		if(e->used == 1) {
-			e->source = single;
-			e->seconds = e->pos[single].seconds;
-			set_criterion(e, POSITIONAL_MEAN_RATE, e->pos[single].rate);
-		} else {
-			e->seconds = (double)t->rate.n * TREND_INTERVAL_S;
-			set_criterion(e, POSITIONAL_MEAN_RATE, trend_stats_mean(&t->rate));
-		}
-		return 1;
-	}
-
-	double sum = 0, lo = INFINITY, hi = -INFINITY;
-	double h_rate = 0, v_rate = 0, h_amp = 0, v_amp = 0;
-	int h_amps = 0, v_amps = 0;
-	for(int p = POS_NONE + 1; p < POS_COUNT; p++) {
-		const struct positional_position *x = &e->pos[p];
-		if(!x->used) continue;
-		sum += x->rate;
-		if(x->rate < lo) lo = x->rate;
-		if(x->rate > hi) hi = x->rate;
-		if(!e->be_max_available || x->be > e->be_max) e->be_max = x->be;
-		e->be_max_available = 1;
-		if(positional_horizontal(p)) {
-			h_rate += x->rate;
-			if(x->amp > 0) {
-				h_amp += x->amp;
-				h_amps++;
-			}
-		} else {
-			v_rate += x->rate;
-			if(x->amp > 0) {
-				v_amp += x->amp;
-				v_amps++;
-			}
-		}
-	}
-	set_criterion(e, POSITIONAL_MEAN_RATE, sum / e->used);
-	set_criterion(e, POSITIONAL_LARGEST, hi - lo);
-	if(e->horizontal && e->vertical)
-		set_criterion(e, POSITIONAL_H_V, h_rate / e->horizontal - v_rate / e->vertical);
-	if(h_amps && v_amps) {
-		e->amp_drop_available = 1;
-		e->amp_drop = h_amp / h_amps - v_amp / v_amps;
-	}
+	if(e->multi)
+		evaluate_multi(e);
+	else
+		evaluate_single(e, t);
 	return 1;
 }

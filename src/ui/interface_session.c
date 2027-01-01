@@ -730,72 +730,108 @@ static void session_remember(struct main_window *w, const char *path)
 	recent_menu_update(w);
 }
 
-int session_load(struct main_window *w, const char *path, const char *session_file)
-{
-	FILE *f = fopen_check((char *)path, "rb", w);
-	if(!f) return 0;
+/* What read_file() gives: the measurements of a session and its project */
+struct loaded_session {
 	struct snapshot **s;
 	char **names;
 	struct trend **trends;
-	uint64_t cnt;
+	uint64_t count;
 	struct project_metadata meta;
-	int failed = read_file(f, &s, &names, &trends, &cnt, &meta);
+};
+
+/* Returns nonzero, and tells the user, if the file cannot be read */
+static int read_session(struct main_window *w, const char *path, const char *shown_name,
+	struct loaded_session *c)
+{
+	FILE *f = fopen_check((char *)path, "rb", w);
+	if(!f) return 1;
+	int failed = read_file(f, &c->s, &c->names, &c->trends, &c->count, &c->meta);
 	fclose(f);
-	gchar *base = g_path_get_basename(session_file ? session_file : path);
 	if(failed) {
-		gchar *text = g_strdup_printf(_("Error reading file: %s"), base);
+		gchar *text = g_strdup_printf(_("Error reading file: %s"), shown_name);
 		tg_message(GTK_WINDOW(w->window), GTK_MESSAGE_ERROR, text, NULL);
 		g_free(text);
-		g_free(base);
-		return 0;
 	}
-	// Snapshots without a name (older files) are named after the file
-	size_t len = strlen(base);
-	if(len > 4 && !g_ascii_strcasecmp(".tgj", base + len - 4)) base[len - 4] = 0;
+	return failed;
+}
 
-	session_clear(w);
-	w->session_updating++;
-	w->project = meta; // owned by the session from now on
-	notes_panel_show_project(w->notes);
-	int have_ref = cnt > 0;
-	int ref_bph = cnt ? s[cnt - 1]->bph : 0;
-	double ref_la = cnt ? s[cnt - 1]->la : 0;
-	// Runs without a number (files of 0.11.x before runs) are numbered in order
+/* Runs without a number (files of 0.11.x before runs) are numbered in order */
+static void number_runs(struct snapshot **s, uint64_t count)
+{
 	int next = 1;
-	for(uint64_t i = 0; i < cnt; i++)
+	for(uint64_t i = 0; i < count; i++)
 		if(s[i]->saved_state && s[i]->run >= next) next = s[i]->run + 1;
-	for(uint64_t i = 0; i < cnt; i++)
+	for(uint64_t i = 0; i < count; i++)
 		if(s[i]->saved_state && s[i]->run <= 0) s[i]->run = next++;
-	// Snapshots of a run without a number (files before "snap") are numbered
-	// in the order they were taken, which is their order in the file
-	for(uint64_t i = 0; i < cnt; i++) {
+}
+
+/* Snapshots of a run without a number (files before "snap") are numbered
+ * in the order they were taken, which is their order in the file */
+static void number_snapshots(struct snapshot **s, uint64_t count)
+{
+	for(uint64_t i = 0; i < count; i++) {
 		if(s[i]->saved_state || s[i]->run <= 0 || s[i]->snap > 0) continue;
 		int max = 0;
-		for(uint64_t j = 0; j < cnt; j++)
+		for(uint64_t j = 0; j < count; j++)
 			if(!s[j]->saved_state && s[j]->run == s[i]->run && s[j]->snap > max)
 				max = s[j]->snap;
 		s[i]->snap = max + 1;
 	}
-	for(uint64_t i = 0; i < cnt; i++) {
+}
+
+/* A tab for each measurement. The tabs own them from now on. */
+static void add_session_tabs(
+	struct main_window *w, const struct loaded_session *c, const char *file_name)
+{
+	for(uint64_t i = 0; i < c->count; i++) {
+		struct snapshot *s = c->s[i];
 		// A snapshot without a name or numbers (older files) is named after the file
-		int numbered = s[i]->saved_state || (s[i]->run > 0 && s[i]->snap > 0);
-		struct output_panel *op = add_new_tab(s[i],
-			names[i]	   ? names[i]
-				: numbered ? NULL
-					   : base,
-			w);
+		int numbered = s->saved_state || (s->run > 0 && s->snap > 0);
+		const char *name = c->names[i];
+		if(!name && !numbered) name = file_name;
+		struct output_panel *op = add_new_tab(s, (char *)name, w);
 		// Runs have a Trend; snapshots of older files may have one too, kept
-		op->trend = trends[i];
+		op->trend = c->trends[i];
 		op_update_trend_pages(op);
 		tab_keep(op); // measurements in the file are kept
 		update_tab_label(op->panel);
-		free(names[i]);
+		free(c->names[i]);
 	}
-	free(s);
-	free(names);
-	free(trends);
-	g_free(base);
+	free(c->s);
+	free(c->names);
+	free(c->trends);
 	tabs_reorder(w);
+}
+
+/* The name of the file without .tgj */
+static gchar *session_base_name(const char *path)
+{
+	gchar *base = g_path_get_basename(path);
+	size_t len = strlen(base);
+	if(len > 4 && !g_ascii_strcasecmp(".tgj", base + len - 4)) base[len - 4] = 0;
+	return base;
+}
+
+int session_load(struct main_window *w, const char *path, const char *session_file)
+{
+	struct loaded_session c;
+	gchar *file = g_path_get_basename(session_file ? session_file : path);
+	int failed = read_session(w, path, file, &c);
+	g_free(file);
+	if(failed) return 0;
+
+	session_clear(w);
+	w->session_updating++;
+	w->project = c.meta; // owned by the session from now on
+	notes_panel_show_project(w->notes);
+	int have_ref = c.count > 0;
+	int ref_bph = have_ref ? c.s[c.count - 1]->bph : 0;
+	double ref_la = have_ref ? c.s[c.count - 1]->la : 0;
+	number_runs(c.s, c.count);
+	number_snapshots(c.s, c.count);
+	gchar *base = session_base_name(session_file ? session_file : path);
+	add_session_tabs(w, &c, base);
+	g_free(base);
 	w->session_path = g_strdup(session_file);
 	w->session_updating--;
 	// An opened session is stopped: Record starts its next run
@@ -955,6 +991,24 @@ static gboolean localized_csv_available(void)
 	return strcmp(_(msgid), msgid) != 0;
 }
 
+/* A name that can be part of a file name on any system, or NULL if there is
+ * nothing left of it */
+static char *file_name_part(const char *name)
+{
+	if(!name) return NULL;
+	char *safe = g_strstrip(g_strdup(name));
+	for(char *p = safe; *p; p++)
+		if((guchar)*p < 0x20 || strchr("\\/:*?\"<>|", *p)) *p = '_';
+	// Windows drops the spaces and the dots at the end
+	size_t length = strlen(safe);
+	while(length && (safe[length - 1] == ' ' || safe[length - 1] == '.'))
+		safe[--length] = '_';
+	if(length) return safe;
+	g_free(safe);
+	return NULL;
+}
+
+/* When it is exported, and the watch or the name of the tab */
 static char *csv_suggested_name(struct main_window *w)
 {
 	int page = gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook));
@@ -963,28 +1017,14 @@ static char *csv_suggested_name(struct main_window *w)
 	if(!tab) return NULL;
 
 	struct output_panel *op = g_object_get_data(G_OBJECT(tab), "op-pointer");
-	const char *clock_name =
-		op ? g_object_get_data(G_OBJECT(tab), "tab-name") : selected_watch(w);
 	GDateTime *now = g_date_time_new_now_local();
 	if(!now) return NULL;
 	char *timestamp = g_date_time_format(now, "%Y-%m-%d %H-%M");
 	g_date_time_unref(now);
 	if(!timestamp) return NULL;
 
-	char *safe_name = clock_name ? g_strdup(clock_name) : NULL;
-	if(safe_name) {
-		g_strstrip(safe_name);
-		for(char *p = safe_name; *p; p++)
-			if((guchar)*p < 0x20 || strchr("\\/:*?\"<>|", *p)) *p = '_';
-		size_t length = strlen(safe_name);
-		while(length && (safe_name[length - 1] == ' ' || safe_name[length - 1] == '.'))
-			safe_name[--length] = '_';
-		if(!length) {
-			g_free(safe_name);
-			safe_name = NULL;
-		}
-	}
-
+	char *safe_name = file_name_part(
+		op ? g_object_get_data(G_OBJECT(tab), "tab-name") : selected_watch(w));
 	char *suggestion = safe_name ? g_strdup_printf("%s %s.csv", timestamp, safe_name)
 				     : g_strconcat(timestamp, ".csv", NULL);
 	g_free(safe_name);

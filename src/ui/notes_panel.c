@@ -298,21 +298,9 @@ static void handle_grip_release(GtkGestureDrag *g, double dx, double dy, struct 
 	grip_release(np);
 }
 
-struct notes_panel *notes_panel_new(struct main_window *w)
+/* The left edge of the panel, dragged to change its width */
+static GtkWidget *create_grip(struct notes_panel *np)
 {
-	struct notes_panel *np = g_new0(struct notes_panel, 1);
-	np->w = w;
-
-	/* np->box floats over the right part of the tabs (GtkOverlay): a grip at
-	 * its left edge to change the width, then the contents, which scroll if
-	 * they do not fit. */
-	np->box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-	gtk_widget_set_halign(np->box, GTK_ALIGN_END);
-	gtk_widget_set_valign(np->box, GTK_ALIGN_FILL);
-	gtk_widget_add_css_class(np->box, "notes-panel");
-	np->width = remembered_width(w);
-	gtk_widget_set_size_request(np->box, np->width, -1);
-
 	GtkWidget *grip = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 	gtk_widget_add_css_class(grip, "notes-grip");
 	gtk_widget_set_size_request(grip, 6, -1);
@@ -323,17 +311,12 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	g_signal_connect(drag, "drag-update", G_CALLBACK(handle_grip_motion), np);
 	g_signal_connect(drag, "drag-end", G_CALLBACK(handle_grip_release), np);
 	gtk_widget_add_controller(grip, GTK_EVENT_CONTROLLER(drag));
-	tg_box_pack(GTK_BOX(np->box), grip, FALSE, FALSE, 0);
+	return grip;
+}
 
-	GtkWidget *scroll = gtk_scrolled_window_new();
-	gtk_scrolled_window_set_policy(
-		GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_AUTOMATIC, GTK_POLICY_NEVER);
-	tg_box_pack(GTK_BOX(np->box), scroll, TRUE, TRUE, 0);
-	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
-	tg_set_margin(content, 6);
-	tg_container_add(scroll, content);
-
-	// Page selector, and a button to hide the panel
+/* The page selector, a button to hide the panel, and the pages */
+static void add_pages(struct notes_panel *np, GtkWidget *content)
+{
 	GtkWidget *head = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
 	tg_box_pack(GTK_BOX(content), head, FALSE, FALSE, 0);
 	np->stack = gtk_stack_new();
@@ -347,22 +330,12 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	g_signal_connect(hide, "clicked", G_CALLBACK(handle_hide), np);
 	tg_box_pack_end(GTK_BOX(head), hide, FALSE, FALSE, 0);
 	tg_box_pack(GTK_BOX(content), np->stack, TRUE, TRUE, 0);
+}
 
-	// Project page: identification on top (foldable), notes below
-	GtkWidget *project = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-	/* TRANSLATORS: page of the notes panel with the project details and notes. Short */
-	gtk_stack_add_titled(GTK_STACK(np->stack), project, "project", _("Project"));
-
-	/* TRANSLATORS: foldable group of the project page: name, reference, owner... */
-	GtkWidget *expander = gtk_expander_new(_("Identification"));
-	gtk_expander_set_expanded(GTK_EXPANDER(expander), TRUE);
-	tg_box_pack(GTK_BOX(project), expander, FALSE, FALSE, 0);
-	// Each label above its field, so that the panel stays narrow
-	GtkWidget *grid = gtk_grid_new();
-	gtk_grid_set_row_spacing(GTK_GRID(grid), 2);
-	gtk_widget_set_margin_top(grid, 4);
-	tg_container_add(expander, grid);
-
+/* The fields of the project. Each label above its field, so that the panel
+ * stays narrow. */
+static void add_project_entries(struct notes_panel *np, GtkWidget *grid)
+{
 	const char *labels[ENTRY_COUNT] = {
 		_("Project name"), _("Job reference"), _("Owner"), _("Last service")};
 	for(int i = 0; i < ENTRY_COUNT; i++) {
@@ -384,7 +357,10 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 		GTK_ENTRY(np->entries[ENTRY_DATE]), _("YYYY, YYYY-MM or YYYY-MM-DD"));
 	gtk_widget_set_halign(np->entries[ENTRY_DATE], GTK_ALIGN_START);
 	show_date_validity(np->entries[ENTRY_DATE], 1);
+}
 
+static void add_project_watch(struct notes_panel *np, GtkWidget *grid)
+{
 	/* TRANSLATORS: label of the watch of the session on the project page */
 	GtkWidget *watch = left_label(_("Watch"));
 	gtk_widget_set_margin_top(watch, 4);
@@ -394,6 +370,25 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	gtk_widget_set_tooltip_text(np->watch_label,
 		_("The watch of the session: the one chosen in the saved watches list."));
 	gtk_grid_attach(GTK_GRID(grid), np->watch_label, 0, 2 * ENTRY_COUNT + 1, 1, 1);
+}
+
+/* Project page: identification on top (foldable), notes below */
+static void add_project_page(struct notes_panel *np)
+{
+	GtkWidget *project = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+	/* TRANSLATORS: page of the notes panel with the project details and notes. Short */
+	gtk_stack_add_titled(GTK_STACK(np->stack), project, "project", _("Project"));
+
+	/* TRANSLATORS: foldable group of the project page: name, reference, owner... */
+	GtkWidget *expander = gtk_expander_new(_("Identification"));
+	gtk_expander_set_expanded(GTK_EXPANDER(expander), TRUE);
+	tg_box_pack(GTK_BOX(project), expander, FALSE, FALSE, 0);
+	GtkWidget *grid = gtk_grid_new();
+	gtk_grid_set_row_spacing(GTK_GRID(grid), 2);
+	gtk_widget_set_margin_top(grid, 4);
+	tg_container_add(expander, grid);
+	add_project_entries(np, grid);
+	add_project_watch(np, grid);
 
 	GtkWidget *general = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
 	tg_box_pack(GTK_BOX(project), general, TRUE, TRUE, 0);
@@ -401,9 +396,12 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 	np->project_view =
 		notes_view(&np->project_buffer, G_CALLBACK(handle_project_notes_changed), np);
 	tg_box_pack(GTK_BOX(general), scrolled(np->project_view), TRUE, TRUE, 0);
+}
 
-	// Measurement page: the notes of the run or snapshot of the selected tab
-	// (on the real-time tab, of the run being recorded), or why there are none
+/* Measurement page: the notes of the run or snapshot of the selected tab
+ * (on the real-time tab, of the run being recorded), or why there are none */
+static void add_measurement_page(struct notes_panel *np)
+{
 	np->measurement_stack = gtk_stack_new();
 	/* TRANSLATORS: page of the notes panel with the notes of the selected
 	 * run or snapshot. Short */
@@ -422,6 +420,36 @@ struct notes_panel *notes_panel_new(struct main_window *w)
 		&np->measurement_buffer, G_CALLBACK(handle_measurement_notes_changed), np);
 	tg_box_pack(GTK_BOX(notes), scrolled(np->measurement_view), TRUE, TRUE, 0);
 	gtk_stack_add_named(GTK_STACK(np->measurement_stack), notes, "notes");
+}
+
+struct notes_panel *notes_panel_new(struct main_window *w)
+{
+	struct notes_panel *np = g_new0(struct notes_panel, 1);
+	np->w = w;
+
+	/* np->box floats over the right part of the tabs (GtkOverlay): a grip at
+	 * its left edge to change the width, then the contents, which scroll if
+	 * they do not fit. */
+	np->box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+	gtk_widget_set_halign(np->box, GTK_ALIGN_END);
+	gtk_widget_set_valign(np->box, GTK_ALIGN_FILL);
+	gtk_widget_add_css_class(np->box, "notes-panel");
+	np->width = remembered_width(w);
+	gtk_widget_set_size_request(np->box, np->width, -1);
+
+	tg_box_pack(GTK_BOX(np->box), create_grip(np), FALSE, FALSE, 0);
+
+	GtkWidget *scroll = gtk_scrolled_window_new();
+	gtk_scrolled_window_set_policy(
+		GTK_SCROLLED_WINDOW(scroll), GTK_POLICY_AUTOMATIC, GTK_POLICY_NEVER);
+	tg_box_pack(GTK_BOX(np->box), scroll, TRUE, TRUE, 0);
+	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+	tg_set_margin(content, 6);
+	tg_container_add(scroll, content);
+
+	add_pages(np, content);
+	add_project_page(np);
+	add_measurement_page(np);
 
 	tg_show_all(np->box);
 	notes_panel_show_measurement(np, NULL, NULL, NULL);

@@ -123,7 +123,8 @@ int main(void)
 	t->la = 52;
 	t->cal = 0;
 	t->nominal_sr = 44100;
-	assert(!trend_set_samples(t, tm, rate, amp, be, pos, settling, 4, 8));
+	const struct trend_readings readings = {4, tm, rate, amp, be, pos, settling};
+	assert(!trend_set_samples(t, &readings, 8));
 	assert(!trend_set_tic_toc(t, tic, toc, 4));
 	assert(trend_rescale_lift_angle(t, 0)); // not a lift angle
 	assert(!trend_rescale_lift_angle(t, 49));

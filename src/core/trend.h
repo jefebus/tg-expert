@@ -131,21 +131,24 @@ void trend_start_settling(struct trend *t, int seconds);
  * @param position Watch position for the reading.
  */
 void trend_update(struct trend *t, const struct snapshot *s, int position);
+/* Readings of a file, one array for each value */
+struct trend_readings {
+	int count;	     // of each array
+	const float *t;	     // s since the start of the recording
+	const float *rate;   // s/d
+	const float *amp;    // deg, or NULL if unavailable
+	const float *be;     // ms
+	const int *position; // enum watch_position, or NULL if unknown
+	const int *settling; // 0 or 1, or NULL
+};
 /**
  * @brief Load and freeze Trend readings from a file.
  * @param t Destination Trend with measurement settings already set.
- * @param tm Reading times in seconds.
- * @param rate Rates in seconds per day.
- * @param amp Amplitudes in degrees, or NULL if unavailable.
- * @param be Beat errors in milliseconds.
- * @param position Position identifiers, or NULL if unknown.
- * @param settling Settling flags, or NULL.
- * @param count Number of readings in each array.
+ * @param r Readings to copy.
  * @param elapsed Recording duration in seconds.
  * @return Zero on success, nonzero if data is invalid or allocation fails.
  */
-int trend_set_samples(struct trend *t, const float *tm, const float *rate, const float *amp,
-	const float *be, const int *position, const int *settling, int count, double elapsed);
+int trend_set_samples(struct trend *t, const struct trend_readings *r, double elapsed);
 /* The tic and toc amplitudes of the readings set by trend_set_samples() (from a file),
  * with their statistics. Returns 1, leaving them unavailable, if they do not fit. */
 /**

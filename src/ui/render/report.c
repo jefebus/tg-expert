@@ -513,8 +513,7 @@ static void ensure(struct report *r, double h)
 
 /* The lines of a layout from r->y, going to a new page between lines when
  * needed, so that long text continues on the next page */
-static void show_lines(
-	struct report *r, PangoLayout *l, double x, struct render_rgb col, double alpha)
+static void show_lines(struct report *r, PangoLayout *l, double x, struct render_rgb col)
 {
 	int n = pango_layout_get_line_count(l);
 	// Lines are placed one by one, so the layout's spacing is added here
@@ -526,57 +525,72 @@ static void show_lines(
 		double h = logical.height / (double)PANGO_SCALE;
 		double base = -logical.y / (double)PANGO_SCALE;
 		ensure(r, h);
-		render_set_rgb(r->cr, col, alpha); // the footer of a new page changed it
+		render_set_rgb(r->cr, col, 1); // the footer of a new page changed it
 		cairo_move_to(r->cr, x + logical.x / (double)PANGO_SCALE, r->y + base);
 		pango_cairo_show_layout_line(r->cr, line);
 		r->y += h + (i + 1 < n ? spacing : 0);
 	}
 }
 
-static void text_block_col(struct report *r, const char *markup, const char *raw, double size,
-	int bold, int italic, double indent, struct render_rgb col, double alpha, double after)
-{
-	PangoLayout *l = layout_new(r, size, bold, italic, CONTENT_W - indent);
-	// The manual's line spacing (leading 1.1 em)
-	pango_layout_set_spacing(l, (int)(size * 0.25 * PANGO_SCALE));
-	layout_set(l, markup, raw);
-	show_lines(r, l, MARGIN_X + indent, col, alpha);
-	g_object_unref(l);
-	r->y += after;
-}
+/* How a paragraph is set, and the space after it */
+struct text_format {
+	double size;
+	int italic;
+	struct render_rgb col;
+	double after;
+};
 
-static void text_block(struct report *r, const char *markup, const char *raw, double size, int bold,
-	int italic, double indent, double alpha, double after)
+/* markup (NULL: none) is Pango markup, and raw the same text without it */
+static void text_block(
+	struct report *r, const char *markup, const char *raw, const struct text_format *f)
 {
-	text_block_col(r, markup, raw, size, bold, italic, indent, r->st->ink, alpha, after);
+	PangoLayout *l = layout_new(r, f->size, 0, f->italic, CONTENT_W);
+	// The manual's line spacing (leading 1.1 em)
+	pango_layout_set_spacing(l, (int)(f->size * 0.25 * PANGO_SCALE));
+	layout_set(l, markup, raw);
+	show_lines(r, l, MARGIN_X, f->col);
+	g_object_unref(l);
+	r->y += f->after;
 }
 
 /* Secondary lines (source, position, notices): grey as in the manual's captions */
 static void muted(struct report *r, const char *text, int italic, double after)
 {
-	text_block_col(r, NULL, text, SIZE_SMALL, 0, italic, 0, r->st->muted, 1, after);
+	const struct text_format f = {
+		.size = SIZE_SMALL, .italic = italic, .col = r->st->muted, .after = after};
+	text_block(r, NULL, text, &f);
 }
 
-/* A heading kept on the same page as the first keep points after it */
-static void heading_markup(struct report *r, const char *markup, const char *raw, double size,
-	struct render_rgb col, double before, double keep)
+/* How a heading is set; it is kept on the same page as the first keep points after it */
+struct heading_format {
+	double size;
+	struct render_rgb col;
+	double before;
+	double keep;
+};
+
+static void heading_markup(
+	struct report *r, const char *markup, const char *raw, const struct heading_format *f)
 {
-	if(!r->blank) r->y += before;
-	PangoLayout *l = layout_new(r, size, 1, 0, CONTENT_W);
+	if(!r->blank) r->y += f->before;
+	PangoLayout *l = layout_new(r, f->size, 1, 0, CONTENT_W);
 	layout_set(l, markup, raw);
 	int w, h;
 	pango_layout_get_size(l, &w, &h);
-	ensure(r, h / (double)PANGO_SCALE + keep);
-	show_lines(r, l, MARGIN_X, col, 1);
+	ensure(r, h / (double)PANGO_SCALE + f->keep);
+	show_lines(r, l, MARGIN_X, f->col);
 	g_object_unref(l);
-	r->y += size * 0.4;
+	r->y += f->size * 0.4;
 }
 
 /* The report's own headings: level 1 navy, the others teal */
 static void heading(struct report *r, const char *text, double size, double before, double keep)
 {
-	heading_markup(
-		r, NULL, text, size, size >= SIZE_H1 ? r->st->title : r->st->sub, before, keep);
+	const struct heading_format f = {.size = size,
+		.col = size >= SIZE_H1 ? r->st->title : r->st->sub,
+		.before = before,
+		.keep = keep};
+	heading_markup(r, NULL, text, &f);
 }
 
 static void rule(struct report *r, double after)
@@ -606,24 +620,42 @@ static int word_byte(unsigned char c)
 	return c >= 0x80 || g_ascii_isalnum(c);
 }
 
-/* Where the marker opened at s[open] (mlen characters c) closes, or 0. The
- * content must not be empty nor start or end with a space; _ only opens and
- * closes at word boundaries, so that names like snake_case stay as written. */
-static size_t md_close(const char *s, size_t n, size_t open, size_t mlen, char c)
+static int md_space(char c)
+{
+	return c == ' ' || c == '\n' || c == '\t';
+}
+
+/* Whether the marker at s[open] (mlen characters c) can open a part: the
+ * content does not start with a space, and _ only opens at a word boundary,
+ * so that names like snake_case stay as written. */
+static int md_opens(const char *s, size_t n, size_t open, size_t mlen, char c)
 {
 	size_t first = open + mlen;
-	if(first >= n || s[first] == ' ' || s[first] == '\n' || s[first] == '\t') return 0;
-	if(c == '_' && open > 0 && word_byte((unsigned char)s[open - 1])) return 0;
-	for(size_t j = first + 1; j + mlen <= n; j++) {
+	if(first >= n || md_space(s[first])) return 0;
+	return c != '_' || open == 0 || !word_byte((unsigned char)s[open - 1]);
+}
+
+/* Whether a part opened with mlen characters c can close at s[j], which is one
+ * of them: the content does not end with a space, and _ only closes at a word
+ * boundary */
+static int md_closes(const char *s, size_t n, size_t j, size_t mlen, char c)
+{
+	if(mlen == 2 && s[j + 1] != c) return 0;
+	if(md_space(s[j - 1])) return 0;
+	return c != '_' || j + 1 >= n || !word_byte((unsigned char)s[j + 1]);
+}
+
+/* Where the marker opened at s[open] (mlen characters c) closes, or 0. The
+ * content must not be empty. */
+static size_t md_close(const char *s, size_t n, size_t open, size_t mlen, char c)
+{
+	if(!md_opens(s, n, open, mlen, c)) return 0;
+	for(size_t j = open + mlen + 1; j + mlen <= n; j++) {
 		if(s[j] != c) continue;
-		if(mlen == 1 && c == '*' && j + 1 < n && s[j + 1] == '*') {
+		if(mlen == 1 && c == '*' && j + 1 < n && s[j + 1] == '*')
 			j++; // a ** inside *...* belongs to a bold part
-			continue;
-		}
-		if(mlen == 2 && s[j + 1] != c) continue;
-		if(s[j - 1] == ' ' || s[j - 1] == '\n' || s[j - 1] == '\t') continue;
-		if(c == '_' && j + 1 < n && word_byte((unsigned char)s[j + 1])) continue;
-		return j;
+		else if(md_closes(s, n, j, mlen, c))
+			return j;
 	}
 	return 0;
 }
@@ -667,40 +699,55 @@ enum md_block {
 	MD_ITEM
 };
 
-static void md_flush(struct report *r, GString *text, enum md_block *kind, const char *marker)
+#define MD_MARKER_SIZE 16
+
+/* Notes being written: the block read so far, until the line that ends it */
+struct md_writer {
+	struct report *r;
+	GString *text;
+	enum md_block kind;
+	char marker[MD_MARKER_SIZE]; // of a list item
+};
+
+/* A list item: the marker in the hanging indent, on the first line */
+static void md_write_item(struct md_writer *w, const char *markup)
 {
-	if(*kind == MD_NONE || !text->len) {
-		*kind = MD_NONE;
-		g_string_truncate(text, 0);
-		return;
+	struct report *r = w->r;
+	const double indent = 18;
+	PangoLayout *l = layout_new(r, SIZE_BODY, 0, 0, CONTENT_W - indent);
+	layout_set(l, markup, w->text->str);
+	PangoLayoutLine *first = pango_layout_get_line_readonly(l, 0);
+	if(first) {
+		PangoRectangle logical;
+		pango_layout_line_get_extents(first, NULL, &logical);
+		ensure(r, logical.height / (double)PANGO_SCALE);
+		PangoLayout *m = layout_new(r, SIZE_BODY, 0, 0, 0);
+		pango_layout_set_text(m, w->marker, -1);
+		render_set_rgb(r->cr, r->st->ink, 1);
+		cairo_move_to(r->cr, MARGIN_X + 5, r->y);
+		pango_cairo_show_layout(r->cr, m);
+		g_object_unref(m);
 	}
-	char *markup = md_markup(text->str);
-	if(*kind == MD_PARAGRAPH) {
-		text_block(r, markup, text->str, SIZE_BODY, 0, 0, 0, 1, 4);
-	} else {
-		// A list item: the marker in the hanging indent, on the first line
-		const double indent = 18;
-		PangoLayout *l = layout_new(r, SIZE_BODY, 0, 0, CONTENT_W - indent);
-		layout_set(l, markup, text->str);
-		PangoLayoutLine *first = pango_layout_get_line_readonly(l, 0);
-		if(first) {
-			PangoRectangle logical;
-			pango_layout_line_get_extents(first, NULL, &logical);
-			ensure(r, logical.height / (double)PANGO_SCALE);
-			PangoLayout *m = layout_new(r, SIZE_BODY, 0, 0, 0);
-			pango_layout_set_text(m, marker, -1);
-			render_set_rgb(r->cr, r->st->ink, 1);
-			cairo_move_to(r->cr, MARGIN_X + 5, r->y);
-			pango_cairo_show_layout(r->cr, m);
-			g_object_unref(m);
-		}
-		show_lines(r, l, MARGIN_X + indent, r->st->ink, 1);
-		g_object_unref(l);
-		r->y += 2;
+	show_lines(r, l, MARGIN_X + indent, r->st->ink);
+	g_object_unref(l);
+	r->y += 2;
+}
+
+/* Write the block read so far, if any, and start with none */
+static void md_flush(struct md_writer *w)
+{
+	if(w->kind != MD_NONE && w->text->len) {
+		char *markup = md_markup(w->text->str);
+		if(w->kind == MD_PARAGRAPH) {
+			const struct text_format f = {
+				.size = SIZE_BODY, .col = w->r->st->ink, .after = 4};
+			text_block(w->r, markup, w->text->str, &f);
+		} else
+			md_write_item(w, markup);
+		g_free(markup);
 	}
-	g_free(markup);
-	*kind = MD_NONE;
-	g_string_truncate(text, 0);
+	w->kind = MD_NONE;
+	g_string_truncate(w->text, 0);
 }
 
 /* A list item marker at p: "-", "*" or "+" then a space, or a number then
@@ -723,62 +770,73 @@ static const char *md_item(const char *p, char *marker, size_t size)
 	return *p ? p : NULL;
 }
 
+/* A heading: #, ## or ### and a space. 0 if the line p is not one. */
+static int md_heading(struct md_writer *w, const char *p)
+{
+	// In black: the report's own headings are navy and teal
+	static const double sizes[] = {SIZE_H2, SIZE_H3, SIZE_BODY + .5};
+	int hashes = 0;
+	while(p[hashes] == '#')
+		hashes++;
+	if(hashes < 1 || hashes > 3 || p[hashes] != ' ') return 0;
+	const char *h = p + hashes;
+	while(*h == ' ')
+		h++;
+	if(!*h) return 0;
+	md_flush(w);
+	char *markup = md_markup(h);
+	const struct heading_format f = {.size = sizes[hashes - 1],
+		.col = w->r->st->black,
+		.before = 6,
+		.keep = 2 * SIZE_BODY};
+	heading_markup(w->r, markup, h, &f);
+	g_free(markup);
+	return 1;
+}
+
+/* The first line of a list item. 0 if the line p is not one. */
+static int md_start_item(struct md_writer *w, const char *p)
+{
+	char marker[MD_MARKER_SIZE];
+	const char *item = md_item(p, marker, sizeof(marker));
+	if(!item) return 0;
+	md_flush(w); // the block before, with its own marker
+	w->kind = MD_ITEM;
+	memcpy(w->marker, marker, sizeof(marker));
+	g_string_assign(w->text, item);
+	return 1;
+}
+
+static void md_line(struct md_writer *w, char *line)
+{
+	size_t len = strlen(line);
+	if(len && line[len - 1] == '\r') line[len - 1] = 0;
+	const char *p = line;
+	while(*p == ' ' || *p == '\t')
+		p++;
+	if(!*p) { // a blank line ends the block
+		md_flush(w);
+		return;
+	}
+	// A heading is indented by 3 spaces at most
+	if(p - line <= 3 && md_heading(w, p)) return;
+	if(md_start_item(w, p)) return;
+	// Another line of the same paragraph or item: the line break is kept
+	if(w->kind == MD_NONE)
+		w->kind = MD_PARAGRAPH;
+	else
+		g_string_append_c(w->text, '\n');
+	g_string_append(w->text, p);
+}
+
 static void markdown(struct report *r, const char *text)
 {
+	struct md_writer w = {.r = r, .text = g_string_new(NULL), .kind = MD_NONE};
 	gchar **lines = g_strsplit(text, "\n", -1);
-	GString *block = g_string_new(NULL);
-	enum md_block kind = MD_NONE;
-	char marker[16] = "";
-	for(int i = 0; lines[i]; i++) {
-		char *line = lines[i];
-		size_t len = strlen(line);
-		if(len && line[len - 1] == '\r') line[--len] = 0;
-		const char *p = line;
-		while(*p == ' ' || *p == '\t')
-			p++;
-		if(!*p) { // a blank line ends the block
-			md_flush(r, block, &kind, marker);
-			continue;
-		}
-		// Headings: #, ## or ### and a space, indented by 3 spaces at most
-		int hashes = 0;
-		while(p[hashes] == '#')
-			hashes++;
-		if(hashes >= 1 && hashes <= 3 && p[hashes] == ' ' && p - line <= 3) {
-			const char *h = p + hashes;
-			while(*h == ' ')
-				h++;
-			if(*h) {
-				md_flush(r, block, &kind, marker);
-				char *markup = md_markup(h);
-				// In black: the report's own headings are navy and teal
-				heading_markup(r, markup, h,
-					hashes == 1	      ? SIZE_H2
-						: hashes == 2 ? SIZE_H3
-							      : SIZE_BODY + .5,
-					r->st->black, 6, 2 * SIZE_BODY);
-				g_free(markup);
-				continue;
-			}
-		}
-		char item_marker[16];
-		const char *item = md_item(p, item_marker, sizeof(item_marker));
-		if(item) {
-			md_flush(r, block, &kind, marker);
-			kind = MD_ITEM;
-			snprintf(marker, sizeof(marker), "%s", item_marker);
-			g_string_assign(block, item);
-			continue;
-		}
-		// Another line of the same paragraph or item: the line break is kept
-		if(kind == MD_NONE)
-			kind = MD_PARAGRAPH;
-		else
-			g_string_append_c(block, '\n');
-		g_string_append(block, p);
-	}
-	md_flush(r, block, &kind, marker);
-	g_string_free(block, TRUE);
+	for(int i = 0; lines[i]; i++)
+		md_line(&w, lines[i]);
+	md_flush(&w);
+	g_string_free(w.text, TRUE);
 	g_strfreev(lines);
 	r->y += 4;
 }
@@ -1109,8 +1167,83 @@ static void results_table(struct report *r, const struct snapshot *s)
 	r->y = top + head_h + value_h + 8;
 }
 
-/* One diagnosis on its own page: readings, paperstrip on the left and
- * waveforms on the right, as on screen, then its own notes */
+/* A date or time in local time (fmt as g_date_time_format()), NULL if
+ * unknown. g_free(). */
+static char *local_time(int64_t t, const char *fmt)
+{
+	if(t <= 0) return NULL;
+	GDateTime *dt = g_date_time_new_from_unix_local(t);
+	if(!dt) return NULL;
+	char *s = g_date_time_format(dt, fmt);
+	g_date_time_unref(dt);
+	return s;
+}
+
+/* When it was taken (local time), if the file knows it, and the position */
+static void measurement_line(struct report *r, const struct snapshot *s)
+{
+	char *when = local_time(s->wall_time, "%Y-%m-%d %H:%M:%S");
+	char *from = s->saved_state ? local_time(s->run_start, "%Y-%m-%d %H:%M:%S") : NULL;
+	GString *line = g_string_new(NULL);
+	if(from && when)
+		/* TRANSLATORS: PDF report: when a run started and ended (date and local time) */
+		g_string_append_printf(line, _("From %s to %s"), from, when);
+	else if(when)
+		/* TRANSLATORS: PDF report: when a snapshot was taken (date and local time) */
+		g_string_append_printf(line, _("Taken: %s"), when);
+	if(watch_position_code(s->position)) {
+		if(line->len) g_string_append(line, " \xC2\xB7 ");
+		/* TRANSLATORS: PDF report: the watch position of a snapshot */
+		g_string_append_printf(line, _("Position: %s"), watch_position_label(s->position));
+	}
+	if(line->len) muted(r, line->str, 0, 2);
+	g_string_free(line, TRUE);
+	g_free(from);
+	g_free(when);
+}
+
+static double value_or(double value, double fallback)
+{
+	return value > 0 ? value : fallback;
+}
+
+/* Paperstrip on the left and waveforms on the right, as on screen */
+static void measurement_graphs(struct report *r, const struct report_measurement *m)
+{
+	const struct snapshot *s = m->snapshot;
+	const double block = MEASUREMENT_HEIGHT;
+	ensure(r, block);
+	const double strip_w = 190, gap = 14;
+	const double wave_x = MARGIN_X + strip_w + gap, wave_w = CONTENT_W - strip_w - gap;
+	const double legend_h = 16, wave_gap = 8;
+	const double wave_h = (block - legend_h - 2 * wave_gap) / 3;
+
+	// No rate guide in the report: it is an aid for the live display
+	struct paperstrip_options po = {.tick_seconds = value_or(r->d->paperstrip_tick_seconds, 10),
+		.window_seconds = value_or(r->d->paperstrip_window_seconds, 60),
+		.guide_rate = NAN,
+		.now = s->timestamp,
+		.font = SIZE_GRAPH,
+		.legend = 1};
+	cairo_save(r->cr);
+	cairo_translate(r->cr, MARGIN_X, r->y);
+	if(!r->count_only) render_paperstrip(r->cr, strip_w, block, s, &po, r->th);
+	cairo_restore(r->cr);
+
+	static const int kinds[3] = {WAVEFORM_TIC, WAVEFORM_TOC, WAVEFORM_PERIOD};
+	for(int k = 0; k < 3; k++) {
+		struct waveform_options wo = {
+			.kind = kinds[k], .negative_span = m->negative_span, .font = SIZE_GRAPH};
+		cairo_save(r->cr);
+		cairo_translate(r->cr, wave_x, r->y + k * (wave_h + wave_gap));
+		if(!r->count_only) render_waveform(r->cr, wave_w, wave_h, s, &wo, r->th);
+		cairo_restore(r->cr);
+	}
+	render_waveform_legend(r->cr, r->th, wave_x, r->y + block - 4, wave_w, SIZE_GRAPH);
+	r->y += block + 12;
+}
+
+/* One diagnosis on its own page: its own notes, readings and graphs */
 static void report_measurement(struct report *r, const struct report_measurement *m,
 	const char *subtitle, const char *notes, int own_page)
 {
@@ -1118,41 +1251,7 @@ static void report_measurement(struct report *r, const struct report_measurement
 	if(own_page && !r->blank) new_page(r);
 	heading(r, m->title ? m->title : _("Snapshot"), own_page ? SIZE_H1 : SIZE_H2, 10,
 		own_page ? 0 : 80);
-	// When it was taken (local time), if the file knows it, and the position
-	char *when = NULL;
-	if(s->wall_time > 0) {
-		GDateTime *t = g_date_time_new_from_unix_local(s->wall_time);
-		if(t) {
-			when = g_date_time_format(t, "%Y-%m-%d %H:%M:%S");
-			g_date_time_unref(t);
-		}
-	}
-	const char *position =
-		watch_position_code(s->position) ? watch_position_label(s->position) : NULL;
-	GString *line = g_string_new(NULL);
-	char *from = NULL;
-	if(s->saved_state && s->run_start > 0) {
-		GDateTime *t = g_date_time_new_from_unix_local(s->run_start);
-		if(t) {
-			from = g_date_time_format(t, "%Y-%m-%d %H:%M:%S");
-			g_date_time_unref(t);
-		}
-	}
-	if(from && when)
-		/* TRANSLATORS: PDF report: when a run started and ended (date and local time) */
-		g_string_append_printf(line, _("From %s to %s"), from, when);
-	else if(when)
-		/* TRANSLATORS: PDF report: when a snapshot was taken (date and local time) */
-		g_string_append_printf(line, _("Taken: %s"), when);
-	g_free(from);
-	if(position) {
-		if(line->len) g_string_append(line, " \xC2\xB7 ");
-		/* TRANSLATORS: PDF report: the watch position of a snapshot */
-		g_string_append_printf(line, _("Position: %s"), position);
-	}
-	if(line->len) muted(r, line->str, 0, 2);
-	g_string_free(line, TRUE);
-	g_free(when);
+	measurement_line(r, s);
 	if(subtitle) muted(r, subtitle, 0, 2);
 	r->y += 4;
 	// The notes first, as for a run: they say what was being measured
@@ -1166,57 +1265,10 @@ static void report_measurement(struct report *r, const struct report_measurement
 		muted(r,
 			_("The reading was not current when this was taken: there was no valid signal."),
 			1, 6);
-
-	const double block = MEASUREMENT_HEIGHT;
-	ensure(r, block);
-	const double strip_w = 190, gap = 14;
-	const double wave_x = MARGIN_X + strip_w + gap, wave_w = CONTENT_W - strip_w - gap;
-	const double legend_h = 16, wave_gap = 8;
-	const double wave_h = (block - legend_h - 2 * wave_gap) / 3;
-
-	// No rate guide in the report: it is an aid for the live display
-	struct paperstrip_options po = {.tick_seconds = r->d->paperstrip_tick_seconds > 0
-			? r->d->paperstrip_tick_seconds
-			: 10,
-		.window_seconds =
-			r->d->paperstrip_window_seconds > 0 ? r->d->paperstrip_window_seconds : 60,
-		.guide_rate = NAN,
-		.now = s->timestamp,
-		.font = SIZE_GRAPH,
-		.legend = 1};
-	cairo_save(r->cr);
-	cairo_translate(r->cr, MARGIN_X, r->y);
-	if(!r->count_only) render_paperstrip(r->cr, strip_w, block, s, &po, r->th);
-	cairo_restore(r->cr);
-
-	for(int k = 0; k < 3; k++) {
-		struct waveform_options wo = {.kind = k == 0 ? WAVEFORM_TIC
-				: k == 1		     ? WAVEFORM_TOC
-							     : WAVEFORM_PERIOD,
-			.negative_span = m->negative_span,
-			.font = SIZE_GRAPH};
-		cairo_save(r->cr);
-		cairo_translate(r->cr, wave_x, r->y + k * (wave_h + wave_gap));
-		if(!r->count_only) render_waveform(r->cr, wave_w, wave_h, s, &wo, r->th);
-		cairo_restore(r->cr);
-	}
-	render_waveform_legend(r->cr, r->th, wave_x, r->y + block - 4, wave_w, SIZE_GRAPH);
-	r->y += block + 12;
+	measurement_graphs(r, m);
 }
 
 /* ---- Runs ---- */
-
-/* A date or time in local time (fmt as g_date_time_format()), NULL if
- * unknown. g_free(). */
-static char *local_time(int64_t t, const char *fmt)
-{
-	if(t <= 0) return NULL;
-	GDateTime *dt = g_date_time_new_from_unix_local(t);
-	if(!dt) return NULL;
-	char *s = g_date_time_format(dt, fmt);
-	g_date_time_unref(dt);
-	return s;
-}
 
 /* "2026-11-25 10:02–12:30", with both dates if it ended another day; NULL
  * if neither end is known. g_free(). */
@@ -1293,16 +1345,21 @@ static double row_height(
 	return h + 2 * TABLE_PAD;
 }
 
-/* head: the head row; sub: a row under another one (the snapshots of a
- * run), on a pale background */
-static void draw_row(struct report *r, int cols, const double *w, const char *const *text, int head,
-	int sub, double h)
+enum row_kind {
+	ROW_BODY,
+	ROW_HEAD,
+	ROW_SUB // a row under another one (the snapshots of a run), on a pale background
+};
+
+static void draw_row(struct report *r, int cols, const double *w, const char *const *text,
+	enum row_kind kind, double h)
 {
+	const int head = kind == ROW_HEAD;
 	const double top = r->y;
 	double total = 0;
 	for(int c = 0; c < cols; c++)
 		total += w[c];
-	if(head || sub) {
+	if(kind != ROW_BODY) {
 		render_set_rgb(r->cr, head ? r->st->head_fill : r->st->panel, 1);
 		cairo_rectangle(r->cr, MARGIN_X, top, total, h);
 		cairo_fill(r->cr);
@@ -1331,26 +1388,140 @@ static void draw_row(struct report *r, int cols, const double *w, const char *co
 	r->y = top + h;
 }
 
-/* cells: rows x cols texts, row after row; sub (NULL: none) marks the rows
+/* A table: rows x cols texts, row after row; sub (NULL: none) marks the rows
  * that belong to the row above them */
-static void table(struct report *r, int cols, const double *w, const char *const *heads,
-	const char *const *cells, const int *sub, int rows)
+struct table {
+	int cols;
+	const double *w;
+	const char *const *heads;
+	char *const *cells;
+	const int *sub;
+	int rows;
+};
+
+static void draw_table(struct report *r, const struct table *t)
 {
-	double head_h = row_height(r, cols, w, heads, 1);
-	double first = rows ? row_height(r, cols, w, cells, 0) : 0;
+	const int cols = t->cols;
+	const char *const *cells = (const char *const *)t->cells;
+	double head_h = row_height(r, cols, t->w, t->heads, 1);
+	double first = t->rows ? row_height(r, cols, t->w, cells, 0) : 0;
 	ensure(r, head_h + first);
-	draw_row(r, cols, w, heads, 1, 0, head_h);
-	for(int i = 0; i < rows; i++) {
+	draw_row(r, cols, t->w, t->heads, ROW_HEAD, head_h);
+	for(int i = 0; i < t->rows; i++) {
 		const char *const *row = cells + (size_t)i * cols;
-		double h = row_height(r, cols, w, row, 0);
+		double h = row_height(r, cols, t->w, row, 0);
 		if(r->y + h > BODY_BOTTOM) {
 			new_page(r);
 			r->blank = 0;
-			draw_row(r, cols, w, heads, 1, 0, head_h);
+			draw_row(r, cols, t->w, t->heads, ROW_HEAD, head_h);
 		}
-		draw_row(r, cols, w, row, 0, sub && sub[i], h);
+		draw_row(r, cols, t->w, row, t->sub && t->sub[i] ? ROW_SUB : ROW_BODY, h);
 	}
 	r->y += 8;
+}
+
+/* The widths of the columns, from their shares of the width of the page */
+static void column_widths(double *w, const double *share, int cols)
+{
+	for(int c = 0; c < cols; c++)
+		w[c] = share[c] * CONTENT_W;
+}
+
+/* A cell without a value */
+#define NO_VALUE "\xE2\x80\x94"
+
+enum {
+	RUN_COLS = 8
+};
+
+/* The run in progress is marked as on its tab */
+static char *run_number_cell(const struct report_run *run)
+{
+	if(run->number <= 0) return g_strdup(NO_VALUE);
+	return g_strdup_printf(run->in_progress ? "%d \xE2\x97\x8F" : "%d", run->number);
+}
+
+/* The name given to the run, above its period */
+static char *run_period_cell(const struct report_run *run)
+{
+	char *interval = run_interval(run);
+	if(!interval) interval = g_strdup(NO_VALUE);
+	if(!text_set(run->name)) return interval;
+	char *cell = g_strdup_printf("%s\n%s", run->name, interval);
+	g_free(interval);
+	return cell;
+}
+
+static char *duration_cell(double seconds)
+{
+	if(seconds < 0) return g_strdup(NO_VALUE);
+	char text[32];
+	format_duration(text, sizeof(text), seconds);
+	return g_strdup(text);
+}
+
+/* The positions measured in a run */
+static char *positions_cell(const struct trend *t)
+{
+	GString *pos = g_string_new(NULL);
+	for(int p = POS_NONE + 1; t && p < POS_COUNT; p++)
+		if(t->pos_rate[p].n > 0) {
+			if(pos->len) g_string_append_c(pos, ' ');
+			g_string_append(pos, watch_position_code(p));
+		}
+	if(!pos->len) g_string_append(pos, NO_VALUE);
+	return g_string_free(pos, FALSE);
+}
+
+static void run_cells(char **c, const struct report_run *run)
+{
+	const struct trend *t = run->trend;
+	c[0] = run_number_cell(run);
+	c[1] = run_period_cell(run);
+	c[2] = duration_cell(run_duration(run));
+	c[3] = positions_cell(t);
+	c[4] = t && t->rate.n ? g_strdup_printf("%+.1f s/d", trend_stats_mean(&t->rate))
+			      : g_strdup(NO_VALUE);
+	c[5] = t && t->amp.n ? g_strdup_printf("%.0f\xC2\xB0", trend_stats_mean(&t->amp))
+			     : g_strdup(NO_VALUE);
+	c[6] = t && t->be.n ? g_strdup_printf("%.2f ms", trend_stats_mean(&t->be))
+			    : g_strdup(NO_VALUE);
+	c[7] = g_strdup_printf("%d", run->snapshots_taken);
+}
+
+/* The position of a snapshot of a run, when it was taken and its readings */
+static void run_snapshot_cells(char **c, const struct report_measurement *m)
+{
+	const struct snapshot *s = m->snapshot;
+	const char *position = watch_position_code(s->position);
+	c[0] = s->run > 0 && s->snap > 0 ? g_strdup_printf("%d.%d", s->run, s->snap)
+					 : g_strdup(m->title ? m->title : NO_VALUE);
+	c[1] = local_time(s->wall_time, "%Y-%m-%d %H:%M:%S");
+	if(!c[1]) c[1] = g_strdup(NO_VALUE);
+	c[2] = g_strdup("");
+	c[3] = g_strdup(position ? position : NO_VALUE);
+	c[4] = g_strdup_printf("%+.1f s/d", s->rate);
+	c[5] = !s->rate_only && s->amp > 0 ? g_strdup_printf("%.0f\xC2\xB0", s->amp)
+					   : g_strdup(NO_VALUE);
+	c[6] = !s->rate_only ? g_strdup_printf("%.2f ms", s->be) : g_strdup(NO_VALUE);
+	c[7] = g_strdup("");
+}
+
+/* A row for each run, followed by a row for each of its snapshots in the
+ * report. Returns the rows: snapshots without a measurement are not listed. */
+static int runs_summary_rows(const struct report_data *d, char **cells, int *sub)
+{
+	int row = 0;
+	for(int i = 0; i < d->run_count; i++) {
+		const struct report_run *run = &d->runs[i];
+		run_cells(cells + (size_t)row++ * RUN_COLS, run);
+		for(int k = 0; k < run->snapshot_count; k++) {
+			if(!run->snapshots[k].snapshot) continue;
+			sub[row] = 1;
+			run_snapshot_cells(cells + (size_t)row++ * RUN_COLS, &run->snapshots[k]);
+		}
+	}
+	return row;
 }
 
 /* First page: a line per run, with the means of its Trend, and under it a
@@ -1360,93 +1531,29 @@ static void runs_summary(struct report *r)
 	const struct report_data *d = r->d;
 	/* TRANSLATORS: PDF report: heading of the table of the runs on the first page */
 	heading(r, _("Runs"), SIZE_H2, 10, 50);
-	enum {
-		COLS = 8
-	};
-	static const double share[COLS] = {.11, .22, .11, .13, .12, .10, .10, .11};
-	double w[COLS];
-	for(int c = 0; c < COLS; c++)
-		w[c] = share[c] * CONTENT_W;
-	const char *heads[COLS] = {
+	static const double share[RUN_COLS] = {.11, .22, .11, .13, .12, .10, .10, .11};
+	double w[RUN_COLS];
+	column_widths(w, share, RUN_COLS);
+	const char *heads[RUN_COLS] = {
 		/* TRANSLATORS: PDF report, heads of the table of the runs. Short */
 		_("Run"), _("Period"), _("Duration"), _("Positions"), _("Mean rate"),
 		_("Mean amp."), _("Mean B.E."), _("Snapshots")};
-	// A row for each run, followed by a row for each of its snapshots in the
-	// report, with its position, when it was taken and its readings
-	int rows = 0;
-	for(int i = 0; i < d->run_count; i++)
-		rows += 1 + d->runs[i].snapshot_count;
-	char **cells = g_new0(char *, (size_t)rows *COLS + 1);
-	int *sub = g_new0(int, rows + 1);
-	int any_in_progress = 0, row = 0;
-	const char *none = "\xE2\x80\x94";
+	int max_rows = 0, any_in_progress = 0;
 	for(int i = 0; i < d->run_count; i++) {
-		const struct report_run *run = &d->runs[i];
-		const struct trend *t = run->trend;
-		char **c = cells + (size_t)row++ * COLS;
-		// The run in progress is marked as on its tab
-		c[0] = run->number > 0
-			? g_strdup_printf(run->in_progress ? "%d \xE2\x97\x8F" : "%d", run->number)
-			: g_strdup(none);
-		any_in_progress |= run->in_progress;
-		char *interval = run_interval(run);
-		// The name given to the run, above its period
-		if(text_set(run->name))
-			c[1] = g_strdup_printf("%s\n%s", run->name, interval ? interval : none);
-		else
-			c[1] = g_strdup(interval ? interval : none);
-		g_free(interval);
-		double dur = run_duration(run);
-		char text[32];
-		if(dur >= 0) {
-			format_duration(text, sizeof(text), dur);
-			c[2] = g_strdup(text);
-		} else
-			c[2] = g_strdup("\xE2\x80\x94");
-		GString *pos = g_string_new(NULL);
-		for(int p = POS_NONE + 1; t && p < POS_COUNT; p++)
-			if(t->pos_rate[p].n > 0) {
-				if(pos->len) g_string_append_c(pos, ' ');
-				g_string_append(pos, watch_position_code(p));
-			}
-		c[3] = g_string_free(pos, FALSE);
-		if(!*c[3]) {
-			g_free(c[3]);
-			c[3] = g_strdup("\xE2\x80\x94");
-		}
-		c[4] = t && t->rate.n ? g_strdup_printf("%+.1f s/d", trend_stats_mean(&t->rate))
-				      : g_strdup("\xE2\x80\x94");
-		c[5] = t && t->amp.n ? g_strdup_printf("%.0f\xC2\xB0", trend_stats_mean(&t->amp))
-				     : g_strdup("\xE2\x80\x94");
-		c[6] = t && t->be.n ? g_strdup_printf("%.2f ms", trend_stats_mean(&t->be))
-				    : g_strdup("\xE2\x80\x94");
-		c[7] = g_strdup_printf("%d", run->snapshots_taken);
-
-		for(int k = 0; k < run->snapshot_count; k++) {
-			const struct snapshot *s = run->snapshots[k].snapshot;
-			if(!s) continue;
-			sub[row] = 1;
-			c = cells + (size_t)row++ * COLS;
-			c[0] = s->run > 0 && s->snap > 0
-				? g_strdup_printf("%d.%d", s->run, s->snap)
-				: g_strdup(
-					  run->snapshots[k].title ? run->snapshots[k].title : none);
-			c[1] = local_time(s->wall_time, "%Y-%m-%d %H:%M:%S");
-			if(!c[1]) c[1] = g_strdup(none);
-			c[2] = g_strdup("");
-			c[3] = g_strdup(watch_position_code(s->position)
-					? watch_position_code(s->position)
-					: none);
-			c[4] = g_strdup_printf("%+.1f s/d", s->rate);
-			c[5] = !s->rate_only && s->amp > 0 ? g_strdup_printf("%.0f\xC2\xB0", s->amp)
-							   : g_strdup(none);
-			c[6] = !s->rate_only ? g_strdup_printf("%.2f ms", s->be) : g_strdup(none);
-			c[7] = g_strdup("");
-		}
+		max_rows += 1 + d->runs[i].snapshot_count;
+		any_in_progress |= d->runs[i].in_progress;
 	}
-	rows = row; // snapshots without a measurement are not listed
-	table(r, COLS, w, heads, (const char *const *)cells, sub, rows);
+	char **cells = g_new0(char *, (size_t)max_rows *RUN_COLS + 1);
+	int *sub = g_new0(int, max_rows + 1);
+	const struct table t = {.cols = RUN_COLS,
+		.w = w,
+		.heads = heads,
+		.cells = cells,
+		.sub = sub,
+		.rows = runs_summary_rows(d, cells, sub)};
+	draw_table(r, &t);
 	g_free(sub);
+	g_strfreev(cells);
 	if(any_in_progress) {
 		/* TRANSLATORS: PDF report, under the table of the runs, after a dot
 		 * that marks a run in the table */
@@ -1455,7 +1562,86 @@ static void runs_summary(struct report *r)
 		muted(r, note, 1, 4);
 		g_free(note);
 	}
+}
+
+/* The readings of each position, "not set" last */
+static void positional_positions(struct report *r, const struct positional_eval *e)
+{
+	enum {
+		COLS = 7
+	};
+	static const double share[COLS] = {.21, .09, .205, .06, .155, .10, .18};
+	double w[COLS];
+	column_widths(w, share, COLS);
+	const char *heads[COLS] = {_("Position"), _("Time"), _("Rate (s/d)"), "\xCF\x83",
+		_("Ampl. (\xC2\xB0)"), _("B.E. (ms)"), ""};
+	char **cells = g_new0(char *, (size_t)POS_COUNT *COLS + 1);
+	int rows = 0;
+	for(int p = POS_NONE + 1; p <= POS_COUNT; p++) {
+		int pos = p == POS_COUNT ? POS_NONE : p;
+		const struct positional_position *x = &e->pos[pos];
+		if(!x->readings) continue;
+		char **c = cells + (size_t)rows++ * COLS;
+		char text[64];
+		c[0] = g_strdup(positional_position_name(pos));
+		format_duration(text, sizeof(text), x->seconds);
+		c[1] = g_strdup(text);
+		c[2] = g_strdup_printf("%+.1f", x->rate);
+		c[3] = g_strdup_printf("%.1f", x->rate_sd);
+		positional_amp_text(x, text, sizeof(text));
+		c[4] = g_strdup(text);
+		c[5] = g_strdup_printf("%.2f", x->be);
+		positional_position_note(e, pos, text, sizeof(text));
+		c[6] = g_strdup(text);
+	}
+	const struct table t = {.cols = COLS, .w = w, .heads = heads, .cells = cells, .rows = rows};
+	draw_table(r, &t);
 	g_strfreev(cells);
+}
+
+static void positional_criteria(struct report *r, const struct positional_eval *e)
+{
+	enum {
+		COLS = 4
+	};
+	static const double share[COLS] = {.40, .17, .17, .26};
+	double w[COLS];
+	column_widths(w, share, COLS);
+	const char *heads[COLS] = {_("Criterion"), _("Value"), _("Limit"), _("Result")};
+	char **cells = g_new0(char *, (size_t)POSITIONAL_CRITERIA *COLS + 1);
+	for(int k = 0; k < POSITIONAL_CRITERIA; k++) {
+		const struct positional_criterion_value *v = &e->criteria[k];
+		char **c = cells + (size_t)k * COLS;
+		char limit[48];
+		positional_limit_text(v, limit, sizeof(limit));
+		c[0] = g_strdup(positional_criterion_name(k));
+		c[1] = v->available ? g_strdup_printf("%+.1f s/d", v->value) : g_strdup(NO_VALUE);
+		c[2] = g_strdup(limit);
+		c[3] = g_strdup(positional_result_text(e, k));
+	}
+	/* TRANSLATORS: positional evaluation: heading of the table of COSC criteria */
+	muted(r, _("COSC criteria (ISO 3159, movements over 20 mm)"), 0, 3);
+	const struct table t = {.cols = COLS,
+		.w = w,
+		.heads = heads,
+		.cells = cells,
+		.rows = POSITIONAL_CRITERIA};
+	draw_table(r, &t);
+	g_strfreev(cells);
+}
+
+/* The indicators the standard does not limit, in a line */
+static void positional_indicators(struct report *r, const struct positional_eval *e)
+{
+	GString *other = g_string_new(NULL);
+	if(e->amp_drop_available)
+		g_string_append_printf(other, "%s: %.0f\xC2\xB0",
+			_("Amplitude drop, horizontal to vertical"), e->amp_drop);
+	if(e->be_max_available)
+		g_string_append_printf(other, "%s%s: %.2f ms", other->len ? " \xC2\xB7 " : "",
+			_("Largest beat error of the positions"), e->be_max);
+	if(other->len) muted(r, other->str, 0, 6);
+	g_string_free(other, TRUE);
 }
 
 /* First page (TG-43): the positional evaluation of each run whose Trend has two or
@@ -1475,76 +1661,9 @@ static void positional_summary(struct report *r)
 		char *name = run_name(&d->runs[i]);
 		heading(r, name, SIZE_H3, 6, 60);
 		g_free(name);
-
-		// The positions
-		enum {
-			PCOLS = 7
-		};
-		static const double pshare[PCOLS] = {.21, .09, .205, .06, .155, .10, .18};
-		double pw[PCOLS];
-		for(int c = 0; c < PCOLS; c++)
-			pw[c] = pshare[c] * CONTENT_W;
-		const char *pheads[PCOLS] = {_("Position"), _("Time"), _("Rate (s/d)"), "\xCF\x83",
-			_("Ampl. (\xC2\xB0)"), _("B.E. (ms)"), ""};
-		char **pcells = g_new0(char *, (size_t)POS_COUNT *PCOLS + 1);
-		int rows = 0;
-		for(int p = POS_NONE + 1; p <= POS_COUNT; p++) {
-			int pos = p == POS_COUNT ? POS_NONE : p; // "not set" last
-			const struct positional_position *x = &e.pos[pos];
-			if(!x->readings) continue;
-			char **c = pcells + (size_t)rows++ * PCOLS;
-			char text[64];
-			c[0] = g_strdup(positional_position_name(pos));
-			format_duration(text, sizeof(text), x->seconds);
-			c[1] = g_strdup(text);
-			c[2] = g_strdup_printf("%+.1f", x->rate);
-			c[3] = g_strdup_printf("%.1f", x->rate_sd);
-			positional_amp_text(x, text, sizeof(text));
-			c[4] = g_strdup(text);
-			c[5] = g_strdup_printf("%.2f", x->be);
-			positional_position_note(&e, pos, text, sizeof(text));
-			c[6] = g_strdup(text);
-		}
-		table(r, PCOLS, pw, pheads, (const char *const *)pcells, NULL, rows);
-		g_strfreev(pcells);
-
-		// The criteria
-		enum {
-			CCOLS = 4
-		};
-		static const double cshare[CCOLS] = {.40, .17, .17, .26};
-		double cw[CCOLS];
-		for(int c = 0; c < CCOLS; c++)
-			cw[c] = cshare[c] * CONTENT_W;
-		const char *cheads[CCOLS] = {_("Criterion"), _("Value"), _("Limit"), _("Result")};
-		char **ccells = g_new0(char *, (size_t)POSITIONAL_CRITERIA *CCOLS + 1);
-		for(int k = 0; k < POSITIONAL_CRITERIA; k++) {
-			const struct positional_criterion_value *v = &e.criteria[k];
-			char **c = ccells + (size_t)k * CCOLS;
-			char limit[48];
-			positional_limit_text(v, limit, sizeof(limit));
-			c[0] = g_strdup(positional_criterion_name(k));
-			c[1] = v->available ? g_strdup_printf("%+.1f s/d", v->value)
-					    : g_strdup("\xE2\x80\x94");
-			c[2] = g_strdup(limit);
-			c[3] = g_strdup(positional_result_text(&e, k));
-		}
-		/* TRANSLATORS: positional evaluation: heading of the table of COSC criteria */
-		muted(r, _("COSC criteria (ISO 3159, movements over 20 mm)"), 0, 3);
-		table(r, CCOLS, cw, cheads, (const char *const *)ccells, NULL, POSITIONAL_CRITERIA);
-		g_strfreev(ccells);
-
-		// The indicators the standard does not limit, in a line
-		GString *other = g_string_new(NULL);
-		if(e.amp_drop_available)
-			g_string_append_printf(other, "%s: %.0f\xC2\xB0",
-				_("Amplitude drop, horizontal to vertical"), e.amp_drop);
-		if(e.be_max_available)
-			g_string_append_printf(other, "%s%s: %.2f ms",
-				other->len ? " \xC2\xB7 " : "",
-				_("Largest beat error of the positions"), e.be_max);
-		if(other->len) muted(r, other->str, 0, 6);
-		g_string_free(other, TRUE);
+		positional_positions(r, &e);
+		positional_criteria(r, &e);
+		positional_indicators(r, &e);
 	}
 	if(any) muted(r, positional_disclaimer(), 1, 6);
 }
@@ -1612,7 +1731,7 @@ static void comparison_groups(struct report *r, const double *w, const char *fir
 		first, _("Rate (s/d)"), _("Amplitude (\xC2\xB0)"), _("Beat error (ms)")};
 	double h = row_height(r, 4, gw, groups, 1);
 	ensure(r, 2 * h + 20);
-	draw_row(r, 4, gw, groups, 1, 0, h);
+	draw_row(r, 4, gw, groups, ROW_HEAD, h);
 }
 
 /* A table of the comparison: the groups, the heads and the rows */
@@ -1632,7 +1751,9 @@ static void comparison_table(struct report *r, const char *first, char **cells, 
 	// Ten narrow columns: their heads a little smaller, and not cut inside a word
 	r->head_size = SIZE_SMALL - 1;
 	comparison_groups(r, w, first);
-	table(r, CMP_COLS, w, heads, (const char *const *)cells, NULL, rows);
+	const struct table t = {
+		.cols = CMP_COLS, .w = w, .heads = heads, .cells = cells, .rows = rows};
+	draw_table(r, &t);
 	r->head_size = 0;
 }
 

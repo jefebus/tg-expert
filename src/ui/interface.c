@@ -390,6 +390,165 @@ static int open_audio(int device, int rate, double *real_sr)
 	return start_portaudio(&nominal, real_sr);
 }
 
+/* Without an input. PortAudio stays initialized so that devices can still be listed. */
+static void no_input_opened(struct main_window *w)
+{
+	w->audio_device = AUDIO_DEVICE_DEFAULT;
+	w->nominal_sr = PA_SAMPLE_RATE;
+}
+
+/* Analyse with c, whose results are shown by refresh() */
+static void use_computer(struct main_window *w, struct computer *c)
+{
+	w->computer = c;
+	c->callback = computer_callback;
+	c->callback_data = w;
+	audio_file_set_cycle_trigger(file_cycle_trigger, w);
+}
+
+/* The recording chosen becomes the input. Returns whether it could be
+ * opened; if not, the device input is opened again. */
+static int open_pending_recording(struct main_window *w, int was_file)
+{
+	char *message = NULL;
+	int failed = audio_file_open(
+		w->pending_audio_file, w->pending_audio_file_channel, &message);
+	g_free(w->pending_audio_file);
+	w->pending_audio_file = NULL;
+	if(failed) {
+		error("%s", message ? message : _("The recording could not be opened."));
+		g_free(message);
+		return 0;
+	}
+	/* The device settings (pending_audio_*) and its cal are kept, to go
+	 * back to them */
+	if(!was_file) w->device_cal = w->cal;
+	set_cal_shown(w, w->pending_audio_file_cal);
+	w->nominal_sr = audio_file_get_info()->sample_rate;
+	w->audio_ok = 1;
+	w->restart_audio = 0;
+	w->file_end_pending = 0;
+	w->file_end_handled = 0;
+	/* The recording is a new run from its start; the run in progress, from
+	 * the previous input, goes to its tab */
+	if(w->recording) run_close(w);
+	// Named after the recording (run_name_from_recording)
+	run_start_new(w, next_run_number(w));
+	return 1;
+}
+
+/* An input as asked for, else the same at the default rate, else the
+ * default input. Returns nonzero if none could be opened. */
+static int open_requested_input(int device, int rate)
+{
+	double real_sr;
+	int failed = open_audio(device, rate, &real_sr);
+	if(failed && rate != AUDIO_SAMPLE_RATE_AUTOMATIC && rate != PA_SAMPLE_RATE)
+		failed = open_audio(device, PA_SAMPLE_RATE, &real_sr);
+	if(failed && device != AUDIO_DEVICE_DEFAULT)
+		failed = open_audio(AUDIO_DEVICE_DEFAULT,
+			rate == AUDIO_SAMPLE_RATE_AUTOMATIC ? AUDIO_SAMPLE_RATE_AUTOMATIC
+							    : PA_SAMPLE_RATE,
+			&real_sr);
+	return failed;
+}
+
+/* The input now in use, and a message if it is not the one asked for */
+static void requested_input_opened(struct main_window *w, int device, int rate)
+{
+	w->audio_device = get_audio_input_device();
+	w->nominal_sr = get_audio_sample_rate();
+	const char *name = get_audio_input_device_name();
+	g_free(w->audio_device_name);
+	w->audio_device_name = g_strdup(name ? name : "");
+	/* A request for the default input is met by whichever device that is */
+	if(device != AUDIO_DEVICE_DEFAULT && w->audio_device != device)
+		w->audio_message =
+			_("The chosen input could not be opened; using the default input.");
+	else if(rate != AUDIO_SAMPLE_RATE_AUTOMATIC && w->nominal_sr != rate)
+		w->audio_message = _("The chosen rate is not available; using the default rate.");
+}
+
+/* Change to the input asked for in w->pending_audio_* */
+static void restart_audio_input(struct main_window *w, int was_file)
+{
+	/* A device input replaces the recording, whose run ends here */
+	if(was_file) {
+		if(w->recording) run_close(w);
+		set_cal_shown(w, w->device_cal);
+	}
+	audio_file_close();
+	int device = w->pending_audio_device;
+	int rate = w->pending_audio_rate;
+	if(w->pending_audio_api != w->audio_api) {
+		device = AUDIO_DEVICE_DEFAULT;
+		rate = AUDIO_SAMPLE_RATE_AUTOMATIC;
+	}
+	/* The audio system changes even if no device can be opened,
+	 * so that the settings dialog lists its devices */
+	w->audio_api = w->pending_audio_api;
+	set_audio_api(w->audio_api);
+	set_audio_input_device_name(NULL);
+	/* Collect errors from the attempts and report once at the end */
+	set_audio_errors_quiet(1);
+	w->audio_ok = !open_requested_input(device, rate);
+	set_audio_errors_quiet(0);
+
+	if(w->audio_ok) {
+		requested_input_opened(w, device, rate);
+	} else {
+		no_input_opened(w);
+		w->audio_message = _("Could not open this input. It may be in use or disabled.");
+	}
+	w->pending_audio_device = w->audio_device;
+	w->pending_audio_rate = w->nominal_sr;
+	w->restart_audio = 0;
+	/* Readings from another input are not comparable */
+	trend_reset(w->active_panel->trend);
+	/* The settings dialog shows the result itself */
+	if(w->audio_message && !audio_settings_is_open(w)) error("%s", w->audio_message);
+}
+
+/* The analysis ended to start again with another input or algorithm */
+static void restart_computer(struct main_window *w)
+{
+	debug("Restarting computer");
+
+	int algorithm_changed = w->restart_algorithm;
+	if(algorithm_changed) {
+		computer_join(w->computer);
+		algorithm_settings_load(w);
+	}
+
+	int was_file = audio_file_is_open();
+	int play_file = w->restart_audio && w->pending_audio_file &&
+		open_pending_recording(w, was_file);
+	if(w->restart_audio) restart_audio_input(w, was_file);
+
+	struct computer *c =
+		start_computer(w->nominal_sr, w->bph, w->la, w->cal, w->is_light);
+	if(!c) {
+		remove_runtime_timers(w);
+		w->zombie = 1;
+		error(_("Failed to restart computation thread"));
+		tg_window_destroy(w->window);
+		return;
+	}
+	computer_destroy(w->computer);
+	w->active_panel->computer = c;
+	use_computer(w, c);
+
+	if(algorithm_changed) {
+		trend_reset(w->active_panel->trend);
+		refresh(w);
+	}
+	w->restart_algorithm = 0;
+	recompute(w);
+	update_sensitivity(w);
+	if(play_file) audio_file_play();
+	file_player_update(w);
+}
+
 static guint computer_terminated(struct main_window *w)
 {
 	/* The old computer is destroyed below: a recording at maximum speed
@@ -399,141 +558,7 @@ static guint computer_terminated(struct main_window *w)
 		debug("Closing main window\n");
 		tg_window_destroy(w->window);
 	} else {
-		debug("Restarting computer");
-
-		int algorithm_changed = w->restart_algorithm;
-		if(algorithm_changed) {
-			computer_join(w->computer);
-			algorithm_settings_load(w);
-		}
-
-		int play_file = 0;
-		int was_file = audio_file_is_open();
-		if(w->restart_audio && w->pending_audio_file) {
-			char *message = NULL;
-			int failed = audio_file_open(
-				w->pending_audio_file, w->pending_audio_file_channel, &message);
-			g_free(w->pending_audio_file);
-			w->pending_audio_file = NULL;
-			if(!failed) {
-				/* The device settings (pending_audio_*) and its cal are
-				 * kept, to go back to them */
-				if(!was_file) w->device_cal = w->cal;
-				set_cal_shown(w, w->pending_audio_file_cal);
-				w->nominal_sr = audio_file_get_info()->sample_rate;
-				w->audio_ok = 1;
-				w->restart_audio = 0;
-				play_file = 1;
-				w->file_end_pending = 0;
-				w->file_end_handled = 0;
-				/* The recording is a new run from its start; the run in
-				 * progress, from the previous input, goes to its tab */
-				if(w->recording) run_close(w);
-				// Named after the recording (run_name_from_recording)
-				run_start_new(w, next_run_number(w));
-			} else {
-				/* The device input is opened again below */
-				error("%s",
-					message ? message
-						: _("The recording could not be opened."));
-				g_free(message);
-			}
-		}
-
-		if(w->restart_audio) {
-			/* A device input replaces the recording, whose run ends here */
-			if(was_file) {
-				if(w->recording) run_close(w);
-				set_cal_shown(w, w->device_cal);
-			}
-			audio_file_close();
-			int requested_api = w->pending_audio_api;
-			int api_changed = requested_api != w->audio_api;
-			int requested_device = w->pending_audio_device;
-			int requested_rate = w->pending_audio_rate;
-			if(api_changed) {
-				requested_device = AUDIO_DEVICE_DEFAULT;
-				requested_rate = AUDIO_SAMPLE_RATE_AUTOMATIC;
-			}
-			double real_sr;
-			/* The audio system changes even if no device can be opened,
-			 * so that the settings dialog lists its devices */
-			w->audio_api = requested_api;
-			set_audio_api(w->audio_api);
-			set_audio_input_device_name(NULL);
-			/* Collect errors from the attempts and report once at the end */
-			set_audio_errors_quiet(1);
-			int failed = open_audio(requested_device, requested_rate, &real_sr);
-			if(failed && requested_rate != AUDIO_SAMPLE_RATE_AUTOMATIC &&
-				requested_rate != PA_SAMPLE_RATE)
-				failed = open_audio(requested_device, PA_SAMPLE_RATE, &real_sr);
-			if(failed && requested_device != AUDIO_DEVICE_DEFAULT)
-				failed = open_audio(AUDIO_DEVICE_DEFAULT,
-					requested_rate == AUDIO_SAMPLE_RATE_AUTOMATIC
-						? AUDIO_SAMPLE_RATE_AUTOMATIC
-						: PA_SAMPLE_RATE,
-					&real_sr);
-			set_audio_errors_quiet(0);
-
-			w->audio_ok = !failed;
-			if(failed) {
-				/* PortAudio stays initialized so that devices can still be listed */
-				w->audio_device = AUDIO_DEVICE_DEFAULT;
-				w->nominal_sr = PA_SAMPLE_RATE;
-				w->audio_message = _(
-					"Could not open this input. It may be in use or disabled.");
-			} else {
-				w->audio_device = get_audio_input_device();
-				w->nominal_sr = get_audio_sample_rate();
-				const char *name = get_audio_input_device_name();
-				g_free(w->audio_device_name);
-				w->audio_device_name = g_strdup(name ? name : "");
-				/* A request for the default input is met by whichever device that is */
-				if(requested_device != AUDIO_DEVICE_DEFAULT &&
-					w->audio_device != requested_device)
-					w->audio_message = _(
-						"The chosen input could not be opened; using the default input.");
-				else if(requested_rate != AUDIO_SAMPLE_RATE_AUTOMATIC &&
-					w->nominal_sr != requested_rate)
-					w->audio_message = _(
-						"The chosen rate is not available; using the default rate.");
-			}
-			w->pending_audio_api = w->audio_api;
-			w->pending_audio_device = w->audio_device;
-			w->pending_audio_rate = w->nominal_sr;
-			w->restart_audio = 0;
-			/* Readings from another input are not comparable */
-			trend_reset(w->active_panel->trend);
-			/* The settings dialog shows the result itself */
-			if(w->audio_message && !audio_settings_is_open(w))
-				error("%s", w->audio_message);
-		}
-
-		struct computer *c =
-			start_computer(w->nominal_sr, w->bph, w->la, w->cal, w->is_light);
-		if(!c) {
-			remove_runtime_timers(w);
-			w->zombie = 1;
-			error(_("Failed to restart computation thread"));
-			tg_window_destroy(w->window);
-		} else {
-			computer_destroy(w->computer);
-			w->active_panel->computer = w->computer = c;
-
-			w->computer->callback = computer_callback;
-			w->computer->callback_data = w;
-			audio_file_set_cycle_trigger(file_cycle_trigger, w);
-
-			if(algorithm_changed) {
-				trend_reset(w->active_panel->trend);
-				refresh(w);
-			}
-			w->restart_algorithm = 0;
-			recompute(w);
-			update_sensitivity(w);
-			if(play_file) audio_file_play();
-			file_player_update(w);
-		}
+		restart_computer(w);
 	}
 	return FALSE;
 }
@@ -641,65 +666,95 @@ void update_position_combo(struct main_window *w)
 }
 
 /* Apply widget sensitivity from controls_active (real-time tab shown) and calibrate */
-static void update_sensitivity(struct main_window *w)
+/* For the controls that may not exist yet */
+static void set_sensitive(GtkWidget *control, int sensitive)
 {
-	int live = w->controls_active;
-	int calibration_locked = w->calibrate || w->calibration_stop_pending;
-	int settings = live && !calibration_locked && !w->restart_algorithm;
+	if(control) gtk_widget_set_sensitive(control, sensitive);
+}
 
+static int calibration_locked(const struct main_window *w)
+{
+	return w->calibrate || w->calibration_stop_pending;
+}
+
+/* The settings of the top bar, only for the real-time tab */
+static void update_settings_controls(struct main_window *w)
+{
+	int settings = w->controls_active && !calibration_locked(w) && !w->restart_algorithm;
 	watch_update_buttons(w);
 	gtk_widget_set_sensitive(w->bph_combo_box, settings);
 	gtk_widget_set_sensitive(w->la_spin_button, settings);
 	gtk_widget_set_sensitive(w->cal_spin_button, settings);
-	if(w->listen_button)
-		gtk_widget_set_sensitive(w->listen_button, w->audio_ok && !w->restart_audio);
+	set_sensitive(w->listen_button, w->audio_ok && !w->restart_audio);
 	// The audio settings dialog locks itself when audio cannot be changed
 	audio_settings_update(w);
+}
 
-	// Always allow stopping a running calibration, whichever tab is shown;
-	// a guided measurement or a power reserve test controls the run, and
-	// calibration would stop it
-	int guided = test_window_active(w);
-	int calibration_allowed = (live || w->calibrate) && !w->restart_algorithm &&
+/* Always allow stopping a running calibration, whichever tab is shown;
+ * a guided measurement or a power reserve test controls the run, and
+ * calibration would stop it */
+static void update_calibration_controls(struct main_window *w, int guided)
+{
+	int allowed = (w->controls_active || w->calibrate) && !w->restart_algorithm &&
 		!w->calibration_stop_pending && !w->algorithm_dialog && !guided;
-	action_set_enabled(w->cal_action, calibration_allowed);
+	action_set_enabled(w->cal_action, allowed);
 	calibration_menu_update(w);
+	if(w->active_panel) set_sensitive(w->active_panel->calibration_stop_button, allowed);
+}
 
-	// Other menu entries are locked while calibrating (Quit stays available)
-	action_set_enabled(w->new_session_action, !calibration_locked);
-	action_set_enabled(w->open_action, !calibration_locked);
-	action_set_enabled(w->recent_action, !calibration_locked);
+/* What starts or ends a run */
+static void update_run_controls(struct main_window *w, int unlocked, int guided)
+{
+	action_set_enabled(w->new_session_action, unlocked);
+	action_set_enabled(w->open_action, unlocked);
+	action_set_enabled(w->recent_action, unlocked);
 	action_set_enabled(w->open_recording_action,
-		!calibration_locked && !w->restart_audio && !w->restart_algorithm && !guided);
+		unlocked && !w->restart_audio && !w->restart_algorithm && !guided);
 	file_player_update(w);
 	// A guided measurement lets Pause, and Record after it, stop the time of a position
-	if(w->record_button)
-		gtk_widget_set_sensitive(w->record_button,
-			!calibration_locked && (!guided || guided_window_can_pause(w)));
-	if(w->stop_button)
-		gtk_widget_set_sensitive(
-			w->stop_button, !calibration_locked && !guided && w->recording);
+	set_sensitive(w->record_button, unlocked && (!guided || guided_window_can_pause(w)));
+	set_sensitive(w->stop_button, unlocked && !guided && w->recording);
 	mark_update(w);
-	if(w->active_panel && w->active_panel->calibration_stop_button)
-		gtk_widget_set_sensitive(
-			w->active_panel->calibration_stop_button, calibration_allowed);
-	// Its positions are physical: not with a recording as the input; one test at a time
-	action_set_enabled(w->guided_action, !calibration_locked && (guided_window_active(w) || (!audio_file_is_open() && !reserve_window_active(w))));
-	action_set_enabled(w->reserve_action, !calibration_locked && (reserve_window_active(w) || (!audio_file_is_open() && !guided_window_active(w))));
+}
+
+/* Their positions are physical: not with a recording as the input; one test at a time */
+static void update_test_actions(struct main_window *w, int unlocked)
+{
+	int guided = guided_window_active(w), reserve = reserve_window_active(w);
+	int can_start = !audio_file_is_open() && !guided && !reserve;
+	action_set_enabled(w->guided_action, unlocked && (guided || can_start));
+	action_set_enabled(w->reserve_action, unlocked && (reserve || can_start));
+}
+
+static void update_document_actions(struct main_window *w, int unlocked)
+{
+	action_set_enabled(w->algorithm_action,
+		unlocked && !w->restart_audio && !w->restart_algorithm && !w->algorithm_dialog);
+	action_set_enabled(w->save_action, unlocked);
+	action_set_enabled(w->save_as_action, unlocked);
+	if(w->export_action)
+		action_set_enabled(
+			w->export_action, menu_item_wanted(w->export_action) && unlocked);
+	action_set_enabled(w->report_action, unlocked);
+	delete_update(w);
+}
+
+/* Apply widget sensitivity from controls_active (real-time tab shown) and
+ * calibrate: most menu entries are locked while calibrating (Quit stays
+ * available) */
+static void update_sensitivity(struct main_window *w)
+{
+	int unlocked = !calibration_locked(w);
+	int guided = test_window_active(w);
+	update_settings_controls(w);
+	update_calibration_controls(w, guided);
+	update_run_controls(w, unlocked, guided);
+	update_test_actions(w, unlocked);
 	update_position_combo(w);
 	/* Readings of the live Trend are not deleted while calibrating, nor during a
 	 * guided measurement, which counts them (TG-45) */
-	if(w->active_panel) op_set_trend_editing(w->active_panel, !calibration_locked && !guided);
-	action_set_enabled(w->algorithm_action,
-		!calibration_locked && !w->restart_audio && !w->restart_algorithm &&
-			!w->algorithm_dialog);
-	action_set_enabled(w->save_action, !calibration_locked);
-	action_set_enabled(w->save_as_action, !calibration_locked);
-	if(w->export_action)
-		action_set_enabled(w->export_action,
-			menu_item_wanted(w->export_action) && !calibration_locked);
-	action_set_enabled(w->report_action, !calibration_locked);
-	delete_update(w);
+	if(w->active_panel) op_set_trend_editing(w->active_panel, unlocked && !guided);
+	update_document_actions(w, unlocked);
 }
 
 void algorithm_dialog_state_changed(struct main_window *w)
@@ -936,40 +991,42 @@ guint save_on_change_timer(struct main_window *w)
 	return TRUE;
 }
 
-guint refresh(struct main_window *w)
+/* The latest state of the analysis becomes the one shown. With the computer locked. */
+static void adopt_snapshot(struct main_window *w, struct snapshot *s)
 {
-	if(!w->computer) return FALSE;
+	double trace_centering = w->active_snapshot->trace_centering;
+	double trace_zoom = w->active_snapshot->trace_zoom;
+	snapshot_destroy(w->active_snapshot);
+	w->active_snapshot = s;
+	s->trace_centering = trace_centering;
+	s->trace_zoom = trace_zoom > 0 ? trace_zoom : 1.0;
+	if(w->computer->clear_trace && !s->calibrate) snapshot_clear_trace(s);
+	if(s->calibrate && s->cal_state == 1 && s->cal_result != w->cal)
+		set_cal_shown(w, s->cal_result);
+}
+
+/* What the computer has ready: the Trend readings, oldest first, and its
+ * latest state. Returns the cycles it has done. */
+static uint64_t take_results(struct main_window *w, GSList **readings)
+{
 	lock_computer(w->computer);
 	uint64_t cycle = w->computer->cycles_done;
-	GSList *readings = NULL; // Trend readings, newest first
 	struct snapshot *reading;
+	*readings = NULL;
 	while((reading = computer_take_reading(w->computer)))
-		readings = g_slist_prepend(readings, reading);
-	struct snapshot *s = w->computer->curr;
-	if(s) {
-		double trace_centering = w->active_snapshot->trace_centering;
-		double trace_zoom = w->active_snapshot->trace_zoom;
-		snapshot_destroy(w->active_snapshot);
-		w->active_snapshot = s;
+		*readings = g_slist_prepend(*readings, reading);
+	if(w->computer->curr) {
+		adopt_snapshot(w, w->computer->curr);
 		w->computer->curr = NULL;
-		s->trace_centering = trace_centering;
-		s->trace_zoom = trace_zoom > 0 ? trace_zoom : 1.0;
-		if(w->computer->clear_trace && !s->calibrate) {
-			memset(s->events, 0, s->events_count * sizeof(uint64_t));
-			memset(s->events_tictoc, 0, s->events_count * sizeof(unsigned char));
-			memset(s->amps, 0, s->amps_count * sizeof(*s->amps));
-			memset(s->amps_time, 0, s->amps_count * sizeof(*s->amps_time));
-		}
-		if(s->calibrate && s->cal_state == 1 && s->cal_result != w->cal) {
-			w->cal = s->cal_result;
-			gtk_spin_button_set_value(
-				GTK_SPIN_BUTTON(w->cal_spin_button), s->cal_result);
-		}
 	}
 	unlock_computer(w->computer);
-	refresh_results(w);
-	// Only a run in progress records; paused or stopped the display still updates
-	readings = g_slist_reverse(readings);
+	*readings = g_slist_reverse(*readings);
+	return cycle;
+}
+
+/* Only a run in progress records; paused or stopped the display still updates */
+static void record_readings(struct main_window *w, GSList *readings)
+{
 	for(GSList *l = readings; l; l = l->next) {
 		struct snapshot *r = l->data;
 		// Paused, or on hold (guided measurement, between positions), the
@@ -987,25 +1044,26 @@ guint refresh(struct main_window *w)
 		snapshot_destroy(r);
 	}
 	g_slist_free(readings);
-	guided_window_update(w);
-	reserve_window_update(w);
-	positional_window_update(w, 0);
-	compare_window_update(w);
-	if(w->recording && !w->run_paused) {
-		// Keep, every 2 s, the last live state with a waveform: the end of
-		// the run, if the signal is lost before Stop or Save
-		struct snapshot *a = w->active_snapshot;
-		gint64 now = audio_clock_us();
-		if(a->pb && !a->calibrate && !a->is_old &&
-			now - w->last_live_us >= TREND_INTERVAL_S * G_USEC_PER_SEC) {
-			if(w->last_live) snapshot_destroy(w->last_live);
-			w->last_live = snapshot_clone(a);
-			w->last_live_us = now;
-		}
-	}
-	update_export_item(w);
-	op_set_snapshot(w->active_panel, w->active_snapshot);
+}
 
+/* Keep, every 2 s, the last live state with a waveform: the end of the
+ * run, if the signal is lost before Stop or Save */
+static void keep_last_live(struct main_window *w)
+{
+	if(!w->recording || w->run_paused) return;
+	struct snapshot *a = w->active_snapshot;
+	gint64 now = audio_clock_us();
+	if(!a->pb || a->calibrate || a->is_old ||
+		now - w->last_live_us < TREND_INTERVAL_S * G_USEC_PER_SEC)
+		return;
+	if(w->last_live) snapshot_destroy(w->last_live);
+	w->last_live = snapshot_clone(a);
+	w->last_live_us = now;
+}
+
+/* Redraw the real-time tab if it is the one shown, and allow a snapshot of it */
+static void refresh_live_tab(struct main_window *w)
+{
 	int p = gtk_notebook_get_current_page(GTK_NOTEBOOK(w->notebook));
 	GtkWidget *panel = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), p);
 	int photogenic = 0;
@@ -1016,20 +1074,42 @@ guint refresh(struct main_window *w)
 	// A snapshot belongs to a run: none while paused or stopped
 	gtk_widget_set_sensitive(
 		w->snapshot_button, photogenic && w->recording && !w->run_paused);
+}
+
+/* The calibration was asked to stop: once it has, use its result, or ask
+ * about its estimate */
+static void finish_calibration_stop(struct main_window *w)
+{
+	const struct snapshot *s = w->active_snapshot;
+	if(!w->calibration_stop_pending || s->calibrate) return;
+	w->calibration_stop_pending = 0;
+	if(s->cal_state == 1) {
+		apply_calibration_value(w, s->cal_result, FALSE);
+		save_on_change(w);
+	} else if(s->cal_state == 0 && s->cal_estimate_available) {
+		ask_provisional_calibration(w, s);
+	}
+	update_sensitivity(w);
+}
+
+guint refresh(struct main_window *w)
+{
+	if(!w->computer) return FALSE;
+	GSList *readings;
+	uint64_t cycle = take_results(w, &readings);
+	refresh_results(w);
+	record_readings(w, readings);
+	guided_window_update(w);
+	reserve_window_update(w);
+	positional_window_update(w, 0);
+	compare_window_update(w);
+	keep_last_live(w);
+	update_export_item(w);
+	op_set_snapshot(w->active_panel, w->active_snapshot);
+	refresh_live_tab(w);
 	// New live readings are changes of a session in use (shown with * in the title)
 	if(session_is_modified(w) != w->title_dirty_shown) session_update_title(w);
-
-	if(w->calibration_stop_pending && !w->active_snapshot->calibrate) {
-		w->calibration_stop_pending = 0;
-		if(w->active_snapshot->cal_state == 1) {
-			apply_calibration_value(w, w->active_snapshot->cal_result, FALSE);
-			save_on_change(w);
-		} else if(w->active_snapshot->cal_state == 0 &&
-			w->active_snapshot->cal_estimate_available) {
-			ask_provisional_calibration(w, w->active_snapshot);
-		}
-		update_sensitivity(w);
-	}
+	finish_calibration_stop(w);
 	/* kick_computer() updates these at a low priority: at maximum speed the
 	 * refreshes come one after the other and it hardly runs */
 	if(audio_file_is_open()) {
@@ -1078,247 +1158,153 @@ static void handle_trend_reset_request(void *w, struct output_panel *op)
 	run_confirm_trend_reset(w, apply_trend_reset, keep_trend, NULL, NULL);
 }
 
-static void start_interface(GApplication *app, void *p)
+/* A window with the default settings, before the saved ones are loaded:
+ * everything not named here starts as 0 or NULL */
+static struct main_window *new_main_window(GApplication *app)
 {
-	UNUSED(p);
-	double real_sr;
-
-	initialize_palette();
-
 	struct main_window *w = tg_malloc(sizeof(struct main_window));
-	w->app = GTK_APPLICATION(app);
-	w->autosave_timeout = 0;
+	*w = (struct main_window){
+		.app = GTK_APPLICATION(app),
+		.controls_active = 1,
+		.reserve_position = POS_DU,
+		.guided_preset = GUIDED_PRESET_5,
+		.guided_minutes = GUIDED_DEFAULT_MINUTES,
+		.cal = MIN_CAL - 1, // not set: estimated from the sample rate
+		.la = DEFAULT_LA,
+		.paperstrip_tick_seconds = 10.0,
+		.paperstrip_window_seconds = 60.0,
+		.csv_format = CSV_FORMAT_PORTABLE,
+		.nominal_sr = PA_SAMPLE_RATE,
+		.audio_device = AUDIO_DEVICE_DEFAULT,
+		.pending_audio_device = AUDIO_DEVICE_DEFAULT,
+		.pending_audio_rate = PA_SAMPLE_RATE,
+		.audio_api = AUDIO_API_DEFAULT,
+		.pending_audio_api = AUDIO_API_DEFAULT,
+		.listen_volume = 0.15,
+		.pending_audio_file_channel = AUDIO_FILE_MIX,
+		.live_position = POS_NONE,
+		.title_dirty_shown = -1,
+		.mark_kind = TREND_MARK_ADJUST,
+		// The program starts recording run 1
+		.recording = 1,
+		.run_number = 1,
+		.run_start = g_get_real_time() / G_USEC_PER_SEC,
+	};
 	session_recovery_init(w); // before anything marks the session saved
-	w->inhibit_cookie = 0;
-	w->keeping_awake = 0;
-	w->settings_restoring = 0;
-
-	w->zombie = 0;
-	w->controls_active = 1;
-	w->positional_window = NULL;
-	w->positional_box = NULL;
-	w->positional_trend = NULL;
-	w->positional_count = 0;
-	w->guided_action = NULL;
-	w->reserve_action = NULL;
-	w->reserve_ui = NULL;
-	w->compare_ui = NULL;
-	w->reserve_position = POS_DU;
-	w->reserve_nominal_h = 0;
-	w->guided_ui = NULL;
-	w->guided_hold = 0;
-	w->guided_preset = GUIDED_PRESET_5;
-	w->guided_minutes = GUIDED_DEFAULT_MINUTES;
-	w->cal = MIN_CAL - 1;
-	w->bph = 0;
-	w->la = DEFAULT_LA;
-	w->calibrate = 0;
-	w->calibration_stop_pending = 0;
-	w->is_light = 0;
-	w->paperstrip_tick_seconds = 10.0;
-	w->paperstrip_window_seconds = 60.0;
-	w->settling_seconds = 0;
-	w->csv_format = CSV_FORMAT_PORTABLE;
-	w->nominal_sr = PA_SAMPLE_RATE;
-	w->audio_device = AUDIO_DEVICE_DEFAULT;
-	w->restart_audio = 0;
-	w->restart_algorithm = 0;
-	w->pending_audio_device = AUDIO_DEVICE_DEFAULT;
-	w->pending_audio_rate = PA_SAMPLE_RATE;
-	w->audio_api = AUDIO_API_DEFAULT;
-	w->pending_audio_api = AUDIO_API_DEFAULT;
-	w->audio_device_name = NULL;
-	w->audio_output_device_name = NULL;
-	w->listen_volume = 0.15;
-	w->listen_active = 0;
-	w->listen_updating = 0;
-	w->listen_warning_shown = 0;
-	w->audio_message = NULL;
-	w->audio_ok = 0;
-	w->pending_audio_file = NULL;
-	w->pending_audio_file_channel = AUDIO_FILE_MIX;
-	w->pending_audio_file_cal = 0;
-	w->device_cal = 0;
-	w->open_recording_action = NULL;
-	w->file_player = NULL;
-	w->file_name_label = NULL;
-	w->file_play_button = NULL;
-	w->file_restart_button = NULL;
-	w->file_progress = NULL;
-	w->file_speed_button = NULL;
-	w->file_close_button = NULL;
-	w->file_updating = 0;
-	w->file_end_pending = 0;
-	w->file_end_handled = 0;
-	w->discard_dialog = NULL;
-	w->audio_button = NULL;
-	w->audio_button_label = NULL;
-	w->listen_button = NULL;
-	w->audio_settings = NULL;
-	w->algorithm_dialog = NULL;
-	w->watch_updating = 0;
-	w->position_updating = 0;
-	w->live_position = POS_NONE;
-	w->window = NULL;
-	w->notebook = NULL;
-	w->snapshot_position_combo = NULL;
-	w->new_session_action = NULL;
-	w->open_action = NULL;
-	w->save_action = NULL;
-	w->save_as_action = NULL;
-	w->export_action = NULL;
-	w->report_action = NULL;
-	w->algorithm_action = NULL;
-	w->cal_action = NULL;
-	w->cal_section = NULL;
-	w->session_bar = NULL;
-	w->session_bar_label = NULL;
-	w->session_bar_use = NULL;
 	project_metadata_init(&w->project);
-	w->session_path = NULL;
-	w->session_dirty = 0;
-	w->session_updating = 0;
-	w->saved_trend_count = 0;
-	w->saved_trend_start_us = 0;
-	w->title_dirty_shown = -1;
-	w->notes = NULL;
-	// The program starts recording run 1
-	w->record_button = NULL;
-	w->stop_button = NULL;
-	w->mark_button = NULL;
-	w->mark_kind = TREND_MARK_ADJUST;
-	w->live_tab_label = NULL;
-	w->recording = 1;
-	w->run_paused = 0;
-	w->run_number = 1;
-	w->run_start = g_get_real_time() / G_USEC_PER_SEC;
-	w->last_live = NULL;
-	w->last_live_us = 0;
-	w->run_notes = NULL;
-	w->run_name = NULL;
-	w->run_last_snap = 0;
-	w->run_number_used = 0;
-	w->delete_range_action = NULL;
-	w->mark_action = NULL;
-	w->combine_action = NULL;
-	w->delete_action = NULL;
-	w->lift_angle_action = NULL;
-	w->delete_button = NULL;
-	w->recent_action = NULL;
-	w->recent_model = NULL;
-	w->recent_parent = NULL;
+	return w;
+}
 
+/* A saved number, or the default if it is not usable */
+static double saved_or_default(double value, double min, double max, double fallback)
+{
+	return isfinite(value) && value >= min && value <= max ? value : fallback;
+}
+
+/* The saved settings, each one replaced by its default if it is not usable */
+static void load_saved_settings(struct main_window *w)
+{
 	load_config(w);
 	set_audio_output_device_name(w->audio_output_device_name);
 	algorithm_settings_load(w);
-	if(!isfinite(w->listen_volume) || w->listen_volume < 0 || w->listen_volume > 0.5)
-		w->listen_volume = 0.15;
+	w->listen_volume = saved_or_default(w->listen_volume, 0, 0.5, 0.15);
 	set_audio_monitor_volume(w->listen_volume);
-	if(w->settling_seconds < 0 || w->settling_seconds > TREND_MAX_SETTLING_S)
-		w->settling_seconds = 0;
-	if(w->guided_preset < 0 || w->guided_preset >= GUIDED_PRESETS)
-		w->guided_preset = GUIDED_PRESET_5;
-	if(w->guided_minutes < GUIDED_MIN_MINUTES || w->guided_minutes > GUIDED_MAX_MINUTES)
-		w->guided_minutes = GUIDED_DEFAULT_MINUTES;
+	w->settling_seconds = saved_or_default(w->settling_seconds, 0, TREND_MAX_SETTLING_S, 0);
+	w->guided_preset = saved_or_default(
+		w->guided_preset, 0, GUIDED_PRESETS - 1, GUIDED_PRESET_5);
+	w->guided_minutes = saved_or_default(w->guided_minutes, GUIDED_MIN_MINUTES,
+		GUIDED_MAX_MINUTES, GUIDED_DEFAULT_MINUTES);
 	if(w->csv_format != CSV_FORMAT_PORTABLE && w->csv_format != CSV_FORMAT_LOCALIZED)
 		w->csv_format = CSV_FORMAT_PORTABLE;
-	if(!isfinite(w->paperstrip_tick_seconds) || w->paperstrip_tick_seconds < 0.01 ||
-		w->paperstrip_tick_seconds > 3600.0)
-		w->paperstrip_tick_seconds = 10.0;
-	if(!isfinite(w->paperstrip_window_seconds) || w->paperstrip_window_seconds < 10.0 ||
-		w->paperstrip_window_seconds > 86400.0)
-		w->paperstrip_window_seconds = 60.0;
+	w->paperstrip_tick_seconds =
+		saved_or_default(w->paperstrip_tick_seconds, 0.01, 3600.0, 10.0);
+	w->paperstrip_window_seconds =
+		saved_or_default(w->paperstrip_window_seconds, 10.0, 86400.0, 60.0);
+	w->la = saved_or_default(w->la, MIN_LA, MAX_LA, DEFAULT_LA);
+	w->bph = saved_or_default(w->bph, MIN_BPH, MAX_BPH, 0);
 	/* Only use rates the analysis buffers can hold (a saved 96 kHz would overflow them) */
 	if(!sample_rate_valid(w->nominal_sr)) w->nominal_sr = PA_SAMPLE_RATE;
 	w->pending_audio_api = w->audio_api;
 	set_audio_api(w->audio_api);
+}
 
-	/* Reopen the saved input by name, since device numbers change between
-	 * sessions: first at the saved rate, then at the default rate. If that
-	 * fails, do the same with the default input. */
+/* Reopen the saved input by name, since device numbers change between
+ * sessions: first at the saved rate, then at the default rate. If that
+ * fails, do the same with the default input. */
+static int open_saved_input(struct main_window *w, double *real_sr)
+{
 	int saved_rate = w->nominal_sr;
 	int have_name = w->audio_device_name && *w->audio_device_name;
-	int audio_failed = 1;
-	set_audio_errors_quiet(1);
-	for(int attempt = 0; attempt < 4 && audio_failed; attempt++) {
+	int failed = 1;
+	for(int attempt = 0; attempt < 4 && failed; attempt++) {
 		int use_name = attempt < 2;
 		int rate = attempt % 2 ? (int)PA_SAMPLE_RATE : saved_rate;
 		if(use_name && !have_name) continue;
 		if(attempt % 2 && saved_rate == PA_SAMPLE_RATE) continue;
 		set_audio_input_device_name(use_name ? w->audio_device_name : NULL);
-		audio_failed = open_audio(AUDIO_DEVICE_DEFAULT, rate, &real_sr);
+		failed = open_audio(AUDIO_DEVICE_DEFAULT, rate, real_sr);
 	}
 	set_audio_input_device_name(NULL);
+	return failed;
+}
+
+/* The input in use at startup, and a message if it is not the saved one */
+static void startup_input_opened(struct main_window *w)
+{
+	int saved_rate = w->nominal_sr;
+	int have_name = w->audio_device_name && *w->audio_device_name;
+	w->audio_device = get_audio_input_device();
+	w->nominal_sr = get_audio_sample_rate();
+	/* The saved name is kept, so the input is used again once it is back */
+	const char *name = get_audio_input_device_name();
+	if(have_name && (!name || strcmp(name, w->audio_device_name)))
+		w->audio_message = _("The saved input was not found; using the default input.");
+	else if(w->nominal_sr != saved_rate)
+		w->audio_message = _("The saved rate is not available; using the default rate.");
+}
+
+/* The audio input and output at startup; w->audio_ok says whether an input is open */
+static void open_startup_audio(struct main_window *w)
+{
+	double real_sr;
+	set_audio_errors_quiet(1);
+	w->audio_ok = !open_saved_input(w, &real_sr);
 	if(!w->audio_output_device_name && get_audio_output_device() >= 0) {
 		set_audio_output_device(get_audio_output_device());
 		w->audio_output_device_name = g_strdup(get_audio_output_device_name());
 	}
 	set_audio_errors_quiet(0);
 
-	w->audio_ok = !audio_failed;
-	if(audio_failed) {
-		/* PortAudio stays initialized so that devices can still be listed */
-		w->audio_device = AUDIO_DEVICE_DEFAULT;
-		w->nominal_sr = PA_SAMPLE_RATE;
-		real_sr = w->nominal_sr;
+	if(w->audio_ok) {
+		startup_input_opened(w);
 	} else {
-		w->audio_device = get_audio_input_device();
-		w->nominal_sr = get_audio_sample_rate();
-		/* The saved name is kept, so the input is used again once it is back */
-		const char *name = get_audio_input_device_name();
-		if(have_name && (!name || strcmp(name, w->audio_device_name)))
-			w->audio_message =
-				_("The saved input was not found; using the default input.");
-		else if(w->nominal_sr != saved_rate)
-			w->audio_message =
-				_("The saved rate is not available; using the default rate.");
+		no_input_opened(w);
+		real_sr = w->nominal_sr;
 	}
 	w->pending_audio_device = w->audio_device;
 	w->pending_audio_rate = w->nominal_sr;
-
-	if(w->la < MIN_LA || w->la > MAX_LA) w->la = DEFAULT_LA;
-	if(w->bph < MIN_BPH || w->bph > MAX_BPH) w->bph = 0;
 	if(w->cal < MIN_CAL || w->cal > MAX_CAL)
 		w->cal = (real_sr - w->nominal_sr) * (3600 * 24) / w->nominal_sr;
+}
 
-	w->computer_timeout = 0;
-
-	w->computer = start_computer(w->nominal_sr, w->bph, w->la, w->cal, w->is_light);
-	if(!w->computer) {
-		// The program cannot go on: it ends when the message is closed
-		const char *text = _("Error starting computation thread");
-		fprintf(stderr, "%s\n", text);
-		tg_message_then(NULL, GTK_MESSAGE_ERROR, text, NULL, quit_after_message, app);
-		return;
-	}
-	w->computer->callback = computer_callback;
-	w->computer->callback_data = w;
-	audio_file_set_cycle_trigger(file_cycle_trigger, w);
-
-	w->active_snapshot = w->computer->curr;
-	w->computer->curr = NULL;
-	compute_results(w->active_snapshot);
-
-	w->active_panel = init_output_panel(w->computer, w->active_snapshot, 0);
-	g_signal_connect(w->active_panel->calibration_stop_button, "clicked",
+/* The output panel of the real-time tab */
+static void create_active_panel(struct main_window *w)
+{
+	struct output_panel *op = init_output_panel(w->computer, w->active_snapshot, 0);
+	w->active_panel = op;
+	g_signal_connect(op->calibration_stop_button, "clicked",
 		G_CALLBACK(handle_stop_calibration), w);
-	op_set_paperstrip_settings(
-		w->active_panel, w->paperstrip_tick_seconds, w->paperstrip_window_seconds);
-	op_set_paperstrip_settings_callback(w->active_panel, handle_paperstrip_settings_changed, w);
-	op_set_settling_setting(
-		w->active_panel, w->settling_seconds, handle_settling_setting_changed, w);
-	op_set_trend_changed_callback(w->active_panel, handle_trend_changed, w);
-	op_set_trend_reset_callback(w->active_panel, handle_trend_reset_request, w);
-	follow_trend_selection(w, w->active_panel);
-	trend_start_settling(w->active_panel->trend, w->settling_seconds);
+	op_set_paperstrip_settings(op, w->paperstrip_tick_seconds, w->paperstrip_window_seconds);
+	op_set_paperstrip_settings_callback(op, handle_paperstrip_settings_changed, w);
+	op_set_settling_setting(op, w->settling_seconds, handle_settling_setting_changed, w);
+	op_set_trend_changed_callback(op, handle_trend_changed, w);
+	op_set_trend_reset_callback(op, handle_trend_reset_request, w);
+	follow_trend_selection(w, op);
+	trend_start_settling(op->trend, w->settling_seconds);
+}
 
-	init_main_window(w);
-	audio_settings_update(w);
-#ifdef DEBUG
-	if(!testing)
-#endif
-		if(audio_failed) startup_audio_warning(w);
-
+static void start_runtime_timers(struct main_window *w)
+{
 	w->kick_timeout =
 		g_timeout_add_full(G_PRIORITY_LOW, 100, (GSourceFunc)kick_computer, w, NULL);
 	w->save_timeout = g_timeout_add_full(
@@ -1327,6 +1313,39 @@ static void start_interface(GApplication *app, void *p)
 #ifdef DEBUG
 	if(testing) g_timeout_add_full(G_PRIORITY_LOW, 3000, (GSourceFunc)quit, w, NULL);
 #endif
+}
+
+static void start_interface(GApplication *app, void *p)
+{
+	UNUSED(p);
+	initialize_palette();
+
+	struct main_window *w = new_main_window(app);
+	load_saved_settings(w);
+	open_startup_audio(w);
+
+	struct computer *c =
+		start_computer(w->nominal_sr, w->bph, w->la, w->cal, w->is_light);
+	if(!c) {
+		// The program cannot go on: it ends when the message is closed
+		const char *text = _("Error starting computation thread");
+		fprintf(stderr, "%s\n", text);
+		tg_message_then(NULL, GTK_MESSAGE_ERROR, text, NULL, quit_after_message, app);
+		return;
+	}
+	use_computer(w, c);
+	w->active_snapshot = c->curr;
+	c->curr = NULL;
+	compute_results(w->active_snapshot);
+	create_active_panel(w);
+
+	init_main_window(w);
+	audio_settings_update(w);
+#ifdef DEBUG
+	if(!testing)
+#endif
+		if(!w->audio_ok) startup_audio_warning(w);
+	start_runtime_timers(w);
 
 	g_object_set_data(G_OBJECT(app), "main-window", w);
 }

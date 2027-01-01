@@ -211,6 +211,26 @@ static uint64_t feed_chunk(
 	return n;
 }
 
+/* Whether the recording goes on at maximum speed. With af.mutex held. */
+static int running_at_max_speed(void)
+{
+	return !af.quit && af.state == AUDIO_FILE_PLAYING && af.max_speed;
+}
+
+/* Ask for an analysis cycle, whose results are shown if show is set.
+ * Returns its number, or 0 if there is no analysis now (it is restarting).
+ * Called with af.mutex held; returns with it held. */
+static uint64_t request_cycle(int show)
+{
+	g_mutex_unlock(&af.mutex);
+	// The trigger returns once the analysis has finished the cycle
+	g_mutex_lock(&af.trigger_mutex);
+	uint64_t cycle = af.trigger ? af.trigger(af.trigger_data, show) : 0;
+	g_mutex_unlock(&af.trigger_mutex);
+	g_mutex_lock(&af.mutex);
+	return cycle;
+}
+
 /* At maximum speed: ask for an analysis cycle of the frames given and wait
  * until it is done, so that every cycle sees the next MAX_SPEED_CHUNKS of
  * the recording. The results are shown only when SHOW_INTERVAL_S of the
@@ -223,20 +243,15 @@ static void wait_for_cycle(int end)
 	int show = end ||
 		af.position - af.shown_position >=
 			(uint64_t)(SHOW_INTERVAL_S * af.info.sample_rate);
-	while(!af.quit && af.state == AUDIO_FILE_PLAYING && af.max_speed) {
-		g_mutex_unlock(&af.mutex);
-		// The trigger returns once the analysis has finished the cycle
-		g_mutex_lock(&af.trigger_mutex);
-		uint64_t cycle = af.trigger ? af.trigger(af.trigger_data, show) : 0;
-		g_mutex_unlock(&af.trigger_mutex);
-		g_mutex_lock(&af.mutex);
+	while(running_at_max_speed()) {
+		uint64_t cycle = request_cycle(show);
 		if(cycle && !show) return;
 		if(cycle) af.shown_position = af.position;
-		// Without an analysis (it is restarting), try again shortly
-		gint64 end = g_get_monotonic_time() + (cycle ? CYCLE_WAIT_US : G_USEC_PER_SEC / 20);
-		while(!af.quit && af.state == AUDIO_FILE_PLAYING && af.max_speed &&
-			(!cycle || af.cycles_done < cycle))
-			if(!g_cond_wait_until(&af.cond, &af.mutex, end)) break;
+		// Without an analysis, try again shortly
+		gint64 until =
+			g_get_monotonic_time() + (cycle ? CYCLE_WAIT_US : G_USEC_PER_SEC / 20);
+		while(running_at_max_speed() && (!cycle || af.cycles_done < cycle))
+			if(!g_cond_wait_until(&af.cond, &af.mutex, until)) break;
 		if(cycle && af.cycles_done >= cycle) return;
 	}
 }

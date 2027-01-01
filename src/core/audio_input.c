@@ -70,6 +70,103 @@ void audio_input_use_recording(void)
 }
 
 
+/* The frames given by the input, interleaved; NULL samples are silence */
+struct input_frames {
+	const float *samples;
+	unsigned long count;
+	int channels;
+};
+
+/* The level and the peaks of some frames */
+struct frames_level {
+	float level, peak;
+	unsigned clips;
+};
+
+static struct frames_level measure_level(const struct input_frames *in)
+{
+	struct frames_level l = {0};
+	double level_sum = 0;
+	for(unsigned long i = 0; in->samples && i < in->count; i++) {
+		double frame_sum = 0;
+		for(int channel = 0; channel < in->channels; channel++) {
+			float x = fabsf(in->samples[i * in->channels + channel]);
+			frame_sum += (double)x * x;
+			// Each channel as it came: a clipped one counts even if the other is quiet
+			if(x > l.peak) l.peak = x;
+			if(x >= AUDIO_CLIP_LEVEL) l.clips++;
+		}
+		level_sum += frame_sum / in->channels;
+	}
+	if(in->count) l.level = sqrt(level_sum / in->count);
+	return l;
+}
+
+/* Copies the mean of the channels to the listening ring, and returns its new head, to be
+ * published with the frames. The ring is bounded; new frames are dropped on overflow
+ * rather than delaying capture. */
+static unsigned write_monitor_ring(const struct input_frames *in)
+{
+	const unsigned head = (unsigned)g_atomic_int_get(&monitor_head);
+	const unsigned used = head - (unsigned)g_atomic_int_get(&monitor_tail);
+	const unsigned room = used < MONITOR_RING_CAPACITY ? MONITOR_RING_CAPACITY - used : 0;
+	const unsigned copy_frames = MIN((unsigned long)room, in->count);
+	for(unsigned i = 0; i < copy_frames; i++) {
+		double sample = 0;
+		for(int channel = 0; channel < in->channels; channel++)
+			sample += in->samples[i * in->channels + channel];
+		monitor_ring[(head + i) % MONITOR_RING_CAPACITY] = (float)(sample / in->channels);
+	}
+	return head + copy_frames;
+}
+
+/* What is analysed of a frame: the sum of its two channels */
+static float analysed_sample(const struct input_frames *in, unsigned long i)
+{
+	if(!in->samples) return 0;
+	if(in->channels == 1) return in->samples[i];
+	return in->samples[2 * i] + in->samples[2 * i + 1];
+}
+
+/* Copy every other sample to the analysis buffer, from wp; returns the next position.
+ * It would be much more efficient to just drop the sample rate if the sound hardware
+ * supports it. This would also avoid the aliasing effects that this simple decimation
+ * without a low-pass filter causes. */
+static unsigned write_half_frames(const struct input_frames *in, unsigned wp)
+{
+	static bool even = true;
+	for(unsigned long i = even ? 0 : 1; i < in->count; i += 2) {
+		pa_buffers[wp++] = analysed_sample(in, i);
+		if(wp >= PA_BUFF_SIZE) wp -= PA_BUFF_SIZE;
+	}
+	/* Keep track if we have processed an even number of frames, so
+	 * we know if we should drop the 1st or 2nd frame next callback. */
+	if(in->count % 2) even = !even;
+	return wp;
+}
+
+/* Copies the frames from first to end to the analysis buffer, without wrapping */
+static void write_frames_at(
+	float *to, const struct input_frames *in, unsigned long first, unsigned long end)
+{
+	if(!in->samples)
+		memset(to, 0, (end - first) * sizeof(*to));
+	else if(in->channels == 1)
+		memcpy(to, in->samples + first, (end - first) * sizeof(*to));
+	else
+		for(unsigned long i = first; i < end; i++)
+			to[i - first] = analysed_sample(in, i);
+}
+
+/* Copies the frames to the analysis buffer, from wp; returns the next position */
+static unsigned write_all_frames(const struct input_frames *in, unsigned wp)
+{
+	const unsigned len = MIN(in->count, PA_BUFF_SIZE - wp);
+	write_frames_at(pa_buffers + wp, in, 0, len);
+	if(len < in->count) write_frames_at(pa_buffers, in, len, in->count);
+	return (wp + in->count) % PA_BUFF_SIZE;
+}
+
 /* Add frames of 1 or 2 interleaved channels to the analysis buffer, the
  * listening buffer and the input level. Called by the input device callback
  * or the recording feeder; only one of them runs at a time. NULL samples are
@@ -78,102 +175,26 @@ void audio_input_use_recording(void)
 void audio_input_push_frames(const float *input_samples, unsigned long frame_count, int channels,
 	bool light, bool listen)
 {
-	unsigned long i;
-	unsigned wp = write_pointer;
-	double level_sum = 0;
-	float peak = 0;
-	unsigned clips = 0;
-	for(i = 0; input_samples && i < frame_count; i++) {
-		double frame_sum = 0;
-		for(int channel = 0; channel < channels; channel++) {
-			float x = fabsf(input_samples[i * channels + channel]);
-			frame_sum += (double)x * x;
-			// Each channel as it came: a clipped one counts even if the other is quiet
-			if(x > peak) peak = x;
-			if(x >= AUDIO_CLIP_LEVEL) clips++;
-		}
-		level_sum += frame_sum / channels;
-	}
-	float current_level = frame_count ? sqrt(level_sum / frame_count) : 0;
-	gint monitor_write_generation = g_atomic_int_get(&monitor_generation);
-	gboolean monitor_write = listen && input_samples && g_atomic_int_get(&monitor_active);
-	unsigned monitor_new_head = 0;
-	if(monitor_write) {
-		unsigned head = (unsigned)g_atomic_int_get(&monitor_head);
-		unsigned tail = (unsigned)g_atomic_int_get(&monitor_tail);
-		unsigned used = head - tail;
-		unsigned room = used < MONITOR_RING_CAPACITY ? MONITOR_RING_CAPACITY - used : 0;
-		/* The ring is bounded; drop new frames on overflow rather than delaying capture. */
-		unsigned copy_frames = MIN((unsigned long)room, frame_count);
-		monitor_new_head = head + copy_frames;
-		for(unsigned i = 0; i < copy_frames; i++) {
-			double sample = 0;
-			for(int channel = 0; channel < channels; channel++)
-				sample += input_samples[i * channels + channel];
-			monitor_ring[(head + i) % MONITOR_RING_CAPACITY] =
-				(float)(sample / channels);
-		}
-	}
+	const struct input_frames in = {input_samples, frame_count, channels};
+	const struct frames_level l = measure_level(&in);
+	const gint generation = g_atomic_int_get(&monitor_generation);
+	const gboolean heard = listen && input_samples && g_atomic_int_get(&monitor_active);
+	const unsigned head = heard ? write_monitor_ring(&in) : 0;
+	const unsigned wp = light ? write_half_frames(&in, write_pointer)
+				  : write_all_frames(&in, write_pointer);
 
-	if(light) {
-		static bool even = true;
-		/* Copy every other sample.  It would be much more efficient to
-		 * just drop the sample rate if the sound hardware supports it.
-		 * This would also avoid the aliasing effects that this simple
-		 * decimation without a low-pass filter causes.  */
-		if(!input_samples) {
-			for(i = even ? 0 : 1; i < frame_count; i += 2) {
-				pa_buffers[wp++] = 0;
-				if(wp >= PA_BUFF_SIZE) wp -= PA_BUFF_SIZE;
-			}
-		} else if(channels == 1) {
-			for(i = even ? 0 : 1; i < frame_count; i += 2) {
-				pa_buffers[wp++] = input_samples[i];
-				if(wp >= PA_BUFF_SIZE) wp -= PA_BUFF_SIZE;
-			}
-		} else {
-			for(i = even ? 0 : 2; i < frame_count * 2; i += 4) {
-				pa_buffers[wp++] = input_samples[i] + input_samples[i + 1];
-				if(wp >= PA_BUFF_SIZE) wp -= PA_BUFF_SIZE;
-			}
-		}
-		/* Keep track if we have processed an even number of frames, so
-		 * we know if we should drop the 1st or 2nd frame next callback. */
-		if(frame_count % 2) even = !even;
-	} else {
-		const unsigned len = MIN(frame_count, PA_BUFF_SIZE - wp);
-		if(!input_samples) {
-			memset(pa_buffers + wp, 0, len * sizeof(*pa_buffers));
-			if(len < frame_count)
-				memset(pa_buffers, 0, (frame_count - len) * sizeof(*pa_buffers));
-		} else if(channels == 1) {
-			memcpy(pa_buffers + wp, input_samples, len * sizeof(*pa_buffers));
-			if(len < frame_count)
-				memcpy(pa_buffers, input_samples + len,
-					(frame_count - len) * sizeof(*pa_buffers));
-		} else {
-			for(i = 0; i < len; i++)
-				pa_buffers[wp + i] =
-					input_samples[2u * i] + input_samples[2u * i + 1u];
-			if(len < frame_count)
-				for(i = len; i < frame_count; i++)
-					pa_buffers[i - len] =
-						input_samples[2u * i] + input_samples[2u * i + 1u];
-		}
-		wp = (wp + frame_count) % PA_BUFF_SIZE;
-	}
 	pthread_mutex_lock(&audio_mutex);
-	if(monitor_write && g_atomic_int_get(&monitor_active) &&
-		monitor_write_generation == g_atomic_int_get(&monitor_generation))
-		g_atomic_int_set(&monitor_head, (gint)monitor_new_head);
+	if(heard && g_atomic_int_get(&monitor_active) &&
+		generation == g_atomic_int_get(&monitor_generation))
+		g_atomic_int_set(&monitor_head, (gint)head);
 	write_pointer = wp;
 	timestamp += frame_count;
 	/* The clock of a recording moves with its frames, under the same lock, so that
 	 * get_timestamp_clock() always gets a matching pair */
 	if(file_input) audio_clock_advance(frame_count);
-	input_level = 0.8f * input_level + 0.2f * current_level;
-	if(peak > input_peak) input_peak = peak;
-	input_clips += clips;
+	input_level = 0.8f * input_level + 0.2f * l.level;
+	if(l.peak > input_peak) input_peak = l.peak;
+	input_clips += l.clips;
 	pthread_mutex_unlock(&audio_mutex);
 }
 

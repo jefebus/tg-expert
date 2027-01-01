@@ -79,6 +79,103 @@ static PaDeviceIndex find_audio_output(const char *name)
 	return paNoDevice;
 }
 
+/* The position in the ring of the sound that is heard, as the callback reads it: tail is
+ * only published at the end of each call */
+struct monitor_reader {
+	unsigned tail;
+	gboolean active;
+};
+
+/* Starts over what was being read if listening was started, paused or stopped since the
+ * last call */
+static void monitor_follow_changes(struct monitor_reader *r)
+{
+	static gint seen_generation = -1;
+	static gboolean was_active;
+	gint generation = g_atomic_int_get(&monitor_generation);
+	if(generation != seen_generation) {
+		r->tail = 0;
+		g_atomic_int_set(&monitor_tail, 0);
+		monitor_phase = 0;
+	}
+	if(r->active && (generation != seen_generation || !was_active)) {
+		monitor_phase = 0;
+		monitor_gain = 0;
+		monitor_primed = 0;
+	}
+	seen_generation = generation;
+	was_active = r->active;
+}
+
+/* Samples of the source for each one of the output. Occupancy feedback compensates clock
+ * drift between independent devices. */
+static double monitor_step(unsigned available, unsigned target)
+{
+	double correction = monitor_primed ? ((double)available - target) / target * 0.0005 : 0;
+	if(correction > 0.005) correction = 0.005;
+	if(correction < -0.005) correction = -0.005;
+	if(monitor_output_rate <= 0) return 1;
+	return monitor_source_rate / monitor_output_rate * (1 + correction);
+}
+
+static float monitor_ring_sample(unsigned position)
+{
+	float x = monitor_ring[position % MONITOR_RING_CAPACITY];
+	if(x > 1) return 1;
+	if(x < -1) return -1;
+	return x;
+}
+
+/* The next sample of the ring, between two of the source; silence, until there is enough
+ * again, if it has run out */
+static float monitor_next_sample(struct monitor_reader *r, double step)
+{
+	unsigned available = (unsigned)g_atomic_int_get(&monitor_head) - r->tail;
+	if(!r->active) return 0;
+	if(!monitor_primed || available < 2) {
+		monitor_primed = 0;
+		monitor_phase = 0;
+		return 0;
+	}
+	float a = monitor_ring_sample(r->tail);
+	float b = monitor_ring_sample(r->tail + 1);
+	float sample = (float)(a + (b - a) * monitor_phase);
+	monitor_phase += step;
+	unsigned consumed = (unsigned)monitor_phase;
+	if(consumed >= available) {
+		consumed = available - 1;
+		monitor_phase = 0;
+	}
+	if(consumed) {
+		r->tail += consumed;
+		monitor_phase -= consumed;
+	}
+	return sample;
+}
+
+/* Moves the gain towards its target, at most by ramp: no clicks */
+static void monitor_ramp_gain(double target, double ramp)
+{
+	if(monitor_gain < target) {
+		monitor_gain += ramp;
+		if(monitor_gain > target) monitor_gain = target;
+	} else if(monitor_gain > target) {
+		monitor_gain -= ramp;
+		if(monitor_gain < target) monitor_gain = target;
+	}
+}
+
+/* Publishes what was read. The stream ends if it was stopped and is already silent. */
+static int monitor_finish(const struct monitor_reader *r)
+{
+	g_atomic_int_set(&monitor_tail, (gint)r->tail);
+	if(!r->active && monitor_gain <= 0.0001 && g_atomic_int_get(&monitor_shutdown)) {
+		g_atomic_int_set(&monitor_failed, 0);
+		return paComplete;
+	}
+	return paContinue;
+}
+
 static int monitor_callback(const void *input_buffer, void *output_buffer,
 	unsigned long frame_count, const PaStreamCallbackTimeInfo *time_info,
 	PaStreamCallbackFlags status_flags, void *data)
@@ -93,99 +190,31 @@ static int monitor_callback(const void *input_buffer, void *output_buffer,
 		return paAbort;
 	}
 
-	static gint seen_generation = -1;
-	static gboolean was_active;
-	gint generation = g_atomic_int_get(&monitor_generation);
-	gboolean active = g_atomic_int_get(&monitor_active);
-	unsigned head = (unsigned)g_atomic_int_get(&monitor_head);
-	unsigned tail = (unsigned)g_atomic_int_get(&monitor_tail);
-	if(generation != seen_generation) {
-		tail = 0;
-		g_atomic_int_set(&monitor_tail, 0);
-		monitor_phase = 0;
-		if(active) {
-			monitor_gain = 0;
-			monitor_primed = 0;
-		}
-		seen_generation = generation;
-	}
-	if(active && !was_active) {
-		monitor_phase = 0;
-		monitor_gain = 0;
-		monitor_primed = 0;
-	}
-	was_active = active;
-	unsigned available = head - tail;
+	struct monitor_reader r = {.active = g_atomic_int_get(&monitor_active)};
+	const unsigned head = (unsigned)g_atomic_int_get(&monitor_head);
+	r.tail = (unsigned)g_atomic_int_get(&monitor_tail);
+	monitor_follow_changes(&r);
+	const unsigned available = head - r.tail;
 	unsigned target = (unsigned)(monitor_source_rate / 20.0);
 	if(target < 2) target = 2;
-	if(active && available >= target) monitor_primed = 1;
+	if(r.active && available >= target) monitor_primed = 1;
 
-	if(!active && monitor_gain <= 0.0001) {
+	if(!r.active && monitor_gain <= 0.0001) {
 		memset(output, 0, frame_count * monitor_channels * sizeof(*output));
-		g_atomic_int_set(&monitor_tail, (gint)tail);
-		if(g_atomic_int_get(&monitor_shutdown)) {
-			g_atomic_int_set(&monitor_failed, 0);
-			return paComplete;
-		}
-		return paContinue;
+		return monitor_finish(&r);
 	}
 
-	/* Occupancy feedback compensates clock drift between independent devices. */
-	double correction = monitor_primed ? ((double)available - target) / target * 0.0005 : 0;
-	if(correction > 0.005) correction = 0.005;
-	if(correction < -0.005) correction = -0.005;
-	double step = monitor_output_rate > 0
-		? monitor_source_rate / monitor_output_rate * (1 + correction)
-		: 1;
-	double volume = (double)g_atomic_int_get(&monitor_volume) / 10000;
-	double ramp = monitor_output_rate > 0 ? 1 / (monitor_output_rate * 0.02) : 1;
-
+	const double step = monitor_step(available, target);
+	const double volume = (double)g_atomic_int_get(&monitor_volume) / 10000;
+	const double ramp = monitor_output_rate > 0 ? 1 / (monitor_output_rate * 0.02) : 1;
 	for(unsigned long i = 0; i < frame_count; i++) {
-		float sample = 0;
-		head = (unsigned)g_atomic_int_get(&monitor_head);
-		available = head - tail;
-		if(active && monitor_primed && available >= 2) {
-			float a = monitor_ring[tail % MONITOR_RING_CAPACITY];
-			float b = monitor_ring[(tail + 1) % MONITOR_RING_CAPACITY];
-			if(a > 1) a = 1;
-			if(a < -1) a = -1;
-			if(b > 1) b = 1;
-			if(b < -1) b = -1;
-			sample = (float)(a + (b - a) * monitor_phase);
-			monitor_phase += step;
-			unsigned consumed = (unsigned)monitor_phase;
-			if(consumed >= available) {
-				consumed = available - 1;
-				monitor_phase = 0;
-			}
-			if(consumed) {
-				tail += consumed;
-				monitor_phase -= consumed;
-			}
-		} else if(active) {
-			monitor_primed = 0;
-			monitor_phase = 0;
-		}
-
-		double target_gain = active && monitor_primed ? volume : 0;
-		if(monitor_gain < target_gain) {
-			monitor_gain += ramp;
-			if(monitor_gain > target_gain) monitor_gain = target_gain;
-		} else if(monitor_gain > target_gain) {
-			monitor_gain -= ramp;
-			if(monitor_gain < target_gain) monitor_gain = target_gain;
-		}
+		float sample = monitor_next_sample(&r, step);
+		monitor_ramp_gain(r.active && monitor_primed ? volume : 0, ramp);
 		float value = (float)(sample * monitor_gain);
 		for(int channel = 0; channel < monitor_channels; channel++)
 			output[i * monitor_channels + channel] = value;
 	}
-	g_atomic_int_set(&monitor_tail, (gint)tail);
-
-	if(!active && monitor_gain <= 0.0001 && g_atomic_int_get(&monitor_shutdown)) {
-		g_atomic_int_set(&monitor_failed, 0);
-		return paComplete;
-	}
-	return paContinue;
+	return monitor_finish(&r);
 }
 
 /* Report an audio error, unless the caller collects errors and reports one itself */
@@ -274,11 +303,199 @@ int start_audio_file_input(int sample_rate)
 	return 0;
 }
 
+static void close_input_stream(PaStream *stream)
+{
+	PaError err = Pa_CloseStream(stream);
+	if(err != paNoError) debug("Audio input: close failed: %s\n", Pa_GetErrorText(err));
+}
+
+static int input_usable(const PaDeviceInfo *di, PaHostApiIndex api)
+{
+	return di && di->hostApi == api && di->maxInputChannels > 0;
+}
+
+/* A device saved by name (at startup): device numbers change between sessions */
+static PaDeviceIndex find_preferred_input(PaHostApiIndex api, const PaHostApiInfo *api_info)
+{
+	for(PaDeviceIndex i = 0; i < Pa_GetDeviceCount(); i++) {
+		const PaDeviceInfo *di = Pa_GetDeviceInfo(i);
+		if(input_usable(di, api) && di->name && !strcmp(di->name, preferred_device_name))
+			return i;
+	}
+	fprintf(stderr, "Audio: saved input '%s' not found in %s, using the default input\n",
+		preferred_device_name, api_info->name);
+	return paNoDevice;
+}
+
+/* The input chosen by the user, or the default one. Only devices of the current audio
+ * system are used. A device chosen explicitly does not need a default input. */
+static PaDeviceIndex choose_input_device(PaHostApiIndex api, const PaHostApiInfo *api_info)
+{
+	PaDeviceIndex device = paNoDevice;
+	if(selected_input_device != paNoDevice) {
+		if(input_usable(Pa_GetDeviceInfo(selected_input_device), api))
+			return selected_input_device;
+		fprintf(stderr,
+			"Audio: selected device %d is not usable with %s, falling back to default\n",
+			(int)selected_input_device, api_info->name);
+	} else if(preferred_device_name)
+		device = find_preferred_input(api, api_info);
+	return device == paNoDevice ? api_info->defaultInputDevice : device;
+}
+
+/* An input and how it is opened */
+struct input_stream_choice {
+	PaDeviceIndex device;
+	const PaDeviceInfo *info;
+	int rate;
+};
+
+/* Opens (without starting) the stream of an input, in mono or stereo. *stream is NULL if
+ * it fails. */
+static PaError open_input_stream(PaStream **stream, const struct input_stream_choice *input)
+{
+	const int channels = input->info->maxInputChannels > 2 ? 2 : input->info->maxInputChannels;
+	const PaStreamParameters parameters = {.device = input->device,
+		.channelCount = channels,
+		.sampleFormat = paFloat32,
+		.suggestedLatency = input->info->defaultLowInputLatency};
+	audio_input_info.channels = channels;
+	PaError err = Pa_OpenStream(stream, &parameters, NULL, input->rate,
+		paFramesPerBufferUnspecified, paNoFlag, paudio_callback, &audio_input_info);
+	if(err != paNoError && *stream) {
+		close_input_stream(*stream);
+		*stream = NULL;
+	}
+	return err;
+}
+
+/* On Linux with JACK running, the ALSA device may be locked: the default input of JACK is
+ * tried instead. Returns 1, with *input as it was, if that is not possible either. */
+static int open_jack_fallback(
+	PaStream **stream, struct input_stream_choice *input, int automatic_rate)
+{
+	PaHostApiIndex api = Pa_HostApiTypeIdToHostApiIndex(paJACK);
+	const PaHostApiInfo *api_info = api >= 0 ? Pa_GetHostApiInfo(api) : NULL;
+	if(!api_info || api_info->defaultInputDevice == paNoDevice) return 1;
+	struct input_stream_choice jack = {.device = api_info->defaultInputDevice, .rate = input->rate};
+	jack.info = Pa_GetDeviceInfo(jack.device);
+	if(!jack.info || jack.info->maxInputChannels <= 0) return 1;
+	if(automatic_rate) jack.rate = supported_sample_rate(jack.device, (int)PA_SAMPLE_RATE);
+	if(jack.rate == AUDIO_SAMPLE_RATE_AUTOMATIC) {
+		fprintf(stderr, "Audio: JACK fallback has no supported sample rate\n");
+		return 1;
+	}
+	debug("ALSA device failed; retrying with JACK device %d\n", (int)jack.device);
+	const int channels = audio_input_info.channels;
+	PaError err = open_input_stream(stream, &jack);
+	if(err != paNoError) {
+		fprintf(stderr, "Audio: JACK fallback also failed: %s\n", Pa_GetErrorText(err));
+		audio_input_info.channels = channels;
+		return 1;
+	}
+	*input = jack;
+	return 0;
+}
+
+/* Platform-specific hint before the generic error */
+static void explain_open_failure(const PaHostApiInfo *api)
+{
+	if(api && api->type == paALSA)
+		audio_error(_("Audio device is busy. If JACK (jackd/PipeWire-JACK) is running, "
+			      "try selecting JACK in the audio settings or stop JACK first."));
+#ifdef __APPLE__
+	if(api && api->type == paCoreAudio)
+		audio_error(
+			_("Could not open audio input on macOS. Check System Settings > "
+			  "Privacy & Security > Microphone and allow access for this application."));
+#endif
+}
+
+/* Opens the input chosen or, if it fails, a fallback, which is then left in *input */
+static PaError open_input_or_fallback(
+	PaStream **stream, struct input_stream_choice *input, int automatic_rate)
+{
+	PaError err = open_input_stream(stream, input);
+	if(err == paNoError) return err;
+	const PaHostApiInfo *api = Pa_GetHostApiInfo(input->info->hostApi);
+	fprintf(stderr, "Audio: could not open '%s' [%s] at %d Hz: %s\n",
+		input->info->name ? input->info->name : "unknown device",
+		api ? api->name : "unknown", input->rate, Pa_GetErrorText(err));
+	/* Only when no audio system was chosen explicitly: the device list
+	 * shows a single audio system, and JACK would be outside it. */
+	if(api && api->type == paALSA && selected_api_type == AUDIO_API_DEFAULT &&
+		!open_jack_fallback(stream, input, automatic_rate))
+		return paNoError;
+	explain_open_failure(api);
+	return err;
+}
+
+/* The audio system in use; NULL, after an error, if there is none */
+static const PaHostApiInfo *input_api_info(PaHostApiIndex api)
+{
+	const PaHostApiInfo *api_info = api >= 0 ? Pa_GetHostApiInfo(api) : NULL;
+	if(!api_info) {
+		audio_error(_("No audio system available"));
+		return NULL;
+	}
+	if(selected_api_type != AUDIO_API_DEFAULT &&
+		api_info->type != (PaHostApiTypeId)selected_api_type)
+		fprintf(stderr, "Audio: selected audio system %d is not available, using %s\n",
+			selected_api_type, api_info->name);
+	return api_info;
+}
+
+/* Chooses the input and its sample rate; 1, after an error, if there is none to use */
+static int choose_input(struct input_stream_choice *input, int automatic_rate)
+{
+	PaHostApiIndex api = current_host_api();
+	const PaHostApiInfo *api_info = input_api_info(api);
+	if(!api_info) return 1;
+	input->device = choose_input_device(api, api_info);
+	if(input->device == paNoDevice) {
+		audio_error(_("No default audio input device found for %s"), api_info->name);
+		return 1;
+	}
+	input->info = Pa_GetDeviceInfo(input->device);
+	if(!input->info) {
+		audio_error(_("Unable to query selected audio input device"));
+		return 1;
+	}
+	input->rate = selected_sample_rate;
+	if(automatic_rate) input->rate = supported_sample_rate(input->device, (int)PA_SAMPLE_RATE);
+	if(input->rate == AUDIO_SAMPLE_RATE_AUTOMATIC) {
+		audio_error(_("Selected audio input has no supported sample rate"));
+		return 1;
+	}
+	if(input->info->maxInputChannels == 0) {
+		audio_error(_("Selected audio device has no input channels"));
+		return 1;
+	}
+	return 0;
+}
+
+/* The stream is running: it is the input from now on */
+static void use_input_stream(
+	PaStream *stream, const struct input_stream_choice *input, double real_rate)
+{
+	const int channels = audio_input_info.channels;
+	const PaHostApiInfo *api = Pa_GetHostApiInfo(input->info->hostApi);
+	selected_sample_rate = input->rate;
+	monitor_source_rate = real_rate;
+	selected_input_device = input->device;
+	input_stream = stream;
+	stream_open = 1;
+	fprintf(stderr, "Audio input: %s [%s], %d Hz, %d channel%s\n",
+		input->info->name ? input->info->name : "unknown device",
+		api && api->name ? api->name : "unknown API", input->rate, channels,
+		channels > 1 ? "s" : "");
+}
+
 int start_portaudio(int *nominal_sample_rate, double *real_sample_rate)
 {
 	PaStream *stream = NULL;
-	int automatic_rate = selected_sample_rate == AUDIO_SAMPLE_RATE_AUTOMATIC;
-	int stream_rate = selected_sample_rate;
+	struct input_stream_choice input;
+	const int automatic_rate = selected_sample_rate == AUDIO_SAMPLE_RATE_AUTOMATIC;
 
 	if(audio_input_init()) {
 		audio_error(_("Failed to setup audio mutex"));
@@ -291,226 +508,83 @@ int start_portaudio(int *nominal_sample_rate, double *real_sample_rate)
 
 #ifdef DEBUG
 	if(testing) {
-		if(automatic_rate) {
-			stream_rate = (int)PA_SAMPLE_RATE;
-			selected_sample_rate = stream_rate;
-		}
-		*nominal_sample_rate = stream_rate;
-		*real_sample_rate = stream_rate;
-		goto end;
+		if(automatic_rate) selected_sample_rate = (int)PA_SAMPLE_RATE;
+		*nominal_sample_rate = selected_sample_rate;
+		*real_sample_rate = selected_sample_rate;
+		return 0;
 	}
 #endif
 
-	PaHostApiIndex api = current_host_api();
-	const PaHostApiInfo *api_info = api >= 0 ? Pa_GetHostApiInfo(api) : NULL;
-	if(!api_info) {
-		audio_error(_("No audio system available"));
-		return 1;
-	}
-	if(selected_api_type != AUDIO_API_DEFAULT &&
-		api_info->type != (PaHostApiTypeId)selected_api_type)
-		fprintf(stderr, "Audio: selected audio system %d is not available, using %s\n",
-			selected_api_type, api_info->name);
-
-	/* Only devices of the current audio system are used. A device chosen
-	 * explicitly does not need a default input. */
-	PaDeviceIndex input_device = paNoDevice;
-	if(selected_input_device != paNoDevice) {
-		const PaDeviceInfo *selected_info = Pa_GetDeviceInfo(selected_input_device);
-		if(selected_info && selected_info->maxInputChannels > 0 &&
-			selected_info->hostApi == api)
-			input_device = selected_input_device;
-		else
-			fprintf(stderr,
-				"Audio: selected device %d is not usable with %s, falling back to default\n",
-				(int)selected_input_device, api_info->name);
-	}
-	/* A device saved by name (at startup): device numbers change between sessions */
-	if(input_device == paNoDevice && selected_input_device == paNoDevice &&
-		preferred_device_name) {
-		for(PaDeviceIndex i = 0; i < Pa_GetDeviceCount(); i++) {
-			const PaDeviceInfo *di = Pa_GetDeviceInfo(i);
-			if(di && di->hostApi == api && di->maxInputChannels > 0 && di->name &&
-				!strcmp(di->name, preferred_device_name)) {
-				input_device = i;
-				break;
-			}
-		}
-		if(input_device == paNoDevice)
-			fprintf(stderr,
-				"Audio: saved input '%s' not found in %s, using the default input\n",
-				preferred_device_name, api_info->name);
-	}
-	if(input_device == paNoDevice) {
-		input_device = api_info->defaultInputDevice;
-		if(input_device == paNoDevice) {
-			audio_error(
-				_("No default audio input device found for %s"), api_info->name);
-			return 1;
-		}
-	}
-
-	const PaDeviceInfo *input_info = Pa_GetDeviceInfo(input_device);
-	if(!input_info) {
-		audio_error(_("Unable to query selected audio input device"));
-		return 1;
-	}
-	if(automatic_rate) {
-		stream_rate = supported_sample_rate(input_device, (int)PA_SAMPLE_RATE);
-		if(stream_rate == AUDIO_SAMPLE_RATE_AUTOMATIC) {
-			audio_error(_("Selected audio input has no supported sample rate"));
-			return 1;
-		}
-	}
-
-	long channels = input_info->maxInputChannels;
-	if(channels == 0) {
-		audio_error(_("Selected audio device has no input channels"));
-		return 1;
-	}
-	if(channels > 2) channels = 2;
-	audio_input_info.channels = channels;
+	if(choose_input(&input, automatic_rate)) return 1;
 	audio_input_info.light = false;
-
-	PaStreamParameters input_parameters;
-	input_parameters.device = input_device;
-	input_parameters.channelCount = (int)channels;
-	input_parameters.sampleFormat = paFloat32;
-	input_parameters.suggestedLatency = input_info->defaultLowInputLatency;
-	input_parameters.hostApiSpecificStreamInfo = NULL;
-
-	err = Pa_OpenStream(&stream, &input_parameters, NULL, stream_rate,
-		paFramesPerBufferUnspecified, paNoFlag, paudio_callback, &audio_input_info);
-	if(err != paNoError) {
-		if(stream) {
-			PaError close_err = Pa_CloseStream(stream);
-			if(close_err != paNoError)
-				debug("Audio input: close failed: %s\n",
-					Pa_GetErrorText(close_err));
-			stream = NULL;
-		}
-		/* If opening the chosen device failed, try to find a fallback:
-		 * - On Linux with JACK running, the ALSA device may be locked;
-		 *   scan for a JACK host API device and retry.
-		 * - On macOS, CoreAudio may fail if permissions aren't granted;
-		 *   surface a specific diagnostic and fall through to the error. */
-		const PaDeviceInfo *failed_info = Pa_GetDeviceInfo(input_device);
-		PaHostApiIndex failed_host = failed_info ? failed_info->hostApi : -1;
-		const PaHostApiInfo *failed_api =
-			(failed_host >= 0) ? Pa_GetHostApiInfo(failed_host) : NULL;
-		const char *failed_api_name = failed_api ? failed_api->name : "unknown";
-
-		fprintf(stderr, "Audio: could not open '%s' [%s] at %d Hz: %s\n",
-			failed_info && failed_info->name ? failed_info->name : "unknown device",
-			failed_api_name, stream_rate, Pa_GetErrorText(err));
-
-		/* Try JACK fallback if ALSA device failed */
-		PaHostApiIndex jack_api = Pa_HostApiTypeIdToHostApiIndex(paJACK);
-		/* Only when no audio system was chosen explicitly: the device list
-		 * shows a single audio system, and JACK would be outside it. */
-		if(jack_api >= 0 && failed_api && failed_api->type == paALSA &&
-			selected_api_type == AUDIO_API_DEFAULT) {
-			const PaHostApiInfo *jack_info = Pa_GetHostApiInfo(jack_api);
-			if(jack_info && jack_info->defaultInputDevice != paNoDevice) {
-				PaDeviceIndex jack_device = jack_info->defaultInputDevice;
-				const PaDeviceInfo *jdi = Pa_GetDeviceInfo(jack_device);
-				if(jdi && jdi->maxInputChannels > 0) {
-					int jack_rate = automatic_rate
-						? supported_sample_rate(
-							  jack_device, (int)PA_SAMPLE_RATE)
-						: stream_rate;
-					if(jack_rate == AUDIO_SAMPLE_RATE_AUTOMATIC) {
-						fprintf(stderr,
-							"Audio: JACK fallback has no supported sample rate\n");
-					} else {
-						debug("ALSA device failed; retrying with JACK device %d\n",
-							(int)jack_device);
-						long jchannels = jdi->maxInputChannels > 2
-							? 2
-							: jdi->maxInputChannels;
-						audio_input_info.channels = (int)jchannels;
-						PaStreamParameters jp;
-						jp.device = jack_device;
-						jp.channelCount = (int)jchannels;
-						jp.sampleFormat = paFloat32;
-						jp.suggestedLatency = jdi->defaultLowInputLatency;
-						jp.hostApiSpecificStreamInfo = NULL;
-						PaError jerr = Pa_OpenStream(&stream, &jp, NULL,
-							jack_rate, paFramesPerBufferUnspecified,
-							paNoFlag, paudio_callback, &audio_input_info);
-						if(jerr == paNoError) {
-							input_device = jack_device;
-							stream_rate = jack_rate;
-							err = paNoError;
-						} else {
-							fprintf(stderr,
-								"Audio: JACK fallback also failed: %s\n",
-								Pa_GetErrorText(jerr));
-							/* Restore audio_input_info.channels for the primary error path */
-							audio_input_info.channels = (int)channels;
-						}
-					}
-				}
-			}
-		}
-
-		if(err != paNoError) {
-			/* Emit platform-specific hint before the generic error */
-			if(failed_api && failed_api->type == paALSA)
-				audio_error(_(
-					"Audio device is busy. If JACK (jackd/PipeWire-JACK) is running, "
-					"try selecting JACK in the audio settings or stop JACK first."));
-#ifdef __APPLE__
-			if(failed_api && failed_api->type == paCoreAudio)
-				audio_error(_(
-					"Could not open audio input on macOS. Check System Settings > "
-					"Privacy & Security > Microphone and allow access for this application."));
-#endif
-			goto error;
-		}
-	}
-
+	err = open_input_or_fallback(&stream, &input, automatic_rate);
+	if(err != paNoError) goto error;
 	err = Pa_StartStream(stream);
 	if(err != paNoError) goto error;
 
-	const int used_channels = audio_input_info.channels;
-	const PaStreamInfo *info = Pa_GetStreamInfo(stream);
-	selected_sample_rate = stream_rate;
-	*nominal_sample_rate = stream_rate;
-	*real_sample_rate = info->sampleRate;
-	monitor_source_rate = info->sampleRate;
-	selected_input_device = input_device;
-	input_stream = stream;
-	stream_open = 1;
-	{
-		const PaDeviceInfo *di = Pa_GetDeviceInfo(input_device);
-		const PaHostApiInfo *hi = di ? Pa_GetHostApiInfo(di->hostApi) : NULL;
-		fprintf(stderr, "Audio input: %s [%s], %d Hz, %d channel%s\n",
-			di && di->name ? di->name : "unknown device",
-			hi && hi->name ? hi->name : "unknown API", stream_rate, used_channels,
-			used_channels > 1 ? "s" : "");
-	}
-#ifdef DEBUG
-end:
-#endif
+	*nominal_sample_rate = input.rate;
+	*real_sample_rate = Pa_GetStreamInfo(stream)->sampleRate;
+	use_input_stream(stream, &input, *real_sample_rate);
 	debug("sample rate: nominal = %d real = %f\n", *nominal_sample_rate, *real_sample_rate);
-
 	return 0;
 
 error:
-	if(stream) {
-		PaError close_err = Pa_CloseStream(stream);
-		if(close_err != paNoError)
-			debug("Audio input: close failed: %s\n", Pa_GetErrorText(close_err));
-	}
+	if(stream) close_input_stream(stream);
 	audio_error(_("Error opening audio input: %s"), Pa_GetErrorText(err));
 	return 1;
+}
+
+static void free_device_list(int *devices, char **names, int count)
+{
+	for(int i = 0; i < count; i++)
+		free(names[i]);
+	free(names);
+	free(devices);
+}
+
+enum audio_direction {
+	AUDIO_INPUT,
+	AUDIO_OUTPUT
+};
+
+static int device_channels(const PaDeviceInfo *di, enum audio_direction direction)
+{
+	return direction == AUDIO_INPUT ? di->maxInputChannels : di->maxOutputChannels;
+}
+
+/* The devices of an audio system that have inputs (or outputs), among the first ndevices.
+ * Returns 1, without a list, if there are none. */
+static int list_devices(PaHostApiIndex api, int ndevices, enum audio_direction direction,
+	int **devices, char ***names, int *count)
+{
+	int used = 0;
+	int failed = 0;
+	int *devs = malloc(ndevices * sizeof(*devs));
+	char **dev_names = malloc(ndevices * sizeof(*dev_names));
+	if(!devs || !dev_names) failed = 1;
+	for(int i = 0; i < ndevices && !failed; i++) {
+		const PaDeviceInfo *di = Pa_GetDeviceInfo((PaDeviceIndex)i);
+		if(!di || di->hostApi != api || device_channels(di, direction) <= 0) continue;
+		devs[used] = i;
+		dev_names[used] = strdup(di->name ? di->name : _("Unknown device"));
+		if(dev_names[used])
+			used++;
+		else
+			failed = 1;
+	}
+	if(failed || !used) {
+		free_device_list(devs, dev_names, used);
+		return 1;
+	}
+	*devices = devs;
+	*names = dev_names;
+	*count = used;
+	return 0;
 }
 
 int list_audio_input_devices(int **devices, char ***names, int *count, int *default_device)
 {
 	if(!devices || !names || !count || !default_device) return 1;
-
 	*devices = NULL;
 	*names = NULL;
 	*count = 0;
@@ -518,53 +592,13 @@ int list_audio_input_devices(int **devices, char ***names, int *count, int *defa
 	const PaHostApiInfo *api_info = api >= 0 ? Pa_GetHostApiInfo(api) : NULL;
 	if(!api_info) return 1;
 	*default_device = (int)api_info->defaultInputDevice;
-
 	int ndevices = Pa_GetDeviceCount();
-	if(ndevices < 0) return 1;
-
-	int *devs = malloc(ndevices * sizeof(*devs));
-	char **dev_names = malloc(ndevices * sizeof(*dev_names));
-	if(!devs || !dev_names) {
-		free(devs);
-		free(dev_names);
-		return 1;
-	}
-
-	int used = 0;
-	for(int i = 0; i < ndevices; i++) {
-		const PaDeviceInfo *di = Pa_GetDeviceInfo((PaDeviceIndex)i);
-		if(!di || di->maxInputChannels <= 0 || di->hostApi != api) continue;
-
-		devs[used] = i;
-		dev_names[used] = strdup(di->name ? di->name : _("Unknown device"));
-		if(!dev_names[used]) {
-			for(int j = 0; j < used; j++)
-				free(dev_names[j]);
-			free(devs);
-			free(dev_names);
-			return 1;
-		}
-		used++;
-	}
-
-	if(!used) {
-		free(devs);
-		free(dev_names);
-		return 1;
-	}
-
-	*devices = devs;
-	*names = dev_names;
-	*count = used;
-	return 0;
+	return ndevices < 0 || list_devices(api, ndevices, AUDIO_INPUT, devices, names, count);
 }
 
 void free_audio_input_devices(int *devices, char **names, int count)
 {
-	for(int i = 0; i < count; i++)
-		free(names[i]);
-	free(names);
-	free(devices);
+	free_device_list(devices, names, count);
 }
 
 int list_audio_output_devices(int **devices, char ***names, int *count, int *default_device)
@@ -581,46 +615,12 @@ int list_audio_output_devices(int **devices, char ***names, int *count, int *def
 	const PaHostApiInfo *api_info = api >= 0 ? Pa_GetHostApiInfo(api) : NULL;
 	if(!api_info) return 1;
 	*default_device = (int)api_info->defaultOutputDevice;
-	int *devs = malloc(ndevices * sizeof(*devs));
-	char **dev_names = malloc(ndevices * sizeof(*dev_names));
-	if(!devs || !dev_names) {
-		free(devs);
-		free(dev_names);
-		return 1;
-	}
-
-	int used = 0;
-	for(PaDeviceIndex i = 0; i < ndevices; i++) {
-		const PaDeviceInfo *di = Pa_GetDeviceInfo(i);
-		if(!di || di->hostApi != api || di->maxOutputChannels <= 0) continue;
-		devs[used] = i;
-		dev_names[used] = g_strdup(di->name ? di->name : _("Unknown device"));
-		if(!dev_names[used]) {
-			for(int j = 0; j < used; j++)
-				g_free(dev_names[j]);
-			free(devs);
-			free(dev_names);
-			return 1;
-		}
-		used++;
-	}
-	if(!used) {
-		free(devs);
-		free(dev_names);
-		return 1;
-	}
-	*devices = devs;
-	*names = dev_names;
-	*count = used;
-	return 0;
+	return list_devices(api, ndevices, AUDIO_OUTPUT, devices, names, count);
 }
 
 void free_audio_output_devices(int *devices, char **names, int count)
 {
-	for(int i = 0; i < count; i++)
-		g_free(names[i]);
-	free(names);
-	free(devices);
+	free_device_list(devices, names, count);
 }
 
 void set_audio_output_device_name(const char *name)
@@ -668,55 +668,67 @@ void set_audio_output_device(int device)
 	g_free(name);
 }
 
-int start_audio_monitor(int device, double volume, char **error_message)
+static void monitor_error(char **error_message, const char *message)
 {
-	if(error_message) *error_message = NULL;
+	if(error_message) *error_message = g_strdup(message);
+}
+
+/* The device to listen through; NULL, with the reason, if it cannot be used now */
+static const PaDeviceInfo *monitor_output_info(int device, char **error_message)
+{
 	if(pa_init_count <= 0 || (!stream_open && !file_input) || device < 0 ||
 		device >= Pa_GetDeviceCount()) {
-		if(error_message)
-			*error_message = g_strdup(_(
-				"Live listening requires an active input and a selected output device."));
-		return 1;
+		monitor_error(error_message,
+			_("Live listening requires an active input and a selected output device."));
+		return NULL;
 	}
 	const PaDeviceInfo *di = Pa_GetDeviceInfo((PaDeviceIndex)device);
 	if(!di || di->hostApi != current_host_api() || di->maxOutputChannels <= 0) {
-		if(error_message)
-			*error_message = g_strdup(_("The selected audio output is unavailable."));
-		return 1;
+		monitor_error(error_message, _("The selected audio output is unavailable."));
+		return NULL;
 	}
+	return di;
+}
 
-	/* Keep the output stream active and silent between listening toggles. */
-	if(monitor_stream && monitor_device == device && !g_atomic_int_get(&monitor_failed)) {
-		int active = Pa_IsStreamActive(monitor_stream);
-		if(active == 1) {
-			reset_audio_monitor(volume);
-			return 0;
-		}
+/* The output stream is kept active and silent between listening toggles */
+static int monitor_still_running(int device)
+{
+	return monitor_stream && monitor_device == device && !g_atomic_int_get(&monitor_failed) &&
+		Pa_IsStreamActive(monitor_stream) == 1;
+}
+
+/* A rate the output supports, its own one first; 0 if none */
+static double choose_monitor_rate(const PaStreamParameters *output, double device_rate)
+{
+	const double rates[] = {device_rate, 48000, 44100, 32000, 22050};
+	for(size_t i = 0; i < G_N_ELEMENTS(rates); i++) {
+		if(rates[i] <= 0 || (i && rates[i] == device_rate)) continue;
+		if(Pa_IsFormatSupported(NULL, output, rates[i]) == paFormatIsSupported)
+			return rates[i];
+	}
+	return 0;
+}
+
+int start_audio_monitor(int device, double volume, char **error_message)
+{
+	if(error_message) *error_message = NULL;
+	const PaDeviceInfo *di = monitor_output_info(device, error_message);
+	if(!di) return 1;
+	if(monitor_still_running(device)) {
+		reset_audio_monitor(volume);
+		return 0;
 	}
 	if(monitor_stream) stop_audio_monitor();
 
-	PaStreamParameters output;
-	output.device = (PaDeviceIndex)device;
 	monitor_channels = di->maxOutputChannels > 2 ? 2 : di->maxOutputChannels;
-	output.channelCount = monitor_channels;
-	output.sampleFormat = paFloat32;
-	output.suggestedLatency = di->defaultHighOutputLatency;
-	output.hostApiSpecificStreamInfo = NULL;
-
-	double rates[] = {di->defaultSampleRate, 48000, 44100, 32000, 22050};
-	double output_rate = 0;
-	for(unsigned i = 0; i < sizeof(rates) / sizeof(rates[0]); i++) {
-		double rate = rates[i];
-		if(rate <= 0 || (i && rate == rates[0])) continue;
-		if(Pa_IsFormatSupported(NULL, &output, rate) == paFormatIsSupported) {
-			output_rate = rate;
-			break;
-		}
-	}
+	const PaStreamParameters output = {.device = (PaDeviceIndex)device,
+		.channelCount = monitor_channels,
+		.sampleFormat = paFloat32,
+		.suggestedLatency = di->defaultHighOutputLatency};
+	const double output_rate = choose_monitor_rate(&output, di->defaultSampleRate);
 	if(output_rate <= 0) {
-		if(error_message)
-			*error_message = g_strdup(_(
-				"The selected audio output does not support a usable sample rate."));
+		monitor_error(error_message,
+			_("The selected audio output does not support a usable sample rate."));
 		return 1;
 	}
 

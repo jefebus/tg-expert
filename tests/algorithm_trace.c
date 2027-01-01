@@ -200,11 +200,18 @@ static void test_louder_middle_block(void)
 
 	/* The strongest groups alone (impulse block for the tic) give an impossible amplitude. */
 	int ends[AMP_FALL_CANDIDATES];
-	assert(amplitude_fall_candidates(w, 12000, (int)p.tic, -1499, 1499, 1500, .4, 0, ends,
-		       AMP_FALL_CANDIDATES) == 2 &&
+	const struct lift_envelope wave = {.wf = w, .size = 12000, .period = 12000};
+	const struct fall_search tic_search = {.wave = &wave,
+		.reference = p.tic,
+		.lo = -1499,
+		.hi = 1499,
+		.radius = 1500,
+		.fraction = .4};
+	struct fall_search toc_search = tic_search;
+	toc_search.reference = p.toc;
+	assert(amplitude_fall_candidates(&tic_search, ends, AMP_FALL_CANDIDATES) == 2 &&
 		ends[0] == -270 && ends[1] == -6);
-	assert(amplitude_fall_candidates(w, 12000, (int)p.toc, -1499, 1499, 1500, .4, 0, ends,
-		       AMP_FALL_CANDIDATES) == 2 &&
+	assert(amplitude_fall_candidates(&toc_search, ends, AMP_FALL_CANDIDATES) == 2 &&
 		ends[0] == 264 && ends[1] == 0);
 
 	compute_amplitude(&p, 52);
@@ -233,8 +240,7 @@ static void test_louder_middle_block(void)
 	 * the window of plausible lift times. */
 	for(int d = -5; d <= 5; d++)
 		w[p.tic - 270 + d] = 60 - 8 * abs(d);
-	assert(amplitude_fall_candidates(w, 12000, (int)p.tic, -1499, 1499, 1500, .4, 0, ends,
-		       AMP_FALL_CANDIDATES) == 1 &&
+	assert(amplitude_fall_candidates(&tic_search, ends, AMP_FALL_CANDIDATES) == 1 &&
 		ends[0] == -270);
 	compute_amplitude(&p, 52);
 	assert(p.detection_status == DETECTION_STATUS_OK);
@@ -420,8 +426,68 @@ static void test_isolated_onset(void)
 	free(p.waveform);
 }
 
+/* Locating the latest beats reads half a second past the samples: what was in that memory must
+ * not change them */
+static void test_tracking_ignores_old_memory(void)
+{
+	enum {
+		RATE = 8000,
+		COUNT = 2 * RATE,
+		PERIOD = 2000
+	};
+	double saved[ALG_COUNT];
+	memcpy(saved, algorithm_parameters, sizeof(saved));
+	algorithm_parameters[ALG_FILTER] = 3000;
+	algorithm_parameters[ALG_TAPER] = 20;
+	algorithm_parameters[ALG_EVENT_SEARCH] = 10;
+	algorithm_parameters[ALG_LOBES] = 5;
+	struct processing_buffers p = {.sample_rate = RATE,
+		.period = PERIOD,
+		.tic = 500,
+		.toc = 1500,
+		.last_tic = 3 * COUNT - 750,
+		.last_toc = 3 * COUNT - 1750};
+	p.waveform = calloc(2 * RATE, sizeof(float));
+	assert(p.waveform);
+	p.waveform[p.tic] = p.waveform[p.toc] = 1;
+
+	uint64_t events[2][EVENTS_MAX] = {{0}};
+	for(int k = 0; k < 2; k++) {
+		struct processing_buffers t = {.sample_rate = RATE, .sample_count = COUNT};
+		setup_buffers(&t);
+		for(int i = 0; i < 2 * COUNT; i++)
+			t.samples[i] = i < COUNT ? (i % (PERIOD / 2) == PERIOD / 8) : k ? NAN
+											: 0;
+		t.timestamp = 3 * COUNT;
+		t.events_from = t.timestamp - RATE;
+		track_beats(&t, &p, 1);
+		for(int i = 0; i < EVENTS_MAX && t.events[i]; i++)
+			events[k][i] = t.events[i];
+		pb_destroy(&t);
+	}
+	assert(events[0][0] && events[0][1]);
+	assert(!memcmp(events[0], events[1], sizeof(events[0])));
+	free(p.waveform);
+	memcpy(algorithm_parameters, saved, sizeof(saved));
+}
+
+/* The final pulses around sample 1 of a waveform of 20 samples */
+static int wrapped_candidates(const float *wf, double fraction, double min_peak, int *ends, int max)
+{
+	const struct lift_envelope wave = {.wf = wf, .size = 20, .period = 20};
+	const struct fall_search q = {.wave = &wave,
+		.reference = 1,
+		.lo = -4,
+		.hi = 4,
+		.radius = 5,
+		.fraction = fraction,
+		.min_peak = min_peak};
+	return amplitude_fall_candidates(&q, ends, max);
+}
+
 int main(void)
 {
+	test_tracking_ignores_old_memory();
 	algorithm_parameters[ALG_FILTER] = 100;
 	algorithm_parameters[ALG_NOISE_WINDOW] = 20;
 	algorithm_parameters[ALG_NOISE_SEGMENT] = 500;
@@ -653,25 +719,20 @@ int main(void)
 	wrapped[0] = 5;
 	wrapped[1] = 10;
 	/* One group across the wrap point: its first maximum, two samples before the reference. */
-	assert(amplitude_fall_candidates(
-		       wrapped, 20, 1, -4, 4, 5, .2, 0, ends, AMP_FALL_CANDIDATES) == 1 &&
+	assert(wrapped_candidates(wrapped, .2, 0, ends, AMP_FALL_CANDIDATES) == 1 &&
 		ends[0] == -2);
 	/* A higher boundary splits it: the strongest group comes first. */
-	assert(amplitude_fall_candidates(
-		       wrapped, 20, 1, -4, 4, 5, .6, 0, ends, AMP_FALL_CANDIDATES) == 2 &&
+	assert(wrapped_candidates(wrapped, .6, 0, ends, AMP_FALL_CANDIDATES) == 2 &&
 		ends[0] == 0 && ends[1] == -2);
-	assert(amplitude_fall_candidates(wrapped, 20, 1, -4, 4, 5, .6, 0, ends, 1) == 1 &&
+	assert(wrapped_candidates(wrapped, .6, 0, ends, 1) == 1 &&
 		ends[0] == 0);
 	/* Groups whose peak is below the floor are not candidates. */
-	assert(amplitude_fall_candidates(
-		       wrapped, 20, 1, -4, 4, 5, .6, 9, ends, AMP_FALL_CANDIDATES) == 1 &&
+	assert(wrapped_candidates(wrapped, .6, 9, ends, AMP_FALL_CANDIDATES) == 1 &&
 		ends[0] == 0);
-	assert(!amplitude_fall_candidates(
-		wrapped, 20, 1, -4, 4, 5, .6, 11, ends, AMP_FALL_CANDIDATES));
+	assert(!wrapped_candidates(wrapped, .6, 11, ends, AMP_FALL_CANDIDATES));
 	for(int i = 0; i < 20; i++)
 		wrapped[i] = 10;
-	assert(!amplitude_fall_candidates(
-		wrapped, 20, 1, -4, 4, 5, .2, 0, ends, AMP_FALL_CANDIDATES));
+	assert(!wrapped_candidates(wrapped, .2, 0, ends, AMP_FALL_CANDIDATES));
 	for(int i = 625; i < 750; i++)
 		comparison_waveform[i] = 20;
 	compute_amplitude(&comparison, 52);

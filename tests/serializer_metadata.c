@@ -518,8 +518,27 @@ enum bad_value {
 	BAD_AMP_LOW,
 	BAD_AMP_HIGH,
 	BAD_AMPS_WP,
+	BAD_EVENTS_WP_NEGATIVE,
+	BAD_AMPS_WP_NEGATIVE,
+	BAD_PERIOD,
 	BAD_COUNT
 };
+
+static void set_events(struct snapshot *s, int wp)
+{
+	s->events_count = 2;
+	s->events = calloc(2, sizeof(*s->events));
+	s->events_tictoc = calloc(2, sizeof(*s->events_tictoc));
+	s->events_wp = wp;
+}
+
+static void set_amplitudes(struct snapshot *s, int wp)
+{
+	s->amps_count = 2;
+	s->amps = calloc(2, sizeof(*s->amps));
+	s->amps_time = calloc(2, sizeof(*s->amps_time));
+	s->amps_wp = wp;
+}
 
 static void make_bad(struct snapshot *s, int kind)
 {
@@ -531,12 +550,9 @@ static void make_bad(struct snapshot *s, int kind)
 	case BAD_LA_HIGH: s->la = MAX_LA + 1; break;
 	case BAD_CAL_LOW: s->cal = MIN_CAL - 1; break;
 	case BAD_CAL_HIGH: s->cal = MAX_CAL + 1; break;
-	case BAD_EVENTS_WP: /* the write position is outside the events */
-		s->events_count = 2;
-		s->events = calloc(2, sizeof(*s->events));
-		s->events_tictoc = calloc(2, sizeof(*s->events_tictoc));
-		s->events_wp = 2;
-		break;
+	/* The write position is outside the events */
+	case BAD_EVENTS_WP: set_events(s, 2); break;
+	case BAD_EVENTS_WP_NEGATIVE: set_events(s, -1); break;
 	case BAD_RATE_ONLY: s->rate_only = 2; break;
 	case BAD_AUDIO_STATUS_LOW: s->audio_status = AUDIO_STATUS_UNAVAILABLE - 1; break;
 	case BAD_AUDIO_STATUS_HIGH: s->audio_status = AUDIO_STATUS_OK + 1; break;
@@ -550,12 +566,10 @@ static void make_bad(struct snapshot *s, int kind)
 	case BAD_BE_HIGH: s->be = 100; break;
 	case BAD_AMP_LOW: s->amp = -1; break;
 	case BAD_AMP_HIGH: s->amp = 361; break;
-	case BAD_AMPS_WP: /* the same for the amplitudes */
-		s->amps_count = 2;
-		s->amps = calloc(2, sizeof(*s->amps));
-		s->amps_time = calloc(2, sizeof(*s->amps_time));
-		s->amps_wp = 2;
-		break;
+	/* The same for the amplitudes */
+	case BAD_AMPS_WP: set_amplitudes(s, 2); break;
+	case BAD_AMPS_WP_NEGATIVE: set_amplitudes(s, -1); break;
+	case BAD_PERIOD: s->pb->period = NAN; break;
 	}
 }
 
@@ -579,6 +593,45 @@ static void test_refused_values(void)
 		free(text);
 		snapshot_destroy(s);
 	}
+}
+
+/* Arrays that go together but do not have the same number of elements in a damaged file: the
+ * graphs would read past the end of the shorter one */
+static void test_arrays_of_different_lengths(void)
+{
+	static const struct {
+		const char *from, *to;
+		int ok;
+	} cases[] = {
+		{"Levents_tictoc;\nA2;\nI0;\nI0;\n", "Levents_tictoc;\nA2;\nI1;\nI0;\n", 1},
+		{"Levents_tictoc;\nA2;\nI0;\nI0;\n", "", 1}, /* older files do not have it */
+		{"Levents_tictoc;\nA2;\nI0;\nI0;\n", "Levents_tictoc;\nA1;\nI0;\n", 0},
+		{"Levents_tictoc;\nA2;\nI0;\nI0;\n", "Levents_tictoc;\nA0;\n", 0},
+		{"Lamps_time;\nA2;\nI0;\nI0;\n", "Lamps_time;\nA1;\nI0;\n", 0},
+		{"Lamps_time;\nA2;\nI0;\nI0;\n", "Lamps_time;\nA3;\nI0;\nI0;\nI0;\n", 0},
+		{"Lamps_time;\nA2;\nI0;\nI0;\n", "", 0},
+	};
+	struct snapshot *s = make_snapshot(NULL);
+	set_events(s, 1);
+	set_amplitudes(s, 1);
+	char *name = "n";
+	size_t size;
+	char *text = write_text(&s, &name, 1, NULL, &size);
+	for(size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+		char *at = strstr(text, cases[i].from);
+		CHECK(at);
+		char *changed = g_strdup_printf("%.*s%s%s", (int)(at - text), text, cases[i].to,
+			at + strlen(cases[i].from));
+		FILE *f = file_from(changed, strlen(changed));
+		struct loaded l;
+		CHECK((load(f, &l, 0) == 0) == cases[i].ok);
+		if(cases[i].ok) CHECK(l.count == 1 && l.s[0]->events_tictoc);
+		loaded_free(&l);
+		fclose(f);
+		g_free(changed);
+	}
+	free(text);
+	snapshot_destroy(s);
 }
 
 /* Values that are accepted but put right when the file is read */
@@ -966,6 +1019,7 @@ int main(void)
 	test_snapshot_count();
 	test_scan_lengths();
 	test_refused_values();
+	test_arrays_of_different_lengths();
 	test_normalised_values();
 	test_csv();
 	test_text_rules();

@@ -1478,89 +1478,126 @@ static void locate_events(struct processing_buffers *p)
  * Low enough for a final pulse three times quieter than the impulse sound before it. */
 #define AMP_CANDIDATE_FLOOR 0.25
 
+/* The smoothed waveform of one period, where the sounds of each beat are measured */
+struct lift_envelope {
+	const float *wf; // circular
+	int size;	 // of wf in samples
+	double period;	 // in samples, not rounded
+};
+
+static float envelope_at(const struct lift_envelope *w, int i)
+{
+	return w->wf[(i % w->size + w->size) % w->size];
+}
+
+/* Where the final pulse of a beat is searched */
+struct fall_search {
+	const struct lift_envelope *wave;
+	int reference;	 // tic or toc position
+	int lo, hi;	 // first and last offset from the reference to search
+	int radius;	 // groups must close strictly inside ±radius samples from the reference
+	double fraction; // group boundary as a fraction of its peak
+	double min_peak; // lowest accepted group peak, in waveform units; 0 accepts any
+};
+
+/* A group of pulses, as offsets from the reference */
+struct pulse_group {
+	int start, end;
+};
+
+static float fall_at(const struct fall_search *q, int i)
+{
+	return envelope_at(q->wave, q->reference + i);
+}
+
+static int in_groups(const struct pulse_group *groups, int count, int i)
+{
+	for(int u = 0; u < count; u++)
+		if(i >= groups[u].start && i <= groups[u].end) return 1;
+	return 0;
+}
+
+/* The strongest local maximum of the window outside the groups already taken. Returns its
+ * height, 0 if there is none above 0. */
+static float strongest_free_peak(
+	const struct fall_search *q, const struct pulse_group *groups, int count, int *peak_at)
+{
+	float peak = 0;
+	for(int i = MAX(q->lo, -q->radius + 1); i <= MIN(q->hi, q->radius - 1); i++) {
+		if(in_groups(groups, count, i)) continue;
+		float value = fall_at(q, i);
+		if(value >= fall_at(q, i - 1) && value > fall_at(q, i + 1) && value > peak) {
+			peak = value;
+			*peak_at = i;
+		}
+	}
+	return peak;
+}
+
+/* The samples around a peak above the threshold, up to ±radius */
+static struct pulse_group group_around(const struct fall_search *q, int peak_at, double threshold)
+{
+	struct pulse_group g = {.start = peak_at, .end = peak_at};
+	while(g.start > -q->radius && fall_at(q, g.start - 1) > threshold)
+		g.start--;
+	while(g.end < q->radius && fall_at(q, g.end + 1) > threshold)
+		g.end++;
+	return g;
+}
+
+static int first_maximum(const struct fall_search *q, int start, int peak_at)
+{
+	int first = start;
+	while(first < peak_at && fall_at(q, first + 1) >= fall_at(q, first))
+		first++;
+	return first;
+}
+
 /**
  * @brief Find candidate endpoints of the lift time for one beat.
  *
- * The strongest local maxima between @p lo and @p hi samples from the reference are taken
- * in decreasing order; each one defines a group bounded by @p fraction of its height, and
- * the group's first local maximum is the candidate endpoint, so a final pulse with a double
- * maximum resolves to its first maximum. The strongest group comes first: it is the one a
- * single-candidate search would pick. Groups weaker than @p fraction of the strongest one,
- * or with a peak below @p min_peak, end the search; groups that do not close inside
- * ±@p radius are skipped.
+ * The strongest local maxima of the window are taken in decreasing order; each one defines
+ * a group bounded by a fraction of its height, and the group's first local maximum is the
+ * candidate endpoint, so a final pulse with a double maximum resolves to its first maximum.
+ * The strongest group comes first: it is the one a single-candidate search would pick.
+ * Groups weaker than that fraction of the strongest one, or with a peak below the lowest
+ * accepted, end the search; groups that do not close inside the radius are skipped.
  *
- * @param waveform Smoothed, circular waveform of one period.
- * @param size Waveform size in samples.
- * @param reference Tic or toc reference position.
- * @param lo First offset from the reference to search.
- * @param hi Last offset from the reference to search.
- * @param radius Groups must close strictly inside ±radius samples from the reference.
- * @param fraction Group boundary as a fraction of its peak.
- * @param min_peak Lowest accepted group peak, in waveform units; 0 accepts any.
+ * @param q Where to search.
  * @param ends Receives the endpoint offsets from the reference, strongest group first.
  * @param max Capacity of @p ends.
  * @return Number of candidates stored.
  */
-static int amplitude_fall_candidates(const float *waveform, int size, int reference, int lo, int hi,
-	int radius, double fraction, double min_peak, int *ends, int max)
+static int amplitude_fall_candidates(const struct fall_search *q, int *ends, int max)
 {
-	if(lo < -radius + 1) lo = -radius + 1;
-	if(hi > radius - 1) hi = radius - 1;
-	if(hi < lo || max < 1) return 0;
-#define AMP_WF(i) waveform[((reference + (i)) % size + size) % size]
-	int used_start[2 * AMP_FALL_CANDIDATES], used_end[2 * AMP_FALL_CANDIDATES];
-	int used = 0, count = 0;
+	struct pulse_group groups[2 * AMP_FALL_CANDIDATES];
+	int count = 0;
 	float strongest = 0;
-	while(count < max && used < 2 * AMP_FALL_CANDIDATES) {
-		/* Strongest local maximum of the window outside the groups already taken. */
-		int peak_at = 0, found = 0;
-		float peak = 0;
-		for(int i = lo; i <= hi; i++) {
-			int skip = 0;
-			for(int u = 0; u < used && !skip; u++)
-				skip = i >= used_start[u] && i <= used_end[u];
-			if(skip) continue;
-			float value = AMP_WF(i);
-			if(!(value >= AMP_WF(i - 1) && value > AMP_WF(i + 1))) continue;
-			if(!found || value > peak) {
-				peak = value;
-				peak_at = i;
-				found = 1;
-			}
-		}
-		if(!found || !isfinite(peak) || peak <= 0) break;
-		if(peak < min_peak) {
+	for(int used = 0; count < max && used < 2 * AMP_FALL_CANDIDATES; used++) {
+		int peak_at = 0;
+		float peak = strongest_free_peak(q, groups, used, &peak_at);
+		if(!isfinite(peak) || peak <= 0) break;
+		if(peak < q->min_peak) {
 			debug("amp fall: peak at %d (%.1f) below the floor %.1f\n", peak_at, peak,
-				min_peak);
+				q->min_peak);
 			break;
 		}
 		if(!used)
 			strongest = peak;
-		else if(peak < strongest * fraction)
+		else if(peak < strongest * q->fraction)
 			break;
-		double threshold = peak * fraction;
-		int start = peak_at;
-		while(start > -radius && AMP_WF(start - 1) > threshold)
-			start--;
-		int end = peak_at;
-		while(end < radius && AMP_WF(end + 1) > threshold)
-			end++;
-		used_start[used] = start;
-		used_end[used] = end;
-		used++;
-		if(start == -radius || end == radius) {
+		const struct pulse_group g = group_around(q, peak_at, peak * q->fraction);
+		groups[used] = g;
+		if(g.start == -q->radius || g.end == q->radius) {
 			debug("amp fall: group at %d not closed (%d..%d, radius %d samples)\n",
-				peak_at, start, end, radius);
+				peak_at, g.start, g.end, q->radius);
 			continue;
 		}
-		int first = start;
-		while(first < peak_at && AMP_WF(first + 1) >= AMP_WF(first))
-			first++;
+		ends[count] = first_maximum(q, g.start, peak_at);
 		debug("amp fall: peak at %d (%.0f), group %d..%d, first max at %d samples from reference\n",
-			peak_at, peak, start, end, first);
-		ends[count++] = first;
+			peak_at, peak, g.start, g.end, ends[count]);
+		count++;
 	}
-#undef AMP_WF
 	return count;
 }
 
@@ -1574,57 +1611,67 @@ static double amplitude_lift_samples(double period, double la, double amp)
 /* Most sounds skipped before the onset of one beat */
 #define AMP_ONSET_SKIPS 4
 
+/* A sound shorter than burst samples, followed by gap samples at the background level, is
+ * noise before the beat. burst 0: no sound is. */
+struct onset_noise {
+	double background;
+	int gap, burst;
+};
+
+/* How long the sound that starts at index j lasts if it is an isolated one before the beat,
+ * with the silence that follows it; 0 if it is not. left: the samples up to the reference. */
+static int isolated_sound(
+	const struct lift_envelope *w, const struct onset_noise *noise, int j, double left)
+{
+	int quiet = 0, m;
+	for(m = 0; m < left; m++) {
+		if(!(w->wf[(j + m) % w->size] <= noise->background))
+			quiet = 0;
+		else if(++quiet >= noise->gap)
+			break;
+	}
+	int length = m - quiet + 1;
+	if(m >= left || length >= noise->burst) return 0;
+	debug("amp onset: isolated sound of %d samples, %.0f samples before the reference, skipped\n",
+		length, left);
+	return m + 1;
+}
+
 /**
  * @brief Find the onset of the lift sound of one beat.
  *
  * The eighth of a period before the reference is searched for the first crossing of
- * @p threshold, which is followed up to its local maximum. With @p burst > 0, a crossing
- * whose sound falls back to @p background for @p gap samples within @p burst samples is an
+ * @p threshold, which is followed up to its local maximum. With a burst in @p noise, a
+ * crossing whose sound falls back to the background within burst samples is an
  * isolated sound before the beat, not the unlocking: unlocking and impulse are one
  * continuous sound. It is skipped and the search goes on after its silence. Whatever
- * comes after a sound longer than @p burst (such as the silence before the drop of a
+ * comes after a sound longer than that (such as the silence before the drop of a
  * pocket watch, however loud the drop is) does not matter.
  *
  * @return The distance from the onset to the reference in samples, -1 if none.
  */
-static double amplitude_onset(const float *wf, int size, double period, int reference,
-	double threshold, double background, int gap, int burst)
+static double amplitude_onset(const struct lift_envelope *w, int reference, double threshold,
+	const struct onset_noise *noise)
 {
-	double n = period / 8;
-	int j = (int)floor(fmod(reference + 7 * period / 8, period));
+	const double n = w->period / 8;
+	const int skips = noise->burst > 0 && noise->gap > 0 ? AMP_ONSET_SKIPS : 0;
+	int j = (int)floor(fmod(reference + 7 * w->period / 8, w->period));
 	int i = 0;
-	for(int skips = 0;; skips++) {
+	for(int skipped = 0;; skipped++) {
 		/* The first crossing marks the detectable onset of the composite lift sound, normally near unlocking. */
-		for(; i < n; i++) {
-			if(wf[j] > threshold) break;
-			if(++j >= size) j = 0;
-		}
+		for(; i < n && !(w->wf[j] > threshold); i++)
+			if(++j >= w->size) j = 0;
 		if(i >= n) return -1;
-		if(burst <= 0 || gap <= 0 || skips >= AMP_ONSET_SKIPS) break;
-		/* How long the sound lasts before a silence of gap samples */
-		int quiet = 0, m;
-		for(m = 0; i + m < n; m++) {
-			if(wf[(j + m) % size] <= background) {
-				if(++quiet >= gap) break;
-			} else
-				quiet = 0;
-		}
-		int length = m - quiet + 1;
-		if(i + m >= n || length >= burst) break;
-		debug("amp onset: isolated sound of %d samples, %.0f samples before the reference, skipped\n",
-			length, n - i);
-		i += m + 1;
-		j = (j + m + 1) % size;
+		int sound = skipped < skips ? isolated_sound(w, noise, j, n - i) : 0;
+		if(!sound) break;
+		i += sound;
+		j = (j + sound) % w->size;
 	}
 	double max = 0;
-	for(; i < n; i++) {
-		double x = wf[j];
-		/* Follow the rising envelope to a stable local maximum. */
-		if(x > max)
-			max = x;
-		else
-			break;
-		if(++j >= size) j = 0;
+	/* Follow the rising envelope to a stable local maximum. */
+	for(; i < n && w->wf[j] > max; i++) {
+		max = w->wf[j];
+		if(++j >= w->size) j = 0;
 	}
 	/* Convert the detected boundary into tic or toc lift time in samples. */
 	return i < n ? n - i - 1 : -1;
@@ -1655,30 +1702,42 @@ static enum detection_status amplitude_pair_status(double period, double la, dou
 	return DETECTION_STATUS_OK;
 }
 
+/* What the search of the amplitude needs to know of a waveform and a movement */
+struct amplitude_search {
+	struct processing_buffers *p;
+	double la;
+	struct lift_envelope wave;
+	struct onset_noise noise;
+	int radius;	      // of the search of the final pulses, samples
+	double fall_fraction; // see struct fall_search
+	/* Lift times of the accepted amplitude range; candidates are searched only where they
+	 * can end such a lift time, with a margin because a group's first maximum precedes its peak. */
+	double lift_min, lift_max;
+	int margin;
+	/* Lowest peak of a final pulse candidate, from the strongest sound of each beat */
+	double tic_floor, toc_floor;
+	/* Largest beat error the opposite beat search can produce: onsets that give more are wrong. */
+	double be_limit;
+	/* Why there is no amplitude, if no threshold gives one */
+	enum detection_status rejection;
+};
 
-/**
- * @brief Estimate balance amplitude from acoustic lift time.
- *
- * For each tic and toc, measure between the early lift pulse and the first local maximum
- * in the final pulse group, then relate that interval to sinusoidal balance motion.
- *
- * @param p Processing context.
- * @param la Movement lift angle in degrees.
- */
-static void compute_amplitude(struct processing_buffers *p, double la)
+/* Distances in samples from the onset of each beat to its reference, negative if not found */
+struct lift_onsets {
+	double tic, toc;
+};
+
+/* Final pulses of tic and toc that give an acceptable amplitude */
+struct lift_choice {
+	int found;
+	double difference;	 // between the amplitudes of tic and toc, degrees
+	double tic_amp, toc_amp; // for a lift angle of one degree
+	double tic_fall, toc_fall;
+};
+
+/* Keep the smoothed waveform for the graphs and for the trace */
+static void keep_smooth_waveform(struct processing_buffers *p, const float *smooth_wf, int wf_size)
 {
-	int i, j, k;
-
-	int wf_size = ceil(p->period);
-	/* Smooth the lift-sound envelope using the configured window. */
-	int window = MAX(1, (int)(p->sample_rate * algorithm_parameters[ALG_AMP_SMOOTH] / 1000));
-	for(i = 0; i < window; i++)
-		/* Extend the waveform circularly because a lift pulse may cross the period boundary. */
-		p->waveform[i + wf_size] = p->waveform[i];
-	float smooth_wf[wf_size];
-	smooth(p->waveform, smooth_wf, window, wf_size + window,
-		algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH]);
-
 	float *saved_smooth = g_try_realloc_n(p->smooth_waveform, wf_size, sizeof(float));
 	if(saved_smooth) {
 		p->smooth_waveform = saved_smooth;
@@ -1692,203 +1751,270 @@ static void compute_amplitude(struct processing_buffers *p, double la)
 		memcpy(algorithm_trace_smooth(p->trace), smooth_wf, wf_size * sizeof(float));
 		p->trace->smooth_count = wf_size;
 	}
+}
 
+/* Smooth the lift-sound envelope using the configured window. */
+static void smooth_lift_envelope(struct processing_buffers *p, float *smooth_wf, int wf_size)
+{
+	int window = MAX(1, (int)(p->sample_rate * algorithm_parameters[ALG_AMP_SMOOTH] / 1000));
+	for(int i = 0; i < window; i++)
+		/* Extend the waveform circularly because a lift pulse may cross the period boundary. */
+		p->waveform[i + wf_size] = p->waveform[i];
+	smooth(p->waveform, smooth_wf, window, wf_size + window,
+		algorithm_parameters[ALG_AMP_SMOOTH_STRENGTH]);
+	keep_smooth_waveform(p, smooth_wf, wf_size);
+}
+
+/* The background level: the highest point in the quiet eighth of a period after each beat */
+static double background_level(const struct processing_buffers *p, const struct lift_envelope *w)
+{
 	double max = 0;
 	/* Evaluate tic and toc separately because the two pallet directions can have different acoustic levels. */
-	for(k = 0; k < 2; k++) {
-		j = floor(fmod((k ? p->tic : p->toc) + p->period / 8, p->period));
-		for(i = 0; i < p->period / 8; i++) {
-			if(smooth_wf[j] > max) max = smooth_wf[j];
-			if(++j >= wf_size) j = 0;
+	for(int k = 0; k < 2; k++) {
+		int j = floor(fmod((k ? p->tic : p->toc) + p->period / 8, p->period));
+		for(int i = 0; i < p->period / 8; i++) {
+			if(w->wf[j] > max) max = w->wf[j];
+			if(++j >= w->size) j = 0;
 		}
 	}
-	double glob_max = vmax(smooth_wf, 0, ceil(p->period), NULL);
-	/* The background level: the highest point in the quiet eighth of a period after each beat */
-	double background = max;
-	/* Set the initial detection threshold from both global pulse strength and local background. */
-	double threshold = fmax(algorithm_parameters[ALG_AMP_INITIAL] / 100 * glob_max,
-		algorithm_parameters[ALG_AMP_NOISE] * max);
-	debug("amp threshold from %s\n",
-		algorithm_parameters[ALG_AMP_INITIAL] / 100 * glob_max >
-				algorithm_parameters[ALG_AMP_NOISE] * max
-			? "global maximum"
-			: "noise level");
+	return max;
+}
+
+/* The initial detection threshold, from both global pulse strength and local background. */
+static double initial_threshold(double glob_max, double background)
+{
+	double from_pulses = algorithm_parameters[ALG_AMP_INITIAL] / 100 * glob_max;
+	double from_noise = algorithm_parameters[ALG_AMP_NOISE] * background;
+	debug("amp threshold from %s\n", from_pulses > from_noise ? "global maximum" : "noise level");
+	return fmax(from_pulses, from_noise);
+}
+
+static double candidate_floor(const struct lift_envelope *w, int reference, int radius)
+{
+	double strongest = 0;
+	for(int i = -radius + 1; i < radius; i++) {
+		double x = envelope_at(w, reference + i);
+		if(x > strongest) strongest = x;
+	}
+	return strongest * AMP_CANDIDATE_FLOOR;
+}
+
+static double onsets_beat_error(const struct processing_buffers *p, struct lift_onsets onsets)
+{
+	return p->period / 2 - fabs(p->toc - p->tic + onsets.tic - onsets.toc);
+}
+
+/* The onsets also refine the beat error. If that beat error is beyond the range in which
+ * the opposite beat was searched, an onset is in the noise before the beat: a higher
+ * threshold has to find it. */
+static int onsets_plausible(const struct amplitude_search *q, struct lift_onsets onsets)
+{
+	if(q->be_limit <= 0) return 1;
+	double be = fabs(onsets_beat_error(q->p, onsets));
+	if(!(be > q->be_limit)) return 1;
+	debug("amp: onsets give a beat error of %.2f ms, beyond %.0f ms\n",
+		be * 1000 / q->p->sample_rate, algorithm_parameters[ALG_BE_SEARCH]);
+	return 0;
+}
+
+/* Two final pulses, as offsets from tic and toc, if they give an acceptable amplitude and
+ * agree better than those of the choice */
+static enum detection_status consider_pair(const struct amplitude_search *q, struct lift_onsets onsets,
+	int tic_end, int toc_end, struct lift_choice *choice)
+{
+	const double period = q->p->period;
+	double tic_lift = onsets.tic + tic_end, toc_lift = onsets.toc + toc_end;
+	double tic_amp, toc_amp;
+	enum detection_status status =
+		amplitude_pair_status(period, q->la, tic_lift, toc_lift, &tic_amp, &toc_amp);
+	debug("amp pair: tic %.2f ms = %.0f deg, toc %.2f ms = %.0f deg%s\n",
+		1000 * tic_lift / q->p->sample_rate, tic_amp, 1000 * toc_lift / q->p->sample_rate,
+		toc_amp, status == DETECTION_STATUS_OK ? "" : " (rejected)");
+	if(status == DETECTION_STATUS_OK && fabs(tic_amp - toc_amp) < choice->difference) {
+		choice->found = 1;
+		choice->difference = fabs(tic_amp - toc_amp);
+		choice->tic_amp = .5 / sin(M_PI * tic_lift / period);
+		choice->toc_amp = .5 / sin(M_PI * toc_lift / period);
+		choice->tic_fall = -tic_end;
+		choice->toc_fall = -toc_end;
+	}
+	return status;
+}
+
+/* The strongest group of each beat in the whole search range decides the rejection
+ * reason, so that it reports why the most visible pulses give no amplitude.
+ * An acceptable strongest pair is a candidate even if it is outside the window. */
+static void consider_strongest(
+	struct amplitude_search *q, struct lift_onsets onsets, struct lift_choice *choice)
+{
+	struct fall_search f = {.wave = &q->wave,
+		.reference = q->p->tic,
+		.lo = -q->radius + 1,
+		.hi = q->radius - 1,
+		.radius = q->radius,
+		.fraction = q->fall_fraction};
+	int tic_end, toc_end;
+	if(!amplitude_fall_candidates(&f, &tic_end, 1)) return;
+	f.reference = q->p->toc;
+	if(!amplitude_fall_candidates(&f, &toc_end, 1)) return;
+	debug("amp: the strongest pulses\n");
+	q->rejection = consider_pair(q, onsets, tic_end, toc_end, choice);
+}
+
+/* The candidate final pulses of a beat, only where they can end a plausible lift time:
+ * the louder of two blocks is not always the last one. */
+static int window_candidates(const struct amplitude_search *q, int reference, double onset,
+	double min_peak, int ends[AMP_FALL_CANDIDATES])
+{
+	const struct fall_search f = {.wave = &q->wave,
+		.reference = reference,
+		.lo = (int)floor(q->lift_min - onset) - q->margin,
+		.hi = (int)ceil(q->lift_max - onset) + q->margin,
+		.radius = q->radius,
+		.fraction = q->fall_fraction,
+		.min_peak = min_peak};
+	return amplitude_fall_candidates(&f, ends, AMP_FALL_CANDIDATES);
+}
+
+/* Both beats share one balance amplitude: take the pair of candidates that agrees best. */
+static void consider_window(
+	const struct amplitude_search *q, struct lift_onsets onsets, struct lift_choice *choice)
+{
+	int tic_ends[AMP_FALL_CANDIDATES], toc_ends[AMP_FALL_CANDIDATES];
+	int tic_count = window_candidates(q, q->p->tic, onsets.tic, q->tic_floor, tic_ends);
+	int toc_count = window_candidates(q, q->p->toc, onsets.toc, q->toc_floor, toc_ends);
+	if(!tic_count || !toc_count) debug("amp: no final pulse group in the lift-time window\n");
+	for(int a = 0; a < tic_count; a++)
+		for(int b = 0; b < toc_count; b++)
+			consider_pair(q, onsets, tic_ends[a], toc_ends[b], choice);
+}
+
+static void accept_choice(
+	struct amplitude_search *q, struct lift_onsets onsets, const struct lift_choice *choice)
+{
+	struct processing_buffers *p = q->p;
+	debug("amp: fall %.2f ms (tic), %.2f ms (toc) chosen\n",
+		1000 * choice->tic_fall / p->sample_rate, 1000 * choice->toc_fall / p->sample_rate);
+	/* Apply the sinusoidal relation between lift time, event period, and balance amplitude. */
+	p->amp = (choice->tic_amp + choice->toc_amp) / 2;
+	p->tic_pulse = onsets.tic;
+	p->toc_pulse = onsets.toc;
+	p->tic_fall_offset = choice->tic_fall;
+	p->toc_fall_offset = choice->toc_fall;
+	/* Refine beat error using the independently detected tic and toc lift times. */
+	p->be = onsets_beat_error(p, onsets);
+	debug("amp: be = %.1f\n", fabs(p->be) * 1000 / p->sample_rate);
+	debug("amp = %f\n", q->la * p->amp);
+	p->detection_status = DETECTION_STATUS_OK;
+	if(p->trace) p->trace->threshold_accepted = 1;
+}
+
+/* The amplitude with these onsets. 0 if they give none. */
+static int try_onsets(struct amplitude_search *q, struct lift_onsets onsets)
+{
+	if(onsets.tic < 0 || onsets.toc < 0) return 0;
+	debug("amp tic pulse = %f\namp toc pulse = %f\n", 1000 * onsets.tic / q->p->sample_rate,
+		1000 * onsets.toc / q->p->sample_rate);
+	if(!onsets_plausible(q, onsets)) return 0;
+	struct lift_choice choice = {.difference = INFINITY};
+	consider_strongest(q, onsets, &choice);
+	consider_window(q, onsets, &choice);
+	if(choice.found)
+		accept_choice(q, onsets, &choice);
+	else if(q->rejection != DETECTION_STATUS_AMPLITUDE_NOT_FOUND)
+		debug("amp rejected\n");
+	return choice.found;
+}
+
+static struct lift_onsets find_onsets(
+	const struct amplitude_search *q, double threshold, const struct onset_noise *noise)
+{
+	return (struct lift_onsets){
+		.tic = amplitude_onset(&q->wave, q->p->tic, threshold, noise),
+		.toc = amplitude_onset(&q->wave, q->p->toc, threshold, noise)};
+}
+
+/* The amplitude with the onsets above a threshold, separately because the two pallet
+ * directions can have different acoustic levels: first without the isolated sounds before
+ * the beat, then, if those give none, as they are found. 0 if none gives one. */
+static int try_threshold(struct amplitude_search *q, double threshold)
+{
+	struct algorithm_trace *trace = q->p->trace;
+	if(trace) {
+		trace->threshold = threshold;
+		trace->threshold_valid = 1;
+	}
+	struct lift_onsets skipping = find_onsets(q, threshold, &q->noise);
+	if(try_onsets(q, skipping)) return 1;
+	const struct onset_noise any_sound = {0};
+	struct lift_onsets all = find_onsets(q, threshold, &any_sound);
+	if(skipping.tic == all.tic && skipping.toc == all.toc) return 0;
+	debug("amp: with the isolated sounds\n");
+	return try_onsets(q, all);
+}
+
+/* Everything that does not depend on the threshold */
+static struct amplitude_search amplitude_search_new(
+	struct processing_buffers *p, double la, const struct lift_envelope *w, double background)
+{
+	struct amplitude_search q = {.p = p,
+		.la = la,
+		.wave = *w,
+		.radius = (int)floor(p->period / 8),
+		.fall_fraction = algorithm_parameters[ALG_AMP_FALL_THRESHOLD] / 100,
+		.lift_min = amplitude_lift_samples(p->period, la, 360),
+		.lift_max = amplitude_lift_samples(
+			p->period, la, algorithm_parameters[ALG_AMP_MIN]),
+		.margin = (int)ceil(p->sample_rate * AMP_WINDOW_MARGIN_MS / 1000),
+		.be_limit = p->sample_rate * algorithm_parameters[ALG_BE_SEARCH] / 1000,
+		.rejection = DETECTION_STATUS_AMPLITUDE_NOT_FOUND};
+	q.tic_floor = candidate_floor(w, p->tic, q.radius);
+	q.toc_floor = candidate_floor(w, p->toc, q.radius);
+	q.noise = (struct onset_noise){.background = background,
+		.gap = (int)ceil(p->sample_rate * algorithm_parameters[ALG_AMP_ONSET_GAP] / 1000),
+		.burst = (int)floor(
+			q.lift_min * algorithm_parameters[ALG_AMP_ONSET_BURST] / 100)};
+	return q;
+}
+
+/**
+ * @brief Estimate balance amplitude from acoustic lift time.
+ *
+ * For each tic and toc, measure between the early lift pulse and the first local maximum
+ * in the final pulse group, then relate that interval to sinusoidal balance motion.
+ *
+ * @param p Processing context.
+ * @param la Movement lift angle in degrees.
+ */
+static void compute_amplitude(struct processing_buffers *p, double la)
+{
+	int wf_size = ceil(p->period);
+	float smooth_wf[wf_size];
+	smooth_lift_envelope(p, smooth_wf, wf_size);
 
 	p->amp = -1;
 	p->tic_pulse = p->toc_pulse = -1;
 	p->tic_fall_offset = p->toc_fall_offset = 0;
-	enum detection_status rejection = DETECTION_STATUS_AMPLITUDE_NOT_FOUND;
-	int radius = (int)floor(p->period / 8);
-	double fall_fraction = algorithm_parameters[ALG_AMP_FALL_THRESHOLD] / 100;
-	/* Lift times of the accepted amplitude range; candidates are searched only where they
-	 * can end such a lift time, with a margin because a group's first maximum precedes its peak. */
-	double lift_min = amplitude_lift_samples(p->period, la, 360);
-	double lift_max = amplitude_lift_samples(p->period, la, algorithm_parameters[ALG_AMP_MIN]);
-	int margin = (int)ceil(p->sample_rate * AMP_WINDOW_MARGIN_MS / 1000);
-	if(radius < 1) {
-		p->detection_status = rejection;
+	const struct lift_envelope wave = {.wf = smooth_wf, .size = wf_size, .period = p->period};
+	double background = background_level(p, &wave);
+	double glob_max = vmax(smooth_wf, 0, wf_size, NULL);
+	struct amplitude_search q = amplitude_search_new(p, la, &wave, background);
+	if(q.radius < 1) {
+		p->detection_status = q.rejection;
 		debug("amp failed: period too short\n");
 		return;
 	}
-	/* Lowest peak of a final pulse candidate, from the strongest sound of each beat. */
-	double tic_floor = 0, toc_floor = 0;
-	for(i = -radius + 1; i < radius; i++) {
-		double x = smooth_wf[(((int)p->tic + i) % wf_size + wf_size) % wf_size];
-		double y = smooth_wf[(((int)p->toc + i) % wf_size + wf_size) % wf_size];
-		if(x > tic_floor) tic_floor = x;
-		if(y > toc_floor) toc_floor = y;
-	}
-	tic_floor *= AMP_CANDIDATE_FLOOR;
-	toc_floor *= AMP_CANDIDATE_FLOOR;
-	/* Largest beat error the opposite beat search can produce: onsets that give more are wrong. */
-	double be_limit = p->sample_rate * algorithm_parameters[ALG_BE_SEARCH] / 1000;
-	/* An onset sound shorter than burst samples, followed by gap samples at the background
-	 * level, is noise before the beat (amplitude_onset) */
-	int onset_gap = (int)ceil(p->sample_rate * algorithm_parameters[ALG_AMP_ONSET_GAP] / 1000);
-	int onset_burst = (int)floor(lift_min * algorithm_parameters[ALG_AMP_ONSET_BURST] / 100);
-	int accepted = 0;
+	double threshold = initial_threshold(glob_max, background);
 	/* Try progressively higher thresholds until both directions produce plausible amplitudes. */
-	while(!accepted && threshold < algorithm_parameters[ALG_AMP_LIMIT] / 100 * glob_max) {
-		if(p->trace) {
-			p->trace->threshold = threshold;
-			p->trace->threshold_valid = 1;
-		}
+	while(threshold < algorithm_parameters[ALG_AMP_LIMIT] / 100 * glob_max) {
 		debug("amp threshold = %f%% glob max\n", threshold * 100 / glob_max);
-		/* The onsets of tic and toc, separately because the two pallet directions can have
-		 * different acoustic levels: first without the isolated sounds before the beat, then,
-		 * if those give no acceptable amplitude, as they are found */
-		double onsets[2][2]; // [with isolated sounds][tic]
-		for(k = 0; k < 2; k++) {
-			int ref = k ? p->tic : p->toc;
-			onsets[1][k] = amplitude_onset(
-				smooth_wf, wf_size, p->period, ref, threshold, background, 0, 0);
-			onsets[0][k] = onset_burst > 0
-				? amplitude_onset(smooth_wf, wf_size, p->period, ref, threshold,
-					  background, onset_gap, onset_burst)
-				: onsets[1][k];
-		}
-		int variants = onsets[0][0] == onsets[1][0] && onsets[0][1] == onsets[1][1] ? 1 : 2;
-		for(int variant = 0; variant < variants && !accepted; variant++) {
-			double tic_pulse = onsets[variant][1];
-			double toc_pulse = onsets[variant][0];
-			if(tic_pulse < 0 || toc_pulse < 0) continue;
-			debug("amp tic pulse = %f\namp toc pulse = %f%s\n",
-				1000 * tic_pulse / p->sample_rate,
-				1000 * toc_pulse / p->sample_rate,
-				variants < 2	  ? ""
-					: variant ? " (with the isolated sounds)"
-						  : " (isolated sounds skipped)");
-			/* The onsets also refine the beat error. If that beat error is beyond the range in which
-			 * the opposite beat was searched, an onset is in the noise before the beat: a higher
-			 * threshold has to find it. */
-			if(be_limit > 0 &&
-				fabs(p->period / 2 -
-					fabs(p->toc - p->tic + tic_pulse - toc_pulse)) > be_limit) {
-				debug("amp: onsets give a beat error of %.2f ms, beyond %.0f ms\n",
-					fabs(p->period / 2 -
-						fabs(p->toc - p->tic + tic_pulse - toc_pulse)) *
-						1000 / p->sample_rate,
-					algorithm_parameters[ALG_BE_SEARCH]);
-				continue;
-			}
-			/* The strongest group of each beat in the whole search range decides the rejection
-			 * reason, so that it reports why the most visible pulses give no amplitude. */
-			int found = 0;
-			double best_diff = INFINITY;
-			double tic_amp_abs = 0, toc_amp_abs = 0, tic_fall = 0, toc_fall = 0;
-			int tic_strongest, toc_strongest;
-			if(amplitude_fall_candidates(smooth_wf, wf_size, p->tic, -radius + 1,
-				   radius - 1, radius, fall_fraction, 0, &tic_strongest, 1) &&
-				amplitude_fall_candidates(smooth_wf, wf_size, p->toc, -radius + 1,
-					radius - 1, radius, fall_fraction, 0, &toc_strongest, 1)) {
-				double ta, ca;
-				double tic_lift = tic_pulse + tic_strongest;
-				double toc_lift = toc_pulse + toc_strongest;
-				rejection = amplitude_pair_status(
-					p->period, la, tic_lift, toc_lift, &ta, &ca);
-				debug("amp strongest pair: tic %.2f ms = %.0f deg, toc %.2f ms = %.0f deg%s\n",
-					1000 * tic_lift / p->sample_rate, ta,
-					1000 * toc_lift / p->sample_rate, ca,
-					rejection == DETECTION_STATUS_OK ? "" : " (rejected)");
-				/* An acceptable strongest pair stays a candidate even if it is outside the window. */
-				if(rejection == DETECTION_STATUS_OK) {
-					best_diff = fabs(ta - ca);
-					found = 1;
-					tic_amp_abs = .5 / sin(M_PI * tic_lift / p->period);
-					toc_amp_abs = .5 / sin(M_PI * toc_lift / p->period);
-					tic_fall = -tic_strongest;
-					toc_fall = -toc_strongest;
-				}
-			}
-			/* Candidate final pulses of each beat, only where they can end a plausible lift time:
-			 * the louder of two blocks is not always the last one. */
-			int tic_ends[AMP_FALL_CANDIDATES], toc_ends[AMP_FALL_CANDIDATES];
-			int tic_count = amplitude_fall_candidates(smooth_wf, wf_size, p->tic,
-				(int)floor(lift_min - tic_pulse) - margin,
-				(int)ceil(lift_max - tic_pulse) + margin, radius, fall_fraction,
-				tic_floor, tic_ends, AMP_FALL_CANDIDATES);
-			int toc_count = amplitude_fall_candidates(smooth_wf, wf_size, p->toc,
-				(int)floor(lift_min - toc_pulse) - margin,
-				(int)ceil(lift_max - toc_pulse) + margin, radius, fall_fraction,
-				toc_floor, toc_ends, AMP_FALL_CANDIDATES);
-			if(!tic_count || !toc_count)
-				debug("amp: no final pulse group in the lift-time window\n");
-			/* Both beats share one balance amplitude: take the pair of candidates that agrees best. */
-			for(int a = 0; a < tic_count && toc_count; a++) {
-				for(int b = 0; b < toc_count; b++) {
-					double tic_lift = tic_pulse + tic_ends[a];
-					double toc_lift = toc_pulse + toc_ends[b];
-					double ta, ca;
-					enum detection_status status = amplitude_pair_status(
-						p->period, la, tic_lift, toc_lift, &ta, &ca);
-					debug("amp pair %d/%d: tic %.2f ms = %.0f deg, toc %.2f ms = %.0f deg%s\n",
-						a, b, 1000 * tic_lift / p->sample_rate, ta,
-						1000 * toc_lift / p->sample_rate, ca,
-						status == DETECTION_STATUS_OK ? "" : " (rejected)");
-					if(status == DETECTION_STATUS_OK &&
-						fabs(ta - ca) < best_diff) {
-						best_diff = fabs(ta - ca);
-						found = 1;
-						tic_amp_abs = .5 / sin(M_PI * tic_lift / p->period);
-						toc_amp_abs = .5 / sin(M_PI * toc_lift / p->period);
-						tic_fall = -tic_ends[a];
-						toc_fall = -toc_ends[b];
-					}
-				}
-			}
-			/* Without an acceptable pair, keep searching; the reason is reported if no threshold succeeds. */
-			if(found) {
-				debug("amp: fall %.2f ms (tic), %.2f ms (toc) chosen\n",
-					1000 * tic_fall / p->sample_rate,
-					1000 * toc_fall / p->sample_rate);
-				/* Apply the sinusoidal relation between lift time, event period, and balance amplitude. */
-				p->amp = (tic_amp_abs + toc_amp_abs) / 2;
-				p->tic_pulse = tic_pulse;
-				p->toc_pulse = toc_pulse;
-				p->tic_fall_offset = tic_fall;
-				p->toc_fall_offset = toc_fall;
-				/* Refine beat error using the independently detected tic and toc lift times. */
-				p->be = p->period / 2 -
-					fabs(p->toc - p->tic + p->tic_pulse - p->toc_pulse);
-				debug("amp: be = %.1f\n", fabs(p->be) * 1000 / p->sample_rate);
-				debug("amp = %f\n", la * p->amp);
-				p->detection_status = DETECTION_STATUS_OK;
-				if(p->trace) p->trace->threshold_accepted = 1;
-				accepted = 1;
-				break;
-			}
-			if(rejection != DETECTION_STATUS_AMPLITUDE_NOT_FOUND)
-				debug("amp rejected\n");
-		}
-		if(accepted) break;
+		if(try_threshold(&q, threshold)) return;
 		double next = threshold * algorithm_parameters[ALG_AMP_STEP];
 		if(next <= threshold) break;
 		threshold = next;
 	}
-	if(p->amp < 0) {
-		p->detection_status = rejection;
-		debug("amp failed\n");
-	}
+	p->detection_status = q.rejection;
+	debug("amp failed\n");
 }
 
 /**
@@ -1976,6 +2102,76 @@ static int add_sample_cal(struct processing_buffers *p, struct calibration_data 
 	return 0;
 }
 
+/* At least three observations, in order, with phases of a fraction of a second */
+static int calibration_observations_valid(const struct calibration_data *cd)
+{
+	if(cd->wp < 3 || cd->wp > cd->size || !cd->times || !cd->phases) return 0;
+	for(int i = 0; i < cd->wp; i++) {
+		if(!isfinite(cd->times[i]) || !isfinite(cd->phases[i])) return 0;
+		if(cd->phases[i] < 0 || cd->phases[i] >= 1) return 0;
+		if(i && cd->times[i] <= cd->times[i - 1]) return 0;
+	}
+	return 1;
+}
+
+/* Half a second away from the circular mean phase: where the phases are unwrapped */
+static double calibration_phase_origin(const struct calibration_data *cd)
+{
+	double x = 0, y = 0;
+	for(int i = 0; i < cd->wp; i++) {
+		x += cos(cd->phases[i] * 2 * M_PI);
+		y += sin(cd->phases[i] * 2 * M_PI);
+	}
+	return (atan2(y, x) - M_PI) / (2 * M_PI);
+}
+
+/* Covariance terms of the phases on the times */
+struct calibration_covariance {
+	double xx, xy, yy;
+};
+
+static struct calibration_covariance calibration_covariance(const struct calibration_data *cd)
+{
+	const int count = cd->wp;
+	double c = calibration_phase_origin(cd);
+	double x_av = 0, y_av = 0;
+	for(int i = 0; i < count; i++) {
+		x_av += cd->times[i];
+		y_av += fmod(cd->phases[i] - c, 1);
+	}
+	x_av /= count;
+	y_av /= count;
+	struct calibration_covariance v = {0};
+	for(int i = 0; i < count; i++) {
+		double x = cd->times[i] - x_av;
+		double y = fmod(cd->phases[i] - c, 1) - y_av;
+		v.xx += x * x;
+		v.xy += x * y;
+		v.yy += y * y;
+	}
+	return v;
+}
+
+/* What the line does not explain, 0 if it is negative only by rounding. 0 in *valid if there
+ * is no line through the observations. */
+static double calibration_determinant(const struct calibration_covariance *v, int *valid)
+{
+	*valid = 0;
+	if(!isfinite(v->xx) || !isfinite(v->xy) || !isfinite(v->yy) || v->xx <= 0) return 0;
+	double determinant = v->xx * v->yy - v->xy * v->xy;
+	double scale = fmax(fabs(v->xx * v->yy), fabs(v->xy * v->xy));
+	if(!isfinite(determinant)) return 0;
+	if(determinant < 0 && determinant < -DBL_EPSILON * scale * 16) return 0;
+	*valid = 1;
+	return determinant < 0 ? 0 : determinant;
+}
+
+static int calibration_in_range(double calibration)
+{
+	return isfinite(calibration) && calibration >= MIN_CAL / 10.0 &&
+		calibration <= MAX_CAL / 10.0;
+}
+
 /**
  * @brief Estimate audio time-base correction from accepted phase observations.
  *
@@ -1990,48 +2186,19 @@ int estimate_calibration(const struct calibration_data *cd, struct calibration_e
 {
 	if(!cd || !estimate) return 0;
 	memset(estimate, 0, sizeof(*estimate));
-	int count = cd->wp;
-	if(count < 3 || count > cd->size || !cd->times || !cd->phases) return 0;
+	if(!calibration_observations_valid(cd)) return 0;
+	const int count = cd->wp;
+	/* Linear regression of the unwrapped phases */
+	const struct calibration_covariance v = calibration_covariance(cd);
+	int valid;
+	double determinant = calibration_determinant(&v, &valid);
+	if(!valid) return 0;
 
-	double x = 0, y = 0;
-	for(int i = 0; i < count; i++) {
-		if(!isfinite(cd->times[i]) || !isfinite(cd->phases[i]) || cd->phases[i] < 0 ||
-			cd->phases[i] >= 1 || (i && cd->times[i] <= cd->times[i - 1]))
-			return 0;
-		x += cos(cd->phases[i] * 2 * M_PI);
-		y += sin(cd->phases[i] * 2 * M_PI);
-	}
-	/* Find the circular mean phase before unwrapping the observations. */
-	double c = (atan2(y, x) - M_PI) / (2 * M_PI);
-	double x_av = 0, y_av = 0;
-	for(int i = 0; i < count; i++) {
-		x_av += cd->times[i];
-		y_av += fmod(cd->phases[i] - c, 1);
-	}
-	x_av /= count;
-	y_av /= count;
-	double xx = 0, xy = 0, yy = 0;
-	for(int i = 0; i < count; i++) {
-		double x = cd->times[i] - x_av;
-		double y = fmod(cd->phases[i] - c, 1) - y_av;
-		/* Accumulate covariance terms for linear regression. */
-		xx += x * x;
-		xy += x * y;
-		yy += y * y;
-	}
-	double determinant = xx * yy - xy * xy;
-	double determinant_scale = fmax(fabs(xx * yy), fabs(xy * xy));
-	if(!isfinite(xx) || !isfinite(xy) || !isfinite(yy) || xx <= 0 || !isfinite(determinant) ||
-		(determinant < 0 && determinant < -DBL_EPSILON * determinant_scale * 16))
-		return 0;
-	if(determinant < 0) determinant = 0;
-
-	double calibration = xy * 3600 * 24 / xx;
-	double uncertainty = sqrt(determinant / (count - 2)) / xx * 3600 * 24;
+	double calibration = v.xy * 3600 * 24 / v.xx;
+	double uncertainty = sqrt(determinant / (count - 2)) / v.xx * 3600 * 24;
 	double duration = cd->times[count - 1] - cd->times[0];
-	if(!isfinite(calibration) || !isfinite(uncertainty) || !isfinite(duration) ||
-		duration <= 0 || calibration < MIN_CAL / 10.0 || calibration > MAX_CAL / 10.0)
-		return 0;
+	if(!calibration_in_range(calibration) || !isfinite(uncertainty)) return 0;
+	if(!isfinite(duration) || duration <= 0) return 0;
 
 	estimate->calibration = calibration;
 	estimate->uncertainty = uncertainty;
@@ -2158,6 +2325,8 @@ void track_beats(struct processing_buffers *t, const struct processing_buffers *
 	t->last_tic = latest_beat(p->last_tic, t->timestamp, p->period);
 	t->last_toc = latest_beat(p->last_toc, t->timestamp, p->period);
 	prepare_envelope(t, !light);
+	/* The last slice of audio correlated with the beats goes on past the samples */
+	memset(t->samples + t->sample_count, 0, t->sample_count * sizeof(float));
 	locate_events(t);
 }
 

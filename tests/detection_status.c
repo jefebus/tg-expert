@@ -121,7 +121,7 @@ int main(int argc, char **argv)
 	snapshot.guessed_bph = 21600;
 	cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 100);
 	cairo_t *cr = cairo_create(surface);
-	draw_results_table(cr, 0, 800, 100, &snapshot, &buffers, 0);
+	draw_results_table(cr, 0, 800, 100, &snapshot);
 	assert(strstr(drawn_text, "+23s/d------52"));
 	cairo_destroy(cr);
 	cairo_surface_destroy(surface);

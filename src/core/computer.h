@@ -162,6 +162,11 @@ struct computer {
 };
 
 /**
+ * @brief Forget the beats and amplitudes shown on the paperstrip.
+ * @param s Snapshot to clear.
+ */
+void snapshot_clear_trace(struct snapshot *s);
+/**
  * @brief Deep-copy a snapshot and its owned results.
  * @param s Snapshot to copy.
  * @return Owned copy; release with snapshot_destroy().

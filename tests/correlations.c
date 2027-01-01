@@ -223,10 +223,12 @@ int main(void)
 	float rates[] = {0, -5};
 	float amplitudes[] = {0, 200};
 	float beat_errors[] = {0, .5};
-	assert(!trend_set_samples(legacy, times, rates, amplitudes, beat_errors, NULL, NULL, 2, 2));
+	struct trend_readings readings = {2, times, rates, amplitudes, beat_errors, NULL, NULL};
+	assert(!trend_set_samples(legacy, &readings, 2));
 	assert(legacy->samples[0].position == POS_NONE);
 	assert(legacy->samples[1].position == POS_NONE);
-	assert(!trend_set_samples(legacy, times, rates, NULL, beat_errors, NULL, NULL, 2, 2));
+	readings.amp = NULL;
+	assert(!trend_set_samples(legacy, &readings, 2));
 	assert(legacy->samples[0].amp == 0 && legacy->samples[1].amp == 0);
 	correlation_measure(&plot, legacy, CORRELATION_BE_RATE, POS_NONE, 0, 2);
 	assert(plot.selected == 2);

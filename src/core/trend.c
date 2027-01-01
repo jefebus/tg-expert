@@ -190,77 +190,35 @@ double trend_elapsed(const struct trend *t)
 	return (end - t->start_us) / 1e6;
 }
 
-/* Fill t, a new trend, with readings from a file and freeze it. The settings
- * (bph, la, cal, nominal_sr, is_light, algorithm_custom, full) must already be set. Returns 1,
- * leaving t empty, if the data is not usable. Missing positions and amplitudes
- * are recorded as unknown and unavailable respectively. */
-int trend_set_samples(struct trend *t, const float *tm, const float *rate, const float *amp,
-	const float *be, const int *position, const int *settling, int count, double elapsed)
-{
-	if(count < 0 || count > TREND_MAX_SAMPLES || !isfinite(elapsed) || elapsed < 0) return 1;
-	if(count &&
-		(t->bph < MIN_BPH || t->bph > MAX_BPH || t->la < MIN_LA || t->la > MAX_LA ||
-			t->cal < MIN_CAL || t->cal > MAX_CAL || t->nominal_sr <= 0 ||
-			(t->algorithm_custom != 0 && t->algorithm_custom != 1)))
-		return 1;
-	for(int i = 0; i < count; i++) {
-		if(!isfinite(tm[i]) || tm[i] < 0 || (i && tm[i] < tm[i - 1]) ||
-			!isfinite(rate[i]) || fabs(rate[i]) > 9999 ||
-			(amp && (!isfinite(amp[i]) || amp[i] < 0 || amp[i] > 360)) ||
-			!isfinite(be[i]) || be[i] < 0 || be[i] > 99.9 ||
-			(position && (position[i] < POS_NONE || position[i] >= POS_COUNT)) ||
-			(settling && settling[i] != 0 && settling[i] != 1))
-			return 1;
-	}
+/* What the statistics take from a reading */
+struct reading {
+	double rate, be;
+	double amp, tic_amp, toc_amp; // 0 = not available
+	int position;
+};
 
-	struct trend_sample *samples = NULL;
-	if(count) {
-		samples = malloc(count * sizeof(*samples));
-		if(!samples) return 1;
+/* A settled reading in the statistics, of the recording and of its
+ * position; amplitudes only where available */
+static void stats_add_reading(struct trend *t, const struct reading *r)
+{
+	stats_add(&t->rate, r->rate);
+	stats_add(&t->be, r->be);
+	stats_add(&t->pos_rate[r->position], r->rate);
+	stats_add(&t->pos_be[r->position], r->be);
+	if(!(r->amp > 0)) return;
+	stats_add(&t->amp, r->amp);
+	stats_add(&t->pos_amp[r->position], r->amp);
+	if(r->tic_amp > 0) {
+		stats_add(&t->tic_amp, r->tic_amp);
+		stats_add(&t->pos_tic_amp[r->position], r->tic_amp);
 	}
-	free(t->samples);
-	t->samples = samples;
-	t->capacity = t->count = count;
-	memset(&t->rate, 0, sizeof(t->rate));
-	memset(&t->amp, 0, sizeof(t->amp));
-	memset(&t->be, 0, sizeof(t->be));
-	memset(&t->tic_amp, 0, sizeof(t->tic_amp));
-	memset(&t->toc_amp, 0, sizeof(t->toc_amp));
-	memset(t->pos_rate, 0, sizeof(t->pos_rate));
-	memset(t->pos_amp, 0, sizeof(t->pos_amp));
-	memset(t->pos_be, 0, sizeof(t->pos_be));
-	memset(t->pos_tic_amp, 0, sizeof(t->pos_tic_amp));
-	memset(t->pos_toc_amp, 0, sizeof(t->pos_toc_amp));
-	for(int i = 0; i < count; i++) {
-		struct trend_sample *x = &samples[i];
-		x->t = tm[i];
-		x->rate = rate[i];
-		x->amp = amp ? amp[i] : 0;
-		x->be = be[i];
-		x->position = position ? position[i] : POS_NONE;
-		x->settling = settling ? settling[i] : 0;
-		x->tic_amp = x->toc_amp = 0; // trend_set_tic_toc()
-		if(x->settling) continue;
-		stats_add(&t->rate, x->rate);
-		stats_add(&t->be, x->be);
-		stats_add(&t->pos_rate[x->position], x->rate);
-		stats_add(&t->pos_be[x->position], x->be);
-		if(x->amp > 0) {
-			stats_add(&t->amp, x->amp);
-			stats_add(&t->pos_amp[x->position], x->amp);
-		}
+	if(r->toc_amp > 0) {
+		stats_add(&t->toc_amp, r->toc_amp);
+		stats_add(&t->pos_toc_amp[r->position], r->toc_amp);
 	}
-	// The recording lasted at least until its last reading
-	if(count && elapsed < samples[count - 1].t) elapsed = samples[count - 1].t;
-	t->frozen = 1;
-	t->start_us = 0;
-	t->end_us = (gint64)(elapsed * 1e6);
-	t->last_us = count ? (gint64)(samples[count - 1].t * 1e6) : 0;
-	return 0;
 }
 
-/* The statistics again from the readings, with the rules of trend_update():
- * settled readings only, amplitudes where available */
+/* The statistics again from the readings */
 static void rebuild_stats(struct trend *t)
 {
 	memset(&t->rate, 0, sizeof(t->rate));
@@ -276,22 +234,79 @@ static void rebuild_stats(struct trend *t)
 	for(int i = 0; i < t->count; i++) {
 		const struct trend_sample *x = &t->samples[i];
 		if(x->settling) continue;
-		stats_add(&t->rate, x->rate);
-		stats_add(&t->be, x->be);
-		stats_add(&t->pos_rate[x->position], x->rate);
-		stats_add(&t->pos_be[x->position], x->be);
-		if(x->amp <= 0) continue;
-		stats_add(&t->amp, x->amp);
-		stats_add(&t->pos_amp[x->position], x->amp);
-		if(x->tic_amp > 0) {
-			stats_add(&t->tic_amp, x->tic_amp);
-			stats_add(&t->pos_tic_amp[x->position], x->tic_amp);
-		}
-		if(x->toc_amp > 0) {
-			stats_add(&t->toc_amp, x->toc_amp);
-			stats_add(&t->pos_toc_amp[x->position], x->toc_amp);
-		}
+		const struct reading r = {
+			x->rate, x->be, x->amp, x->tic_amp, x->toc_amp, x->position};
+		stats_add_reading(t, &r);
 	}
+}
+
+static int in_range(double v, double min, double max)
+{
+	return isfinite(v) && v >= min && v <= max;
+}
+
+/* The settings that the readings of a file were taken with */
+static int trend_settings_valid(const struct trend *t)
+{
+	return t->bph >= MIN_BPH && t->bph <= MAX_BPH && !(t->la < MIN_LA || t->la > MAX_LA) &&
+		t->cal >= MIN_CAL && t->cal <= MAX_CAL && t->nominal_sr > 0 &&
+		(t->algorithm_custom == 0 || t->algorithm_custom == 1);
+}
+
+static int trend_reading_valid(const struct trend_readings *r, int i)
+{
+	if(!in_range(r->t[i], i ? r->t[i - 1] : 0, INFINITY)) return 0;
+	if(!in_range(r->rate[i], -9999, 9999) || !in_range(r->be[i], 0, 99.9)) return 0;
+	if(r->amp && !in_range(r->amp[i], 0, 360)) return 0;
+	if(r->position && (r->position[i] < POS_NONE || r->position[i] >= POS_COUNT)) return 0;
+	return !r->settling || r->settling[i] == 0 || r->settling[i] == 1;
+}
+
+/* The readings are usable and t has the settings they were taken with */
+static int trend_readings_valid(const struct trend *t, const struct trend_readings *r)
+{
+	if(r->count < 0 || r->count > TREND_MAX_SAMPLES) return 0;
+	if(r->count && !trend_settings_valid(t)) return 0;
+	for(int i = 0; i < r->count; i++)
+		if(!trend_reading_valid(r, i)) return 0;
+	return 1;
+}
+
+/* Fill t, a new trend, with readings from a file and freeze it. The settings
+ * (bph, la, cal, nominal_sr, is_light, algorithm_custom, full) must already be set. Returns 1,
+ * leaving t empty, if the data is not usable. Missing positions and amplitudes
+ * are recorded as unknown and unavailable respectively. */
+int trend_set_samples(struct trend *t, const struct trend_readings *r, double elapsed)
+{
+	const int count = r->count;
+	if(!isfinite(elapsed) || elapsed < 0 || !trend_readings_valid(t, r)) return 1;
+
+	struct trend_sample *samples = NULL;
+	if(count) {
+		samples = malloc(count * sizeof(*samples));
+		if(!samples) return 1;
+	}
+	free(t->samples);
+	t->samples = samples;
+	t->capacity = t->count = count;
+	for(int i = 0; i < count; i++) {
+		struct trend_sample *x = &samples[i];
+		x->t = r->t[i];
+		x->rate = r->rate[i];
+		x->amp = r->amp ? r->amp[i] : 0;
+		x->be = r->be[i];
+		x->position = r->position ? r->position[i] : POS_NONE;
+		x->settling = r->settling ? r->settling[i] : 0;
+		x->tic_amp = x->toc_amp = 0; // trend_set_tic_toc()
+	}
+	rebuild_stats(t);
+	// The recording lasted at least until its last reading
+	if(count && elapsed < samples[count - 1].t) elapsed = samples[count - 1].t;
+	t->frozen = 1;
+	t->start_us = 0;
+	t->end_us = (gint64)(elapsed * 1e6);
+	t->last_us = count ? (gint64)(samples[count - 1].t * 1e6) : 0;
+	return 0;
 }
 
 /* The readings were taken with the wrong lift angle (another watch chosen): the
@@ -674,44 +689,26 @@ int trend_set_tic_toc(struct trend *t, const float *tic, const float *toc, int c
 {
 	if(!t || !tic || !toc || count != t->count) return 1;
 	for(int i = 0; i < count; i++)
-		if(!isfinite(tic[i]) || tic[i] < 0 || tic[i] > 360 || !isfinite(toc[i]) ||
-			toc[i] < 0 || toc[i] > 360)
-			return 1;
-	memset(&t->tic_amp, 0, sizeof(t->tic_amp));
-	memset(&t->toc_amp, 0, sizeof(t->toc_amp));
-	memset(t->pos_tic_amp, 0, sizeof(t->pos_tic_amp));
-	memset(t->pos_toc_amp, 0, sizeof(t->pos_toc_amp));
-	// The same statistics as trend_update(): settled readings with an amplitude
+		if(!in_range(tic[i], 0, 360) || !in_range(toc[i], 0, 360)) return 1;
 	for(int i = 0; i < count; i++) {
-		struct trend_sample *x = &t->samples[i];
-		x->tic_amp = tic[i];
-		x->toc_amp = toc[i];
-		if(x->settling || x->amp <= 0) continue;
-		if(x->tic_amp > 0) {
-			stats_add(&t->tic_amp, x->tic_amp);
-			stats_add(&t->pos_tic_amp[x->position], x->tic_amp);
-		}
-		if(x->toc_amp > 0) {
-			stats_add(&t->toc_amp, x->toc_amp);
-			stats_add(&t->pos_toc_amp[x->position], x->toc_amp);
-		}
+		t->samples[i].tic_amp = tic[i];
+		t->samples[i].toc_amp = toc[i];
 	}
+	rebuild_stats(t);
 	return 0;
 }
 
-void trend_update(struct trend *t, const struct snapshot *s, int position)
+/* A snapshot with a good signal, whose rate and beat error can be recorded */
+static int has_good_signal(const struct snapshot *s)
 {
-	if(!t || !s || t->frozen || s->calibrate) return;
-	if(position < POS_NONE || position >= POS_COUNT) position = POS_NONE;
+	return s->pb && !s->is_old && !s->rate_only && s->guessed_bph > 0 && isfinite(s->rate) &&
+		isfinite(s->be);
+}
 
-	if(!s->pb || s->is_old || s->rate_only || s->guessed_bph <= 0 || !isfinite(s->rate) ||
-		!isfinite(s->be))
-		return; // no good signal: a gap
-
-	/* A reading of the computer (computer_take_reading) has the time at which its
-	 * audio ends; any other snapshot is taken as of now */
-	gint64 now = s->reading_us ? s->reading_us : audio_clock_us();
-
+/* The recording starts over when the readings stop being comparable. Returns
+ * 0 if the reading at now has to be left out instead. */
+static int trend_follow_settings(struct trend *t, const struct snapshot *s, gint64 now)
+{
 	/* Readings taken with other settings are not comparable: the recording
 	 * starts over when the user changes lift angle, cal, sample rate or the
 	 * light algorithm. Checked only with a good signal: without one,
@@ -723,53 +720,65 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 			s->is_light != t->is_light))
 		trend_reset(t);
 
-	if(trend_started(t) && s->guessed_bph != t->bph) {
-		if(s->bph) {
-			trend_reset(t); // the user chose another bph
-		} else {
-			/* bph is guessed from each period. While the watch is turned
-			 * or the signal is poor, the guess can jump to another rate for
-			 * a while: those readings are wrong (the rate is computed for
-			 * the wrong bph), so they are left out, like a gap. Only a guess
-			 * that stays different for TREND_GUESS_CHANGE_S seconds, such as
-			 * a wrong first guess, starts the recording over. */
-			if(!t->guess_mismatch_us) t->guess_mismatch_us = now;
-			if(now - t->guess_mismatch_us < (gint64)TREND_GUESS_CHANGE_S * 1000000)
-				return;
-			trend_reset(t);
-		}
-	} else {
+	if(!trend_started(t) || s->guessed_bph == t->bph) {
 		t->guess_mismatch_us = 0;
+		return 1;
 	}
+	if(!s->bph) {
+		/* bph is guessed from each period. While the watch is turned
+		 * or the signal is poor, the guess can jump to another rate for
+		 * a while: those readings are wrong (the rate is computed for
+		 * the wrong bph), so they are left out, like a gap. Only a guess
+		 * that stays different for TREND_GUESS_CHANGE_S seconds, such as
+		 * a wrong first guess, starts the recording over. */
+		if(!t->guess_mismatch_us) t->guess_mismatch_us = now;
+		if(now - t->guess_mismatch_us < (gint64)TREND_GUESS_CHANGE_S * 1000000) return 0;
+	}
+	trend_reset(t); // the user chose another bph, or the guess settled on it
+	return 1;
+}
 
-	// The computer gives one reading per interval; other snapshots are thinned to it
-	if(trend_started(t) &&
-		(s->reading_us ? now <= t->last_us
-			       : now - t->last_us < (gint64)TREND_INTERVAL_S * 1000000))
-		return;
+/* The computer gives one reading per interval; other snapshots are thinned to it */
+static int reading_is_early(const struct trend *t, const struct snapshot *s, gint64 now)
+{
+	if(!trend_started(t)) return 0;
+	if(s->reading_us) return now <= t->last_us;
+	return now - t->last_us < (gint64)TREND_INTERVAL_S * 1000000;
+}
+
+/* Room for one more reading. Returns 0 if there is none: the recording is
+ * full or memory is short. */
+static int reserve_reading(struct trend *t)
+{
 	if(t->count >= TREND_MAX_SAMPLES) {
 		t->full = 1;
-		return;
+		return 0;
 	}
-	if(t->count == t->capacity) {
-		int capacity = t->capacity ? 2 * t->capacity : 1024;
-		if(capacity > TREND_MAX_SAMPLES) capacity = TREND_MAX_SAMPLES;
-		struct trend_sample *samples = realloc(t->samples, capacity * sizeof(*samples));
-		if(!samples) return;
-		t->samples = samples;
-		t->capacity = capacity;
-	}
+	if(t->count < t->capacity) return 1;
+	int capacity = t->capacity ? 2 * t->capacity : 1024;
+	if(capacity > TREND_MAX_SAMPLES) capacity = TREND_MAX_SAMPLES;
+	struct trend_sample *samples = realloc(t->samples, capacity * sizeof(*samples));
+	if(!samples) return 0;
+	t->samples = samples;
+	t->capacity = capacity;
+	return 1;
+}
 
-	if(!trend_started(t)) {
-		t->start_us = now;
-		t->bph = s->guessed_bph;
-		t->la = s->la;
-		t->cal = s->cal;
-		t->nominal_sr = s->nominal_sr;
-		t->is_light = s->is_light;
-		t->algorithm_custom = algorithm_settings_custom(s->is_light);
-	}
+/* The recording starts at now with the settings of s */
+static void trend_begin(struct trend *t, const struct snapshot *s, gint64 now)
+{
+	t->start_us = now;
+	t->bph = s->guessed_bph;
+	t->la = s->la;
+	t->cal = s->cal;
+	t->nominal_sr = s->nominal_sr;
+	t->is_light = s->is_light;
+	t->algorithm_custom = algorithm_settings_custom(s->is_light);
+}
 
+/* The reading goes to the end of the recording, and to its statistics if settled */
+static void append_reading(struct trend *t, const struct snapshot *s, gint64 now, int position)
+{
 	struct trend_sample *x = &t->samples[t->count++];
 	x->t = (now - t->start_us) / 1e6;
 	x->rate = s->rate;
@@ -783,20 +792,23 @@ void trend_update(struct trend *t, const struct snapshot *s, int position)
 	t->last_us = now;
 
 	if(x->settling) return;
-	stats_add(&t->rate, s->rate);
-	stats_add(&t->be, s->be);
-	stats_add(&t->pos_rate[position], s->rate);
-	stats_add(&t->pos_be[position], s->be);
-	if(s->amp > 0) {
-		stats_add(&t->amp, s->amp);
-		stats_add(&t->pos_amp[position], s->amp);
-		if(s->tic_amp > 0) {
-			stats_add(&t->tic_amp, s->tic_amp);
-			stats_add(&t->pos_tic_amp[position], s->tic_amp);
-		}
-		if(s->toc_amp > 0) {
-			stats_add(&t->toc_amp, s->toc_amp);
-			stats_add(&t->pos_toc_amp[position], s->toc_amp);
-		}
-	}
+	// From the snapshot, which has more precision than the sample kept
+	const struct reading r = {s->rate, s->be, s->amp, s->tic_amp, s->toc_amp, position};
+	stats_add_reading(t, &r);
+}
+
+void trend_update(struct trend *t, const struct snapshot *s, int position)
+{
+	if(!t || !s || t->frozen || s->calibrate) return;
+	if(position < POS_NONE || position >= POS_COUNT) position = POS_NONE;
+	if(!has_good_signal(s)) return; // a gap
+
+	/* A reading of the computer (computer_take_reading) has the time at which its
+	 * audio ends; any other snapshot is taken as of now */
+	gint64 now = s->reading_us ? s->reading_us : audio_clock_us();
+	if(!trend_follow_settings(t, s, now) || reading_is_early(t, s, now) || !reserve_reading(t))
+		return;
+	if(!trend_started(t)) trend_begin(t, s, now);
+
+	append_reading(t, s, now, position);
 }
