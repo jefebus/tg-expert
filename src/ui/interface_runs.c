@@ -182,32 +182,94 @@ static void lift_dialog_answered(GtkWidget *dialog, int response, void *data)
 	tg_queue_draw_tree(w->notebook);
 }
 
-void handle_lift_angle(GtkWidget *m, struct main_window *w)
+/* How many runs and snapshots were measured with this lift angle */
+static int count_lift_angle(struct main_window *w, double la)
 {
-	UNUSED(m);
-	GtkWidget *tab = current_measurement_tab(w);
-	struct output_panel *op = tab ? g_object_get_data(G_OBJECT(tab), "op-pointer") : NULL;
-	if(!op || w->calibrate || w->calibration_stop_pending) return;
-	double old = op->snst->la;
-	// The other runs and snapshots measured with the same lift angle
 	int pages = gtk_notebook_get_n_pages(GTK_NOTEBOOK(w->notebook)), same = 0;
 	for(int i = 0; i < pages; i++) {
 		GtkWidget *t = gtk_notebook_get_nth_page(GTK_NOTEBOOK(w->notebook), i);
 		struct output_panel *o = g_object_get_data(G_OBJECT(t), "op-pointer");
-		if(o && measurement_same_lift_angle(o->snst->la, old)) same++;
+		if(o && measurement_same_lift_angle(o->snst->la, la)) same++;
 	}
+	return same;
+}
 
-	struct lift_dialog *ldp = g_new0(struct lift_dialog, 1);
-	struct lift_dialog *ld = ldp;
-	ld->w = w;
-	ld->s = op->snst;
-	ld->watch_bph = -1;
-	ld->tab = g_object_ref(tab);
-	ld->old = old;
-	GtkLabel *label = g_object_get_data(G_OBJECT(tab), "tab-label");
+static GtkWidget *add_lift_label(GtkWidget *box, const char *text)
+{
+	GtkWidget *l = gtk_label_new(text);
+	gtk_label_set_xalign(GTK_LABEL(l), 0);
+	tg_box_pack(GTK_BOX(box), l, FALSE, FALSE, 0);
+	return l;
+}
+
+static void wrap_lift_label(GtkWidget *l)
+{
+	gtk_label_set_wrap(GTK_LABEL(l), TRUE);
+	gtk_label_set_max_width_chars(GTK_LABEL(l), 55);
+}
+
+/* A row of the grid: what it is, and its control */
+static void add_lift_row(GtkWidget *grid, int row, const char *text, GtkWidget *control)
+{
+	GtkWidget *l = gtk_label_new(text);
+	gtk_label_set_xalign(GTK_LABEL(l), 0);
+	gtk_grid_attach(GTK_GRID(grid), l, 0, row, 1, 1);
+	gtk_grid_attach(GTK_GRID(grid), control, 1, row, 1, 1);
+}
+
+/* The right watch, or the right lift angle */
+static void add_lift_choices(struct lift_dialog *ld, GtkWidget *box)
+{
+	GtkWidget *grid = gtk_grid_new();
+	gtk_grid_set_column_spacing(GTK_GRID(grid), 8);
+	gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
+	tg_box_pack(GTK_BOX(box), grid, FALSE, FALSE, 0);
+
+	ld->watch_combo = gtk_combo_box_text_new();
+	/* TRANSLATORS: Edit > Correct watch or lift angle: no saved watch, only the lift angle typed */
+	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(ld->watch_combo), "", _("(lift angle only)"));
+	gchar **names = list_watches(ld->w);
+	for(int i = 0; names[i]; i++)
+		gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(ld->watch_combo), names[i], names[i]);
+	g_strfreev(names);
+	gtk_combo_box_set_active_id(GTK_COMBO_BOX(ld->watch_combo), "");
+	/* TRANSLATORS: Edit > Correct watch or lift angle: the saved watch it was measured on */
+	add_lift_row(grid, 0, _("Watch"), ld->watch_combo);
+
+	ld->spin = gtk_spin_button_new_with_range(MIN_LA, MAX_LA, 1);
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(ld->spin), ld->old);
+	// Enter accepts: a spin button is no entry in GTK 4, its text is
+	gtk_text_set_activates_default(
+		GTK_TEXT(gtk_editable_get_delegate(GTK_EDITABLE(ld->spin))), TRUE);
+	/* TRANSLATORS: Edit > Correct watch or lift angle: the right lift angle, in degrees */
+	add_lift_row(grid, 1, _("Correct lift angle (\xC2\xB0)"), ld->spin);
+}
+
+/* Only this measurement, or all those with the same lift angle, if there are others */
+static void add_lift_scope(struct lift_dialog *ld, GtkWidget *box)
+{
+	int same = count_lift_angle(ld->w, ld->old);
+	if(same <= 1) return;
+	/* TRANSLATORS: Edit > Correct watch or lift angle: apply to the selected tab only */
+	GtkWidget *only = gtk_check_button_new_with_label(_("Only this run or snapshot"));
+	/* TRANSLATORS: Edit > Correct watch or lift angle; %d is how many runs and
+	 * snapshots (2 or more), the other number their lift angle in degrees */
+	gchar *text = g_strdup_printf(
+		_("All the %d runs and snapshots measured with %.0f\xC2\xB0"), same, ld->old);
+	ld->all = gtk_check_button_new_with_label(text);
+	g_free(text);
+	gtk_check_button_set_group(GTK_CHECK_BUTTON(ld->all), GTK_CHECK_BUTTON(only));
+	gtk_check_button_set_active(GTK_CHECK_BUTTON(ld->all), TRUE);
+	tg_box_pack(GTK_BOX(box), only, FALSE, FALSE, 0);
+	tg_box_pack(GTK_BOX(box), ld->all, FALSE, FALSE, 0);
+}
+
+/* The dialog, empty. Returns the box of its contents. */
+static GtkWidget *create_lift_dialog(struct lift_dialog *ld)
+{
 	/* TRANSLATORS: title of the dialog of Edit > Correct watch or lift angle */
 	ld->dialog = gtk_dialog_new_with_buttons(_("Correct watch or lift angle"),
-		GTK_WINDOW(w->window), GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
+		GTK_WINDOW(ld->w->window), GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT,
 		_("_Cancel"), GTK_RESPONSE_CANCEL,
 		/* TRANSLATORS: button of Edit > Correct watch or lift angle */
 		_("_Apply"), GTK_RESPONSE_ACCEPT, NULL);
@@ -216,86 +278,50 @@ void handle_lift_angle(GtkWidget *m, struct main_window *w)
 	tg_set_margin(box, 12);
 	tg_box_pack(
 		GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(ld->dialog))), box, TRUE, TRUE, 0);
+	return box;
+}
 
+void handle_lift_angle(GtkWidget *m, struct main_window *w)
+{
+	UNUSED(m);
+	GtkWidget *tab = current_measurement_tab(w);
+	struct output_panel *op = tab ? g_object_get_data(G_OBJECT(tab), "op-pointer") : NULL;
+	if(!op || w->calibrate || w->calibration_stop_pending) return;
+
+	struct lift_dialog *ld = g_new0(struct lift_dialog, 1);
+	ld->w = w;
+	ld->s = op->snst;
+	ld->watch_bph = -1;
+	ld->tab = g_object_ref(tab);
+	ld->old = op->snst->la;
+	GtkWidget *box = create_lift_dialog(ld);
+
+	GtkLabel *label = g_object_get_data(G_OBJECT(tab), "tab-label");
 	/* TRANSLATORS: Edit > Correct watch or lift angle; %s is the tab title
 	 * ("Run 2"), %d the beat rate, the other number the lift angle in degrees */
-	gchar *text =
-		g_strdup_printf(_("%s was measured at %d bph with a lift angle of %.0f\xC2\xB0."),
-			label ? gtk_label_get_text(label) : "", measurement_bph(op->snst), old);
-	GtkWidget *l = gtk_label_new(text);
+	gchar *text = g_strdup_printf(
+		_("%s was measured at %d bph with a lift angle of %.0f\xC2\xB0."),
+		label ? gtk_label_get_text(label) : "", measurement_bph(ld->s), ld->old);
+	add_lift_label(box, text);
 	g_free(text);
-	gtk_label_set_xalign(GTK_LABEL(l), 0);
-	tg_box_pack(GTK_BOX(box), l, FALSE, FALSE, 0);
-
-	GtkWidget *grid = gtk_grid_new();
-	gtk_grid_set_column_spacing(GTK_GRID(grid), 8);
-	gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
-	tg_box_pack(GTK_BOX(box), grid, FALSE, FALSE, 0);
-	/* TRANSLATORS: Edit > Correct watch or lift angle: the saved watch it was measured on */
-	l = gtk_label_new(_("Watch"));
-	gtk_label_set_xalign(GTK_LABEL(l), 0);
-	gtk_grid_attach(GTK_GRID(grid), l, 0, 0, 1, 1);
-	ld->watch_combo = gtk_combo_box_text_new();
-	/* TRANSLATORS: Edit > Correct watch or lift angle: no saved watch, only the lift angle typed */
-	gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(ld->watch_combo), "", _("(lift angle only)"));
-	gchar **names = list_watches(w);
-	for(int i = 0; names[i]; i++)
-		gtk_combo_box_text_append(GTK_COMBO_BOX_TEXT(ld->watch_combo), names[i], names[i]);
-	g_strfreev(names);
-	gtk_combo_box_set_active_id(GTK_COMBO_BOX(ld->watch_combo), "");
-	gtk_grid_attach(GTK_GRID(grid), ld->watch_combo, 1, 0, 1, 1);
-	/* TRANSLATORS: Edit > Correct watch or lift angle: the right lift angle, in degrees */
-	l = gtk_label_new(_("Correct lift angle (\xC2\xB0)"));
-	gtk_label_set_xalign(GTK_LABEL(l), 0);
-	gtk_grid_attach(GTK_GRID(grid), l, 0, 1, 1, 1);
-	ld->spin = gtk_spin_button_new_with_range(MIN_LA, MAX_LA, 1);
-	gtk_spin_button_set_value(GTK_SPIN_BUTTON(ld->spin), old);
-	// Enter accepts: a spin button is no entry in GTK 4, its text is
-	gtk_text_set_activates_default(
-		GTK_TEXT(gtk_editable_get_delegate(GTK_EDITABLE(ld->spin))), TRUE);
-	gtk_grid_attach(GTK_GRID(grid), ld->spin, 1, 1, 1, 1);
-
-	ld->warning = gtk_label_new(NULL);
-	gtk_label_set_wrap(GTK_LABEL(ld->warning), TRUE);
-	gtk_label_set_max_width_chars(GTK_LABEL(ld->warning), 55);
-	gtk_label_set_xalign(GTK_LABEL(ld->warning), 0);
-	tg_box_pack(GTK_BOX(box), ld->warning, FALSE, FALSE, 0);
-
-	GtkWidget *only = NULL, *all = NULL;
-	if(same > 1) {
-		/* TRANSLATORS: Edit > Correct watch or lift angle: apply to the selected tab only */
-		only = gtk_check_button_new_with_label(_("Only this run or snapshot"));
-		/* TRANSLATORS: Edit > Correct watch or lift angle; %d is how many runs and
-		 * snapshots (2 or more), the other number their lift angle in degrees */
-		text = g_strdup_printf(
-			_("All the %d runs and snapshots measured with %.0f\xC2\xB0"), same, old);
-		all = gtk_check_button_new_with_label(text);
-		gtk_check_button_set_group(GTK_CHECK_BUTTON(all), GTK_CHECK_BUTTON(only));
-		g_free(text);
-		gtk_check_button_set_active(GTK_CHECK_BUTTON(all), TRUE);
-		ld->all = all;
-		tg_box_pack(GTK_BOX(box), only, FALSE, FALSE, 0);
-		tg_box_pack(GTK_BOX(box), all, FALSE, FALSE, 0);
-	}
+	add_lift_choices(ld, box);
+	ld->warning = add_lift_label(box, NULL);
+	wrap_lift_label(ld->warning);
+	add_lift_scope(ld, box);
 	/* TRANSLATORS: Edit > Correct watch or lift angle: the watch chosen also
 	 * becomes the watch of the session (in the project details and the report) */
 	ld->session_check =
 		gtk_check_button_new_with_label(_("Also make it the watch of the session"));
 	tg_toggle_set(GTK_WIDGET(ld->session_check), TRUE);
 	tg_box_pack(GTK_BOX(box), ld->session_check, FALSE, FALSE, 0);
+	wrap_lift_label(add_lift_label(box,
+		_("The amplitudes are recalculated for the new lift angle; rates and beat "
+		  "errors do not change. An amplitude that falls outside the accepted range becomes "
+		  "unavailable. A line is added to the notes. The file changes only when you save.")));
 
-	l = gtk_label_new(_(
-		"The amplitudes are recalculated for the new lift angle; rates and beat "
-		"errors do not change. An amplitude that falls outside the accepted range becomes "
-		"unavailable. A line is added to the notes. The file changes only when you save."));
-	gtk_label_set_wrap(GTK_LABEL(l), TRUE);
-	gtk_label_set_max_width_chars(GTK_LABEL(l), 55);
-	gtk_label_set_xalign(GTK_LABEL(l), 0);
-	tg_box_pack(GTK_BOX(box), l, FALSE, FALSE, 0);
 	tg_show_all(ld->dialog);
 	g_signal_connect_swapped(ld->watch_combo, "changed", G_CALLBACK(lift_dialog_changed), ld);
 	lift_dialog_changed(ld);
-
 	tg_dialog_open(ld->dialog, lift_dialog_answered, ld, lift_dialog_free);
 }
 
