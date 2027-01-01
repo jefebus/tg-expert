@@ -426,6 +426,51 @@ static void test_isolated_onset(void)
 	free(p.waveform);
 }
 
+/* Locating the latest beats reads half a second past the samples: what was in that memory must
+ * not change them */
+static void test_tracking_ignores_old_memory(void)
+{
+	enum {
+		RATE = 8000,
+		COUNT = 2 * RATE,
+		PERIOD = 2000
+	};
+	double saved[ALG_COUNT];
+	memcpy(saved, algorithm_parameters, sizeof(saved));
+	algorithm_parameters[ALG_FILTER] = 3000;
+	algorithm_parameters[ALG_TAPER] = 20;
+	algorithm_parameters[ALG_EVENT_SEARCH] = 10;
+	algorithm_parameters[ALG_LOBES] = 5;
+	struct processing_buffers p = {.sample_rate = RATE,
+		.period = PERIOD,
+		.tic = 500,
+		.toc = 1500,
+		.last_tic = 3 * COUNT - 750,
+		.last_toc = 3 * COUNT - 1750};
+	p.waveform = calloc(2 * RATE, sizeof(float));
+	assert(p.waveform);
+	p.waveform[p.tic] = p.waveform[p.toc] = 1;
+
+	uint64_t events[2][EVENTS_MAX] = {{0}};
+	for(int k = 0; k < 2; k++) {
+		struct processing_buffers t = {.sample_rate = RATE, .sample_count = COUNT};
+		setup_buffers(&t);
+		for(int i = 0; i < 2 * COUNT; i++)
+			t.samples[i] = i < COUNT ? (i % (PERIOD / 2) == PERIOD / 8) : k ? NAN
+											: 0;
+		t.timestamp = 3 * COUNT;
+		t.events_from = t.timestamp - RATE;
+		track_beats(&t, &p, 1);
+		for(int i = 0; i < EVENTS_MAX && t.events[i]; i++)
+			events[k][i] = t.events[i];
+		pb_destroy(&t);
+	}
+	assert(events[0][0] && events[0][1]);
+	assert(!memcmp(events[0], events[1], sizeof(events[0])));
+	free(p.waveform);
+	memcpy(algorithm_parameters, saved, sizeof(saved));
+}
+
 /* The final pulses around sample 1 of a waveform of 20 samples */
 static int wrapped_candidates(const float *wf, double fraction, double min_peak, int *ends, int max)
 {
@@ -442,6 +487,7 @@ static int wrapped_candidates(const float *wf, double fraction, double min_peak,
 
 int main(void)
 {
+	test_tracking_ignores_old_memory();
 	algorithm_parameters[ALG_FILTER] = 100;
 	algorithm_parameters[ALG_NOISE_WINDOW] = 20;
 	algorithm_parameters[ALG_NOISE_SEGMENT] = 500;

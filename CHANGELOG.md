@@ -10,6 +10,8 @@
 - A damaged session file whose lists of beats or amplitudes do not agree in
   length is refused, as other damaged files, instead of reading memory that
   does not belong to it.
+- Live measurement: the paperstrip looked for the latest beats in half a second
+  of memory that had not been written, after the audio. It was usually empty.
 
 ## 1.0.0
 

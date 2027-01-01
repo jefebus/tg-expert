@@ -2325,6 +2325,8 @@ void track_beats(struct processing_buffers *t, const struct processing_buffers *
 	t->last_tic = latest_beat(p->last_tic, t->timestamp, p->period);
 	t->last_toc = latest_beat(p->last_toc, t->timestamp, p->period);
 	prepare_envelope(t, !light);
+	/* The last slice of audio correlated with the beats goes on past the samples */
+	memset(t->samples + t->sample_count, 0, t->sample_count * sizeof(float));
 	locate_events(t);
 }
 
