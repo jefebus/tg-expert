@@ -948,7 +948,11 @@ static int snapshot_field_written(struct snapshot *s, const struct snapshot_fiel
 	const char *owner = snapshot_field_owner(s, sf);
 	switch(sf->use) {
 	case WRITE_ALWAYS: return 1;
-	case WRITE_IF_NONZERO: return *(const double *)(owner + sf->field.offset) != 0;
+	case WRITE_IF_NONZERO: {
+		double value;
+		memcpy(&value, owner + sf->field.offset, sizeof(value));
+		return value != 0;
+	}
 	case WRITE_IF_ZERO_SET: return s->pb->zero_set;
 	case WRITE_IF_DATED: return s->wall_time > 0;
 	case WRITE_APART: return 0;
