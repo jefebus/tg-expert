@@ -52,9 +52,8 @@ functions that cross files lost their `static` and are declared in the internal
 
 **Phase 4, loose ends**
 
-1. Complexity: the 83 functions of `tools/quality/complexity-exceptions.txt` are still
-   there. Start with `scan_snapshot` (CC 104), `render_paperstrip` (95), `render_trend`
-   (71), `start_portaudio` (65) and `render_beat` (64). The list may only shrink.
+1. Complexity: done. No function is over the thresholds and
+   `tools/quality/complexity-exceptions.txt` is empty, see 0.4.
 2. Tests that `#include` the `.c` of what they test (`algo`, `audio`, `computer`,
    `session`, `cli`, `correlations`, `output_panel`, `algorithm_settings`): make the
    functions they reach `extern` with a prefix, or test through the public interface.
@@ -109,6 +108,42 @@ that is wanted (today: tags and by hand).
 5. `tools/setup-msys2.sh` (the list of packages) is still not written.
 6. Check `make dist` and the `.deb` build: they use `TG_HDRS` and the new folders, and were
    not run after phase 4.
+
+### 0.4 The complexity loop (2027-01-01, branch `quality/complexity-loop`)
+
+| | Before | After |
+|---|---|---|
+| Functions over a threshold | 78 (82 entries in the exception list) | 0 (empty list) |
+| Complexity over 15 | 58 | 0 |
+| Complexity over 30 | 21 | 0 |
+| Highest complexity | 108 | 15 |
+
+The functions were split without changing what they do. Besides the tests, each part
+was compared with the code it replaced:
+
+| Part | Comparison | Result |
+|---|---|---|
+| `serializer.c` | the same mutated session files read by both (840000) | identical until the fix below |
+| `algo.c` | amplitude of 80000 random waveforms, 320000 calibrations, every bit | identical |
+| `tg-expert-cli` | 80 outputs on synthetic and real recordings | identical |
+| `trend.c` | 5000 random runs | identical |
+| `render/*.c` | pixels of random graphs; PDF bytes of 600 random reports | identical |
+| `src/ui` | every widget, menu, action and shortcut of the window and its dialogs | identical |
+
+Two faults found on the way were fixed in their own commits, with tests and a line in
+`CHANGELOG.md`: the statistics of the Trend left out the beat error when there are no
+separate amplitudes of tic and toc, and a damaged session file with lists of different
+lengths was read past the end of the shorter one.
+
+Seen and left as they are:
+
+- `eat_object()` (`serializer.c`) calls itself for each level of a nested object it
+  does not know, without a limit: a file made on purpose could use up the stack.
+- A reading of a session file that is not a number (rate, amplitude, beat error, lift
+  angle) passes the checks of its range.
+- `computing_thread()` reads `recompute` without its lock.
+- The height reserved for the amplitude rows of the Trend looks only at the statistics,
+  not at the reading of the moment.
 
 ## 1. Goals
 
