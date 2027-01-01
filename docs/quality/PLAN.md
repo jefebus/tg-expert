@@ -130,10 +130,15 @@ was compared with the code it replaced:
 | `render/*.c` | pixels of random graphs; PDF bytes of 600 random reports | identical |
 | `src/ui` | every widget, menu, action and shortcut of the window and its dialogs | identical |
 
-Two faults found on the way were fixed in their own commits, with tests and a line in
-`CHANGELOG.md`: the statistics of the Trend left out the beat error when there are no
-separate amplitudes of tic and toc, and a damaged session file with lists of different
-lengths was read past the end of the shorter one.
+Three faults found on the way, all older than the branch, were fixed in their own
+commits, with tests and a line in `CHANGELOG.md`:
+
+- the statistics of the Trend left out the beat error when there are no separate
+  amplitudes of tic and toc;
+- a damaged session file with lists of different lengths was read past the end of the
+  shorter one;
+- between two analyses of the live input, `track_beats()` looked for the latest beats
+  in half a second of memory that had not been written (found by Valgrind).
 
 Seen and left as they are:
 

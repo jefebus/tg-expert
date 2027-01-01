@@ -10,14 +10,14 @@ Comments = lines with any comment (includes trailing ones); ratio = comments / c
 
 | component | files | code | comments | blank | ratio | functions | CC mean | CC max | CC > 15 |
 |---|---|---|---|---|---|---|---|---|---|
-| core | 38 | 7891 | 3314 | 1022 | 42 % | 529 | 4.8 | 15 | 0 |
+| core | 38 | 7892 | 3315 | 1022 | 42 % | 529 | 4.8 | 15 | 0 |
 | render | 12 | 4442 | 1045 | 443 | 24 % | 253 | 4.2 | 15 | 0 |
 | ui | 52 | 14060 | 3874 | 1730 | 28 % | 920 | 3.4 | 15 | 0 |
 | cli | 1 | 721 | 136 | 67 | 19 % | 42 | 4.9 | 15 | 0 |
 | shared | 1 | 56 | 24 | 10 | 43 % | 0 | - | - | 0 |
-| **total** | 104 | 27170 | 8393 | 3272 | 31 % | 1744 | 4.0 | 15 | 0 |
+| **total** | 104 | 27171 | 8394 | 3272 | 31 % | 1744 | 4.0 | 15 | 0 |
 
-Tests: 38 files, 11542 lines of code, 1395 of comments.
+Tests: 38 files, 11584 lines of code, 1397 of comments.
 
 ## Files (src/), largest first
 
@@ -25,7 +25,7 @@ Tests: 38 files, 11542 lines of code, 1395 of comments.
 |---|---|---|---|---|---|---|
 | `src/ui/output_panel.c` | ui | 1908 | 193 | 10 % | 129 | 15 |
 | `src/ui/render/report.c` | render | 1662 | 265 | 16 % | 90 | 14 |
-| `src/core/algo.c` | core | 1634 | 617 | 38 % | 93 | 14 |
+| `src/core/algo.c` | core | 1635 | 618 | 38 % | 93 | 14 |
 | `src/core/serializer.c` | core | 1392 | 117 | 8 % | 125 | 14 |
 | `src/ui/interface.c` | ui | 1134 | 148 | 13 % | 96 | 10 |
 | `src/ui/interface_session.c` | ui | 926 | 124 | 13 % | 67 | 13 |
