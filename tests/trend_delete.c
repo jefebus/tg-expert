@@ -44,7 +44,8 @@ static struct trend *make_trend(void)
 	t->la = 52;
 	t->cal = 0;
 	t->nominal_sr = 48000;
-	CHECK(trend_set_samples(t, tm, rate, amp, be, position, settling, N, 100) == 0);
+	const struct trend_readings readings = {N, tm, rate, amp, be, position, settling};
+	CHECK(trend_set_samples(t, &readings, 100) == 0);
 	return t;
 }
 
@@ -359,7 +360,8 @@ static struct trend *make_adjusted(void)
 	t->bph = 28800;
 	t->la = 52;
 	t->nominal_sr = 44100;
-	CHECK(trend_set_samples(t, tm, rate, amp, be, position, settling, COUNT, 120) == 0);
+	const struct trend_readings readings = {COUNT, tm, rate, amp, be, position, settling};
+	CHECK(trend_set_samples(t, &readings, 120) == 0);
 	return t;
 }
 

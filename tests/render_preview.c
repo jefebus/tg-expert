@@ -103,8 +103,8 @@ static struct trend *synthetic_trend(void)
 	t->la = 52;
 	t->cal = 0;
 	t->nominal_sr = 44100;
-	CHECK(trend_set_samples(
-		      t, tm, rate, amp, be, position, settling, n, n * TREND_INTERVAL_S) == 0);
+	const struct trend_readings readings = {n, tm, rate, amp, be, position, settling};
+	CHECK(trend_set_samples(t, &readings, n * TREND_INTERVAL_S) == 0);
 	return t;
 }
 
@@ -304,8 +304,8 @@ static struct trend *edge_trend(int count, int positions, int amplitude)
 	t->bph = 21600;
 	t->la = 52;
 	t->nominal_sr = 44100;
-	CHECK(trend_set_samples(t, tm, rate, amp, be, position, settling, count,
-		      count * TREND_INTERVAL_S) == 0);
+	const struct trend_readings readings = {count, tm, rate, amp, be, position, settling};
+	CHECK(trend_set_samples(t, &readings, count * TREND_INTERVAL_S) == 0);
 	return t;
 }
 

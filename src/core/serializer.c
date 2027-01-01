@@ -833,10 +833,14 @@ static int trend_scan_apply(const struct trend_scan *scan)
 	void *const *v = scan->values;
 	const int count = (int)scan->count[TREND_ARRAY_T];
 	if(!trend_scan_complete(scan)) return 1;
-	if(trend_set_samples(t, v[TREND_ARRAY_T], v[TREND_ARRAY_RATE], v[TREND_ARRAY_AMP],
-		   v[TREND_ARRAY_BE], v[TREND_ARRAY_POSITION], v[TREND_ARRAY_SETTLING], count,
-		   scan->elapsed))
-		return 1;
+	const struct trend_readings readings = {.count = count,
+		.t = v[TREND_ARRAY_T],
+		.rate = v[TREND_ARRAY_RATE],
+		.amp = v[TREND_ARRAY_AMP],
+		.be = v[TREND_ARRAY_BE],
+		.position = v[TREND_ARRAY_POSITION],
+		.settling = v[TREND_ARRAY_SETTLING]};
+	if(trend_set_samples(t, &readings, scan->elapsed)) return 1;
 	/* The tic and toc amplitudes are optional (files of older versions have none);
 	 * if they do not fit the readings they are left out, not the Trend */
 	if(trend_scan_has(scan, TREND_ARRAY_TIC_AMP) && trend_scan_has(scan, TREND_ARRAY_TOC_AMP) &&

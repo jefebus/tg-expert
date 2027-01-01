@@ -31,8 +31,8 @@ static struct trend *make(const struct part *parts, int n)
 	t->bph = 28800;
 	t->la = 52;
 	t->nominal_sr = 48000;
-	assert(!trend_set_samples(t, tm, rate, amp, be, position, settling, count,
-		TREND_INTERVAL_S * count));
+	const struct trend_readings readings = {count, tm, rate, amp, be, position, settling};
+	assert(!trend_set_samples(t, &readings, TREND_INTERVAL_S * count));
 	g_free(tm);
 	g_free(rate);
 	g_free(amp);
