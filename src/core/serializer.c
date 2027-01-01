@@ -1427,7 +1427,47 @@ static int csv_write_number(FILE *f, double value, char decimal)
 	return fputs(number, f) == EOF;
 }
 
-int write_trend_csv(FILE *f, const struct trend *t, char separator, char decimal)
+/* How the numbers and the columns of a CSV file are written */
+struct csv_style {
+	char separator;
+	char decimal;
+};
+
+/* Each of these writes one column and the separator after it */
+static int csv_text_column(FILE *f, const struct csv_style *style, const char *text)
+{
+	return fputs(text, f) == EOF || fputc(style->separator, f) == EOF;
+}
+
+static int csv_number_column(FILE *f, const struct csv_style *style, double value)
+{
+	return csv_write_number(f, value, style->decimal) || fputc(style->separator, f) == EOF;
+}
+
+static int csv_int_column(FILE *f, const struct csv_style *style, int value)
+{
+	return fprintf(f, "%d", value) < 0 || fputc(style->separator, f) == EOF;
+}
+
+static int csv_trend_valid(const struct trend *t)
+{
+	return t && t->count >= 0 && t->count <= TREND_MAX_SAMPLES && (!t->count || t->samples);
+}
+
+/* A comma between the columns goes with a decimal point, a semicolon with a comma */
+static int csv_style_valid(const struct csv_style *style)
+{
+	return (style->separator == ',' && style->decimal == '.') ||
+		(style->separator == ';' && style->decimal == ',');
+}
+
+static int csv_reading_valid(const struct trend_sample *x)
+{
+	return x->position >= POS_NONE && x->position < POS_COUNT && isfinite(x->t) &&
+		isfinite(x->rate) && isfinite(x->amp) && isfinite(x->be);
+}
+
+static int csv_write_header(FILE *f, const struct csv_style *style)
 {
 	const char *const headers[] = {_("Elapsed time (s)"), _("Position (code)"),
 		_("Rate (s/day)"), _("Amplitude (degrees)"), _("Beat error (ms)"), _("Validity"),
@@ -1436,66 +1476,79 @@ int write_trend_csv(FILE *f, const struct trend *t, char separator, char decimal
 		/* TRANSLATORS: column of the exported data: the marks of events (winding,
 		 * adjustment, note) since the previous reading */
 		_("Marks")};
+	if(fwrite("\xef\xbb\xbf", 1, 3, f) != 3) return 1;
+	for(size_t i = 0; i < G_N_ELEMENTS(headers); i++) {
+		if((i && fputc(style->separator, f) == EOF) || fputs(headers[i], f) == EOF)
+			return 1;
+	}
+	return fputs("\r\n", f) == EOF;
+}
+
+static const char *csv_algorithm_name(const struct trend *t)
+{
+	if(t->algorithm_custom) return t->is_light ? _("Light (custom)") : _("Full (custom)");
+	return t->is_light ? _("Light") : _("Full");
+}
+
+/* The values of a reading, without its marks */
+static int csv_write_reading(FILE *f, const struct csv_style *style, const struct trend *t,
+	const struct trend_sample *x)
+{
 	static const char *const position_codes[POS_COUNT] = {
 		"", "DU", "DD", "CU", "CD", "CL", "CR"};
-
-	if(!f || !t || t->count < 0 || t->count > TREND_MAX_SAMPLES || (t->count && !t->samples) ||
-		(separator != ',' && separator != ';') || (decimal != '.' && decimal != ',') ||
-		(separator == ',' && decimal != '.') || (separator == ';' && decimal != ','))
+	if(csv_number_column(f, style, x->t) ||
+		csv_text_column(f, style, position_codes[x->position]) ||
+		csv_number_column(f, style, x->rate))
 		return 1;
+	if(x->amp > 0 ? csv_number_column(f, style, x->amp) : csv_text_column(f, style, ""))
+		return 1;
+	return csv_number_column(f, style, x->be) ||
+		csv_text_column(f, style, x->settling ? _("Settling") : _("Valid")) ||
+		csv_int_column(f, style, t->bph) || csv_number_column(f, style, t->la) ||
+		csv_number_column(f, style, t->cal / 10.0) ||
+		csv_int_column(f, style, t->nominal_sr) ||
+		csv_text_column(f, style, csv_algorithm_name(t));
+}
 
-	if(fwrite("\xef\xbb\xbf", 1, 3, f) != 3) return 1;
-	for(int i = 0; i < (int)(sizeof(headers) / sizeof(headers[0])); i++) {
-		if((i && fputc(separator, f) == EOF) || fputs(headers[i], f) == EOF) return 1;
+/* "Kind: text" of a mark, with any quote doubled */
+static int csv_write_mark(FILE *f, const struct trend_mark *m)
+{
+	const char *kind = trend_mark_kind_name(m->kind);
+	gchar *text = m->text[0] ? g_strdup_printf("%s: %s", kind, m->text) : g_strdup(kind);
+	int failed = 0;
+	for(const char *p = text; *p && !failed; p++)
+		failed = (*p == '"' && fputc('"', f) == EOF) || fputc(*p, f) == EOF;
+	g_free(text);
+	return failed;
+}
+
+/* The marks since the previous reading (up to this one), in quotes, as "Winding;
+ * Adjustment: regulator +2". *mark is the first one not seen yet. */
+static int csv_write_marks(FILE *f, const struct trend *t, int reading, int *mark)
+{
+	const double from = reading ? t->samples[reading - 1].t : -1;
+	const double to = t->samples[reading].t;
+	int quoted = 0;
+	for(; *mark < t->mark_count && t->marks[*mark].t <= to; (*mark)++) {
+		const struct trend_mark *m = &t->marks[*mark];
+		if(m->t <= from) continue;
+		if(fputs(quoted ? "; " : "\"", f) == EOF || csv_write_mark(f, m)) return 1;
+		quoted = 1;
 	}
-	if(fputs("\r\n", f) == EOF) return 1;
+	return quoted && fputc('"', f) == EOF;
+}
 
+int write_trend_csv(FILE *f, const struct trend *t, char separator, char decimal)
+{
+	const struct csv_style style = {separator, decimal};
+	if(!f || !csv_trend_valid(t) || !csv_style_valid(&style)) return 1;
+	if(csv_write_header(f, &style)) return 1;
 	int mark = 0;
 	for(int i = 0; i < t->count; i++) {
-		const struct trend_sample *x = &t->samples[i];
-		if(x->position < POS_NONE || x->position >= POS_COUNT || !isfinite(x->t) ||
-			!isfinite(x->rate) || !isfinite(x->amp) || !isfinite(x->be))
+		if(!csv_reading_valid(&t->samples[i])) return 1;
+		if(csv_write_reading(f, &style, t, &t->samples[i]) ||
+			csv_write_marks(f, t, i, &mark) || fputs("\r\n", f) == EOF)
 			return 1;
-
-		if(csv_write_number(f, x->t, decimal) || fputc(separator, f) == EOF ||
-			fputs(position_codes[x->position], f) == EOF ||
-			fputc(separator, f) == EOF || csv_write_number(f, x->rate, decimal) ||
-			fputc(separator, f) == EOF)
-			return 1;
-		if(x->amp > 0 && csv_write_number(f, x->amp, decimal)) return 1;
-		const char *algorithm_name = t->algorithm_custom
-			? (t->is_light ? _("Light (custom)") : _("Full (custom)"))
-			: (t->is_light ? _("Light") : _("Full"));
-		if(fputc(separator, f) == EOF || csv_write_number(f, x->be, decimal) ||
-			fputc(separator, f) == EOF ||
-			fputs(x->settling ? _("Settling") : _("Valid"), f) == EOF ||
-			fputc(separator, f) == EOF || fprintf(f, "%d", t->bph) < 0 ||
-			fputc(separator, f) == EOF || csv_write_number(f, t->la, decimal) ||
-			fputc(separator, f) == EOF || csv_write_number(f, t->cal / 10.0, decimal) ||
-			fputc(separator, f) == EOF || fprintf(f, "%d", t->nominal_sr) < 0 ||
-			fputc(separator, f) == EOF || fputs(algorithm_name, f) == EOF ||
-			fputc(separator, f) == EOF)
-			return 1;
-		/* The marks since the previous reading (up to this one), in quotes with
-		 * any quote doubled, as "Winding; Adjustment: regulator +2" */
-		double from = i ? t->samples[i - 1].t : -1;
-		int quoted = 0;
-		for(; mark < t->mark_count && t->marks[mark].t <= x->t; mark++) {
-			const struct trend_mark *m = &t->marks[mark];
-			if(m->t <= from) continue;
-			if(fputs(quoted ? "; " : "\"", f) == EOF) return 1;
-			quoted = 1;
-			gchar *text = m->text[0]
-				? g_strdup_printf("%s: %s", trend_mark_kind_name(m->kind), m->text)
-				: g_strdup(trend_mark_kind_name(m->kind));
-			for(const char *p = text; *p; p++)
-				if((*p == '"' && fputc('"', f) == EOF) || fputc(*p, f) == EOF) {
-					g_free(text);
-					return 1;
-				}
-			g_free(text);
-		}
-		if((quoted && fputc('"', f) == EOF) || fputs("\r\n", f) == EOF) return 1;
 	}
 	return ferror(f) ? 1 : 0;
 }
