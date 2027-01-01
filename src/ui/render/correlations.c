@@ -37,28 +37,34 @@ static int sample_position(const struct trend_sample *sample)
 									    : POS_NONE;
 }
 
+static int has_amplitude(const struct trend_sample *sample)
+{
+	return isfinite(sample->amp) && sample->amp > 0;
+}
+
+static int has_beat_error(const struct trend_sample *sample)
+{
+	return isfinite(sample->be) && sample->be >= 0;
+}
+
+/* The point of a reading in a graph; 0 if it has none */
 static int correlation_values(
 	const struct trend_sample *sample, enum correlation_kind kind, double *x, double *y)
 {
 	if(sample->settling) return 0;
 	switch(kind) {
 	case CORRELATION_AMP_RATE:
-		if(!isfinite(sample->amp) || sample->amp <= 0 || !isfinite(sample->rate)) return 0;
 		*x = sample->amp;
 		*y = sample->rate;
-		return 1;
+		return has_amplitude(sample) && isfinite(sample->rate);
 	case CORRELATION_BE_RATE:
-		if(!isfinite(sample->be) || sample->be < 0 || !isfinite(sample->rate)) return 0;
 		*x = sample->be;
 		*y = sample->rate;
-		return 1;
+		return has_beat_error(sample) && isfinite(sample->rate);
 	case CORRELATION_BE_AMP:
-		if(!isfinite(sample->be) || sample->be < 0 || !isfinite(sample->amp) ||
-			sample->amp <= 0)
-			return 0;
 		*x = sample->be;
 		*y = sample->amp;
-		return 1;
+		return has_beat_error(sample) && has_amplitude(sample);
 	case CORRELATION_COUNT: break;
 	}
 	return 0;
@@ -367,6 +373,49 @@ static void correlation_draw(
 		render_theme_get(RENDER_SCREEN));
 }
 
+#define TOOLTIP_RADIUS 8 // pixels around the pointer where a point is looked for
+
+/* The reading whose point is nearest to (x, y), the latest one of several at the same
+ * distance; NULL if there is none near */
+static const struct trend_sample *nearest_reading(const struct correlation_plot *plot,
+	const struct trend *t, const struct correlation_options *o, double x, double y)
+{
+	const struct trend_sample *nearest = NULL;
+	double best = TOOLTIP_RADIUS * TOOLTIP_RADIUS;
+	for(int i = 0; i < t->count; i++) {
+		double px, py;
+		if(reading_point(plot, &t->samples[i], o, &px, &py) <= 0) continue;
+		double distance = (px - x) * (px - x) + (py - y) * (py - y);
+		if(distance <= best) {
+			best = distance;
+			nearest = &t->samples[i];
+		}
+	}
+	return nearest;
+}
+
+/* A value of a reading with its unit, or that it has none */
+static void tooltip_value(char *s, size_t size, int available, const char *format, double value)
+{
+	if(available)
+		snprintf(s, size, format, value);
+	else
+		snprintf(s, size, "%s", _("Unavailable"));
+}
+
+/* The text of the tooltip of a reading, to be freed */
+static char *reading_tooltip(const struct trend_sample *sample)
+{
+	char time[32], rate[40], amp[40], be[40];
+	format_duration(time, sizeof(time), sample->t);
+	tooltip_value(rate, sizeof(rate), isfinite(sample->rate), "%+.1f s/d", sample->rate);
+	tooltip_value(amp, sizeof(amp), has_amplitude(sample), "%.1f°", sample->amp);
+	tooltip_value(be, sizeof(be), has_beat_error(sample), "%.2f ms", sample->be);
+	return g_strdup_printf(
+		_("Elapsed: %s\nPosition: %s\nRate: %s\nAmplitude: %s\nBeat error: %s"), time,
+		watch_position_label(sample_position(sample)), rate, amp, be);
+}
+
 static gboolean correlation_tooltip(GtkWidget *widget, gint x, gint y, gboolean keyboard_mode,
 	GtkTooltip *tooltip, struct output_panel *op)
 {
@@ -380,42 +429,9 @@ static gboolean correlation_tooltip(GtkWidget *widget, gint x, gint y, gboolean 
 		gtk_widget_get_allocated_height(widget), o.font);
 	if(!plot.selected || plot.width <= 0 || plot.height <= 0) return FALSE;
 
-	const struct trend_sample *nearest = NULL;
-	double best = 64;
-	for(int i = 0; i < op->trend->count; i++) {
-		const struct trend_sample *sample = &op->trend->samples[i];
-		int position = sample_position(sample);
-		double vx, vy, px, py;
-		if(!in_time_range(sample, o.t0, o.t1) ||
-			(o.position >= 0 && o.position != position) ||
-			!correlation_values(sample, o.kind, &vx, &vy) ||
-			!correlation_point(&plot, vx, vy, &px, &py))
-			continue;
-		double distance = (px - x) * (px - x) + (py - y) * (py - y);
-		if(distance <= best) {
-			best = distance;
-			nearest = sample;
-		}
-	}
+	const struct trend_sample *nearest = nearest_reading(&plot, op->trend, &o, x, y);
 	if(!nearest) return FALSE;
-
-	char time[32], rate[40], amp[40], be[40];
-	format_duration(time, sizeof(time), nearest->t);
-	if(isfinite(nearest->rate))
-		snprintf(rate, sizeof(rate), "%+.1f s/d", nearest->rate);
-	else
-		snprintf(rate, sizeof(rate), "%s", _("Unavailable"));
-	if(isfinite(nearest->amp) && nearest->amp > 0)
-		snprintf(amp, sizeof(amp), "%.1f°", nearest->amp);
-	else
-		snprintf(amp, sizeof(amp), "%s", _("Unavailable"));
-	if(isfinite(nearest->be) && nearest->be >= 0)
-		snprintf(be, sizeof(be), "%.2f ms", nearest->be);
-	else
-		snprintf(be, sizeof(be), "%s", _("Unavailable"));
-	char *text = g_strdup_printf(
-		_("Elapsed: %s\nPosition: %s\nRate: %s\nAmplitude: %s\nBeat error: %s"), time,
-		watch_position_label(sample_position(nearest)), rate, amp, be);
+	char *text = reading_tooltip(nearest);
 	gtk_tooltip_set_text(tooltip, text);
 	g_free(text);
 	return TRUE;
