@@ -638,34 +638,9 @@ static void handle_response(GtkDialog *dialog, gint response, struct audio_setti
 	tg_window_destroy(GTK_WIDGET(dialog));
 }
 
-void audio_settings_open(struct main_window *w)
+/* The audio system, the input device and its rate */
+static void add_input_rows(struct audio_settings *as, GtkWidget *input)
 {
-	if(w->audio_settings) {
-		gtk_window_present(GTK_WINDOW(w->audio_settings->dialog));
-		return;
-	}
-
-	struct audio_settings *as = calloc(1, sizeof(*as));
-	if(!as) return;
-	as->w = w;
-	w->audio_settings = as;
-	level_meter_reset(&as->meter);
-
-	/* Transient for the main window, so it stays on top of it, but not modal */
-	as->dialog = gtk_dialog_new_with_buttons(_("Audio settings"), GTK_WINDOW(w->window),
-		GTK_DIALOG_DESTROY_WITH_PARENT, _("_Close"), GTK_RESPONSE_CLOSE, NULL);
-	gtk_window_set_resizable(GTK_WINDOW(as->dialog), FALSE);
-
-	// Two groups of settings, input and listening, one setting per row
-	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
-	tg_set_margin(content, TG_SPACE_LG);
-	tg_container_add(gtk_dialog_get_content_area(GTK_DIALOG(as->dialog)), content);
-
-	/* TRANSLATORS: Audio settings: heading of the input settings (system, device, rate, level) */
-	tg_box_pack(GTK_BOX(content), tg_heading_new(_("Input")), FALSE, FALSE, 0);
-	GtkWidget *input = tg_boxed_list_new();
-	tg_box_pack(GTK_BOX(content), input, FALSE, FALSE, 0);
-
 	as->api_combo = gtk_combo_box_text_new();
 	gtk_widget_set_tooltip_text(as->api_combo,
 		_("The sound system used for recording and live listening.\n"
@@ -683,7 +658,11 @@ void audio_settings_open(struct main_window *w)
 		as->rate_combo, _("Only the rates the input device accepts are listed."));
 	gtk_widget_set_size_request(as->rate_combo, 260, -1);
 	tg_list_row(input, _("Sample rate"), as->rate_combo);
+}
 
+/* The meter of the input: a bar, the highest peak and the clipping light */
+static void add_level_meter(struct audio_settings *as, GtkWidget *content, GtkWidget *input)
+{
 	GtkWidget *level = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
 	// The bar turns amber over −12 dBFS and red over −6 dBFS
 	as->level_bar = gtk_drawing_area_new();
@@ -712,8 +691,11 @@ void audio_settings_open(struct main_window *w)
 	as->level_detail = tg_help_label_new("");
 	gtk_widget_set_margin_start(as->level_detail, TG_SPACE_SM);
 	tg_box_pack(GTK_BOX(content), as->level_detail, FALSE, FALSE, 0);
+}
 
-	// The level of the input in the system, and Adjust
+/* The level of the input in the system, and Adjust */
+static void add_system_volume(struct audio_settings *as, GtkWidget *content, GtkWidget *input)
+{
 	as->volume_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, TG_SPACE_SM);
 	as->system_scale = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 100, 1);
 	gtk_scale_set_draw_value(GTK_SCALE(as->system_scale), TRUE);
@@ -735,7 +717,10 @@ void audio_settings_open(struct main_window *w)
 	gtk_label_set_max_width_chars(GTK_LABEL(as->volume_note), 60);
 	gtk_widget_set_margin_start(as->volume_note, TG_SPACE_SM);
 	tg_box_pack(GTK_BOX(content), as->volume_note, FALSE, FALSE, 0);
+}
 
+static void add_listening_group(struct audio_settings *as, GtkWidget *content)
+{
 	/* TRANSLATORS: Audio settings: heading of the live listening settings (output, volume) */
 	GtkWidget *heading = tg_heading_new(_("Listening"));
 	gtk_widget_set_margin_top(heading, TG_SPACE_MD);
@@ -765,15 +750,10 @@ void audio_settings_open(struct main_window *w)
 	gtk_label_set_max_width_chars(GTK_LABEL(as->listen_help), 60);
 	gtk_widget_set_margin_top(as->listen_help, TG_SPACE_XS);
 	tg_box_pack(GTK_BOX(content), as->listen_help, FALSE, FALSE, 0);
+}
 
-	as->status_label = tg_help_label_new("");
-	gtk_label_set_max_width_chars(GTK_LABEL(as->status_label), 50);
-	gtk_label_set_selectable(GTK_LABEL(as->status_label), TRUE);
-	gtk_widget_set_margin_top(as->status_label, TG_SPACE_SM);
-	tg_box_pack(GTK_BOX(content), as->status_label, FALSE, FALSE, 0);
-
-	refresh(as);
-
+static void connect_controls(struct audio_settings *as)
+{
 	g_signal_connect(as->api_combo, "changed", G_CALLBACK(handle_api_changed), as);
 	g_signal_connect(as->device_combo, "changed", G_CALLBACK(handle_device_changed), as);
 	g_signal_connect(as->rate_combo, "changed", G_CALLBACK(handle_rate_changed), as);
@@ -783,6 +763,48 @@ void audio_settings_open(struct main_window *w)
 	g_signal_connect(as->adjust_button, "clicked", G_CALLBACK(handle_adjust), as);
 	g_signal_connect(as->dialog, "response", G_CALLBACK(handle_response), as);
 	g_signal_connect(as->dialog, "destroy", G_CALLBACK(handle_destroy), as);
+}
+
+void audio_settings_open(struct main_window *w)
+{
+	if(w->audio_settings) {
+		gtk_window_present(GTK_WINDOW(w->audio_settings->dialog));
+		return;
+	}
+
+	struct audio_settings *as = calloc(1, sizeof(*as));
+	if(!as) return;
+	as->w = w;
+	w->audio_settings = as;
+	level_meter_reset(&as->meter);
+
+	/* Transient for the main window, so it stays on top of it, but not modal */
+	as->dialog = gtk_dialog_new_with_buttons(_("Audio settings"), GTK_WINDOW(w->window),
+		GTK_DIALOG_DESTROY_WITH_PARENT, _("_Close"), GTK_RESPONSE_CLOSE, NULL);
+	gtk_window_set_resizable(GTK_WINDOW(as->dialog), FALSE);
+
+	// Two groups of settings, input and listening, one setting per row
+	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_VERTICAL, TG_SPACE_SM);
+	tg_set_margin(content, TG_SPACE_LG);
+	tg_container_add(gtk_dialog_get_content_area(GTK_DIALOG(as->dialog)), content);
+
+	/* TRANSLATORS: Audio settings: heading of the input settings (system, device, rate, level) */
+	tg_box_pack(GTK_BOX(content), tg_heading_new(_("Input")), FALSE, FALSE, 0);
+	GtkWidget *input = tg_boxed_list_new();
+	tg_box_pack(GTK_BOX(content), input, FALSE, FALSE, 0);
+	add_input_rows(as, input);
+	add_level_meter(as, content, input);
+	add_system_volume(as, content, input);
+	add_listening_group(as, content);
+
+	as->status_label = tg_help_label_new("");
+	gtk_label_set_max_width_chars(GTK_LABEL(as->status_label), 50);
+	gtk_label_set_selectable(GTK_LABEL(as->status_label), TRUE);
+	gtk_widget_set_margin_top(as->status_label, TG_SPACE_SM);
+	tg_box_pack(GTK_BOX(content), as->status_label, FALSE, FALSE, 0);
+
+	refresh(as);
+	connect_controls(as);
 
 	as->level_timeout = g_timeout_add(LEVEL_UPDATE_MS, (GSourceFunc)update_level, as);
 	update_level(as);
