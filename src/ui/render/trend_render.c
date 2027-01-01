@@ -718,6 +718,7 @@ struct trend_stats_row {
 	double now;
 	int now_optional; // the latest value may be missing: 0
 	int digits, sign;
+	int tic_toc; // of one of the two beats
 };
 
 static void trend_draw_stats_row(const struct trend_page *pg, const struct trend_tables *l,
@@ -752,23 +753,21 @@ static double trend_draw_stats_rows(
 	const struct trend_sample *last = &t->samples[t->count - 1];
 	const struct trend_stats_row rows[] = {
 		/* TRANSLATORS: Trend page row: rate in seconds per day (s/d). Short, shown in a narrow column */
-		{N_("Rate s/d"), th->rate, 1, &t->rate, last->rate, 0, 1, 1},
+		{N_("Rate s/d"), th->rate, 1, &t->rate, last->rate, 0, 1, 1, 0},
 		/* TRANSLATORS: Trend page row: amplitude in degrees. Keep the degree sign. Short, shown in a narrow column */
-		{N_("Ampl. \xC2\xB0"), th->amp, 1, &t->amp, last->amp, 1, 0, 0},
+		{N_("Ampl. \xC2\xB0"), th->amp, 1, &t->amp, last->amp, 1, 0, 0, 0},
 		/* TRANSLATORS: Trend page row: tic amplitude in degrees. Keep the degree sign. Short, shown in a narrow column */
-		{N_("  tic \xC2\xB0"), th->amp, 0.7, &t->tic_amp, tic_now, 1, 0, 0},
+		{N_("  tic \xC2\xB0"), th->amp, 0.7, &t->tic_amp, tic_now, 1, 0, 0, 1},
 		/* TRANSLATORS: Trend page row: toc amplitude in degrees. Keep the degree sign. Short, shown in a narrow column */
-		{N_("  toc \xC2\xB0"), th->amp, 0.7, &t->toc_amp, toc_now, 1, 0, 0},
+		{N_("  toc \xC2\xB0"), th->amp, 0.7, &t->toc_amp, toc_now, 1, 0, 0, 1},
 		/* TRANSLATORS: Trend page row: beat error in milliseconds (ms). Short, shown in a narrow column */
-		{N_("Beat err. ms"), th->be, 1, &t->be, last->be, 0, 2, 0},
+		{N_("Beat err. ms"), th->be, 1, &t->be, last->be, 0, 2, 0, 0},
 	};
-	/* When showing tic/toc, keep the combined amplitude row and add tic/toc under it */
+	/* The combined amplitude always has its row; tic and toc, under it, only with data */
 	const int tic_toc = t->tic_amp.n || t->toc_amp.n || tic_now > 0 || toc_now > 0;
-	/* Without them only the first three rows have been drawn since they exist: the
-	 * third one is then the tic, empty */
-	const int count = tic_toc ? (int)G_N_ELEMENTS(rows) : 3;
 	cairo_set_font_size(pg->c, pg->font);
-	for(int i = 0; i < count; i++) {
+	for(size_t i = 0; i < G_N_ELEMENTS(rows); i++) {
+		if(rows[i].tic_toc && !tic_toc) continue;
 		trend_draw_stats_row(pg, l, &rows[i], y);
 		y += l->line;
 	}

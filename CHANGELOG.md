@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The statistics of the Trend page and of the PDF report show the beat error
+  also when there are no separate amplitudes of tic and toc, as in files of
+  older versions. An empty row for the tic was in its place.
+
 ## 1.0.0
 
 ### Added

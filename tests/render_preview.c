@@ -447,6 +447,33 @@ static void edge_correlation_messages(void)
 	edge_check_all(s, 4);
 }
 
+/* The statistics have the row of the beat error, in its colour, also without amplitudes of
+ * tic and toc (files of older versions have none) */
+static void edge_beat_error_row(const struct trend *t)
+{
+	const struct render_theme *th = render_theme_get(RENDER_SCREEN);
+	const struct trend_render_options o = {.sections = TREND_RENDER_STATS, .font = 24};
+	const int wanted[3] = {
+		(int)(th->be.b * 255 + .5), (int)(th->be.g * 255 + .5), (int)(th->be.r * 255 + .5)};
+	cairo_surface_t *s;
+	cairo_t *cr = edge_begin(&s, 900, 400);
+	render_trend(cr, 900, 400, t, &o, th);
+	cairo_destroy(cr);
+	cairo_surface_flush(s);
+	const unsigned char *data = cairo_image_surface_get_data(s);
+	const int stride = cairo_image_surface_get_stride(s);
+	int found = 0;
+	CHECK(!t->tic_amp.n && !t->toc_amp.n && t->be.n);
+	for(int y = 0; y < 400; y++)
+		for(int x = 0; x < 900; x++) {
+			const unsigned char *p = data + y * stride + 4 * x;
+			found += abs(p[0] - wanted[0]) < 3 && abs(p[1] - wanted[1]) < 3 &&
+				abs(p[2] - wanted[2]) < 3;
+		}
+	CHECK(found > 0);
+	cairo_surface_destroy(s);
+}
+
 /* The Trend page without readings says why, and with them it adapts to what there is */
 static void edge_trend_page(void)
 {
@@ -523,6 +550,7 @@ static void edge_trend_page(void)
 		cairo_destroy(cr);
 	}
 	edge_check_all(v, 8);
+	edge_beat_error_row(plain);
 	trend_free(plain);
 	trend_free(several);
 	trend_free(one);
